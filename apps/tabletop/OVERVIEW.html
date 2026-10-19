@@ -60,6 +60,7 @@
     <header data-hrv="2">
       <h1 data-hrv="3">THE TABLETOP</h1>
       <p data-hrv="4">
+        <!-- @AI: Let's not call it a canvas anywhere anymore. It is a tabletop. -->
         Mural's freedom with Magic's physics. A shared canvas where cards arrive by themselves.
       </p>
     </header>
@@ -97,14 +98,14 @@
       <section data-hrv="30" id="direction">
         <h2 data-hrv="31">Direction</h2>
         <p data-hrv="32" class="lede">
-          Today's Tabletop is a vibe-coded start: stock tldraw plus Magic bolted on. Next comes a rebuild where Magic owns the table and tldraw sits behind a narrow port that we can replace. The licence forces the replacement.
+          Today's Tabletop is a vibe-coded start: stock tldraw plus Magic bolted on. Next comes a rebuild where Magic owns the table and tldraw sits behind a narrow port that we can replace, DDD-led and faithful to our bounded contexts. The licence forces the replacement.
         </p>
         <svg data-hrv="33" viewBox="0 0 1100 260" role="img" aria-label="Journey from today to own canvas">
           <path data-hrv="34" d="M60 200 C 260 200, 300 90, 520 110 S 820 200, 1040 70" fill="none" stroke="#d8d2e2" stroke-width="14" stroke-linecap="round"></path>
           <path data-hrv="35" d="M60 200 C 260 200, 300 90, 520 110 S 820 200, 1040 70" fill="none" stroke="#5b2a86" stroke-width="2" stroke-dasharray="6 8"></path>
           <circle data-hrv="36" cx="60" cy="200" r="16" fill="#5b2a86"></circle>
           <text data-hrv="37" x="60" y="240" text-anchor="middle" font-weight="700">Today</text>
-          <text data-hrv="38" x="60" y="256" text-anchor="middle" font-size="12" fill="#6b6280">stock tldraw + Magic, tangled</text>
+          <text data-hrv="38" x="60" y="256" text-anchor="middle" font-size="12" fill="#6b6280"><!-- @AI: this text doesn't fit, make it left-justified or something -->stock tldraw + Magic, tangled</text>
           <circle data-hrv="39" cx="380" cy="120" r="16" fill="#fff" stroke="#d6337f" stroke-width="3" stroke-dasharray="4 3"></circle>
           <text data-hrv="40" x="380" y="80" text-anchor="middle" font-weight="700">Magic table behind a canvas port</text>
           <text data-hrv="41" x="380" y="98" text-anchor="middle" font-size="12" fill="#6b6280">tldraw = one adapter · only the bits Magic needs</text>
@@ -120,7 +121,10 @@
         </p>
       </section>
       <section data-hrv="50" id="hard">
-        <h2 data-hrv="51">What makes this hard: one drag, nine tldraw touches</h2>
+        <h2 data-hrv="51">
+          <!-- @AI: what is happening in this drag? is this the return to library? -->
+          What makes this hard: one drag, nine tldraw touches
+        </h2>
         <p data-hrv="52" class="lede">
           A player drags a card onto their library and the library swallows it back into the deck. That one Magic rule runs straight through tldraw's editor, with no seam between them.
         </p>
