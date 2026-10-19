@@ -6,3 +6,4 @@ mtgjson/
 test-results/
 .claude/settings.local.json
 .claude/worktrees/
+.yaks
