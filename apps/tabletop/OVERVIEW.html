@@ -50,6 +50,10 @@
   th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .tag { font-size: 11px; padding: 1px 6px; border: 1px solid var(--muted); color: var(--muted); white-space: nowrap; }
+  .tag.domain { color: var(--magic); background: var(--magic-bg); border-color: var(--magic); }
+  .tag.architecture { color: var(--purple); background: #f0e8f8; border-color: var(--purple); }
+  .tag.design { color: var(--pink); background: #fbe7f0; border-color: var(--pink); }
+  .tag.code-style { color: var(--tangle); background: var(--tangle-bg); border-color: var(--tangle); }
   code { font-size: 13px; }
   a { color: var(--purple); }
   .links a { display: inline-block; margin-right: 18px; }
@@ -373,48 +377,45 @@
               <td data-hrv="354">
                 Physics, not meaning. The table knows which card, where, and what hands did. It never interprets.
               </td>
-              <td data-hrv="355">
-                <!-- @AI: i like these, make them different colors -->
-                <span class="tag">domain</span>
-              </td>
+              <td data-hrv="355"><span class="tag domain">domain</span></td>
             </tr>
             <tr>
               <td data-hrv="356">
                 No privileged actor: anyone can tap, move, or turn over any card. Face-down is depiction, not secrecy.
               </td>
-              <td data-hrv="357"><span class="tag">domain</span></td>
+              <td data-hrv="357"><span class="tag domain">domain</span></td>
             </tr>
             <tr>
               <td data-hrv="358">
                 The sync server stays dumb: it replicates the presentation. Authority lives in the Spine.
               </td>
-              <td data-hrv="359"><span class="tag">architecture</span></td>
+              <td data-hrv="359"><span class="tag architecture">architecture</span></td>
             </tr>
             <tr>
               <td data-hrv="360">
                 A card.played for a seat that hasn't joined is rejected, never self-healed.
               </td>
-              <td data-hrv="361"><span class="tag">architecture</span></td>
+              <td data-hrv="361"><span class="tag architecture">architecture</span></td>
             </tr>
             <tr>
               <td data-hrv="362">Zones stay disjoint, at least 20 units apart.</td>
-              <td data-hrv="363"><span class="tag">design</span></td>
+              <td data-hrv="363"><span class="tag design">design</span></td>
             </tr>
             <tr>
               <td data-hrv="364">
                 Square corners, except cards and playmats. Fleet tokens, Orbitron for chrome.
               </td>
-              <td data-hrv="365"><span class="tag">design</span></td>
+              <td data-hrv="365"><span class="tag design">design</span></td>
             </tr>
             <tr>
               <td data-hrv="366">Never say "flip". Say transform, or turn face down.</td>
-              <td data-hrv="367"><span class="tag">code style</span></td>
+              <td data-hrv="367"><span class="tag code-style">code style</span></td>
             </tr>
             <tr>
               <td data-hrv="368">
                 Observable: every interesting thing goes on a span. Never <code>span.addEvent</code>.
               </td>
-              <td data-hrv="369"><span class="tag">code style</span></td>
+              <td data-hrv="369"><span class="tag code-style">code style</span></td>
             </tr>
           </tbody>
         </table>
