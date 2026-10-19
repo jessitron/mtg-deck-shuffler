@@ -60,8 +60,7 @@
     <header data-hrv="2">
       <h1 data-hrv="3">THE TABLETOP</h1>
       <p data-hrv="4">
-        <!-- @AI: Let's not call it a canvas anywhere anymore. It is a tabletop. -->
-        Mural's freedom with Magic's physics. A shared canvas where cards arrive by themselves.
+        Mural's freedom with Magic's physics. A shared tabletop where cards arrive by themselves.
       </p>
     </header>
     <main data-hrv="5">
@@ -100,20 +99,20 @@
         <p data-hrv="32" class="lede">
           Today's Tabletop is a vibe-coded start: stock tldraw plus Magic bolted on. Next comes a rebuild where Magic owns the table and tldraw sits behind a narrow port that we can replace, DDD-led and faithful to our bounded contexts. The licence forces the replacement.
         </p>
-        <svg data-hrv="33" viewBox="0 0 1100 260" role="img" aria-label="Journey from today to own canvas">
+        <svg data-hrv="33" viewBox="0 0 1100 260" role="img" aria-label="Journey from today to own engine">
           <path data-hrv="34" d="M60 200 C 260 200, 300 90, 520 110 S 820 200, 1040 70" fill="none" stroke="#d8d2e2" stroke-width="14" stroke-linecap="round"></path>
           <path data-hrv="35" d="M60 200 C 260 200, 300 90, 520 110 S 820 200, 1040 70" fill="none" stroke="#5b2a86" stroke-width="2" stroke-dasharray="6 8"></path>
           <circle data-hrv="36" cx="60" cy="200" r="16" fill="#5b2a86"></circle>
-          <text data-hrv="37" x="60" y="240" text-anchor="middle" font-weight="700">Today</text>
-          <text data-hrv="38" x="60" y="256" text-anchor="middle" font-size="12" fill="#6b6280"><!-- @AI: this text doesn't fit, make it left-justified or something -->stock tldraw + Magic, tangled</text>
+          <text data-hrv="37" x="30" y="240" text-anchor="start" font-weight="700">Today</text>
+          <text data-hrv="38" x="30" y="256" text-anchor="start" font-size="12" fill="#6b6280">stock tldraw + Magic, tangled</text>
           <circle data-hrv="39" cx="380" cy="120" r="16" fill="#fff" stroke="#d6337f" stroke-width="3" stroke-dasharray="4 3"></circle>
-          <text data-hrv="40" x="380" y="80" text-anchor="middle" font-weight="700">Magic table behind a canvas port</text>
+          <text data-hrv="40" x="380" y="80" text-anchor="middle" font-weight="700">Magic table behind a tldraw port</text>
           <text data-hrv="41" x="380" y="98" text-anchor="middle" font-size="12" fill="#6b6280">tldraw = one adapter · only the bits Magic needs</text>
           <circle data-hrv="42" cx="720" cy="160" r="16" fill="#fff" stroke="#d6337f" stroke-width="3" stroke-dasharray="4 3"></circle>
           <text data-hrv="43" x="720" y="205" text-anchor="middle" font-weight="700">One window, many angles</text>
           <text data-hrv="44" x="720" y="222" text-anchor="middle" font-size="12" fill="#6b6280">Shuffler + table together · per-viewer rotation · our menus</text>
           <circle data-hrv="45" cx="1040" cy="70" r="20" fill="#d6337f"></circle>
-          <text data-hrv="46" x="1040" y="34" text-anchor="end" font-weight="700">Own canvas, no tldraw</text>
+          <text data-hrv="46" x="1040" y="34" text-anchor="end" font-weight="700">Own engine, no tldraw</text>
           <text data-hrv="47" x="1040" y="112" text-anchor="end" font-size="12" fill="#6b6280">every gesture an event · licence-free</text>
         </svg>
         <p data-hrv="48">
@@ -122,11 +121,10 @@
       </section>
       <section data-hrv="50" id="hard">
         <h2 data-hrv="51">
-          <!-- @AI: what is happening in this drag? is this the return to library? -->
-          What makes this hard: one drag, nine tldraw touches
+          What makes this hard: one card back to the library, six tldraw touches
         </h2>
         <p data-hrv="52" class="lede">
-          A player drags a card onto their library and the library swallows it back into the deck. That one Magic rule runs straight through tldraw's editor, with no seam between them.
+          A player drags a card from the table onto their own library. It shrinks into the deck, and the Shuffler puts it back in their library (card.returned). That one Magic rule runs straight through tldraw's editor, with no seam between them.
         </p>
         <svg data-hrv="53" viewBox="0 0 1100 330" role="img" aria-label="Library swallow sequence">
           <g data-hrv="54" font-size="13">
@@ -199,7 +197,7 @@
         <p data-hrv="114" class="lede">
           Two languages share one codebase today and have no border between them. The rebuild draws that border.
         </p>
-        <svg data-hrv="115" viewBox="0 0 1100 300" role="img" aria-label="Magic table and canvas contexts">
+        <svg data-hrv="115" viewBox="0 0 1100 300" role="img" aria-label="Magic table and tldraw contexts">
           <text data-hrv="116" x="260" y="24" text-anchor="middle" font-weight="700">Today</text>
           <ellipse data-hrv="117" cx="200" cy="150" rx="170" ry="110" fill="#e6f4ec" stroke="#2f8f5b" stroke-width="2" opacity=".9"></ellipse>
           <ellipse data-hrv="118" cx="320" cy="150" rx="170" ry="110" fill="#e7edfb" stroke="#3a5fcd" stroke-width="2" opacity=".75"></ellipse>
@@ -218,9 +216,9 @@
           <text data-hrv="132" x="720" y="112" text-anchor="middle" font-size="12">owns cards, zones, seats</text>
           <text data-hrv="133" x="720" y="128" text-anchor="middle" font-size="12">emits gestures as events</text>
           <rect data-hrv="134" x="840" y="110" width="22" height="80" fill="#fff" stroke="#d6337f" stroke-width="2" stroke-dasharray="4 3"></rect>
-          <text data-hrv="135" x="851" y="232" text-anchor="middle" font-size="12" fill="#d6337f">canvas port</text>
+          <text data-hrv="135" x="851" y="232" text-anchor="middle" font-size="12" fill="#d6337f">tldraw port</text>
           <rect data-hrv="136" x="880" y="80" width="200" height="140" fill="#e7edfb" stroke="#3a5fcd" stroke-width="2" stroke-dasharray="6 4"></rect>
-          <text data-hrv="137" x="980" y="120" text-anchor="middle" font-weight="700" fill="#3a5fcd">Canvas adapter</text>
+          <text data-hrv="137" x="980" y="120" text-anchor="middle" font-weight="700" fill="#3a5fcd">Engine adapter</text>
           <text data-hrv="138" x="980" y="142" text-anchor="middle" font-size="12">tldraw now</text>
           <text data-hrv="139" x="980" y="158" text-anchor="middle" font-size="12">ours later</text>
           <text data-hrv="140" x="980" y="180" text-anchor="middle" font-size="12" fill="#6b6280">pixels, pointer, camera</text>
@@ -314,7 +312,7 @@
               <strong>Sync</strong> <span data-hrv="229" class="chip tl">TLSocketRoom</span><span data-hrv="230" class="chip tl">useSync</span><span data-hrv="231" class="chip tl">room.updateStore</span><span data-hrv="232" class="chip tl">getCurrentSnapshot</span><span data-hrv="233" class="chip tl">store.listen (user / remote)</span><span data-hrv="234" class="chip tl">connectionStatus</span><span data-hrv="235" class="chip tl">schema + migrations</span>
             </div>
             <div data-hrv="236" class="group">
-              <strong>Canvas</strong> <span data-hrv="237" class="chip tl">pan / zoom</span><span data-hrv="238" class="chip tl">zoomToBounds</span><span data-hrv="239" class="chip tl">pageToViewport</span><span data-hrv="240" class="chip tl">select · multi-select · drag</span><span data-hrv="241" class="chip tl">hit test</span><span data-hrv="242" class="chip tl">rotation</span><span data-hrv="243" class="chip tl">z-order (index keys)</span><span data-hrv="244" class="chip tl">parent / child</span><span data-hrv="245" class="chip tl">locked shapes</span><span data-hrv="246" class="chip tl">animateShapes</span><span data-hrv="247" class="chip tl">arrow-key nudge</span>
+              <strong>Interaction</strong> <span data-hrv="237" class="chip tl">pan / zoom</span><span data-hrv="238" class="chip tl">zoomToBounds</span><span data-hrv="239" class="chip tl">pageToViewport</span><span data-hrv="240" class="chip tl">select · multi-select · drag</span><span data-hrv="241" class="chip tl">hit test</span><span data-hrv="242" class="chip tl">rotation</span><span data-hrv="243" class="chip tl">z-order (index keys)</span><span data-hrv="244" class="chip tl">parent / child</span><span data-hrv="245" class="chip tl">locked shapes</span><span data-hrv="246" class="chip tl">animateShapes</span><span data-hrv="247" class="chip tl">arrow-key nudge</span>
             </div>
             <div data-hrv="248" class="group">
               <strong>Shape framework</strong> <span data-hrv="249" class="chip tl">BaseBoxShapeUtil</span><span data-hrv="250" class="chip tl">HTMLContainer</span><span data-hrv="251" class="chip tl">onClick · onTranslateEnd</span><span data-hrv="252" class="chip tl">onDragShapesIn / Out</span><span data-hrv="253" class="chip tl">inline editing</span><span data-hrv="254" class="chip tl">StateNode tool</span><span data-hrv="255" class="chip tl">reactive signals</span>
@@ -472,7 +470,7 @@
               <td data-hrv="397"><strong>Shape</strong></td>
               <td data-hrv="398">tldraw</td>
               <td data-hrv="399">
-                tldraw's record for anything on the canvas. It should not leak into Magic code.
+                tldraw's record for anything on the table. It should not leak into Magic code.
               </td>
               <td data-hrv="400">(in Magic code) card, piece</td>
             </tr>
