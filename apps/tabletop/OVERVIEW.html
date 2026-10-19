@@ -1,9 +1,9 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>The Tabletop — overview</title>
-<style>
+<!DOCTYPE html>
+<html data-hrv-next="426" lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>The Tabletop — overview</title>
+    <style>
   :root {
     --ink: #1d1530;
     --muted: #6b6280;
@@ -55,340 +55,456 @@
   .links a { display: inline-block; margin-right: 18px; }
   .legend .chip { text-decoration: none; }
 </style>
-</head>
-<body>
-<header>
-  <h1>THE TABLETOP</h1>
-  <p>Mural's freedom with Magic's physics. A shared canvas where cards arrive by themselves.</p>
-</header>
-<main>
-
-<section id="purpose">
-  <h2>Purpose</h2>
-  <p class="lede">Friends play Commander over Discord. Today the cards land on a Mural board, and the system can't see them. On the Tabletop, cards arrive from the Shuffler, and everything a player's hands do can become an event the Spine hears.</p>
-  <svg viewBox="0 0 1100 150" role="img" aria-label="Shuffler to Spine to Tabletop">
-    <rect x="10" y="40" width="200" height="70" fill="#fff" stroke="#5b2a86" stroke-width="2"/>
-    <text x="110" y="72" text-anchor="middle" font-weight="700">Shuffler</text>
-    <text x="110" y="94" text-anchor="middle" font-size="13" fill="#6b6280">library · hand</text>
-    <rect x="450" y="40" width="200" height="70" fill="#fff" stroke="#5b2a86" stroke-width="2"/>
-    <text x="550" y="72" text-anchor="middle" font-weight="700">Spine</text>
-    <text x="550" y="94" text-anchor="middle" font-size="13" fill="#6b6280">one log per table</text>
-    <rect x="890" y="40" width="200" height="70" fill="#d6337f" stroke="#d6337f" stroke-width="2"/>
-    <text x="990" y="72" text-anchor="middle" font-weight="700" fill="#fff">Tabletop</text>
-    <text x="990" y="94" text-anchor="middle" font-size="13" fill="#fff">the shared table</text>
-    <path d="M210 65 H450" stroke="#1d1530" stroke-width="2" marker-end="url(#a)"/>
-    <text x="330" y="56" text-anchor="middle" font-size="13">card.played</text>
-    <path d="M650 65 H890" stroke="#1d1530" stroke-width="2" marker-end="url(#a)"/>
-    <text x="770" y="56" text-anchor="middle" font-size="13">SSE: seat.joined, card.played</text>
-    <path d="M890 90 H650" stroke="#1d1530" stroke-width="2" marker-end="url(#a)"/>
-    <text x="770" y="108" text-anchor="middle" font-size="13">card.returned (library swallow)</text>
-    <path d="M450 90 H210" stroke="#1d1530" stroke-width="2" marker-end="url(#a)"/>
-    <text x="330" y="108" text-anchor="middle" font-size="13">card.returned</text>
-    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1d1530"/></marker></defs>
-  </svg>
-</section>
-
-<section id="direction">
-  <h2>Direction</h2>
-  <p class="lede">Today's Tabletop is a vibe-coded start: stock tldraw plus Magic bolted on. Next comes a rebuild where Magic owns the table and tldraw sits behind a narrow port that we can replace. The licence forces the replacement.</p>
-  <svg viewBox="0 0 1100 260" role="img" aria-label="Journey from today to own canvas">
-    <path d="M60 200 C 260 200, 300 90, 520 110 S 820 200, 1040 70" fill="none" stroke="#d8d2e2" stroke-width="14" stroke-linecap="round"/>
-    <path d="M60 200 C 260 200, 300 90, 520 110 S 820 200, 1040 70" fill="none" stroke="#5b2a86" stroke-width="2" stroke-dasharray="6 8"/>
-    <circle cx="60" cy="200" r="16" fill="#5b2a86"/>
-    <text x="60" y="240" text-anchor="middle" font-weight="700">Today</text>
-    <text x="60" y="256" text-anchor="middle" font-size="12" fill="#6b6280">stock tldraw + Magic, tangled</text>
-    <circle cx="380" cy="120" r="16" fill="#fff" stroke="#d6337f" stroke-width="3" stroke-dasharray="4 3"/>
-    <text x="380" y="80" text-anchor="middle" font-weight="700">Magic table behind a canvas port</text>
-    <text x="380" y="98" text-anchor="middle" font-size="12" fill="#6b6280">tldraw = one adapter · only the bits Magic needs</text>
-    <circle cx="720" cy="160" r="16" fill="#fff" stroke="#d6337f" stroke-width="3" stroke-dasharray="4 3"/>
-    <text x="720" y="205" text-anchor="middle" font-weight="700">One window, many angles</text>
-    <text x="720" y="222" text-anchor="middle" font-size="12" fill="#6b6280">Shuffler + table together · per-viewer rotation · our menus</text>
-    <circle cx="1040" cy="70" r="20" fill="#d6337f"/>
-    <text x="1040" y="34" text-anchor="end" font-weight="700">Own canvas, no tldraw</text>
-    <text x="1040" y="112" text-anchor="end" font-size="12" fill="#6b6280">every gesture an event · licence-free</text>
-  </svg>
-  <p><span class="directional">directional</span> All three stops past "Today". Safe harbor at each stop: playable, deployed, and observable in Honeycomb.</p>
-</section>
-
-<section id="hard">
-  <h2>What makes this hard: one drag, nine tldraw touches</h2>
-  <p class="lede">A player drags a card onto their library and the library swallows it back into the deck. That one Magic rule runs straight through tldraw's editor, with no seam between them.</p>
-  <svg viewBox="0 0 1100 330" role="img" aria-label="Library swallow sequence">
-    <g font-size="13">
-      <rect x="10" y="10" width="14" height="14" fill="#e7edfb" stroke="#3a5fcd"/><text x="30" y="22">tldraw call</text>
-      <rect x="130" y="10" width="14" height="14" fill="#e6f4ec" stroke="#2f8f5b"/><text x="150" y="22">Magic rule</text>
-      <rect x="250" y="10" width="14" height="14" fill="#fff" stroke="#5b2a86"/><text x="270" y="22">fleet</text>
-    </g>
-    <g font-size="13">
-      <rect x="10" y="50" width="200" height="56" fill="#e7edfb" stroke="#3a5fcd"/>
-      <text x="110" y="74" text-anchor="middle">select.translating</text>
-      <text x="110" y="92" text-anchor="middle" fill="#6b6280">tldraw drags the card</text>
-
-      <rect x="250" y="50" width="200" height="56" fill="#e7edfb" stroke="#3a5fcd"/>
-      <text x="350" y="74" text-anchor="middle">onTranslateEnd</text>
-      <text x="350" y="92" text-anchor="middle" fill="#6b6280">+ inputs.currentPagePoint</text>
-
-      <rect x="490" y="50" width="200" height="56" fill="#e6f4ec" stroke="#2f8f5b"/>
-      <text x="590" y="74" text-anchor="middle">which zone? whose library?</text>
-      <text x="590" y="92" text-anchor="middle" fill="#6b6280">zoneHitTest.ts</text>
-
-      <rect x="730" y="50" width="200" height="56" fill="#e7edfb" stroke="#3a5fcd"/>
-      <text x="830" y="74" text-anchor="middle">getCurrentPageShapes</text>
-      <text x="830" y="92" text-anchor="middle" fill="#6b6280">+ page bounds + z-index</text>
-
-      <rect x="730" y="150" width="200" height="56" fill="#e7edfb" stroke="#3a5fcd"/>
-      <text x="830" y="174" text-anchor="middle">animateShapes</text>
-      <text x="830" y="192" text-anchor="middle" fill="#6b6280">shrink into the deck</text>
-
-      <rect x="490" y="150" width="200" height="56" fill="#fff" stroke="#5b2a86"/>
-      <text x="590" y="174" text-anchor="middle">POST /cards/return</text>
-      <text x="590" y="192" text-anchor="middle" fill="#6b6280">→ Spine → Shuffler</text>
-
-      <rect x="250" y="150" width="200" height="56" fill="#e7edfb" stroke="#3a5fcd"/>
-      <text x="350" y="174" text-anchor="middle">ok: deleteShapes</text>
-      <text x="350" y="192" text-anchor="middle" fill="#6b6280">fail: animate back</text>
-
-      <rect x="10" y="150" width="200" height="56" fill="#e7edfb" stroke="#3a5fcd"/>
-      <text x="110" y="174" text-anchor="middle">store.listen(user)</text>
-      <text x="110" y="192" text-anchor="middle" fill="#6b6280">diff → "card.zoneMoved" span</text>
-    </g>
-    <g stroke="#1d1530" stroke-width="1.6" fill="none">
-      <path d="M210 78 H248" marker-end="url(#b)"/>
-      <path d="M450 78 H488" marker-end="url(#b)"/>
-      <path d="M690 78 H728" marker-end="url(#b)"/>
-      <path d="M830 106 V148" marker-end="url(#b)"/>
-      <path d="M730 178 H692" marker-end="url(#b)"/>
-      <path d="M490 178 H452" marker-end="url(#b)"/>
-      <path d="M250 178 H212" marker-end="url(#b)"/>
-    </g>
-    <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1d1530"/></marker></defs>
-    <g font-size="14">
-      <text x="10" y="250" font-weight="700">The same shape everywhere:</text>
-      <text x="10" y="272">· Zone membership lives in <tspan font-family="monospace">shape.meta.zone</tspan>, a tldraw record field.</text>
-      <text x="10" y="292">· The server writes raw tldraw records (index keys, isLocked, parentId) inside <tspan font-family="monospace">room.updateStore</tspan>.</text>
-      <text x="10" y="312">· Domain events are worked out after the fact by diffing tldraw's store, not emitted by the gesture.</text>
-    </g>
-  </svg>
-</section>
-
-<section id="runs">
-  <h2>Where it runs</h2>
-  <p class="links">
-    <a href="http://table.jessitron.honeydemo.io">table.jessitron.honeydemo.io</a> (http only: tldraw's licence gate)
-    <a href="https://ui.honeycomb.io/modernity/environments/mtg-deck-shuffler/board/iFWhpa9AFeC/Is-Someone-Playing-Right-Now">Is someone playing?</a>
-    <a href="https://ui.honeycomb.io/modernity/environments/mtg-deck-shuffler/datasets/mtg-tabletop">mtg-tabletop (server)</a>
-    <a href="https://ui.honeycomb.io/modernity/environments/mtg-deck-shuffler/datasets/mtg-tabletop-web">mtg-tabletop-web (browser)</a>
-  </p>
-  <p class="lede">One replica, in-memory rooms: a deploy wipes every board.</p>
-</section>
-
-<section id="context-map">
-  <h2>Context map inside the Tabletop</h2>
-  <p class="lede">Two languages share one codebase today and have no border between them. The rebuild draws that border.</p>
-  <svg viewBox="0 0 1100 300" role="img" aria-label="Magic table and canvas contexts">
-    <text x="260" y="24" text-anchor="middle" font-weight="700">Today</text>
-    <ellipse cx="200" cy="150" rx="170" ry="110" fill="#e6f4ec" stroke="#2f8f5b" stroke-width="2" opacity=".9"/>
-    <ellipse cx="320" cy="150" rx="170" ry="110" fill="#e7edfb" stroke="#3a5fcd" stroke-width="2" opacity=".75"/>
-    <text x="120" y="120" text-anchor="middle" font-weight="700" fill="#2f8f5b">Magic table</text>
-    <text x="120" y="140" text-anchor="middle" font-size="12">zone · seat · tap</text>
-    <text x="120" y="156" text-anchor="middle" font-size="12">transform · passenger</text>
-    <text x="400" y="120" text-anchor="middle" font-weight="700" fill="#3a5fcd">tldraw</text>
-    <text x="400" y="140" text-anchor="middle" font-size="12">shape · page · meta</text>
-    <text x="400" y="156" text-anchor="middle" font-size="12">index · parent · tool</text>
-    <text x="260" y="190" text-anchor="middle" font-size="12" fill="#c2410c" font-weight="700">tangle</text>
-    <text x="260" y="206" text-anchor="middle" font-size="12" fill="#c2410c">ShapeUtils, store diffs,</text>
-    <text x="260" y="222" text-anchor="middle" font-size="12" fill="#c2410c">raw records on the server</text>
-
-    <text x="830" y="24" text-anchor="middle" font-weight="700">Rebuild <tspan fill="#d6337f" font-size="12">(directional)</tspan></text>
-    <rect x="600" y="60" width="240" height="180" fill="#e6f4ec" stroke="#2f8f5b" stroke-width="2"/>
-    <text x="720" y="90" text-anchor="middle" font-weight="700" fill="#2f8f5b">Magic table</text>
-    <text x="720" y="112" text-anchor="middle" font-size="12">owns cards, zones, seats</text>
-    <text x="720" y="128" text-anchor="middle" font-size="12">emits gestures as events</text>
-    <rect x="840" y="110" width="22" height="80" fill="#fff" stroke="#d6337f" stroke-width="2" stroke-dasharray="4 3"/>
-    <text x="851" y="232" text-anchor="middle" font-size="12" fill="#d6337f">canvas port</text>
-    <rect x="880" y="80" width="200" height="140" fill="#e7edfb" stroke="#3a5fcd" stroke-width="2" stroke-dasharray="6 4"/>
-    <text x="980" y="120" text-anchor="middle" font-weight="700" fill="#3a5fcd">Canvas adapter</text>
-    <text x="980" y="142" text-anchor="middle" font-size="12">tldraw now</text>
-    <text x="980" y="158" text-anchor="middle" font-size="12">ours later</text>
-    <text x="980" y="180" text-anchor="middle" font-size="12" fill="#6b6280">pixels, pointer, camera</text>
-  </svg>
-</section>
-
-<section id="architecture">
-  <h2>Architecture today</h2>
-  <svg viewBox="0 0 1100 380" role="img" aria-label="Client and server architecture">
-    <defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1d1530"/></marker></defs>
-    <text x="20" y="22" font-weight="700">Browser</text>
-    <rect x="20" y="34" width="500" height="320" fill="#fff" stroke="#d8d2e2"/>
-    <rect x="40" y="50" width="460" height="44" fill="#e7edfb" stroke="#3a5fcd"/>
-    <text x="270" y="77" text-anchor="middle">&lt;Tldraw&gt; — full stock UI, all default shapes and tools</text>
-    <g font-size="13">
-      <rect x="40" y="110" width="220" height="110" fill="#e6f4ec" stroke="#2f8f5b"/>
-      <text x="150" y="132" text-anchor="middle" font-weight="700">5 ShapeUtils</text>
-      <text x="150" y="152" text-anchor="middle">card · zone · counter</text>
-      <text x="150" y="170" text-anchor="middle">life counter · deck title</text>
-      <text x="150" y="196" text-anchor="middle" fill="#c2410c">domain rules in tldraw hooks</text>
-      <rect x="280" y="110" width="220" height="110" fill="#e6f4ec" stroke="#2f8f5b"/>
-      <text x="390" y="132" text-anchor="middle" font-weight="700">UI overrides</text>
-      <text x="390" y="152" text-anchor="middle">Counter tool · card menu</text>
-      <text x="390" y="170" text-anchor="middle">copy blocked · undo spans</text>
-      <text x="390" y="188" text-anchor="middle">library portal · 😠 button</text>
-      <rect x="40" y="236" width="460" height="44" fill="#e6f4ec" stroke="#2f8f5b"/>
-      <text x="270" y="263" text-anchor="middle">store listeners → spans (arrivals, physics, reconnects)</text>
-      <rect x="40" y="296" width="460" height="44" fill="#e7edfb" stroke="#3a5fcd"/>
-      <text x="270" y="323" text-anchor="middle">useSync — tldraw sync client</text>
-    </g>
-    <text x="600" y="22" font-weight="700">Tabletop server (Express + ws)</text>
-    <rect x="600" y="34" width="480" height="320" fill="#fff" stroke="#d8d2e2"/>
-    <g font-size="13">
-      <rect x="620" y="296" width="440" height="44" fill="#e7edfb" stroke="#3a5fcd"/>
-      <text x="840" y="323" text-anchor="middle">TLSocketRoom per table, in memory (rooms.ts)</text>
-      <rect x="620" y="200" width="440" height="80" fill="#fdeee4" stroke="#c2410c"/>
-      <text x="840" y="224" text-anchor="middle" font-weight="700">seatJoined · cardArrival · cardRemoval · tableFurniture</text>
-      <text x="840" y="244" text-anchor="middle">Magic layout (cardLayout.ts, pure) written as</text>
-      <text x="840" y="262" text-anchor="middle">hand-built tldraw records via room.updateStore</text>
-      <rect x="620" y="110" width="210" height="70" fill="#e6f4ec" stroke="#2f8f5b"/>
-      <text x="725" y="138" text-anchor="middle">spineSubscriber (SSE)</text>
-      <text x="725" y="158" text-anchor="middle">spineEventDispatch</text>
-      <rect x="850" y="110" width="210" height="70" fill="#e6f4ec" stroke="#2f8f5b"/>
-      <text x="955" y="138" text-anchor="middle">POST /cards/return</text>
-      <text x="955" y="158" text-anchor="middle">sendCardReturned</text>
-      <rect x="620" y="50" width="440" height="44" fill="#fff" stroke="#5b2a86"/>
-      <text x="840" y="77" text-anchor="middle">Spine (Ruby service)</text>
-    </g>
-    <g stroke="#1d1530" stroke-width="1.6" fill="none">
-      <path d="M500 318 H618" marker-end="url(#c)"/>
-      <path d="M618 330 H502" marker-end="url(#c)"/>
-      <path d="M725 94 V108" marker-end="url(#c)"/>
-      <path d="M955 108 V96" marker-end="url(#c)"/>
-      <path d="M725 180 V198" marker-end="url(#c)"/>
-      <path d="M840 280 V294" marker-end="url(#c)"/>
-    </g>
-    <text x="560" y="310" text-anchor="middle" font-size="12">websocket</text>
-    <text x="560" y="348" text-anchor="middle" font-size="12">tldraw diffs</text>
-  </svg>
-</section>
-
-<section id="inventory">
-  <h2>What tldraw gives us, by who needs it</h2>
-  <p class="lede">The core of the boundary design. Left: ours. Middle: tldraw we actually lean on, which the port must provide. Right: tldraw we ship to players but Magic doesn't use.</p>
-  <div class="cols">
-    <div class="col magic">
-      <h3 style="color:var(--magic)">Magic domain (ours)</h3>
-      <div class="group"><b>Card</b>
-        <span class="chip magic">tap / untap (click)</span><span class="chip magic">tap the whole selection</span><span class="chip magic">transform</span><span class="chip magic">turn face down</span><span class="chip magic">sleeve colour</span><span class="chip magic">commander ghost</span></div>
-      <div class="group"><b>Zones</b>
-        <span class="chip magic">library · command · graveyard · exile · the Stack · playmat</span><span class="chip magic">armed-zone highlight</span><span class="chip magic">zone entry rules</span><span class="chip magic">stack cascade</span><span class="chip magic">library swallow</span></div>
-      <div class="group"><b>Passengers</b>
-        <span class="chip magic">counter rides a card</span><span class="chip magic">note rides a card</span><span class="chip magic">evicted on graveyard/exile/library</span></div>
-      <div class="group"><b>Seat furniture</b>
-        <span class="chip magic">player area at seat.joined</span><span class="chip magic">life counter</span><span class="chip magic">commander damage</span><span class="chip magic">deck title</span></div>
-      <div class="group"><b>Fleet</b>
-        <span class="chip magic">Spine SSE in</span><span class="chip magic">card.returned out</span><span class="chip magic">dedup by instanceId</span><span class="chip magic">physics spans</span><span class="chip magic">table-vs-log diagnostic</span></div>
-    </div>
-    <div class="col tl">
-      <h3 style="color:var(--tl)">tldraw we use: the port</h3>
-      <div class="group"><b>Sync</b>
-        <span class="chip tl">TLSocketRoom</span><span class="chip tl">useSync</span><span class="chip tl">room.updateStore</span><span class="chip tl">getCurrentSnapshot</span><span class="chip tl">store.listen (user / remote)</span><span class="chip tl">connectionStatus</span><span class="chip tl">schema + migrations</span></div>
-      <div class="group"><b>Canvas</b>
-        <span class="chip tl">pan / zoom</span><span class="chip tl">zoomToBounds</span><span class="chip tl">pageToViewport</span><span class="chip tl">select · multi-select · drag</span><span class="chip tl">hit test</span><span class="chip tl">rotation</span><span class="chip tl">z-order (index keys)</span><span class="chip tl">parent / child</span><span class="chip tl">locked shapes</span><span class="chip tl">animateShapes</span><span class="chip tl">arrow-key nudge</span></div>
-      <div class="group"><b>Shape framework</b>
-        <span class="chip tl">BaseBoxShapeUtil</span><span class="chip tl">HTMLContainer</span><span class="chip tl">onClick · onTranslateEnd</span><span class="chip tl">onDragShapesIn / Out</span><span class="chip tl">inline editing</span><span class="chip tl">StateNode tool</span><span class="chip tl">reactive signals</span></div>
-      <div class="group"><b>Stock shapes</b>
-        <span class="chip tl">image (playmat, card back)</span><span class="chip tl">note (sticky)</span></div>
-      <div class="group"><b>Chrome</b>
-        <span class="chip tl">toolbar</span><span class="chip tl">context menu</span><span class="chip tl">reorder</span><span class="chip tl">undo / redo (shared!)</span><span class="chip tl">duplicate (ctrl-d)</span><span class="chip tl">toasts</span></div>
-    </div>
-    <div class="col unused">
-      <h3 style="color:var(--unused)">tldraw exposed, unused by Magic</h3>
-      <div class="group"><b>Mural joy? (decide)</b>
-        <span class="chip tl" style="border-style:dashed">draw / scribble</span><span class="chip tl" style="border-style:dashed">arrow</span><span class="chip tl" style="border-style:dashed">text</span><span class="chip tl" style="border-style:dashed">laser</span><span class="chip tl" style="border-style:dashed">image paste</span></div>
-      <div class="group"><b>Shapes and tools</b>
-        <span class="chip unused">geo</span><span class="chip unused">line</span><span class="chip unused">frame</span><span class="chip unused">highlight</span><span class="chip unused">eraser</span><span class="chip unused">zoom tool</span><span class="chip unused">embed</span><span class="chip unused">bookmark</span><span class="chip unused">video</span></div>
-      <div class="group"><b>UI</b>
-        <span class="chip unused">style panel</span><span class="chip unused">main menu</span><span class="chip unused">pages</span><span class="chip unused">export</span><span class="chip unused">help / shortcuts</span><span class="chip unused">quick actions</span><span class="chip unused">minimap</span><span class="chip unused">copy / paste (blocked)</span></div>
-      <div class="group"><b>Wire</b>
-        <span class="chip unused">defaultShapeSchemas on the server</span></div>
-    </div>
-  </div>
-</section>
-
-<section id="tangle">
-  <h2>Where the code sits</h2>
-  <p class="legend"><span class="chip magic">pure domain, no tldraw</span><span class="chip tangle">Magic rules tangled with editor calls</span><span class="chip tl">tldraw glue</span></p>
-  <h3>Browser</h3>
-  <p>
-    <span class="chip magic">openSpotNearZoneEdge</span><span class="chip magic">counterTextFit</span><span class="chip magic">sessionId</span><span class="chip magic">chooseLicenseKey</span><span class="chip magic">observability</span>
-    <span class="chip tangle">zoneHitTest</span><span class="chip tangle">cardZoneEntry</span><span class="chip tangle">cardSwallow</span><span class="chip tangle">cardPassengers</span><span class="chip tangle">cardTapClick</span><span class="chip tangle">MtgCardShapeUtil</span><span class="chip tangle">MtgCounterShapeUtil</span><span class="chip tangle">CardContextMenu</span><span class="chip tangle">usePhysicsAnnouncements</span>
-    <span class="chip tl">TablePage</span><span class="chip tl">MtgZone / LifeCounter / Title ShapeUtils</span><span class="chip tl">MtgCounterTool</span><span class="chip tl">LibraryPortalOverlay</span><span class="chip tl">clearStaleSelection…</span><span class="chip tl">closeContextMenu…</span><span class="chip tl">useCardArrivalSpans</span><span class="chip tl">useReconnectSpans</span><span class="chip tl">cardTap (nearly pure)</span><span class="chip tl">snapshotCanvas (good seam)</span>
-  </p>
-  <h3>Server</h3>
-  <p>
-    <span class="chip magic">cardLayout</span><span class="chip magic">spineSubscriber</span><span class="chip magic">spineEventDispatch</span><span class="chip magic">contractValidation</span><span class="chip magic">cardReturned</span><span class="chip magic">sendCardReturned</span><span class="chip magic">diagnostic</span>
-    <span class="chip tangle">tableFurniture</span><span class="chip tangle">seatJoined</span><span class="chip tangle">cardArrival</span><span class="chip tangle">cardRemoval</span>
-    <span class="chip tl">rooms (exposes TLSocketRoom to every caller)</span><span class="chip tl">server (ws upgrade)</span>
-  </p>
-  <h3>Shared</h3>
-  <p><span class="chip magic">tableState</span><span class="chip magic">cardSource</span><span class="chip magic">passengerTypes</span><span class="chip magic">slugify</span><span class="chip tangle">mtg*Shape: domain props + tldraw validators + migrations in one file</span></p>
-</section>
-
-<section id="invariants">
-  <h2>Invariants</h2>
-  <table>
-    <tr><th>Must stay true</th><th>Kind</th></tr>
-    <tr><td>Physics, not meaning. The table knows which card, where, and what hands did. It never interprets.</td><td><span class="tag">domain</span></td></tr>
-    <tr><td>No privileged actor: anyone can tap, move, or turn over any card. Face-down is depiction, not secrecy.</td><td><span class="tag">domain</span></td></tr>
-    <tr><td>The sync server stays dumb: it replicates the presentation. Authority lives in the Spine.</td><td><span class="tag">architecture</span></td></tr>
-    <tr><td>A card.played for a seat that hasn't joined is rejected, never self-healed.</td><td><span class="tag">architecture</span></td></tr>
-    <tr><td>Zones stay disjoint, at least 20 units apart.</td><td><span class="tag">design</span></td></tr>
-    <tr><td>Square corners, except cards and playmats. Fleet tokens, Orbitron for chrome.</td><td><span class="tag">design</span></td></tr>
-    <tr><td>Never say "flip". Say transform, or turn face down.</td><td><span class="tag">code style</span></td></tr>
-    <tr><td>Observable: every interesting thing goes on a span. Never <code>span.addEvent</code>.</td><td><span class="tag">code style</span></td></tr>
-  </table>
-</section>
-
-<section id="terms">
-  <h2>Domain terms</h2>
-  <table>
-    <tr><th>Term</th><th>Context</th><th>Means</th><th>Avoid</th></tr>
-    <tr><td><b>Zone</b></td><td>Magic table</td><td>A region a card can be in: library, command, graveyard, exile, the Stack, playmat. It is geography, not rules.</td><td>area, region</td></tr>
-    <tr><td><b>Furniture</b></td><td>Magic table</td><td>The locked shapes drawn for a seat: zones, playmat, life counter, deck title.</td><td>background, layout</td></tr>
-    <tr><td><b>Passenger</b></td><td>Magic table</td><td>A counter or note riding on a card. It moves and taps with its card.</td><td>child, attachment</td></tr>
-    <tr><td><b>Swallow</b></td><td>Magic table ↔ fleet</td><td>Dropping a card on your library sends it back to the Shuffler (card.returned).</td><td>delete, discard</td></tr>
-    <tr><td><b>Transform</b> / <b>Turn face down</b></td><td>Magic table</td><td>Show the other face of a two-faced card, or show the card back.</td><td>flip</td></tr>
-    <tr><td><b>Shape</b></td><td>tldraw</td><td>tldraw's record for anything on the canvas. It should not leak into Magic code.</td><td>(in Magic code) card, piece</td></tr>
-  </table>
-</section>
-
-<section id="work">
-  <h2>Current work</h2>
-  <svg viewBox="0 0 1100 170" role="img" aria-label="Current work">
-    <g font-size="13">
-      <rect x="10" y="20" width="250" height="120" fill="#fff" stroke="#d6337f" stroke-width="2" stroke-dasharray="6 4"/>
-      <text x="135" y="48" text-anchor="middle" font-weight="700">Rebuild behind a port</text>
-      <text x="135" y="70" text-anchor="middle">this overview → boundary design</text>
-      <text x="135" y="88" text-anchor="middle">→ new Tabletop</text>
-      <text x="135" y="122" text-anchor="middle" fill="#d6337f" font-weight="700">directional</text>
-      <rect x="290" y="20" width="250" height="120" fill="#fff" stroke="#5b2a86"/>
-      <text x="415" y="48" text-anchor="middle" font-weight="700">tabletop-view-rotation</text>
-      <text x="415" y="70" text-anchor="middle">each player turns their own view</text>
-      <text x="415" y="88" text-anchor="middle">in 90° steps</text>
-      <text x="415" y="122" text-anchor="middle" fill="#6b6280">ready · needs a wrapper we own</text>
-      <rect x="570" y="20" width="250" height="120" fill="#fff" stroke="#5b2a86"/>
-      <text x="695" y="48" text-anchor="middle" font-weight="700">persists-physical-events</text>
-      <text x="695" y="70" text-anchor="middle">every gesture to the Spine log</text>
-      <text x="695" y="88" text-anchor="middle">log → TableState projection</text>
-      <text x="695" y="122" text-anchor="middle" fill="#6b6280">ready · today: diffing the store</text>
-      <rect x="850" y="20" width="240" height="120" fill="#fff" stroke="#5b2a86"/>
-      <text x="970" y="48" text-anchor="middle" font-weight="700">cards-come-and-go</text>
-      <text x="970" y="70" text-anchor="middle">two-way card transit</text>
-      <text x="970" y="88" text-anchor="middle">table-shape-by-max-players</text>
-      <text x="970" y="122" text-anchor="middle" fill="#6b6280">ready</text>
-    </g>
-  </svg>
-  <p>Specs and tickets: <code>.scratch/&lt;feature&gt;/</code> at the repo root. Inbox: <code>TODO.md</code>.</p>
-</section>
-
-</main>
-</body>
+  </head>
+  <body data-hrv="1">
+    <header data-hrv="2">
+      <h1 data-hrv="3">THE TABLETOP</h1>
+      <p data-hrv="4">
+        Mural's freedom with Magic's physics. A shared canvas where cards arrive by themselves.
+      </p>
+    </header>
+    <main data-hrv="5">
+      <section data-hrv="6" id="purpose">
+        <h2 data-hrv="7">Purpose</h2>
+        <p data-hrv="8" class="lede">
+          Friends play Commander over Discord. Today the cards land on a Mural board, and the system can't see them. On the Tabletop, cards arrive from the Shuffler, and everything a player's hands do can become an event the Spine hears.
+        </p>
+        <svg data-hrv="9" viewBox="0 0 1100 150" role="img" aria-label="Shuffler to Spine to Tabletop">
+          <rect data-hrv="10" x="10" y="40" width="200" height="70" fill="#fff" stroke="#5b2a86" stroke-width="2"></rect>
+          <text data-hrv="11" x="110" y="72" text-anchor="middle" font-weight="700">Shuffler</text>
+          <text data-hrv="12" x="110" y="94" text-anchor="middle" font-size="13" fill="#6b6280">library · hand</text>
+          <rect data-hrv="13" x="450" y="40" width="200" height="70" fill="#fff" stroke="#5b2a86" stroke-width="2"></rect>
+          <text data-hrv="14" x="550" y="72" text-anchor="middle" font-weight="700">Spine</text>
+          <text data-hrv="15" x="550" y="94" text-anchor="middle" font-size="13" fill="#6b6280">one log per table</text>
+          <rect data-hrv="16" x="890" y="40" width="200" height="70" fill="#d6337f" stroke="#d6337f" stroke-width="2"></rect>
+          <text data-hrv="17" x="990" y="72" text-anchor="middle" font-weight="700" fill="#fff">Tabletop</text>
+          <text data-hrv="18" x="990" y="94" text-anchor="middle" font-size="13" fill="#fff">the shared table</text>
+          <path data-hrv="19" d="M210 65 H450" stroke="#1d1530" stroke-width="2" marker-end="url(#a)"></path>
+          <text data-hrv="20" x="330" y="56" text-anchor="middle" font-size="13">card.played</text>
+          <path data-hrv="21" d="M650 65 H890" stroke="#1d1530" stroke-width="2" marker-end="url(#a)"></path>
+          <text data-hrv="22" x="770" y="56" text-anchor="middle" font-size="13">SSE: seat.joined, card.played</text>
+          <path data-hrv="23" d="M890 90 H650" stroke="#1d1530" stroke-width="2" marker-end="url(#a)"></path>
+          <text data-hrv="24" x="770" y="108" text-anchor="middle" font-size="13">card.returned (library swallow)</text>
+          <path data-hrv="25" d="M450 90 H210" stroke="#1d1530" stroke-width="2" marker-end="url(#a)"></path>
+          <text data-hrv="26" x="330" y="108" text-anchor="middle" font-size="13">card.returned</text>
+          <defs data-hrv="27">
+            <marker data-hrv="28" id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path data-hrv="29" d="M0 0 L10 5 L0 10 z" fill="#1d1530"></path>
+            </marker>
+          </defs>
+        </svg>
+      </section>
+      <section data-hrv="30" id="direction">
+        <h2 data-hrv="31">Direction</h2>
+        <p data-hrv="32" class="lede">
+          Today's Tabletop is a vibe-coded start: stock tldraw plus Magic bolted on. Next comes a rebuild where Magic owns the table and tldraw sits behind a narrow port that we can replace. The licence forces the replacement.
+        </p>
+        <svg data-hrv="33" viewBox="0 0 1100 260" role="img" aria-label="Journey from today to own canvas">
+          <path data-hrv="34" d="M60 200 C 260 200, 300 90, 520 110 S 820 200, 1040 70" fill="none" stroke="#d8d2e2" stroke-width="14" stroke-linecap="round"></path>
+          <path data-hrv="35" d="M60 200 C 260 200, 300 90, 520 110 S 820 200, 1040 70" fill="none" stroke="#5b2a86" stroke-width="2" stroke-dasharray="6 8"></path>
+          <circle data-hrv="36" cx="60" cy="200" r="16" fill="#5b2a86"></circle>
+          <text data-hrv="37" x="60" y="240" text-anchor="middle" font-weight="700">Today</text>
+          <text data-hrv="38" x="60" y="256" text-anchor="middle" font-size="12" fill="#6b6280">stock tldraw + Magic, tangled</text>
+          <circle data-hrv="39" cx="380" cy="120" r="16" fill="#fff" stroke="#d6337f" stroke-width="3" stroke-dasharray="4 3"></circle>
+          <text data-hrv="40" x="380" y="80" text-anchor="middle" font-weight="700">Magic table behind a canvas port</text>
+          <text data-hrv="41" x="380" y="98" text-anchor="middle" font-size="12" fill="#6b6280">tldraw = one adapter · only the bits Magic needs</text>
+          <circle data-hrv="42" cx="720" cy="160" r="16" fill="#fff" stroke="#d6337f" stroke-width="3" stroke-dasharray="4 3"></circle>
+          <text data-hrv="43" x="720" y="205" text-anchor="middle" font-weight="700">One window, many angles</text>
+          <text data-hrv="44" x="720" y="222" text-anchor="middle" font-size="12" fill="#6b6280">Shuffler + table together · per-viewer rotation · our menus</text>
+          <circle data-hrv="45" cx="1040" cy="70" r="20" fill="#d6337f"></circle>
+          <text data-hrv="46" x="1040" y="34" text-anchor="end" font-weight="700">Own canvas, no tldraw</text>
+          <text data-hrv="47" x="1040" y="112" text-anchor="end" font-size="12" fill="#6b6280">every gesture an event · licence-free</text>
+        </svg>
+        <p data-hrv="48">
+          <span data-hrv="49" class="directional">directional</span> All three stops past "Today". Safe harbor at each stop: playable, deployed, and observable in Honeycomb.
+        </p>
+      </section>
+      <section data-hrv="50" id="hard">
+        <h2 data-hrv="51">What makes this hard: one drag, nine tldraw touches</h2>
+        <p data-hrv="52" class="lede">
+          A player drags a card onto their library and the library swallows it back into the deck. That one Magic rule runs straight through tldraw's editor, with no seam between them.
+        </p>
+        <svg data-hrv="53" viewBox="0 0 1100 330" role="img" aria-label="Library swallow sequence">
+          <g data-hrv="54" font-size="13">
+            <rect data-hrv="55" x="10" y="10" width="14" height="14" fill="#e7edfb" stroke="#3a5fcd"></rect>
+            <text data-hrv="56" x="30" y="22">tldraw call</text>
+            <rect data-hrv="57" x="130" y="10" width="14" height="14" fill="#e6f4ec" stroke="#2f8f5b"></rect>
+            <text data-hrv="58" x="150" y="22">Magic rule</text>
+            <rect data-hrv="59" x="250" y="10" width="14" height="14" fill="#fff" stroke="#5b2a86"></rect>
+            <text data-hrv="60" x="270" y="22">fleet</text>
+          </g>
+          <g data-hrv="61" font-size="13">
+            <rect data-hrv="62" x="10" y="50" width="200" height="56" fill="#e7edfb" stroke="#3a5fcd"></rect>
+            <text data-hrv="63" x="110" y="74" text-anchor="middle">select.translating</text>
+            <text data-hrv="64" x="110" y="92" text-anchor="middle" fill="#6b6280">tldraw drags the card</text>
+            <rect data-hrv="65" x="250" y="50" width="200" height="56" fill="#e7edfb" stroke="#3a5fcd"></rect>
+            <text data-hrv="66" x="350" y="74" text-anchor="middle">onTranslateEnd</text>
+            <text data-hrv="67" x="350" y="92" text-anchor="middle" fill="#6b6280">+ inputs.currentPagePoint</text>
+            <rect data-hrv="68" x="490" y="50" width="200" height="56" fill="#e6f4ec" stroke="#2f8f5b"></rect>
+            <text data-hrv="69" x="590" y="74" text-anchor="middle">which zone? whose library?</text>
+            <text data-hrv="70" x="590" y="92" text-anchor="middle" fill="#6b6280">zoneHitTest.ts</text>
+            <rect data-hrv="71" x="730" y="50" width="200" height="56" fill="#e7edfb" stroke="#3a5fcd"></rect>
+            <text data-hrv="72" x="830" y="74" text-anchor="middle">getCurrentPageShapes</text>
+            <text data-hrv="73" x="830" y="92" text-anchor="middle" fill="#6b6280">+ page bounds + z-index</text>
+            <rect data-hrv="74" x="730" y="150" width="200" height="56" fill="#e7edfb" stroke="#3a5fcd"></rect>
+            <text data-hrv="75" x="830" y="174" text-anchor="middle">animateShapes</text>
+            <text data-hrv="76" x="830" y="192" text-anchor="middle" fill="#6b6280">shrink into the deck</text>
+            <rect data-hrv="77" x="490" y="150" width="200" height="56" fill="#fff" stroke="#5b2a86"></rect>
+            <text data-hrv="78" x="590" y="174" text-anchor="middle">POST /cards/return</text>
+            <text data-hrv="79" x="590" y="192" text-anchor="middle" fill="#6b6280">→ Spine → Shuffler</text>
+            <rect data-hrv="80" x="250" y="150" width="200" height="56" fill="#e7edfb" stroke="#3a5fcd"></rect>
+            <text data-hrv="81" x="350" y="174" text-anchor="middle">ok: deleteShapes</text>
+            <text data-hrv="82" x="350" y="192" text-anchor="middle" fill="#6b6280">fail: animate back</text>
+            <rect data-hrv="83" x="10" y="150" width="200" height="56" fill="#e7edfb" stroke="#3a5fcd"></rect>
+            <text data-hrv="84" x="110" y="174" text-anchor="middle">store.listen(user)</text>
+            <text data-hrv="85" x="110" y="192" text-anchor="middle" fill="#6b6280">diff → "card.zoneMoved" span</text>
+          </g>
+          <g data-hrv="86" stroke="#1d1530" stroke-width="1.6" fill="none">
+            <path data-hrv="87" d="M210 78 H248" marker-end="url(#b)"></path>
+            <path data-hrv="88" d="M450 78 H488" marker-end="url(#b)"></path>
+            <path data-hrv="89" d="M690 78 H728" marker-end="url(#b)"></path>
+            <path data-hrv="90" d="M830 106 V148" marker-end="url(#b)"></path>
+            <path data-hrv="91" d="M730 178 H692" marker-end="url(#b)"></path>
+            <path data-hrv="92" d="M490 178 H452" marker-end="url(#b)"></path>
+            <path data-hrv="93" d="M250 178 H212" marker-end="url(#b)"></path>
+          </g>
+          <defs data-hrv="94">
+            <marker data-hrv="95" id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path data-hrv="96" d="M0 0 L10 5 L0 10 z" fill="#1d1530"></path>
+            </marker>
+          </defs>
+          <g data-hrv="97" font-size="14">
+            <text data-hrv="98" x="10" y="250" font-weight="700">The same shape everywhere:</text>
+            <text data-hrv="99" x="10" y="272">· Zone membership lives in <tspan data-hrv="100" font-family="monospace">shape.meta.zone</tspan>, a tldraw record field.</text>
+            <text data-hrv="101" x="10" y="292">· The server writes raw tldraw records (index keys, isLocked, parentId) inside <tspan data-hrv="102" font-family="monospace">room.updateStore</tspan>.</text>
+            <text data-hrv="103" x="10" y="312">· Domain events are worked out after the fact by diffing tldraw's store, not emitted by the gesture.</text>
+          </g>
+        </svg>
+      </section>
+      <section data-hrv="104" id="runs">
+        <h2 data-hrv="105">Where it runs</h2>
+        <p data-hrv="106" class="links">
+          <a data-hrv="107" href="http://table.jessitron.honeydemo.io">table.jessitron.honeydemo.io</a> (http only: tldraw's licence gate) <a data-hrv="108" href="https://ui.honeycomb.io/modernity/environments/mtg-deck-shuffler/board/iFWhpa9AFeC/Is-Someone-Playing-Right-Now">Is someone playing?</a> <a data-hrv="109" href="https://ui.honeycomb.io/modernity/environments/mtg-deck-shuffler/datasets/mtg-tabletop">mtg-tabletop (server)</a> <a data-hrv="110" href="https://ui.honeycomb.io/modernity/environments/mtg-deck-shuffler/datasets/mtg-tabletop-web">mtg-tabletop-web (browser)</a>
+        </p>
+        <p data-hrv="111" class="lede">
+          One replica, in-memory rooms: a deploy wipes every board.
+        </p>
+      </section>
+      <section data-hrv="112" id="context-map">
+        <h2 data-hrv="113">Context map inside the Tabletop</h2>
+        <p data-hrv="114" class="lede">
+          Two languages share one codebase today and have no border between them. The rebuild draws that border.
+        </p>
+        <svg data-hrv="115" viewBox="0 0 1100 300" role="img" aria-label="Magic table and canvas contexts">
+          <text data-hrv="116" x="260" y="24" text-anchor="middle" font-weight="700">Today</text>
+          <ellipse data-hrv="117" cx="200" cy="150" rx="170" ry="110" fill="#e6f4ec" stroke="#2f8f5b" stroke-width="2" opacity=".9"></ellipse>
+          <ellipse data-hrv="118" cx="320" cy="150" rx="170" ry="110" fill="#e7edfb" stroke="#3a5fcd" stroke-width="2" opacity=".75"></ellipse>
+          <text data-hrv="119" x="120" y="120" text-anchor="middle" font-weight="700" fill="#2f8f5b">Magic table</text>
+          <text data-hrv="120" x="120" y="140" text-anchor="middle" font-size="12">zone · seat · tap</text>
+          <text data-hrv="121" x="120" y="156" text-anchor="middle" font-size="12">transform · passenger</text>
+          <text data-hrv="122" x="400" y="120" text-anchor="middle" font-weight="700" fill="#3a5fcd">tldraw</text>
+          <text data-hrv="123" x="400" y="140" text-anchor="middle" font-size="12">shape · page · meta</text>
+          <text data-hrv="124" x="400" y="156" text-anchor="middle" font-size="12">index · parent · tool</text>
+          <text data-hrv="125" x="260" y="190" text-anchor="middle" font-size="12" fill="#c2410c" font-weight="700">tangle</text>
+          <text data-hrv="126" x="260" y="206" text-anchor="middle" font-size="12" fill="#c2410c">ShapeUtils, store diffs,</text>
+          <text data-hrv="127" x="260" y="222" text-anchor="middle" font-size="12" fill="#c2410c">raw records on the server</text>
+          <text data-hrv="128" x="830" y="24" text-anchor="middle" font-weight="700">Rebuild <tspan data-hrv="129" fill="#d6337f" font-size="12">(directional)</tspan></text>
+          <rect data-hrv="130" x="600" y="60" width="240" height="180" fill="#e6f4ec" stroke="#2f8f5b" stroke-width="2"></rect>
+          <text data-hrv="131" x="720" y="90" text-anchor="middle" font-weight="700" fill="#2f8f5b">Magic table</text>
+          <text data-hrv="132" x="720" y="112" text-anchor="middle" font-size="12">owns cards, zones, seats</text>
+          <text data-hrv="133" x="720" y="128" text-anchor="middle" font-size="12">emits gestures as events</text>
+          <rect data-hrv="134" x="840" y="110" width="22" height="80" fill="#fff" stroke="#d6337f" stroke-width="2" stroke-dasharray="4 3"></rect>
+          <text data-hrv="135" x="851" y="232" text-anchor="middle" font-size="12" fill="#d6337f">canvas port</text>
+          <rect data-hrv="136" x="880" y="80" width="200" height="140" fill="#e7edfb" stroke="#3a5fcd" stroke-width="2" stroke-dasharray="6 4"></rect>
+          <text data-hrv="137" x="980" y="120" text-anchor="middle" font-weight="700" fill="#3a5fcd">Canvas adapter</text>
+          <text data-hrv="138" x="980" y="142" text-anchor="middle" font-size="12">tldraw now</text>
+          <text data-hrv="139" x="980" y="158" text-anchor="middle" font-size="12">ours later</text>
+          <text data-hrv="140" x="980" y="180" text-anchor="middle" font-size="12" fill="#6b6280">pixels, pointer, camera</text>
+        </svg>
+      </section>
+      <section data-hrv="141" id="architecture">
+        <h2 data-hrv="142">Architecture today</h2>
+        <svg data-hrv="143" viewBox="0 0 1100 380" role="img" aria-label="Client and server architecture">
+          <defs data-hrv="144">
+            <marker data-hrv="145" id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path data-hrv="146" d="M0 0 L10 5 L0 10 z" fill="#1d1530"></path>
+            </marker>
+          </defs>
+          <text data-hrv="147" x="20" y="22" font-weight="700">Browser</text>
+          <rect data-hrv="148" x="20" y="34" width="500" height="320" fill="#fff" stroke="#d8d2e2"></rect>
+          <rect data-hrv="149" x="40" y="50" width="460" height="44" fill="#e7edfb" stroke="#3a5fcd"></rect>
+          <text data-hrv="150" x="270" y="77" text-anchor="middle">&lt;Tldraw&gt; — full stock UI, all default shapes and tools</text>
+          <g data-hrv="151" font-size="13">
+            <rect data-hrv="152" x="40" y="110" width="220" height="110" fill="#e6f4ec" stroke="#2f8f5b"></rect>
+            <text data-hrv="153" x="150" y="132" text-anchor="middle" font-weight="700">5 ShapeUtils</text>
+            <text data-hrv="154" x="150" y="152" text-anchor="middle">card · zone · counter</text>
+            <text data-hrv="155" x="150" y="170" text-anchor="middle">life counter · deck title</text>
+            <text data-hrv="156" x="150" y="196" text-anchor="middle" fill="#c2410c">domain rules in tldraw hooks</text>
+            <rect data-hrv="157" x="280" y="110" width="220" height="110" fill="#e6f4ec" stroke="#2f8f5b"></rect>
+            <text data-hrv="158" x="390" y="132" text-anchor="middle" font-weight="700">UI overrides</text>
+            <text data-hrv="159" x="390" y="152" text-anchor="middle">Counter tool · card menu</text>
+            <text data-hrv="160" x="390" y="170" text-anchor="middle">copy blocked · undo spans</text>
+            <text data-hrv="161" x="390" y="188" text-anchor="middle">library portal · 😠 button</text>
+            <rect data-hrv="162" x="40" y="236" width="460" height="44" fill="#e6f4ec" stroke="#2f8f5b"></rect>
+            <text data-hrv="163" x="270" y="263" text-anchor="middle">store listeners → spans (arrivals, physics, reconnects)</text>
+            <rect data-hrv="164" x="40" y="296" width="460" height="44" fill="#e7edfb" stroke="#3a5fcd"></rect>
+            <text data-hrv="165" x="270" y="323" text-anchor="middle">useSync — tldraw sync client</text>
+          </g>
+          <text data-hrv="166" x="600" y="22" font-weight="700">Tabletop server (Express + ws)</text>
+          <rect data-hrv="167" x="600" y="34" width="480" height="320" fill="#fff" stroke="#d8d2e2"></rect>
+          <g data-hrv="168" font-size="13">
+            <rect data-hrv="169" x="620" y="296" width="440" height="44" fill="#e7edfb" stroke="#3a5fcd"></rect>
+            <text data-hrv="170" x="840" y="323" text-anchor="middle">TLSocketRoom per table, in memory (rooms.ts)</text>
+            <rect data-hrv="171" x="620" y="200" width="440" height="80" fill="#fdeee4" stroke="#c2410c"></rect>
+            <text data-hrv="172" x="840" y="224" text-anchor="middle" font-weight="700">seatJoined · cardArrival · cardRemoval · tableFurniture</text>
+            <text data-hrv="173" x="840" y="244" text-anchor="middle">Magic layout (cardLayout.ts, pure) written as</text>
+            <text data-hrv="174" x="840" y="262" text-anchor="middle">hand-built tldraw records via room.updateStore</text>
+            <rect data-hrv="175" x="620" y="110" width="210" height="70" fill="#e6f4ec" stroke="#2f8f5b"></rect>
+            <text data-hrv="176" x="725" y="138" text-anchor="middle">spineSubscriber (SSE)</text>
+            <text data-hrv="177" x="725" y="158" text-anchor="middle">spineEventDispatch</text>
+            <rect data-hrv="178" x="850" y="110" width="210" height="70" fill="#e6f4ec" stroke="#2f8f5b"></rect>
+            <text data-hrv="179" x="955" y="138" text-anchor="middle">POST /cards/return</text>
+            <text data-hrv="180" x="955" y="158" text-anchor="middle">sendCardReturned</text>
+            <rect data-hrv="181" x="620" y="50" width="440" height="44" fill="#fff" stroke="#5b2a86"></rect>
+            <text data-hrv="182" x="840" y="77" text-anchor="middle">Spine (Ruby service)</text>
+          </g>
+          <g data-hrv="183" stroke="#1d1530" stroke-width="1.6" fill="none">
+            <path data-hrv="184" d="M500 318 H618" marker-end="url(#c)"></path>
+            <path data-hrv="185" d="M618 330 H502" marker-end="url(#c)"></path>
+            <path data-hrv="186" d="M725 94 V108" marker-end="url(#c)"></path>
+            <path data-hrv="187" d="M955 108 V96" marker-end="url(#c)"></path>
+            <path data-hrv="188" d="M725 180 V198" marker-end="url(#c)"></path>
+            <path data-hrv="189" d="M840 280 V294" marker-end="url(#c)"></path>
+          </g>
+          <text data-hrv="190" x="560" y="310" text-anchor="middle" font-size="12">websocket</text>
+          <text data-hrv="191" x="560" y="348" text-anchor="middle" font-size="12">tldraw diffs</text>
+        </svg>
+      </section>
+      <section data-hrv="192" id="inventory">
+        <h2 data-hrv="193">What tldraw gives us, by who needs it</h2>
+        <p data-hrv="194" class="lede">
+          The core of the boundary design. Left: ours. Middle: tldraw we actually lean on, which the port must provide. Right: tldraw we ship to players but Magic doesn't use.
+        </p>
+        <div data-hrv="195" class="cols">
+          <div data-hrv="196" class="col magic">
+            <h3 data-hrv="197" style="color:var(--magic)">Magic domain (ours)</h3>
+            <div data-hrv="198" class="group">
+              <strong>Card</strong> <span data-hrv="199" class="chip magic">tap / untap (click)</span><span data-hrv="200" class="chip magic">tap the whole selection</span><span data-hrv="201" class="chip magic">transform</span><span data-hrv="202" class="chip magic">turn face down</span><span data-hrv="203" class="chip magic">sleeve colour</span><span data-hrv="204" class="chip magic">commander ghost</span>
+            </div>
+            <div data-hrv="205" class="group">
+              <strong>Zones</strong> <span data-hrv="206" class="chip magic">library · command · graveyard · exile · the Stack · playmat</span><span data-hrv="207" class="chip magic">armed-zone highlight</span><span data-hrv="208" class="chip magic">zone entry rules</span><span data-hrv="209" class="chip magic">stack cascade</span><span data-hrv="210" class="chip magic">library swallow</span>
+            </div>
+            <div data-hrv="211" class="group">
+              <strong>Passengers</strong> <span data-hrv="212" class="chip magic">counter rides a card</span><span data-hrv="213" class="chip magic">note rides a card</span><span data-hrv="214" class="chip magic">evicted on graveyard/exile/library</span>
+            </div>
+            <div data-hrv="215" class="group">
+              <strong>Seat furniture</strong> <span data-hrv="216" class="chip magic">player area at seat.joined</span><span data-hrv="217" class="chip magic">life counter</span><span data-hrv="218" class="chip magic">commander damage</span><span data-hrv="219" class="chip magic">deck title</span>
+            </div>
+            <div data-hrv="220" class="group">
+              <strong>Fleet</strong> <span data-hrv="221" class="chip magic">Spine SSE in</span><span data-hrv="222" class="chip magic">card.returned out</span><span data-hrv="223" class="chip magic">dedup by instanceId</span><span data-hrv="224" class="chip magic">physics spans</span><span data-hrv="225" class="chip magic">table-vs-log diagnostic</span>
+            </div>
+          </div>
+          <div data-hrv="226" class="col tl">
+            <h3 data-hrv="227" style="color:var(--tl)">tldraw we use: the port</h3>
+            <div data-hrv="228" class="group">
+              <strong>Sync</strong> <span data-hrv="229" class="chip tl">TLSocketRoom</span><span data-hrv="230" class="chip tl">useSync</span><span data-hrv="231" class="chip tl">room.updateStore</span><span data-hrv="232" class="chip tl">getCurrentSnapshot</span><span data-hrv="233" class="chip tl">store.listen (user / remote)</span><span data-hrv="234" class="chip tl">connectionStatus</span><span data-hrv="235" class="chip tl">schema + migrations</span>
+            </div>
+            <div data-hrv="236" class="group">
+              <strong>Canvas</strong> <span data-hrv="237" class="chip tl">pan / zoom</span><span data-hrv="238" class="chip tl">zoomToBounds</span><span data-hrv="239" class="chip tl">pageToViewport</span><span data-hrv="240" class="chip tl">select · multi-select · drag</span><span data-hrv="241" class="chip tl">hit test</span><span data-hrv="242" class="chip tl">rotation</span><span data-hrv="243" class="chip tl">z-order (index keys)</span><span data-hrv="244" class="chip tl">parent / child</span><span data-hrv="245" class="chip tl">locked shapes</span><span data-hrv="246" class="chip tl">animateShapes</span><span data-hrv="247" class="chip tl">arrow-key nudge</span>
+            </div>
+            <div data-hrv="248" class="group">
+              <strong>Shape framework</strong> <span data-hrv="249" class="chip tl">BaseBoxShapeUtil</span><span data-hrv="250" class="chip tl">HTMLContainer</span><span data-hrv="251" class="chip tl">onClick · onTranslateEnd</span><span data-hrv="252" class="chip tl">onDragShapesIn / Out</span><span data-hrv="253" class="chip tl">inline editing</span><span data-hrv="254" class="chip tl">StateNode tool</span><span data-hrv="255" class="chip tl">reactive signals</span>
+            </div>
+            <div data-hrv="256" class="group">
+              <strong>Stock shapes</strong> <span data-hrv="257" class="chip tl">image (playmat, card back)</span><span data-hrv="258" class="chip tl">note (sticky)</span>
+            </div>
+            <div data-hrv="259" class="group">
+              <strong>Chrome</strong> <span data-hrv="260" class="chip tl">toolbar</span><span data-hrv="261" class="chip tl">context menu</span><span data-hrv="262" class="chip tl">reorder</span><span data-hrv="263" class="chip tl">undo / redo (shared!)</span><span data-hrv="264" class="chip tl">duplicate (ctrl-d)</span><span data-hrv="265" class="chip tl">toasts</span>
+            </div>
+          </div>
+          <div data-hrv="266" class="col unused">
+            <h3 data-hrv="267" style="color:var(--unused)">tldraw exposed, unused by Magic</h3>
+            <div data-hrv="268" class="group">
+              <strong>Mural joy? (decide)</strong> <span data-hrv="269" class="chip tl" style="border-style:dashed">draw / scribble</span><span data-hrv="270" class="chip tl" style="border-style:dashed">arrow</span><span data-hrv="271" class="chip tl" style="border-style:dashed">text</span><span data-hrv="272" class="chip tl" style="border-style:dashed">laser</span><span data-hrv="273" class="chip tl" style="border-style:dashed">image paste</span>
+            </div>
+            <div data-hrv="274" class="group">
+              <strong>Shapes and tools</strong> <span data-hrv="275" class="chip unused">geo</span><span data-hrv="276" class="chip unused">line</span><span data-hrv="277" class="chip unused">frame</span><span data-hrv="278" class="chip unused">highlight</span><span data-hrv="279" class="chip unused">eraser</span><span data-hrv="280" class="chip unused">zoom tool</span><span data-hrv="281" class="chip unused">embed</span><span data-hrv="282" class="chip unused">bookmark</span><span data-hrv="283" class="chip unused">video</span>
+            </div>
+            <div data-hrv="284" class="group">
+              <strong>UI</strong> <span data-hrv="285" class="chip unused">style panel</span><span data-hrv="286" class="chip unused">main menu</span><span data-hrv="287" class="chip unused">pages</span><span data-hrv="288" class="chip unused">export</span><span data-hrv="289" class="chip unused">help / shortcuts</span><span data-hrv="290" class="chip unused">quick actions</span><span data-hrv="291" class="chip unused">minimap</span><span data-hrv="292" class="chip unused">copy / paste (blocked)</span>
+            </div>
+            <div data-hrv="293" class="group">
+              <strong>Wire</strong> <span data-hrv="294" class="chip unused">defaultShapeSchemas on the server</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section data-hrv="295" id="tangle">
+        <h2 data-hrv="296">Where the code sits</h2>
+        <p data-hrv="297" class="legend">
+          <span data-hrv="298" class="chip magic">pure domain, no tldraw</span><span data-hrv="299" class="chip tangle">Magic rules tangled with editor calls</span><span data-hrv="300" class="chip tl">tldraw glue</span>
+        </p>
+        <h3 data-hrv="301">Browser</h3>
+        <p data-hrv="302">
+          <span data-hrv="303" class="chip magic">openSpotNearZoneEdge</span><span data-hrv="304" class="chip magic">counterTextFit</span><span data-hrv="305" class="chip magic">sessionId</span><span data-hrv="306" class="chip magic">chooseLicenseKey</span><span data-hrv="307" class="chip magic">observability</span> <span data-hrv="308" class="chip tangle">zoneHitTest</span><span data-hrv="309" class="chip tangle">cardZoneEntry</span><span data-hrv="310" class="chip tangle">cardSwallow</span><span data-hrv="311" class="chip tangle">cardPassengers</span><span data-hrv="312" class="chip tangle">cardTapClick</span><span data-hrv="313" class="chip tangle">MtgCardShapeUtil</span><span data-hrv="314" class="chip tangle">MtgCounterShapeUtil</span><span data-hrv="315" class="chip tangle">CardContextMenu</span><span data-hrv="316" class="chip tangle">usePhysicsAnnouncements</span> <span data-hrv="317" class="chip tl">TablePage</span><span data-hrv="318" class="chip tl">MtgZone / LifeCounter / Title ShapeUtils</span><span data-hrv="319" class="chip tl">MtgCounterTool</span><span data-hrv="320" class="chip tl">LibraryPortalOverlay</span><span data-hrv="321" class="chip tl">clearStaleSelection…</span><span data-hrv="322" class="chip tl">closeContextMenu…</span><span data-hrv="323" class="chip tl">useCardArrivalSpans</span><span data-hrv="324" class="chip tl">useReconnectSpans</span><span data-hrv="325" class="chip tl">cardTap (nearly pure)</span><span data-hrv="326" class="chip tl">snapshotCanvas (good seam)</span>
+        </p>
+        <h3 data-hrv="327">Server</h3>
+        <p data-hrv="328">
+          <span data-hrv="329" class="chip magic">cardLayout</span><span data-hrv="330" class="chip magic">spineSubscriber</span><span data-hrv="331" class="chip magic">spineEventDispatch</span><span data-hrv="332" class="chip magic">contractValidation</span><span data-hrv="333" class="chip magic">cardReturned</span><span data-hrv="334" class="chip magic">sendCardReturned</span><span data-hrv="335" class="chip magic">diagnostic</span> <span data-hrv="336" class="chip tangle">tableFurniture</span><span data-hrv="337" class="chip tangle">seatJoined</span><span data-hrv="338" class="chip tangle">cardArrival</span><span data-hrv="339" class="chip tangle">cardRemoval</span> <span data-hrv="340" class="chip tl">rooms (exposes TLSocketRoom to every caller)</span><span data-hrv="341" class="chip tl">server (ws upgrade)</span>
+        </p>
+        <h3 data-hrv="342">Shared</h3>
+        <p data-hrv="343">
+          <span data-hrv="344" class="chip magic">tableState</span><span data-hrv="345" class="chip magic">cardSource</span><span data-hrv="346" class="chip magic">passengerTypes</span><span data-hrv="347" class="chip magic">slugify</span><span data-hrv="348" class="chip tangle">mtg*Shape: domain props + tldraw validators + migrations in one file</span>
+        </p>
+      </section>
+      <section data-hrv="349" id="invariants">
+        <h2 data-hrv="350">Invariants</h2>
+        <table data-hrv="351">
+          <thead>
+            <tr>
+              <th data-hrv="352">Must stay true</th>
+              <th data-hrv="353">Kind</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-hrv="354">
+                Physics, not meaning. The table knows which card, where, and what hands did. It never interprets.
+              </td>
+              <td data-hrv="355"><span class="tag">domain</span></td>
+            </tr>
+            <tr>
+              <td data-hrv="356">
+                No privileged actor: anyone can tap, move, or turn over any card. Face-down is depiction, not secrecy.
+              </td>
+              <td data-hrv="357"><span class="tag">domain</span></td>
+            </tr>
+            <tr>
+              <td data-hrv="358">
+                The sync server stays dumb: it replicates the presentation. Authority lives in the Spine.
+              </td>
+              <td data-hrv="359"><span class="tag">architecture</span></td>
+            </tr>
+            <tr>
+              <td data-hrv="360">
+                A card.played for a seat that hasn't joined is rejected, never self-healed.
+              </td>
+              <td data-hrv="361"><span class="tag">architecture</span></td>
+            </tr>
+            <tr>
+              <td data-hrv="362">Zones stay disjoint, at least 20 units apart.</td>
+              <td data-hrv="363"><span class="tag">design</span></td>
+            </tr>
+            <tr>
+              <td data-hrv="364">
+                Square corners, except cards and playmats. Fleet tokens, Orbitron for chrome.
+              </td>
+              <td data-hrv="365"><span class="tag">design</span></td>
+            </tr>
+            <tr>
+              <td data-hrv="366">Never say "flip". Say transform, or turn face down.</td>
+              <td data-hrv="367"><span class="tag">code style</span></td>
+            </tr>
+            <tr>
+              <td data-hrv="368">
+                Observable: every interesting thing goes on a span. Never <code>span.addEvent</code>.
+              </td>
+              <td data-hrv="369"><span class="tag">code style</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section data-hrv="370" id="terms">
+        <h2 data-hrv="371">Domain terms</h2>
+        <table data-hrv="372">
+          <thead>
+            <tr>
+              <th data-hrv="373">Term</th>
+              <th data-hrv="374">Context</th>
+              <th data-hrv="375">Means</th>
+              <th data-hrv="376">Avoid</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-hrv="377"><strong>Zone</strong></td>
+              <td data-hrv="378">Magic table</td>
+              <td data-hrv="379">
+                A region a card can be in: library, command, graveyard, exile, the Stack, playmat. It is geography, not rules.
+              </td>
+              <td data-hrv="380">area, region</td>
+            </tr>
+            <tr>
+              <td data-hrv="381"><strong>Furniture</strong></td>
+              <td data-hrv="382">Magic table</td>
+              <td data-hrv="383">
+                The locked shapes drawn for a seat: zones, playmat, life counter, deck title.
+              </td>
+              <td data-hrv="384">background, layout</td>
+            </tr>
+            <tr>
+              <td data-hrv="385"><strong>Passenger</strong></td>
+              <td data-hrv="386">Magic table</td>
+              <td data-hrv="387">
+                A counter or note riding on a card. It moves and taps with its card.
+              </td>
+              <td data-hrv="388">child, attachment</td>
+            </tr>
+            <tr>
+              <td data-hrv="389"><strong>Swallow</strong></td>
+              <td data-hrv="390">Magic table ↔ fleet</td>
+              <td data-hrv="391">
+                Dropping a card on your library sends it back to the Shuffler (card.returned).
+              </td>
+              <td data-hrv="392">delete, discard</td>
+            </tr>
+            <tr>
+              <td data-hrv="393"><strong>Transform</strong> / <strong>Turn face down</strong></td>
+              <td data-hrv="394">Magic table</td>
+              <td data-hrv="395">Show the other face of a two-faced card, or show the card back.</td>
+              <td data-hrv="396">flip</td>
+            </tr>
+            <tr>
+              <td data-hrv="397"><strong>Shape</strong></td>
+              <td data-hrv="398">tldraw</td>
+              <td data-hrv="399">
+                tldraw's record for anything on the canvas. It should not leak into Magic code.
+              </td>
+              <td data-hrv="400">(in Magic code) card, piece</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section data-hrv="401" id="work">
+        <h2 data-hrv="402">Current work</h2>
+        <svg data-hrv="403" viewBox="0 0 1100 170" role="img" aria-label="Current work">
+          <g data-hrv="404" font-size="13">
+            <rect data-hrv="405" x="10" y="20" width="250" height="120" fill="#fff" stroke="#d6337f" stroke-width="2" stroke-dasharray="6 4"></rect>
+            <text data-hrv="406" x="135" y="48" text-anchor="middle" font-weight="700">Rebuild behind a port</text>
+            <text data-hrv="407" x="135" y="70" text-anchor="middle">this overview → boundary design</text>
+            <text data-hrv="408" x="135" y="88" text-anchor="middle">→ new Tabletop</text>
+            <text data-hrv="409" x="135" y="122" text-anchor="middle" fill="#d6337f" font-weight="700">directional</text>
+            <rect data-hrv="410" x="290" y="20" width="250" height="120" fill="#fff" stroke="#5b2a86"></rect>
+            <text data-hrv="411" x="415" y="48" text-anchor="middle" font-weight="700">tabletop-view-rotation</text>
+            <text data-hrv="412" x="415" y="70" text-anchor="middle">each player turns their own view</text>
+            <text data-hrv="413" x="415" y="88" text-anchor="middle">in 90° steps</text>
+            <text data-hrv="414" x="415" y="122" text-anchor="middle" fill="#6b6280">ready · needs a wrapper we own</text>
+            <rect data-hrv="415" x="570" y="20" width="250" height="120" fill="#fff" stroke="#5b2a86"></rect>
+            <text data-hrv="416" x="695" y="48" text-anchor="middle" font-weight="700">persists-physical-events</text>
+            <text data-hrv="417" x="695" y="70" text-anchor="middle">every gesture to the Spine log</text>
+            <text data-hrv="418" x="695" y="88" text-anchor="middle">log → TableState projection</text>
+            <text data-hrv="419" x="695" y="122" text-anchor="middle" fill="#6b6280">ready · today: diffing the store</text>
+            <rect data-hrv="420" x="850" y="20" width="240" height="120" fill="#fff" stroke="#5b2a86"></rect>
+            <text data-hrv="421" x="970" y="48" text-anchor="middle" font-weight="700">cards-come-and-go</text>
+            <text data-hrv="422" x="970" y="70" text-anchor="middle">two-way card transit</text>
+            <text data-hrv="423" x="970" y="88" text-anchor="middle">table-shape-by-max-players</text>
+            <text data-hrv="424" x="970" y="122" text-anchor="middle" fill="#6b6280">ready</text>
+          </g>
+        </svg>
+        <p data-hrv="425">
+          Specs and tickets: <code>.scratch/&lt;feature&gt;/</code> at the repo root. Inbox: <code>TODO.md</code>.
+        </p>
+      </section>
+    </main>
+  </body>
 </html>
