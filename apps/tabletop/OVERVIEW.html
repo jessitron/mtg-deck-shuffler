@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="615" lang="en">
+<html data-hrv-next="623" lang="en">
   <head>
     <meta charset="utf-8">
     <title>The Tabletop — overview</title>
@@ -207,6 +207,31 @@
         <p data-hrv="611" class="legend">
           <span data-hrv="612" class="chip magic">ours</span><span data-hrv="613" class="chip tl">tldraw capability</span><span data-hrv="614" class="chip tl" style="border-style:dashed">not true yet</span>
         </p>
+        <h3 data-hrv="615">Open questions</h3>
+        <table data-hrv="616">
+          <thead>
+            <tr>
+              <th data-hrv="617">Question</th>
+              <th data-hrv="618">What we know</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-hrv="619">
+                Do gestures leave as events from our code, so tldraw replicates only the picture?
+              </td>
+              <td data-hrv="620">
+                tldraw replicates record diffs, not events. <code>meta</code> replicates, but it holds state, and two quick gestures overwrite each other. Today <code>usePhysicsAnnouncements</code> works gestures out from store diffs, after the fact.
+              </td>
+            </tr>
+            <tr>
+              <td data-hrv="621">
+                Does "swap the engine" come last, or can it happen any time once the port exists?
+              </td>
+              <td data-hrv="622">The port makes it possible at any stage.</td>
+            </tr>
+          </tbody>
+        </table>
       </section>
       <section data-hrv="50" id="hard">
         <h2 data-hrv="51">
@@ -310,7 +335,7 @@
           <text data-hrv="137" x="980" y="120" text-anchor="middle" font-weight="700" fill="#3a5fcd">Engine adapter</text>
           <text data-hrv="138" x="980" y="142" text-anchor="middle" font-size="12">tldraw now</text>
           <text data-hrv="139" x="980" y="158" text-anchor="middle" font-size="12">ours later</text>
-          <text data-hrv="140" x="980" y="180" text-anchor="middle" font-size="12" fill="#6b6280">pixels, pointer, camera</text>
+          <text data-hrv="140" x="980" y="180" text-anchor="middle" font-size="12" fill="#6b6280">drawing everywhere</text>
         </svg>
       </section>
       <section data-hrv="141" id="architecture">
