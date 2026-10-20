@@ -8,11 +8,12 @@ that gradually learns to interpret play — and someday plays._
 
 The Table stops being mysterious.
 
-Today, the glossary says of the Table: "we don't track it in MTG Deck Shuffler. That is
-mysterious to us." Cards leave the app via the clipboard and land on a Mural board the
-app cannot see. This vision replaces Mural with a tabletop we build (on tldraw), so that
+It started with the glossary saying of the Table: "we don't track it in MTG Deck Shuffler.
+That is mysterious to us." Cards left the app via the clipboard and landed on a Mural board
+the app could not see. This vision replaces Mural with a tabletop we build, so that
 play itself becomes visible to the system — as events — and an agent can gradually learn
-to read them.
+to read them. The Tabletop exists now (first on tldraw); clipboard-to-Mural survives only
+as solo mode.
 
 ## The ladder
 
