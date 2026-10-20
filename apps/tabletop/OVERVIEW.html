@@ -64,16 +64,18 @@
     <header data-hrv="2">
       <h1 data-hrv="3">THE TABLETOP</h1>
       <p data-hrv="4">
-        Mural's freedom with Magic's physics. A shared tabletop where cards arrive by themselves.
+        Mural's freedom with Magic's physics. A shared tabletop where everyone can see and manipulate the game.
       </p>
     </header>
     <main data-hrv="5">
       <section data-hrv="6" id="purpose">
         <h2 data-hrv="7">Purpose</h2>
         <p data-hrv="8" class="lede">
+          <!-- @AI: er, this needs updated wherever you found it. The part where we started with playing on Mural is relevant history, but it sure isn't "today" -->
           Friends play Commander over Discord. Today the cards land on a Mural board, and the system can't see them. On the Tabletop, cards arrive from the Shuffler, and everything a player's hands do can become an event the Spine hears.
         </p>
         <svg data-hrv="9" viewBox="0 0 1100 150" role="img" aria-label="Shuffler to Spine to Tabletop">
+          <!-- @AI: can we put the people in here? Can we show that each player has their own shuffler, but they all interact with the same tabletop? -->
           <rect data-hrv="10" x="10" y="40" width="200" height="70" fill="#fff" stroke="#5b2a86" stroke-width="2"></rect>
           <text data-hrv="11" x="110" y="72" text-anchor="middle" font-weight="700">Shuffler</text>
           <text data-hrv="12" x="110" y="94" text-anchor="middle" font-size="13" fill="#6b6280">library · hand</text>
@@ -99,6 +101,9 @@
         </svg>
       </section>
       <section data-hrv="30" id="direction">
+        <!-- @AI: Next comes a definition of the bounded context and the requirements. I want to go through what is needed. Let's find a graphical way of displaying that. So the first step is to define the contexts, the needs, and the interfaces.
+
+Then we'll be able to write the new one in stages, then do all the fun additional stuff. -->
         <h2 data-hrv="31">Direction</h2>
         <p data-hrv="32" class="lede">
           Today's Tabletop is a vibe-coded start: stock tldraw plus Magic bolted on. Next comes a rebuild where Magic owns the table and tldraw sits behind a narrow port that we can replace, DDD-led and faithful to our bounded contexts. The licence forces the replacement.
@@ -125,6 +130,7 @@
       </section>
       <section data-hrv="50" id="hard">
         <h2 data-hrv="51">
+          <!-- @AI: good job on this -->
           What makes this hard: one card back to the library, six tldraw touches
         </h2>
         <p data-hrv="52" class="lede">
