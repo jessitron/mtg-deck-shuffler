@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="553" lang="en">
+<html data-hrv-next="615" lang="en">
   <head>
     <meta charset="utf-8">
     <title>The Tabletop — overview</title>
@@ -58,14 +58,12 @@
   a { color: var(--purple); }
   .links a { display: inline-block; margin-right: 18px; }
   .legend .chip { text-decoration: none; }
-  .ports { display: grid; grid-template-columns: 1fr 260px 1fr; grid-template-areas: "top top top" "left hub right" "bottom bottom bottom"; gap: 14px; align-items: center; }
+  .ports { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 14px; align-items: stretch; }
   .port { padding: 10px 12px; background: #fff; border: 1.5px solid var(--line); }
   .port h3 { margin: 0 0 4px; }
-  .port.top { grid-area: top; border-color: var(--magic); }
-  .port.left { grid-area: left; border-color: var(--purple); }
-  .port.right { grid-area: right; border-color: var(--tl); }
-  .port.bottom { grid-area: bottom; border-color: var(--tl); }
-  .hub { grid-area: hub; }
+  .port.left { border-color: var(--purple); }
+  .port.hub { border: 3px solid var(--magic); background: var(--magic-bg); }
+  .port.right { border-color: var(--tl); }
   .owner { font-size: 11px; font-weight: 400; color: var(--muted); border: 1px solid var(--line); padding: 0 5px; margin-left: 4px; }
 </style>
   </head>
@@ -160,66 +158,54 @@
         </p>
       </section>
       <section data-hrv="488" id="contexts">
-        <!-- @AI: I really don't get the organization in this section. 
-
-I know we have a port to the spine. We also need a port to tldraw. We also have our own domain, with the table chrome, cards, etc. 
-
-Replication is a concern. Can we expect that to be inside the engine, as it is now? -->
         <h2 data-hrv="489">
           Step 1: contexts, needs, interfaces <span data-hrv="490" class="directional">directional · draft</span>
         </h2>
-        <p data-hrv="491" class="lede">
-          The Magic table in the middle. Each side is a port with a context on the far side: what the Magic table needs from it, and what comes back. This is a draft to go through together.
+        <p data-hrv="553" class="lede">
+          Our domain in the middle. Two ports, one on each side: the Spine and tldraw. Each port lists what crosses it, in each direction.
         </p>
-        <div data-hrv="492" class="ports">
-          <div data-hrv="493" class="port top">
-            <h3 data-hrv="494">Table chrome <span data-hrv="495" class="owner">ours</span></h3>
-            <div data-hrv="496" class="group">
-              <strong>Magic table offers</strong><span data-hrv="497" class="chip magic">card menu: tap · transform · face down</span><span data-hrv="498" class="chip magic">toolbar: counter · note</span><span data-hrv="499" class="chip magic">life · commander damage</span><span data-hrv="500" class="chip magic">library portal</span><span data-hrv="501" class="chip magic">rotate my view</span><span data-hrv="502" class="chip magic">😠 diagnostic</span>
+        <div data-hrv="554" class="ports">
+          <div data-hrv="555" class="port left">
+            <h3 data-hrv="556">Spine port <span data-hrv="557" class="owner">fleet</span></h3>
+            <div data-hrv="558" class="group">
+              <strong>→ in</strong><span data-hrv="559" class="chip magic">seat.joined</span><span data-hrv="560" class="chip magic">card.played</span>
             </div>
-            <div data-hrv="503" class="group">
-              <strong>Comes back</strong><span data-hrv="504" class="chip magic">player chose an action</span>
-            </div>
-          </div>
-          <div data-hrv="505" class="port left">
-            <h3 data-hrv="506">Spine <span data-hrv="507" class="owner">fleet</span></h3>
-            <div data-hrv="508" class="group">
-              <strong>In</strong><span data-hrv="509" class="chip magic">seat.joined</span><span data-hrv="510" class="chip magic">card.played</span>
-            </div>
-            <div data-hrv="511" class="group">
-              <strong>Out</strong><span data-hrv="512" class="chip magic">card.returned</span><span data-hrv="513" class="chip tl" style="border-style:dashed">every gesture as a physical event</span>
+            <div data-hrv="561" class="group">
+              <strong>← out</strong><span data-hrv="562" class="chip magic">card.returned</span><span data-hrv="563" class="chip magic" style="border-style:dashed">every gesture as a physical event</span>
             </div>
           </div>
-          <svg data-hrv="514" class="hub" viewBox="0 0 260 240" role="img" aria-label="The Magic table at the center">
-            <polygon data-hrv="515" points="130,10 240,70 240,170 130,230 20,170 20,70" fill="#e6f4ec" stroke="#2f8f5b" stroke-width="3"></polygon>
-            <text data-hrv="516" x="130" y="100" text-anchor="middle" font-weight="700" fill="#2f8f5b" font-size="18">Magic table</text>
-            <text data-hrv="517" x="130" y="124" text-anchor="middle" font-size="12">cards · zones · seats</text>
-            <text data-hrv="518" x="130" y="140" text-anchor="middle" font-size="12">passengers · furniture</text>
-            <text data-hrv="519" x="130" y="164" text-anchor="middle" font-size="12" fill="#6b6280">physics, not meaning</text>
-          </svg>
-          <div data-hrv="520" class="port right">
-            <h3 data-hrv="521">Engine <span data-hrv="522" class="owner">tldraw now</span></h3>
-            <div data-hrv="523" class="group">
-              <strong>Needs</strong><span data-hrv="524" class="chip tl">draw a piece at x, y, rotation, z</span><span data-hrv="525" class="chip tl">what's under this point?</span><span data-hrv="526" class="chip tl">select · multi-select</span><span data-hrv="527" class="chip tl">animate a piece</span><span data-hrv="528" class="chip tl">lock furniture</span><span data-hrv="529" class="chip tl">inline text edit</span><span data-hrv="530" class="chip tl">pan · zoom · rotate per viewer</span>
-            </div>
-            <div data-hrv="531" class="group">
-              <strong>Comes back</strong><span data-hrv="532" class="chip tl">picked up</span><span data-hrv="533" class="chip tl">dragged over</span><span data-hrv="534" class="chip tl">dropped at</span><span data-hrv="535" class="chip tl">clicked</span><span data-hrv="536" class="chip tl">asked for a menu</span><span data-hrv="537" class="chip tl">text changed</span>
-            </div>
-          </div>
-          <div data-hrv="538" class="port bottom">
-            <h3 data-hrv="539">
-              Replication <span data-hrv="540" class="owner">tldraw sync now</span>
+          <div data-hrv="564" class="port hub">
+            <h3 data-hrv="565" style="color:var(--magic)">
+              Magic table <span data-hrv="566" class="owner">our domain</span>
             </h3>
-            <div data-hrv="541" class="group">
-              <strong>Needs</strong><span data-hrv="542" class="chip tl">share table state with every browser</span><span data-hrv="543" class="chip tl">server-side writes: seat, arrival, removal</span><span data-hrv="544" class="chip tl">schema + migrations</span><span data-hrv="545" class="chip tl" style="border-style:dashed">survive a redeploy</span>
+            <div data-hrv="567" class="group">
+              <strong>On the table</strong><span data-hrv="568" class="chip magic">cards</span><span data-hrv="569" class="chip magic">zones</span><span data-hrv="570" class="chip magic">seats · player areas</span><span data-hrv="571" class="chip magic">passengers</span><span data-hrv="572" class="chip magic">furniture</span><span data-hrv="573" class="chip magic">life · commander damage</span>
             </div>
-            <div data-hrv="546" class="group">
-              <strong>Comes back</strong><span data-hrv="547" class="chip tl">remote change</span><span data-hrv="548" class="chip tl">connected · reconnected</span>
+            <div data-hrv="574" class="group">
+              <strong>Gestures</strong><span data-hrv="575" class="chip magic">tap</span><span data-hrv="576" class="chip magic">transform</span><span data-hrv="577" class="chip magic">turn face down</span><span data-hrv="578" class="chip magic">move to zone</span><span data-hrv="579" class="chip magic">swallow into library</span><span data-hrv="580" class="chip magic">attach counter · note</span>
+            </div>
+            <div data-hrv="581" class="group">
+              <strong>Table chrome</strong><span data-hrv="582" class="chip magic">card menu</span><span data-hrv="583" class="chip magic">toolbar</span><span data-hrv="584" class="chip magic">library portal</span><span data-hrv="585" class="chip magic">rotate my view</span><span data-hrv="586" class="chip magic">😠 diagnostic</span>
+            </div>
+            <p data-hrv="587" class="lede" style="margin:6px 0 0">Physics, not meaning.</p>
+          </div>
+          <div data-hrv="588" class="port right">
+            <h3 data-hrv="589">
+              tldraw port <span data-hrv="590" class="owner">drawing everywhere</span>
+            </h3>
+            <div data-hrv="591" class="group">
+              <strong>← we ask</strong><span data-hrv="592" class="chip tl">draw a piece at x, y, rotation, z</span><span data-hrv="593" class="chip tl">what's under this point?</span><span data-hrv="594" class="chip tl">select · multi-select</span><span data-hrv="595" class="chip tl">animate a piece</span><span data-hrv="596" class="chip tl">lock furniture</span><span data-hrv="597" class="chip tl">inline text edit</span><span data-hrv="598" class="chip tl">pan · zoom · rotate per viewer</span>
+            </div>
+            <div data-hrv="599" class="group">
+              <strong>← and everywhere</strong><span data-hrv="600" class="chip tl">every browser sees the same table</span><span data-hrv="601" class="chip tl">server places pieces (seat, arrival, removal)</span><span data-hrv="602" class="chip tl" style="border-style:dashed">survives a redeploy</span>
+            </div>
+            <div data-hrv="603" class="group">
+              <strong>→ it tells us</strong><span data-hrv="604" class="chip tl">picked up</span><span data-hrv="605" class="chip tl">dragged over</span><span data-hrv="606" class="chip tl">dropped at</span><span data-hrv="607" class="chip tl">clicked</span><span data-hrv="608" class="chip tl">asked for a menu</span><span data-hrv="609" class="chip tl">text changed</span><span data-hrv="610" class="chip tl">someone else changed this</span>
             </div>
           </div>
         </div>
-        <p data-hrv="549" class="legend">
-          <span data-hrv="550" class="chip magic">ours</span><span data-hrv="551" class="chip tl">an engine or sync capability</span><span data-hrv="552" class="chip tl" style="border-style:dashed">not true yet</span>
+        <p data-hrv="611" class="legend">
+          <span data-hrv="612" class="chip magic">ours</span><span data-hrv="613" class="chip tl">tldraw capability</span><span data-hrv="614" class="chip tl" style="border-style:dashed">not true yet</span>
         </p>
       </section>
       <section data-hrv="50" id="hard">
