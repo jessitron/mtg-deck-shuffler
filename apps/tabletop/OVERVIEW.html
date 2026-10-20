@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="427" lang="en">
+<html data-hrv-next="470" lang="en">
   <head>
     <meta charset="utf-8">
     <title>The Tabletop — overview</title>
@@ -73,30 +73,52 @@
         <p data-hrv="8" class="lede">
           Friends play Commander over Discord. Each player runs their own deck in their own Shuffler; everyone shares one Tabletop where they see and handle the game. Cards arrive from the Shufflers, and what hands do can become events the Spine hears. (It began as a stand-in for Mural, where cards landed by clipboard and the system saw nothing.)
         </p>
-        <svg data-hrv="9" viewBox="0 0 1100 150" role="img" aria-label="Shuffler to Spine to Tabletop">
-          <!-- @AI: can we put the people in here? Can we show that each player has their own shuffler, but they all interact with the same tabletop? -->
-          <rect data-hrv="10" x="10" y="40" width="200" height="70" fill="#fff" stroke="#5b2a86" stroke-width="2"></rect>
-          <text data-hrv="11" x="110" y="72" text-anchor="middle" font-weight="700">Shuffler</text>
-          <text data-hrv="12" x="110" y="94" text-anchor="middle" font-size="13" fill="#6b6280">library · hand</text>
-          <rect data-hrv="13" x="450" y="40" width="200" height="70" fill="#fff" stroke="#5b2a86" stroke-width="2"></rect>
-          <text data-hrv="14" x="550" y="72" text-anchor="middle" font-weight="700">Spine</text>
-          <text data-hrv="15" x="550" y="94" text-anchor="middle" font-size="13" fill="#6b6280">one log per table</text>
-          <rect data-hrv="16" x="890" y="40" width="200" height="70" fill="#d6337f" stroke="#d6337f" stroke-width="2"></rect>
-          <text data-hrv="17" x="990" y="72" text-anchor="middle" font-weight="700" fill="#fff">Tabletop</text>
-          <text data-hrv="18" x="990" y="94" text-anchor="middle" font-size="13" fill="#fff">the shared table</text>
-          <path data-hrv="19" d="M210 65 H450" stroke="#1d1530" stroke-width="2" marker-end="url(#a)"></path>
-          <text data-hrv="20" x="330" y="56" text-anchor="middle" font-size="13">card.played</text>
-          <path data-hrv="21" d="M650 65 H890" stroke="#1d1530" stroke-width="2" marker-end="url(#a)"></path>
-          <text data-hrv="22" x="770" y="56" text-anchor="middle" font-size="13">SSE: seat.joined, card.played</text>
-          <path data-hrv="23" d="M890 90 H650" stroke="#1d1530" stroke-width="2" marker-end="url(#a)"></path>
-          <text data-hrv="24" x="770" y="108" text-anchor="middle" font-size="13">card.returned (library swallow)</text>
-          <path data-hrv="25" d="M450 90 H210" stroke="#1d1530" stroke-width="2" marker-end="url(#a)"></path>
-          <text data-hrv="26" x="330" y="108" text-anchor="middle" font-size="13">card.returned</text>
-          <defs data-hrv="27">
-            <marker data-hrv="28" id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-              <path data-hrv="29" d="M0 0 L10 5 L0 10 z" fill="#1d1530"></path>
+        <svg data-hrv="9" viewBox="0 0 1100 310" role="img" aria-label="Each player has a Shuffler; everyone shares one Tabletop">
+          <defs data-hrv="427">
+            <marker data-hrv="428" id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path data-hrv="429" d="M0 0 L10 5 L0 10 z" fill="#1d1530"></path>
             </marker>
           </defs>
+          <circle data-hrv="430" cx="32" cy="48" r="9" fill="#d6337f"></circle>
+          <path data-hrv="431" d="M18 76 Q18 60 32 60 Q46 60 46 76 Z" fill="#d6337f"></path>
+          <rect data-hrv="432" x="62" y="32" width="170" height="56" fill="#fff" stroke="#d6337f" stroke-width="2"></rect>
+          <text data-hrv="433" x="147" y="56" text-anchor="middle" font-weight="700">Shuffler</text>
+          <text data-hrv="434" x="147" y="75" text-anchor="middle" font-size="12" fill="#6b6280">own deck · library · hand</text>
+          <path data-hrv="435" d="M232 60 C 330 60, 340 150, 428 150" fill="none" stroke="#1d1530" stroke-width="1.6" marker-end="url(#a)"></path>
+          <circle data-hrv="436" cx="32" cy="138" r="9" fill="#2f8f5b"></circle>
+          <path data-hrv="437" d="M18 166 Q18 150 32 150 Q46 150 46 166 Z" fill="#2f8f5b"></path>
+          <rect data-hrv="438" x="62" y="122" width="170" height="56" fill="#fff" stroke="#2f8f5b" stroke-width="2"></rect>
+          <text data-hrv="439" x="147" y="146" text-anchor="middle" font-weight="700">Shuffler</text>
+          <text data-hrv="440" x="147" y="165" text-anchor="middle" font-size="12" fill="#6b6280">own deck · library · hand</text>
+          <path data-hrv="441" d="M232 150 C 330 150, 340 150, 428 150" fill="none" stroke="#1d1530" stroke-width="1.6" marker-end="url(#a)"></path>
+          <circle data-hrv="442" cx="32" cy="228" r="9" fill="#3a5fcd"></circle>
+          <path data-hrv="443" d="M18 256 Q18 240 32 240 Q46 240 46 256 Z" fill="#3a5fcd"></path>
+          <rect data-hrv="444" x="62" y="212" width="170" height="56" fill="#fff" stroke="#3a5fcd" stroke-width="2"></rect>
+          <text data-hrv="445" x="147" y="236" text-anchor="middle" font-weight="700">Shuffler</text>
+          <text data-hrv="446" x="147" y="255" text-anchor="middle" font-size="12" fill="#6b6280">own deck · library · hand</text>
+          <path data-hrv="447" d="M232 240 C 330 240, 340 150, 428 150" fill="none" stroke="#1d1530" stroke-width="1.6" marker-end="url(#a)"></path>
+          <text data-hrv="448" x="330" y="104" text-anchor="middle" font-size="12">card.played ⇄ card.returned</text>
+          <rect data-hrv="449" x="430" y="115" width="180" height="70" fill="#fff" stroke="#5b2a86" stroke-width="2"></rect>
+          <text data-hrv="450" x="520" y="145" text-anchor="middle" font-weight="700">Spine</text>
+          <text data-hrv="451" x="520" y="165" text-anchor="middle" font-size="12" fill="#6b6280">one log per table</text>
+          <path data-hrv="452" d="M610 138 H778" stroke="#1d1530" stroke-width="1.6" marker-end="url(#a)"></path>
+          <text data-hrv="453" x="694" y="130" text-anchor="middle" font-size="12">seat.joined, card.played</text>
+          <path data-hrv="454" d="M778 162 H612" stroke="#1d1530" stroke-width="1.6" marker-end="url(#a)"></path>
+          <text data-hrv="455" x="694" y="180" text-anchor="middle" font-size="12">card.returned</text>
+          <rect data-hrv="456" x="780" y="58" width="260" height="190" fill="#fbe7f0" stroke="#d6337f" stroke-width="2"></rect>
+          <text data-hrv="457" x="910" y="86" text-anchor="middle" font-weight="700" fill="#d6337f">One Tabletop</text>
+          <text data-hrv="458" x="910" y="104" text-anchor="middle" font-size="12" fill="#6b6280">everyone sees and handles it</text>
+          <rect data-hrv="459" x="820" y="130" width="34" height="48" rx="3" fill="#fff" stroke="#1d1530" transform="rotate(0 837 154)"></rect>
+          <rect data-hrv="460" x="870" y="140" width="34" height="48" rx="3" fill="#fff" stroke="#1d1530" transform="rotate(90 887 164)"></rect>
+          <rect data-hrv="461" x="940" y="128" width="34" height="48" rx="3" fill="#fff" stroke="#1d1530" transform="rotate(0 957 152)"></rect>
+          <rect data-hrv="462" x="985" y="150" width="34" height="48" rx="3" fill="#fff" stroke="#1d1530" transform="rotate(-8 1002 174)"></rect>
+          <rect data-hrv="463" x="900" y="190" width="34" height="48" rx="3" fill="#fff" stroke="#1d1530" transform="rotate(0 917 214)"></rect>
+          <circle data-hrv="464" cx="910" cy="28" r="9" fill="#d6337f"></circle>
+          <path data-hrv="465" d="M896 56 Q896 40 910 40 Q924 40 924 56 Z" fill="#d6337f"></path>
+          <circle data-hrv="466" cx="910" cy="272" r="9" fill="#2f8f5b"></circle>
+          <path data-hrv="467" d="M896 300 Q896 284 910 284 Q924 284 924 300 Z" fill="#2f8f5b"></path>
+          <circle data-hrv="468" cx="1068" cy="148" r="9" fill="#3a5fcd"></circle>
+          <path data-hrv="469" d="M1054 176 Q1054 160 1068 160 Q1082 160 1082 176 Z" fill="#3a5fcd"></path>
         </svg>
       </section>
       <section data-hrv="30" id="direction">
