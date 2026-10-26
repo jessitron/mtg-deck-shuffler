@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="279" lang="en">
+<html data-hrv-next="283" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Triage before yaks</title>
@@ -56,20 +56,21 @@
         </dd>
         <dt data-hrv="14">spine-tells-the-story</dt>
         <dd data-hrv="15">Mountain 2, active. Every physical event crosses the Spine's log.</dd>
-        <dt data-hrv="16">
-          <!-- @AI: these two future-mountains belong at the end, under 'someday' -->
-          interpreter-learns-to-read
-        </dt>
+        <dt data-hrv="279">playing-is-delightful</dt>
+        <dd data-hrv="280">Polish and nice-to-haves: the things that make play feel good.</dd>
+        <dt data-hrv="20">overhead</dt>
+        <dd data-hrv="21">Not a Mountain. Upkeep: bugs, debt, docs, observability.</dd>
+        <dt data-hrv="22">none</dt>
+        <dd data-hrv="23">
+          Not a Mountain, not upkeep, not delight. Serves nothing on the chart.
+        </dd>
+      </dl>
+      <h3 data-hrv="281">Someday</h3>
+      <dl data-hrv="282" class="mountains">
+        <dt data-hrv="16">interpreter-learns-to-read</dt>
         <dd data-hrv="17">Mountain 3.</dd>
         <dt data-hrv="18">someday-asks-to-play</dt>
         <dd data-hrv="19">Mountain 4.</dd>
-        <dt data-hrv="20">overhead</dt>
-        <dd data-hrv="21">Not a Mountain. Upkeep: bugs, debt, docs, observability.</dd>
-        <dt data-hrv="22">
-          <!-- @AI: polish needs a mountain. That mountain is playing-is-delightful -->
-          none
-        </dt>
-        <dd data-hrv="23">Not a Mountain, not upkeep. Polish, nice-to-haves.</dd>
       </dl>
     </section>
     <section data-hrv="24" id="inbox-next">
@@ -191,7 +192,7 @@
         <p data-hrv="86" class="src">TODO.md</p>
         <p data-hrv="87" class="note">SEAMAP names this as an example for Mountain 1.</p>
       </article>
-      <article data-hrv="88" class="task" data-key="shuffler-sleeved-hand" data-suggest="keep" data-mountain="none">
+      <article data-hrv="88" class="task" data-key="shuffler-sleeved-hand" data-suggest="keep" data-mountain="playing-is-delightful">
         <h3 data-hrv="89">
           Shuffler shows hand and revealed cards sleeved when a sleeve is chosen
         </h3>
@@ -227,7 +228,7 @@
         <p data-hrv="106">After view rotation, so the modal can live outside tldraw.</p>
         <p data-hrv="107" class="src">TODO.md › card-zoom-modal</p>
       </article>
-      <article data-hrv="108" class="task" data-key="reveal-to-look-at" data-suggest="keep" data-mountain="none">
+      <article data-hrv="108" class="task" data-key="reveal-to-look-at" data-suggest="keep" data-mountain="playing-is-delightful">
         <h3 data-hrv="109">Shuffler: rename the "Reveal" section to "Look at"</h3>
         <p data-hrv="110" class="src">TODO.md</p>
       </article>
@@ -252,11 +253,11 @@
         </h3>
         <p data-hrv="121" class="src">TODO.md › exile-and-table-provenance</p>
       </article>
-      <article data-hrv="122" class="task" data-key="finish-undo" data-suggest="keep" data-mountain="none">
+      <article data-hrv="122" class="task" data-key="finish-undo" data-suggest="keep" data-mountain="playing-is-delightful">
         <h3 data-hrv="123">GRILLING: Shuffler says what was undone, in a toast</h3>
         <p data-hrv="124" class="src">TODO.md › finish-undo</p>
       </article>
-      <article data-hrv="125" class="task" data-key="animate-card-to-table" data-suggest="keep" data-mountain="none">
+      <article data-hrv="125" class="task" data-key="animate-card-to-table" data-suggest="keep" data-mountain="playing-is-delightful">
         <h3 data-hrv="126">Animate a card from where it is to where it's going</h3>
         <p data-hrv="127" class="src">TODO.md › animate-card-to-table</p>
       </article>
@@ -279,7 +280,7 @@
         <p data-hrv="139">Blocked by the schema-change monster and spine-in-the-middle.</p>
         <p data-hrv="140" class="src">TODO.md</p>
       </article>
-      <article data-hrv="141" class="task" data-key="english-card-faces" data-suggest="keep" data-mountain="none">
+      <article data-hrv="141" class="task" data-key="english-card-faces" data-suggest="keep" data-mountain="playing-is-delightful">
         <h3 data-hrv="142">DEFERRED: English names and images for other-language printings</h3>
         <p data-hrv="143" class="src">TODO.md › english-card-faces</p>
       </article>
@@ -317,7 +318,7 @@
           Overlaps tracker ticket cards-come-and-go/09, "Undo crosses the boundary".
         </p>
       </article>
-      <article data-hrv="167" class="task" data-key="bigger-table" data-suggest="keep" data-mountain="none">
+      <article data-hrv="167" class="task" data-key="bigger-table" data-suggest="keep" data-mountain="playing-is-delightful">
         <h3 data-hrv="168">
           Someday, after replacing the canvas: a bounded table, "we're gonna need a bigger table", table colours
         </h3>
@@ -516,7 +517,8 @@
     </section>
     <script>
 (() => {
-  const MOUNTAINS = ["every-mechanic", "spine-tells-the-story", "interpreter-learns-to-read", "someday-asks-to-play", "overhead", "none"];
+  const MOUNTAINS = ["every-mechanic", "spine-tells-the-story", "playing-is-delightful", "overhead", "none"];
+  const SOMEDAY = ["interpreter-learns-to-read", "someday-asks-to-play"];
   const STORE = "triage-before-yaks";
   const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
   const tasks = [...document.querySelectorAll(".task[data-key]")];
@@ -542,7 +544,8 @@
       kd.append(label);
     }
     const select = document.createElement("select");
-    select.innerHTML = MOUNTAINS.map((m) => `<option value="${m}">${m}${m === task.dataset.mountain ? " ✦" : ""}</option>`).join("");
+    const option = (m) => `<option value="${m}">${m}${m === task.dataset.mountain ? " ✦" : ""}</option>`;
+    select.innerHTML = MOUNTAINS.map(option).join("") + `<optgroup label="someday">${SOMEDAY.map(option).join("")}</optgroup>`;
     select.value = pick.mountain;
     select.addEventListener("change", () => { pick.mountain = select.value; save(); refresh(); });
     controls.append(kd, select);
