@@ -1,0 +1,1 @@
+Convert the Shuffler's last two stray `console.*` call sites to trace-participating logs
