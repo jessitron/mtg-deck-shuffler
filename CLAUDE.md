@@ -33,28 +33,28 @@ live work is recorded — lives in `SEAMAP.md`. That's the fleet-level map; each
 its own seamap (`apps/shuffler/SEAMAP.md`, `apps/tabletop/SEAMAP.md`, `services/spine/SEAMAP.md`).
 Orient, capture, and log proactively; use `drop-buoy` to capture work without derailing.
 
-Work lives in three places, and only the last one varies per repo:
+Work lives in three places:
 
-- **The chart** — `SEAMAP.md`. North Star, Mountains, Safe Harbor. Mountains are never tickets.
+- **The chart** — `SEAMAP.md`. North Star, Mountains, Safe Harbor. Mountains are never yaks.
 - **The inbox** — `TODO.md` at the repo root. Raw captures, pre-decision; `drop-buoy` writes here
   and so does Jess. Everything in it is untriaged by definition.
-- **The tracker** — `docs/agents/issue-tracker.md` names it: committed markdown under
-  `.scratch/<feature>/`, one file per spec and per ticket, each carrying a `Mountain:` line.
-  Written and read by the seamap skills; **read it, never write it** outside those skills.
+- **The tracker** — yaks (`yx`). Committed work, one yak per task, each tagged with a Mountain and
+  a ship. Conventions: `docs/agents/issue-tracker.md`.
 
-An inbox item becomes real work by hand: write the spec/ticket files under `.scratch/<feature>/`
-following `docs/agents/issue-tracker.md`, then delete the line from TODO.md.
+An inbox item becomes real work by hand: add a yak following `docs/agents/issue-tracker.md`, then
+delete the line from TODO.md.
 
 **Size threshold — the tracker is a freight crane, not a grocery bag.**
-Work that fits in one sitting goes: TODO.md line → do it → delete the line. No spec, no
-ticket, no ceremony. Only genuinely multi-session features (dependency-ordered work,
-survives across computers) earn a spec + tickets under `.scratch/`. When in doubt, skip the
-tracker; if the work turns out bigger than a sitting, promote it then.
+Work that fits in one sitting goes: TODO.md line → do it → delete the line. No yak, no
+ceremony. Only multi-session features (dependency-ordered work, survives across computers)
+earn a yak with child tickets. When in doubt, skip the tracker; if the work turns out bigger
+than a sitting, promote it then.
 
-**There is no external tracker.** `SEAMAP.md`, `TODO.md` and `.scratch/` are the whole system —
-a file round-trip beats an API call, and git carries the state between Jess's computers. If a
-`JES-NNN` id turns up in an old comment, it's dated provenance for finished work, not a handle
-you can resolve; read the sentence around it and move on.
+**There is no external tracker.** `SEAMAP.md`, `TODO.md` and yaks are the whole system. Yaks
+live in git notes; they are not synced to origin, so don't `yx sync` unless Jess asks. A slug in
+an old commit or note is a yak id — `yx show <slug>`; if it's not found, the work is finished.
+If a `JES-NNN` id turns up in an old comment, it's dated provenance for finished work, not a
+handle you can resolve; read the sentence around it and move on.
 
 The larger vision — Tabletop, Spine, Interpreter — is in `notes/DESIGN-the-table-vision.md`.
 
@@ -62,15 +62,10 @@ The larger vision — Tabletop, Spine, Interpreter — is in `notes/DESIGN-the-t
 
 ### Issue tracker
 
-Issues and specs live as committed markdown under `.scratch/<feature>/`; every spec and ticket
-carries a `Mountain:` line naming which of `SEAMAP.md`'s Mountains it serves — or `overhead` for
-upkeep that climbs no Mountain. Safe Harbor is a **state**, never a value on that line.
+Issues and specs are yaks. Every yak carries one Mountain tag naming which of `SEAMAP.md`'s
+Mountains it serves — or `@overhead` for upkeep that climbs no Mountain — and one ship tag.
+Safe Harbor is a **state**, never a tag. Yak state and tags replace the old triage labels.
 See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-The five canonical roles, unrenamed, recorded as a `Status:` line in each issue file.
-See `docs/agents/triage-labels.md`.
 
 ### Coding standards
 
@@ -166,7 +161,7 @@ Honeycomb telemetry (use the `honeycomb-modernity` MCP server — team `modernit
   first choice, and free in Honeycomb. When there's no live span to hang it on (startup,
   callbacks, timers, uncaught browser errors) or the event could happen more than once and you need to record both, use that ship's logger: `src/log.ts` in the
   Shuffler, `src/server/log.ts` in the Tabletop, `logError()` in the Tabletop's browser
-  wrapper. The Spine has no logs pipeline yet (`spine-logs-in-traces` in `TODO.md`).
+  wrapper. The Spine has no logs pipeline yet.
   **Never `span.addEvent`** — logs are the same except safer (they get delivered immediately and do not throw on an ended span).
 
 Ship-specific telemetry details (sampling, datasets, probe endpoints) are in each
