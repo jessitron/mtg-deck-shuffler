@@ -6,6 +6,8 @@ scope: fleet
 
 # The fleet design language
 
+*Paths under `.scratch/` in this knowledge base cite specs and tickets retired to git history. `git log --all --oneline -1 -- <path>` finds the commit that deleted one; `git show <sha>^:<path>` reads it.*
+
 *(The slug predates the fleet scope. The charge is now fleet-wide: Shuffler and
 Tabletop are one app with two faces, and they should feel like the same app.)*
 
@@ -29,7 +31,7 @@ satisfies this with one global rule — see the design language below; that's th
 for the Tabletop to copy, not a per-component chore**); no raw
 Material/Bootstrap hex ever. These apply to the Tabletop right now, even before it has
 an identity. The mechanically checkable subset is being turned into a script
-(`.scratch/design-lint/issues/01-design-lint-script.md`) — the owner guards the
+(yak `design-lint`) — the owner guards the
 judgment-required rest.
 
 **Layer 2 — identity. One identity, shared across ships.** Jess wants the Shuffler and
@@ -384,7 +386,7 @@ component needed to change its render function to accept a color.
   tldraw shape passes a radius from TypeScript. This is choice 4's already-decided value
   (Jess, 2026-08-06) getting a **name** — no new appearance decision rode along. **The ~13
   hand-written radius values in the Shuffler are NOT swept**; that sweep is still its own job
-  (`.scratch/shuffler-design-choices/issues/04-radius-sweep.md`), and those values are still
+  (yak `shuffler-design-choices-04`), and those values are still
   drift, not precedent. A comment in `tokens.css` says so.
 
 **Chunky physical controls — the language is retired (2026-08-07, Jess's direct edit,
@@ -911,13 +913,13 @@ Material, and the `#5a6268` hover-darken riding along with them) across
 ## Open choices — answered by Jess, not yet shipped
 
 **All three are DECIDED** — Jess answered choices 3, 4 and 6 on 2026-08-06, and the answers
-with her reasoning are in `.scratch/shuffler-design-choices/spec.md`. What's outstanding is the
-*commits*, one per choice (`issues/02`–`04`). **So do not treat these as open questions and do
-not re-derive an answer** — cite spec.md. (This bit somebody on 2026-08-07: a Tabletop ticket
+with her reasoning are in yak `shuffler-design-choices`. What's outstanding is the
+*commits*, one per choice (yaks `shuffler-design-choices-02`–`04`). **So do not treat these as open questions and do
+not re-derive an answer** — cite the yak. (This bit somebody on 2026-08-07: a Tabletop ticket
 asserted `border-radius: 0` on a zone as though radius were still open, because this table and
 `open-choices.md` both still read "pending".)
 
-| Choice | Jess's answer (spec.md) | Shipped? |
+| Choice | Jess's answer (yak spec) | Shipped? |
 | --- | --- | --- |
 | 3 · Card-modal action buttons | **Two families, split so the color carries meaning** — *this moves the card* vs *this is a tool*. Neither staged option | not yet |
 | 4 · Corner radius on chrome | **Soften what you press:** `--radius-soft: 4px` on pressables, `0` on flat surfaces, physical objects keep their real radii. *"The line falls at 'do you touch it', not at 'is it small'"* | **token named** in `tokens.css` (`f79bc7d`); the ~13-value sweep not yet |

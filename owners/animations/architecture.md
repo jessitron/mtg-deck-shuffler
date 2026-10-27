@@ -259,7 +259,7 @@ when the card rotates ±90° about that center, the counter **orbits** to a new 
 position; the rotation-only catch-up left that orbital jump uncompensated; the counter
 spun smoothly in place while popping sideways to its new spot.
 
-**Extended `2026-08-12`** (plan: `.scratch/counter-orbit-animation/plan.md`) to compensate
+**Extended `2026-08-12`** (`ce10da28`) to compensate
 the orbit too, computed **analytically** — this owner's explicit ask, per "NOT the banned
 FLIP pattern" below: no `getBoundingClientRect` before/after, no runtime measurement.
 Inside the same effect, alongside the rotation math:

@@ -405,8 +405,8 @@ written up in architecture.md.
 
 The already-accepted double-tap gap (WAAPI restarts from the fixed keyframe, not the
 current rendered angle, on a fast re-tap) now covers the translate component as well as
-rotation, since both live in the same combined transform. Plan:
-`.scratch/counter-orbit-animation/plan.md`.
+rotation, since both live in the same combined transform. Landed in
+`ce10da28`.
 
 ### 2026-08-20: `#game-container`'s swap trigger gains an out-of-band server-push source (shuffler-spine-sse-subscriber ticket 04)
 

@@ -3,13 +3,13 @@
 **Status: every choice is answered; three are unshipped.** Choices 1 and 2 DECIDED
 (2026-08-02); **choice 5 DECIDED and shipped (2026-08-06)**; **choice 7 DECIDED and shipped
 (2026-08-07)**. **Jess answered choices 3, 4 and 6 on 2026-08-06** — reasoning in
-`.scratch/shuffler-design-choices/spec.md`, executed one commit at a time by `issues/02`–`04`.
+yak `shuffler-design-choices`, executed one commit at a time by its children `-02`–`-04`.
 
 ⚠️ **"Pending" used to appear on 3, 4 and 6 below, meaning *unshipped*, and it read as
 *undecided*.** On 2026-08-07 a Tabletop ticket (`.scratch/tabletop-physics/issues/11-what-a-zone-looks-like.md`)
 asserted `border-radius: 0` on a canvas zone from first principles because this file said choice
 4 was pending — reaching the wrong answer, since the decided rule is `0` on flat surfaces but
-`4px` on pressables. So each answer is now stated **inline** below with its spec.md section.
+`4px` on pressables. So each answer is now stated **inline** below with its spec section.
 **Nothing here is an open question.** What's outstanding is CSS commits.
 
 **Citations here are file + selector, never `file:NNN` (convention adopted 2026-08-07 — see
@@ -129,7 +129,7 @@ Seven unrelated Material hues, none of them brand colors. All eight rules are in
 | A | Keep color coding — learnable per-destination color, but seven off-brand hues |
 | B | One primary (`--dark-pink`) + rest secondary — two tokens, most likely action stands out, loses the color learning |
 
-**Decision: ANSWERED 2026-08-06 (spec.md §3), not yet shipped — and it was neither staged
+**Decision: ANSWERED 2026-08-06 (spec §3), not yet shipped — and it was neither staged
 option.** Jess picked a third: **two families, split so the color carries meaning** — *this
 moves the card* vs *this is a tool*. Don't go looking for it on the old options page.
 
@@ -175,7 +175,7 @@ nothing about the library button, which was never in this family's styling.
 | A | Truly `0` — matches the written rule and the newest code |
 | B | A single `4px` — closer to where most CSS already sits, but contradicts the rule |
 
-**Decision: ANSWERED 2026-08-06 (spec.md §4) — "soften what you press" — not yet shipped.**
+**Decision: ANSWERED 2026-08-06 (spec §4) — "soften what you press" — not yet shipped.**
 Also neither staged option, but a *split*: **`--radius-soft: 4px` on pressables, `0` on flat
 surfaces, physical objects keep their real radii.** Jess, worth keeping verbatim because it's
 the rule agents will follow: *"While I want square corners, there are times when the square
@@ -233,8 +233,7 @@ Whatever this choice picks for chrome, leave these two alone.)*,
 
 **Decision: B — `3px solid var(--light-pink)` with `outline-offset: 3px`, as ONE global
 `:focus-visible` rule** in `styles.css` (grep `:focus-visible`) on `a, button, input, select, textarea,
-summary, [tabindex]`. Reasoning in `.scratch/shuffler-design-choices/spec.md` §5; ticket
-`.scratch/shuffler-design-choices/issues/01-global-focus-ring.md`.
+summary, [tabindex]`. Reasoning in yak `shuffler-design-choices`; landed in `8b23d217`.
 
 Why B over A and C: A (`--dark-pink` flush) matched the one rule that existed but vanishes
 against the playmat's dark card art — the surface where most of the app's buttons live. C
@@ -281,19 +280,19 @@ not a regression.
   covered by the global selector.
 - `design-candidates.css` — the three focus candidates deleted, plus
   `.candidate-input:focus-visible` (it *was* choice 5's rejected dark-pink flush treatment,
-  and spec.md §6 decided the adopted input carries no focus rule of its own). See the note
+  and spec §6 decided the adopted input carries no focus rule of its own). See the note
   under choice 6.
 
 ### Two open risks — recorded, not resolved
 
 1. **`--light-pink` on white measures ~1.35:1**, under WCAG 1.4.11's 3:1 floor for non-text
-   indicators. `spec.md` frames the residual risk as pale passages in the playmat's card art,
+   indicators. the spec frames the residual risk as pale passages in the playmat's card art,
    but the app has real flat-white surfaces: `.modal-dialog { background: white }`
    (`playmat.css` → `.modal-dialog`, and the `prepare.css` duplicate), `docs.css` →
    `.docs-content`, and
    `.button-base:disabled` `#f0f0f0`. **The library/history modal interior is the likeliest
    failure, ahead of the card art.** Not yet verified by eye.
-2. **The sanctioned fallback collides with choice 1.** If the ring needs help, spec.md says
+2. **The sanctioned fallback collides with choice 1.** If the ring needs help, the spec says
    add a hairline `--deep-space` companion. A halo can only be drawn with `box-shadow`, and
    `box-shadow` does not accumulate across rules — so it would **erase** `.pushable-flat`'s
    two-layer press bevel (`styles.css` → `.pushable-flat`) on every focused button. `::after` is not an
@@ -326,7 +325,7 @@ manual: the non-modal pages in the list above.
 | B | `.join-table-fields input` — `prepare.css`, 1px `#888`, compact, inherits Ovo |
 | **C (recommended)** | `.candidate-input` in `design-candidates.css` — 2px `--deep-space`, Orbitron, one rule with a size variant |
 
-**Decision: C, ANSWERED 2026-08-06 (spec.md §6), not yet shipped.**
+**Decision: C, ANSWERED 2026-08-06 (spec §6), not yet shipped.**
 
 **The four sites** (choice 5 deleted the two `:focus` rules that used to sit among them): in
 `deck-selection.css` — `.precon-search-input` and its `::placeholder`,
@@ -344,7 +343,7 @@ but keep its radius.
 
 **Note for `issues/02`:** the candidate no longer carries a focus rule of its own —
 `.candidate-input:focus-visible` was **already deleted** by choice 5 (it was that choice's
-rejected dark-pink flush treatment, and spec.md §6 decided the adopted input takes the global
+rejected dark-pink flush treatment, and spec §6 decided the adopted input takes the global
 ring instead). So "real focus state" is no longer a point in C's favour; the global ring gives
 it to all three options equally. `.candidate-input` and its `::placeholder` remain.
 

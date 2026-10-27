@@ -17,7 +17,7 @@ goes to the Spine's append-only log, alongside the arrivals that already come th
 way. That log can then be folded into a **projection** of the table.
 
 **The Tabletop owns that projection, not the Spine** — decided in
-`.scratch/tabletop-persists-physical-events/spec.md`. `projectEvents(events) ->
+yak `tabletop-persists-physical-events`. `projectEvents(events) ->
 TableState` is a pure function on this ship, and the Spine makes no code change beyond
 registering the new payload schemas. The Spine stores, replays and broadcasts; it does
 not interpret.
@@ -47,7 +47,7 @@ of the ports.
 ## Relationship to the existing spec
 
 This design is **not** a replacement for
-`.scratch/tabletop-persists-physical-events/spec.md` (2026-09-06). That spec owns the
+the spec in yak `tabletop-persists-physical-events` (2026-09-06). That spec owns the
 *goal*; this document owns the *layering underneath it*. Where they disagree, the spec
 wins on what gets built and this document wins on where the seams go.
 
@@ -392,8 +392,8 @@ the graveyard. Today that fan-in is smeared across three `Set` constants in
 near-identical `applyCard*` functions. Under a port it is one arrival with a destination
 and a concealment flag, translated once, in the adapter, where it is visible and testable.
 
-This is genuinely multi-session work. The goal already has a spec and tickets
-(`.scratch/tabletop-persists-physical-events/`); the layering steps above are not yet
+This is genuinely multi-session work. The goal already has a spec and plan
+(yak `tabletop-persists-physical-events`); the layering steps above are not yet
 ticketed, and shouldn't be until the sequencing question is settled.
 
 ---
