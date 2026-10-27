@@ -56,7 +56,7 @@ Tabletop subscription) already reaches, starving `GET /spine/up` of a thread to
 run on. That thread starvation, not the shutdown hang below, was the trigger
 for a past `ECONNREFUSED` storm (readiness failures pull the pod's endpoint,
 which is what produces `ECONNREFUSED` downstream). The pool is raised, not
-capped — nothing yet refuses stream #N+1 (`spine-stream-cap-503` in `TODO.md`).
+capped — nothing yet refuses stream #N+1 (yak `spine-stream-cap-503`).
 
 **On shutdown, `config/puma.rb`'s `after_stopped` hook closes every open SSE
 stream before Puma waits for in-flight requests to finish** — without it, a
