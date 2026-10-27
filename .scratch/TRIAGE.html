@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="283" lang="en">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <title>Triage before yaks</title>
@@ -33,485 +33,433 @@
   .mountains dd { margin: 0 0 .4rem 1rem; font-size: .9rem; }
 </style>
   </head>
-  <body data-hrv="1">
-    <h1 data-hrv="2">Triage before yaks</h1>
-    <p data-hrv="3">
+  <body>
+    <h1>Triage before yaks</h1>
+    <p>
       Every open task in <code>TODO.md</code> and <code>.scratch/</code>, one card each. Pick keep or delete, and pick a Mountain. Your picks save in this browser (localStorage). When you're done, press <strong>Copy decisions</strong> and paste the result to Claude.
     </p>
-    <p data-hrv="4">
-      Claude's guesses come pre-selected and are marked <span data-hrv="5" style="color: var(--purple)">Claude:</span>. Change anything.
+    <p>
+      Claude's guesses come pre-selected and are marked <span style="color: var(--purple)">Claude:</span>. Change anything.
     </p>
-    <div data-hrv="6" class="bar">
-      <span data-hrv="7" id="counts"></span> <label><input type="checkbox" id="hide-deleted"> hide deleted</label> <button type="button" id="copy">Copy decisions</button> <button type="button" id="reset">Reset to Claude's guesses</button> <textarea id="export" readonly></textarea>
+    <div class="bar">
+      <span id="counts"></span> <label><input type="checkbox" id="hide-deleted"> hide deleted</label> <button type="button" id="copy">Copy decisions</button> <button type="button" id="reset">Reset to Claude's guesses</button> <textarea id="export" readonly></textarea>
     </div>
-    <section data-hrv="8" id="mountains">
-      <h2 data-hrv="9">The Mountain choices</h2>
-      <p data-hrv="10">
+    <section id="mountains">
+      <h2>The Mountain choices</h2>
+      <p>
         From <code>SEAMAP.md</code>. Heads up: <code>docs/agents/issue-tracker.md</code> still lists the old slugs (Mountain 1 = <code>tabletop-replaces-mural</code>, Mountain 2 = <code>spine-gathers-data</code>). SEAMAP has moved on, so most tracker files carry a stale Mountain. The slugs below are new; rename them freely.
       </p>
-      <dl data-hrv="11" class="mountains">
-        <dt data-hrv="12">every-mechanic</dt>
-        <dd data-hrv="13">
+      <dl class="mountains">
+        <dt>every-mechanic</dt>
+        <dd>
           Mountain 1, Every mechanic is possible. Tokens, attachments, peeking at the top card.
         </dd>
-        <dt data-hrv="14">spine-tells-the-story</dt>
-        <dd data-hrv="15">Mountain 2, active. Every physical event crosses the Spine's log.</dd>
-        <dt data-hrv="279">playing-is-delightful</dt>
-        <dd data-hrv="280">Polish and nice-to-haves: the things that make play feel good.</dd>
-        <dt data-hrv="20">overhead</dt>
-        <dd data-hrv="21">Not a Mountain. Upkeep: bugs, debt, docs, observability.</dd>
-        <dt data-hrv="22">none</dt>
-        <dd data-hrv="23">
-          Not a Mountain, not upkeep, not delight. Serves nothing on the chart.
-        </dd>
+        <dt>spine-tells-the-story</dt>
+        <dd>Mountain 2, active. Every physical event crosses the Spine's log.</dd>
+        <dt>playing-is-delightful</dt>
+        <dd>Polish and nice-to-haves: the things that make play feel good.</dd>
+        <dt>overhead</dt>
+        <dd>Not a Mountain. Upkeep: bugs, debt, docs, observability.</dd>
+        <dt>none</dt>
+        <dd>Not a Mountain, not upkeep, not delight. Serves nothing on the chart.</dd>
       </dl>
-      <h3 data-hrv="281">Someday</h3>
-      <dl data-hrv="282" class="mountains">
-        <dt data-hrv="16">interpreter-learns-to-read</dt>
-        <dd data-hrv="17">Mountain 3.</dd>
-        <dt data-hrv="18">someday-asks-to-play</dt>
-        <dd data-hrv="19">Mountain 4.</dd>
+      <h3>Someday</h3>
+      <dl class="mountains">
+        <dt>interpreter-learns-to-read</dt>
+        <dd>Mountain 3.</dd>
+        <dt>someday-asks-to-play</dt>
+        <dd>Mountain 4.</dd>
       </dl>
     </section>
-    <section data-hrv="24" id="inbox-next">
-      <h2 data-hrv="25">Inbox: Next</h2>
-      <article data-hrv="26" class="task" data-key="smoke-three-ships" data-suggest="delete" data-mountain="overhead">
-        <h3 data-hrv="27">Smoke-test the three-ship flow after the joinRequestId rename</h3>
-        <p data-hrv="28">Run <code>./run</code> from the root and play through.</p>
-        <p data-hrv="29" class="src">TODO.md › smoke-three-ships</p>
-        <p data-hrv="30" class="note">
-          The rename is old; you've played many games since. Probably stale.
-        </p>
+    <section id="inbox-next">
+      <h2>Inbox: Next</h2>
+      <article class="task" data-key="smoke-three-ships" data-suggest="delete" data-mountain="overhead">
+        <h3>Smoke-test the three-ship flow after the joinRequestId rename</h3>
+        <p>Run <code>./run</code> from the root and play through.</p>
+        <p class="src">TODO.md › smoke-three-ships</p>
+        <p class="note">The rename is old; you've played many games since. Probably stale.</p>
       </article>
-      <article data-hrv="31" class="task" data-key="domain-map-palette-drift" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="32">Check the domain map's colours against tokens.css</h3>
-        <p data-hrv="33">
+      <article class="task" data-key="domain-map-palette-drift" data-suggest="keep" data-mountain="overhead">
+        <h3>Check the domain map's colours against tokens.css</h3>
+        <p>
           The domain map copies the palette as raw hex; nothing catches drift. Idea: a check beside <code>check-fleet-tokens.sh</code>.
         </p>
-        <p data-hrv="34" class="src">TODO.md › domain-map-palette-drift</p>
+        <p class="src">TODO.md › domain-map-palette-drift</p>
       </article>
-      <article data-hrv="35" class="task" data-key="cards-return-cardsource-400" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="36">
-          Tabletop cards/return answers a bad cardSource with the Spine's 502, not a 400
-        </h3>
-        <p data-hrv="37" class="src">TODO.md › apps/tabletop/src/server/cardReturned.ts</p>
+      <article class="task" data-key="cards-return-cardsource-400" data-suggest="keep" data-mountain="overhead">
+        <h3>Tabletop cards/return answers a bad cardSource with the Spine's 502, not a 400</h3>
+        <p class="src">TODO.md › apps/tabletop/src/server/cardReturned.ts</p>
       </article>
-      <article data-hrv="38" class="task" data-key="copy-as-png-cors" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="39">
+      <article class="task" data-key="copy-as-png-cors" data-suggest="keep" data-mountain="overhead">
+        <h3>
           Does tldraw copy-as-PNG re-fetch card images? Archidekt custom images may lack CORS
         </h3>
-        <p data-hrv="40" class="src">TODO.md</p>
-        <p data-hrv="41" class="note">
+        <p class="src">TODO.md</p>
+        <p class="note">
           SEAMAP says copy doesn't work on http anyway. Maybe fold into the tldraw sea monster.
         </p>
       </article>
-      <article data-hrv="42" class="task" data-key="two-faced-owner-doc-errors" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="43">
+      <article class="task" data-key="two-faced-owner-doc-errors" data-suggest="keep" data-mountain="overhead">
+        <h3>
           two-faced-cards owner: wrong claim about gameCardIndex; update.md expects files it lacks
         </h3>
-        <p data-hrv="44" class="src">TODO.md › owners/two-faced-cards/</p>
+        <p class="src">TODO.md › owners/two-faced-cards/</p>
       </article>
-      <article data-hrv="45" class="task" data-key="library-modal-old-version-404" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="46">
+      <article class="task" data-key="library-modal-old-version-404" data-suggest="keep" data-mountain="overhead">
+        <h3>
           Library modals answer 500 for an old-version game or prep; should be the incompatible-version 404
         </h3>
-        <p data-hrv="47" class="src">TODO.md</p>
+        <p class="src">TODO.md</p>
       </article>
-      <article data-hrv="48" class="task" data-key="cards-jump-to-entry-position" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="49">
-          Bug: Evelyn's cards sometimes jump back to the stack as if just played
-        </h3>
-        <p data-hrv="50">
+      <article class="task" data-key="cards-jump-to-entry-position" data-suggest="keep" data-mountain="overhead">
+        <h3>Bug: Evelyn's cards sometimes jump back to the stack as if just played</h3>
+        <p>
           Still happening after the tldraw upgrade. Investigation log in <code>apps/tabletop/notes/RESEARCH-cards-jump-to-entry-position.md</code>.
         </p>
-        <p data-hrv="51" class="src">TODO.md › cards-jump-to-entry-position</p>
-        <p data-hrv="52" class="note">
+        <p class="src">TODO.md › cards-jump-to-entry-position</p>
+        <p class="note">
           The spec <code>tabletop-persists-physical-events</code> was motivated by this bug.
         </p>
       </article>
-      <article data-hrv="53" class="task" data-key="play-requires-spine" data-suggest="keep" data-mountain="spine-tells-the-story">
-        <h3 data-hrv="54">The Shuffler refuses to play a card when it can't tell the Spine</h3>
-        <p data-hrv="55">
-          Reverses "Spine calls never block play." Needs a decision on what the player sees.
-        </p>
-        <p data-hrv="56" class="src">TODO.md › play-requires-spine</p>
+      <article class="task" data-key="play-requires-spine" data-suggest="keep" data-mountain="spine-tells-the-story">
+        <h3>The Shuffler refuses to play a card when it can't tell the Spine</h3>
+        <p>Reverses "Spine calls never block play." Needs a decision on what the player sees.</p>
+        <p class="src">TODO.md › play-requires-spine</p>
       </article>
-      <article data-hrv="57" class="task" data-key="seat-id-on-every-span" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="58">Stamp seat.id (and player.name) on every game-scoped Shuffler span</h3>
-        <p data-hrv="59" class="src">TODO.md › seat-id-on-every-span</p>
+      <article class="task" data-key="seat-id-on-every-span" data-suggest="keep" data-mountain="overhead">
+        <h3>Stamp seat.id (and player.name) on every game-scoped Shuffler span</h3>
+        <p class="src">TODO.md › seat-id-on-every-span</p>
       </article>
-      <article data-hrv="60" class="task" data-key="tapped-counter-wiggle" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="61">
-          Bug: a counter on a tapped card wiggles instead of rotating with the card
-        </h3>
-        <p data-hrv="62" class="src">TODO.md</p>
+      <article class="task" data-key="tapped-counter-wiggle" data-suggest="keep" data-mountain="overhead">
+        <h3>Bug: a counter on a tapped card wiggles instead of rotating with the card</h3>
+        <p class="src">TODO.md</p>
       </article>
-      <article data-hrv="63" class="task" data-key="deploy-checks-players" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="64">Make "is anyone playing?" part of the Tabletop deploy procedure</h3>
-        <p data-hrv="65" class="src">TODO.md</p>
-        <p data-hrv="66" class="note">
+      <article class="task" data-key="deploy-checks-players" data-suggest="keep" data-mountain="overhead">
+        <h3>Make "is anyone playing?" part of the Tabletop deploy procedure</h3>
+        <p class="src">TODO.md</p>
+        <p class="note">
           The fleet CLAUDE.md documents the board check, but <code>deploy.sh</code> doesn't run it. Could be a query in the deploy script.
         </p>
       </article>
-      <article data-hrv="67" class="task" data-key="graveyard-cards-dont-tap" data-suggest="keep" data-mountain="every-mechanic">
-        <h3 data-hrv="68">
-          Cards in the graveyard or exile don't tap on click; they come to the front
-        </h3>
-        <p data-hrv="69" class="src">TODO.md</p>
-        <p data-hrv="70" class="note">
+      <article class="task" data-key="graveyard-cards-dont-tap" data-suggest="keep" data-mountain="every-mechanic">
+        <h3>Cards in the graveyard or exile don't tap on click; they come to the front</h3>
+        <p class="src">TODO.md</p>
+        <p class="note">
           Ticket misc/23 asked for exactly this front-on-click. Is this line a bug report or a description of 23 landing?
         </p>
       </article>
-      <article data-hrv="71" class="task" data-key="remove-animations-owner" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="72">Consider removing the animations owner</h3>
-        <p data-hrv="73" class="src">TODO.md</p>
+      <article class="task" data-key="remove-animations-owner" data-suggest="keep" data-mountain="overhead">
+        <h3>Consider removing the animations owner</h3>
+        <p class="src">TODO.md</p>
       </article>
-      <article data-hrv="74" class="task" data-key="sse-timeout-and-restart" data-suggest="delete" data-mountain="overhead">
-        <h3 data-hrv="75">
-          Timeout and restart SSE streams after 30m–1h idle; a debug way to force it
-        </h3>
-        <p data-hrv="76" class="src">TODO.md</p>
-        <p data-hrv="77" class="note">
+      <article class="task" data-key="sse-timeout-and-restart" data-suggest="delete" data-mountain="overhead">
+        <h3>Timeout and restart SSE streams after 30m–1h idle; a debug way to force it</h3>
+        <p class="src">TODO.md</p>
+        <p class="note">
           Overlaps <code>sse-streams-have-no-timeout</code> in Backlog. Merge into that one?
         </p>
       </article>
-      <article data-hrv="78" class="task" data-key="tabletop-tests-take-event-stream" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="79">
-          Tabletop tests receive a stream of events instead of the cardPlayed HTTP shim
-        </h3>
-        <p data-hrv="80" class="src">TODO.md</p>
+      <article class="task" data-key="tabletop-tests-take-event-stream" data-suggest="keep" data-mountain="overhead">
+        <h3>Tabletop tests receive a stream of events instead of the cardPlayed HTTP shim</h3>
+        <p class="src">TODO.md</p>
       </article>
-      <article data-hrv="81" class="task" data-key="design-specimen-mtg-title" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="82">/design specimen for the deck-title mtg-title label</h3>
-        <p data-hrv="83" class="src">TODO.md</p>
+      <article class="task" data-key="design-specimen-mtg-title" data-suggest="keep" data-mountain="overhead">
+        <h3>/design specimen for the deck-title mtg-title label</h3>
+        <p class="src">TODO.md</p>
       </article>
-      <article data-hrv="84" class="task" data-key="tokens-support" data-suggest="keep" data-mountain="every-mechanic">
-        <h3 data-hrv="85">
-          GRILLING: Tokens, from Archidekt and pasted in; each token is an infinite pile
-        </h3>
-        <p data-hrv="86" class="src">TODO.md</p>
-        <p data-hrv="87" class="note">SEAMAP names this as an example for Mountain 1.</p>
+      <article class="task" data-key="tokens-support" data-suggest="keep" data-mountain="every-mechanic">
+        <h3>GRILLING: Tokens, from Archidekt and pasted in; each token is an infinite pile</h3>
+        <p class="src">TODO.md</p>
+        <p class="note">SEAMAP names this as an example for Mountain 1.</p>
       </article>
-      <article data-hrv="88" class="task" data-key="shuffler-sleeved-hand" data-suggest="keep" data-mountain="playing-is-delightful">
-        <h3 data-hrv="89">
-          Shuffler shows hand and revealed cards sleeved when a sleeve is chosen
-        </h3>
-        <p data-hrv="90" class="src">TODO.md</p>
+      <article class="task" data-key="shuffler-sleeved-hand" data-suggest="keep" data-mountain="playing-is-delightful">
+        <h3>Shuffler shows hand and revealed cards sleeved when a sleeve is chosen</h3>
+        <p class="src">TODO.md</p>
       </article>
-      <article data-hrv="91" class="task" data-key="commander-tax-tracker" data-suggest="keep" data-mountain="every-mechanic">
-        <h3 data-hrv="92">
+      <article class="task" data-key="commander-tax-tracker" data-suggest="keep" data-mountain="every-mechanic">
+        <h3>
           Commander tax tracker above each commander; increments when it leaves the command zone
         </h3>
-        <p data-hrv="93" class="src">TODO.md › commander-tax-tracker</p>
+        <p class="src">TODO.md › commander-tax-tracker</p>
       </article>
-      <article data-hrv="94" class="task" data-key="commander-damage-hits-life" data-suggest="keep" data-mountain="every-mechanic">
-        <h3 data-hrv="95">Incrementing commander damage decrements the life counter</h3>
-        <p data-hrv="96" class="src">TODO.md</p>
+      <article class="task" data-key="commander-damage-hits-life" data-suggest="keep" data-mountain="every-mechanic">
+        <h3>Incrementing commander damage decrements the life counter</h3>
+        <p class="src">TODO.md</p>
       </article>
-      <article data-hrv="97" class="task" data-key="commander-snap" data-suggest="keep" data-mountain="every-mechanic">
-        <h3 data-hrv="98">
-          A commander put back in the command zone snaps to its starting spot
-        </h3>
-        <p data-hrv="99" class="src">TODO.md › commander-snap</p>
+      <article class="task" data-key="commander-snap" data-suggest="keep" data-mountain="every-mechanic">
+        <h3>A commander put back in the command zone snaps to its starting spot</h3>
+        <p class="src">TODO.md › commander-snap</p>
       </article>
-      <article data-hrv="100" class="task" data-key="drop-cards-linebreak" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="101">
-          Shuffler hand reorder: the drop zone at a line break is unpredictable
-        </h3>
-        <p data-hrv="102">
-          Idea: wrap each card in its own pair of drop zones so neighbours overlap.
-        </p>
-        <p data-hrv="103" class="src">TODO.md › drop-cards-linebreak</p>
+      <article class="task" data-key="drop-cards-linebreak" data-suggest="keep" data-mountain="overhead">
+        <h3>Shuffler hand reorder: the drop zone at a line break is unpredictable</h3>
+        <p>Idea: wrap each card in its own pair of drop zones so neighbours overlap.</p>
+        <p class="src">TODO.md › drop-cards-linebreak</p>
       </article>
-      <article data-hrv="104" class="task" data-key="card-zoom-modal" data-suggest="keep" data-mountain="every-mechanic">
-        <h3 data-hrv="105">GRILLING: Tabletop card zoom modal, with flip</h3>
-        <p data-hrv="106">After view rotation, so the modal can live outside tldraw.</p>
-        <p data-hrv="107" class="src">TODO.md › card-zoom-modal</p>
+      <article class="task" data-key="card-zoom-modal" data-suggest="keep" data-mountain="every-mechanic">
+        <h3>GRILLING: Tabletop card zoom modal, with flip</h3>
+        <p>After view rotation, so the modal can live outside tldraw.</p>
+        <p class="src">TODO.md › card-zoom-modal</p>
       </article>
-      <article data-hrv="108" class="task" data-key="reveal-to-look-at" data-suggest="keep" data-mountain="playing-is-delightful">
-        <h3 data-hrv="109">Shuffler: rename the "Reveal" section to "Look at"</h3>
-        <p data-hrv="110" class="src">TODO.md</p>
+      <article class="task" data-key="reveal-to-look-at" data-suggest="keep" data-mountain="playing-is-delightful">
+        <h3>Shuffler: rename the "Reveal" section to "Look at"</h3>
+        <p class="src">TODO.md</p>
       </article>
-      <article data-hrv="111" class="task" data-key="tabletop-canvas-button-physics" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="112">
-          Tabletop canvas buttons lack the fleet's lift-and-press button feel
-        </h3>
-        <p data-hrv="113" class="src">TODO.md › tabletop-canvas-button-physics</p>
+      <article class="task" data-key="tabletop-canvas-button-physics" data-suggest="keep" data-mountain="overhead">
+        <h3>Tabletop canvas buttons lack the fleet's lift-and-press button feel</h3>
+        <p class="src">TODO.md › tabletop-canvas-button-physics</p>
       </article>
-      <article data-hrv="114" class="task" data-key="card-images-needs-adapter" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="115">
-          port-card-images: the gateway implements the port; add the adapter layer
-        </h3>
-        <p data-hrv="116" class="src">TODO.md › card-images-needs-adapter</p>
+      <article class="task" data-key="card-images-needs-adapter" data-suggest="keep" data-mountain="overhead">
+        <h3>port-card-images: the gateway implements the port; add the adapter layer</h3>
+        <p class="src">TODO.md › card-images-needs-adapter</p>
       </article>
     </section>
-    <section data-hrv="117" id="inbox-backlog">
-      <h2 data-hrv="118">Inbox: Backlog</h2>
-      <article data-hrv="119" class="task" data-key="exile-and-table-provenance" data-suggest="keep" data-mountain="every-mechanic">
-        <h3 data-hrv="120">
-          GRILLING: Shuffler exile action; the table list shows how each card got there
-        </h3>
-        <p data-hrv="121" class="src">TODO.md › exile-and-table-provenance</p>
+    <section id="inbox-backlog">
+      <h2>Inbox: Backlog</h2>
+      <article class="task" data-key="exile-and-table-provenance" data-suggest="keep" data-mountain="every-mechanic">
+        <h3>GRILLING: Shuffler exile action; the table list shows how each card got there</h3>
+        <p class="src">TODO.md › exile-and-table-provenance</p>
       </article>
-      <article data-hrv="122" class="task" data-key="finish-undo" data-suggest="keep" data-mountain="playing-is-delightful">
-        <h3 data-hrv="123">GRILLING: Shuffler says what was undone, in a toast</h3>
-        <p data-hrv="124" class="src">TODO.md › finish-undo</p>
+      <article class="task" data-key="finish-undo" data-suggest="keep" data-mountain="playing-is-delightful">
+        <h3>GRILLING: Shuffler says what was undone, in a toast</h3>
+        <p class="src">TODO.md › finish-undo</p>
       </article>
-      <article data-hrv="125" class="task" data-key="animate-card-to-table" data-suggest="keep" data-mountain="playing-is-delightful">
-        <h3 data-hrv="126">Animate a card from where it is to where it's going</h3>
-        <p data-hrv="127" class="src">TODO.md › animate-card-to-table</p>
+      <article class="task" data-key="animate-card-to-table" data-suggest="keep" data-mountain="playing-is-delightful">
+        <h3>Animate a card from where it is to where it's going</h3>
+        <p class="src">TODO.md › animate-card-to-table</p>
       </article>
-      <article data-hrv="128" class="task" data-key="shuffler-logs-not-console" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="129">
-          Convert the Shuffler's last two console.* calls to trace-participating logs
-        </h3>
-        <p data-hrv="130" class="src">TODO.md › shuffler-logs-not-console</p>
+      <article class="task" data-key="shuffler-logs-not-console" data-suggest="keep" data-mountain="overhead">
+        <h3>Convert the Shuffler's last two console.* calls to trace-participating logs</h3>
+        <p class="src">TODO.md › shuffler-logs-not-console</p>
       </article>
-      <article data-hrv="131" class="task" data-key="build-sha-on-every-span" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="132">GRILLING: Every span says which build it came from</h3>
-        <p data-hrv="133" class="src">TODO.md › build-sha-on-every-span</p>
+      <article class="task" data-key="build-sha-on-every-span" data-suggest="keep" data-mountain="overhead">
+        <h3>GRILLING: Every span says which build it came from</h3>
+        <p class="src">TODO.md › build-sha-on-every-span</p>
       </article>
-      <article data-hrv="134" class="task" data-key="game-page-to-ejs" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="135">GRILLING: Migrate the Shuffler game page to EJS</h3>
-        <p data-hrv="136" class="src">TODO.md › game-page-to-ejs</p>
+      <article class="task" data-key="game-page-to-ejs" data-suggest="keep" data-mountain="overhead">
+        <h3>GRILLING: Migrate the Shuffler game page to EJS</h3>
+        <p class="src">TODO.md › game-page-to-ejs</p>
       </article>
-      <article data-hrv="137" class="task" data-key="tabletop-library-hand-counts" data-suggest="keep" data-mountain="spine-tells-the-story">
-        <h3 data-hrv="138">Show library and hand card counts on the Tabletop</h3>
-        <p data-hrv="139">Blocked by the schema-change monster and spine-in-the-middle.</p>
-        <p data-hrv="140" class="src">TODO.md</p>
+      <article class="task" data-key="tabletop-library-hand-counts" data-suggest="keep" data-mountain="spine-tells-the-story">
+        <h3>Show library and hand card counts on the Tabletop</h3>
+        <p>Blocked by the schema-change monster and spine-in-the-middle.</p>
+        <p class="src">TODO.md</p>
       </article>
-      <article data-hrv="141" class="task" data-key="english-card-faces" data-suggest="keep" data-mountain="playing-is-delightful">
-        <h3 data-hrv="142">DEFERRED: English names and images for other-language printings</h3>
-        <p data-hrv="143" class="src">TODO.md › english-card-faces</p>
+      <article class="task" data-key="english-card-faces" data-suggest="keep" data-mountain="playing-is-delightful">
+        <h3>DEFERRED: English names and images for other-language printings</h3>
+        <p class="src">TODO.md › english-card-faces</p>
       </article>
-      <article data-hrv="144" class="task" data-key="focus-ring-manual-tabthrough" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="145">Tab through the app by hand and look at the focus ring</h3>
-        <p data-hrv="146" class="src">TODO.md › focus-ring-manual-tabthrough</p>
+      <article class="task" data-key="focus-ring-manual-tabthrough" data-suggest="keep" data-mountain="overhead">
+        <h3>Tab through the app by hand and look at the focus ring</h3>
+        <p class="src">TODO.md › focus-ring-manual-tabthrough</p>
       </article>
-      <article data-hrv="147" class="task" data-key="focus-ring-on-white-decision" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="148">
-          DEFERRED: decide what to do about --light-pink's 1.35:1 contrast on white
-        </h3>
-        <p data-hrv="149" class="src">TODO.md › focus-ring-on-white-decision</p>
+      <article class="task" data-key="focus-ring-on-white-decision" data-suggest="keep" data-mountain="overhead">
+        <h3>DEFERRED: decide what to do about --light-pink's 1.35:1 contrast on white</h3>
+        <p class="src">TODO.md › focus-ring-on-white-decision</p>
       </article>
-      <article data-hrv="150" class="task" data-key="spine-stream-cap-503" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="151">Spine: cap concurrent streams and answer 503 past the cap</h3>
-        <p data-hrv="152" class="src">TODO.md › spine-stream-cap-503</p>
+      <article class="task" data-key="spine-stream-cap-503" data-suggest="keep" data-mountain="overhead">
+        <h3>Spine: cap concurrent streams and answer 503 past the cap</h3>
+        <p class="src">TODO.md › spine-stream-cap-503</p>
       </article>
-      <article data-hrv="153" class="task" data-key="tabletop-room-registry-never-freed" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="154">Tabletop leaks one Spine stream per table, forever</h3>
-        <p data-hrv="155" class="src">TODO.md › tabletop-room-registry-never-freed</p>
+      <article class="task" data-key="tabletop-room-registry-never-freed" data-suggest="keep" data-mountain="overhead">
+        <h3>Tabletop leaks one Spine stream per table, forever</h3>
+        <p class="src">TODO.md › tabletop-room-registry-never-freed</p>
       </article>
-      <article data-hrv="156" class="task" data-key="sse-streams-have-no-timeout" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="157">Nothing bounds an SSE connection's lifetime at any layer</h3>
-        <p data-hrv="158" class="src">TODO.md › sse-streams-have-no-timeout</p>
+      <article class="task" data-key="sse-streams-have-no-timeout" data-suggest="keep" data-mountain="overhead">
+        <h3>Nothing bounds an SSE connection's lifetime at any layer</h3>
+        <p class="src">TODO.md › sse-streams-have-no-timeout</p>
       </article>
-      <article data-hrv="159" class="task" data-key="table-broadcaster-key-leak" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="160">Spine TableBroadcaster never prunes @subscribers keys</h3>
-        <p data-hrv="161" class="src">TODO.md › table-broadcaster-key-leak</p>
+      <article class="task" data-key="table-broadcaster-key-leak" data-suggest="keep" data-mountain="overhead">
+        <h3>Spine TableBroadcaster never prunes @subscribers keys</h3>
+        <p class="src">TODO.md › table-broadcaster-key-leak</p>
       </article>
-      <article data-hrv="162" class="task" data-key="spine-return-undo-round-trip" data-suggest="keep" data-mountain="spine-tells-the-story">
-        <h3 data-hrv="163">Undoing a Spine-returned card tells the table</h3>
-        <p data-hrv="164">Needs <code>card.returned</code> to carry where the card was.</p>
-        <p data-hrv="165" class="src">TODO.md › spine-return-undo-round-trip</p>
-        <p data-hrv="166" class="note">
+      <article class="task" data-key="spine-return-undo-round-trip" data-suggest="keep" data-mountain="spine-tells-the-story">
+        <h3>Undoing a Spine-returned card tells the table</h3>
+        <p>Needs <code>card.returned</code> to carry where the card was.</p>
+        <p class="src">TODO.md › spine-return-undo-round-trip</p>
+        <p class="note">
           Overlaps tracker ticket cards-come-and-go/09, "Undo crosses the boundary".
         </p>
       </article>
-      <article data-hrv="167" class="task" data-key="bigger-table" data-suggest="keep" data-mountain="playing-is-delightful">
-        <h3 data-hrv="168">
+      <article class="task" data-key="bigger-table" data-suggest="keep" data-mountain="playing-is-delightful">
+        <h3>
           Someday, after replacing the canvas: a bounded table, "we're gonna need a bigger table", table colours
         </h3>
-        <p data-hrv="169" class="src">TODO.md</p>
-        <p data-hrv="170" class="note">Belongs with the tldraw sea monster.</p>
+        <p class="src">TODO.md</p>
+        <p class="note">Belongs with the tldraw sea monster.</p>
       </article>
     </section>
-    <section data-hrv="171" id="tracker">
-      <h2 data-hrv="172">Tracker: .scratch/</h2>
-      <p data-hrv="173">
+    <section id="tracker">
+      <h2>Tracker: .scratch/</h2>
+      <p>
         Each feature gets a card, and so does each of its tickets. Deleting a feature deletes its tickets.
       </p>
-      <article data-hrv="174" class="task feature" data-key="browser-auto-instrumentation" data-suggest="delete" data-mountain="overhead">
-        <h3 data-hrv="175">browser-auto-instrumentation (plan only)</h3>
-        <p data-hrv="176">Tabletop fetch/XHR auto-instrumentation.</p>
-        <p data-hrv="177" class="src">.scratch/browser-auto-instrumentation/plan.md</p>
-        <p data-hrv="178" class="note">Landed: merge 147567b9.</p>
+      <article class="task feature" data-key="browser-auto-instrumentation" data-suggest="delete" data-mountain="overhead">
+        <h3>browser-auto-instrumentation (plan only)</h3>
+        <p>Tabletop fetch/XHR auto-instrumentation.</p>
+        <p class="src">.scratch/browser-auto-instrumentation/plan.md</p>
+        <p class="note">Landed: merge 147567b9.</p>
       </article>
-      <article data-hrv="179" class="task feature" data-key="port-spine-layering" data-suggest="delete" data-mountain="overhead">
-        <h3 data-hrv="180">port-spine-layering (plan only)</h3>
-        <p data-hrv="181" class="src">.scratch/port-spine-layering/plan.md</p>
-        <p data-hrv="182" class="note">Landed: merge 35b9c7f1.</p>
+      <article class="task feature" data-key="port-spine-layering" data-suggest="delete" data-mountain="overhead">
+        <h3>port-spine-layering (plan only)</h3>
+        <p class="src">.scratch/port-spine-layering/plan.md</p>
+        <p class="note">Landed: merge 35b9c7f1.</p>
       </article>
-      <article data-hrv="183" class="task feature" data-key="design-playmat-specimen" data-suggest="delete" data-mountain="overhead">
-        <h3 data-hrv="184">LOW/design-playmat-specimen (plan only)</h3>
-        <p data-hrv="185" class="src">.scratch/LOW/design-playmat-specimen/plan.md</p>
-        <p data-hrv="186" class="note">Landed: 2217381b.</p>
+      <article class="task feature" data-key="design-playmat-specimen" data-suggest="delete" data-mountain="overhead">
+        <h3>LOW/design-playmat-specimen (plan only)</h3>
+        <p class="src">.scratch/LOW/design-playmat-specimen/plan.md</p>
+        <p class="note">Landed: 2217381b.</p>
       </article>
-      <article data-hrv="187" class="task feature" data-key="design-lint" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="188">
-          LOW/design-lint: a script for the checkable half of the design review
-        </h3>
-        <p data-hrv="189" class="src">
+      <article class="task feature" data-key="design-lint" data-suggest="keep" data-mountain="overhead">
+        <h3>LOW/design-lint: a script for the checkable half of the design review</h3>
+        <p class="src">
           .scratch/LOW/design-lint/issues/01-design-lint-script.md · ready-for-agent
         </p>
       </article>
-      <article data-hrv="190" class="task feature" data-key="shuffler-design-choices" data-suggest="keep" data-mountain="overhead">
-        <h3 data-hrv="191">LOW/shuffler-design-choices: carry out design choices 3–6</h3>
-        <p data-hrv="192" class="src">
-          .scratch/LOW/shuffler-design-choices/spec.md · ready-for-agent
-        </p>
+      <article class="task feature" data-key="shuffler-design-choices" data-suggest="keep" data-mountain="overhead">
+        <h3>LOW/shuffler-design-choices: carry out design choices 3–6</h3>
+        <p class="src">.scratch/LOW/shuffler-design-choices/spec.md · ready-for-agent</p>
       </article>
-      <div data-hrv="193" class="tickets">
-        <article data-hrv="194" class="task" data-key="shuffler-design-choices/01" data-suggest="delete" data-mountain="overhead">
-          <h3 data-hrv="195">01 Global focus ring</h3>
-          <p data-hrv="196" class="note">
+      <div class="tickets">
+        <article class="task" data-key="shuffler-design-choices/01" data-suggest="delete" data-mountain="overhead">
+          <h3>01 Global focus ring</h3>
+          <p class="note">
             Landed (the inbox says it shipped 2026-08-06), but the ticket still says ready-for-agent.
           </p>
         </article>
-        <article data-hrv="197" class="task" data-key="shuffler-design-choices/02" data-suggest="keep" data-mountain="overhead">
-          <h3 data-hrv="198">02 Collapse three text inputs into one</h3>
+        <article class="task" data-key="shuffler-design-choices/02" data-suggest="keep" data-mountain="overhead">
+          <h3>02 Collapse three text inputs into one</h3>
         </article>
-        <article data-hrv="199" class="task" data-key="shuffler-design-choices/03" data-suggest="keep" data-mountain="overhead">
-          <h3 data-hrv="200">03 Split the card-modal buttons by kind</h3>
+        <article class="task" data-key="shuffler-design-choices/03" data-suggest="keep" data-mountain="overhead">
+          <h3>03 Split the card-modal buttons by kind</h3>
         </article>
-        <article data-hrv="201" class="task" data-key="shuffler-design-choices/04" data-suggest="keep" data-mountain="overhead">
-          <h3 data-hrv="202">04 Sweep every chrome corner to the decided radius</h3>
+        <article class="task" data-key="shuffler-design-choices/04" data-suggest="keep" data-mountain="overhead">
+          <h3>04 Sweep every chrome corner to the decided radius</h3>
         </article>
       </div>
-      <article data-hrv="203" class="task feature" data-key="misc" data-suggest="keep" data-mountain="every-mechanic">
-        <h3 data-hrv="204">misc: leftover tickets from finished maps</h3>
-        <p data-hrv="205" class="src">.scratch/misc/README.md</p>
+      <article class="task feature" data-key="misc" data-suggest="keep" data-mountain="every-mechanic">
+        <h3>misc: leftover tickets from finished maps</h3>
+        <p class="src">.scratch/misc/README.md</p>
       </article>
-      <div data-hrv="206" class="tickets">
-        <article data-hrv="207" class="task" data-key="misc/22" data-suggest="keep" data-mountain="every-mechanic">
-          <h3 data-hrv="208">22 A "stack up" option tidies the graveyard and exile</h3>
+      <div class="tickets">
+        <article class="task" data-key="misc/22" data-suggest="keep" data-mountain="every-mechanic">
+          <h3>22 A "stack up" option tidies the graveyard and exile</h3>
         </article>
-        <article data-hrv="209" class="task" data-key="misc/23" data-suggest="keep" data-mountain="every-mechanic">
-          <h3 data-hrv="210">23 Clicking a card in the graveyard or exile brings it to front</h3>
-          <p data-hrv="211" class="note">The inbox suggests this already happens. Landed?</p>
+        <article class="task" data-key="misc/23" data-suggest="keep" data-mountain="every-mechanic">
+          <h3>23 Clicking a card in the graveyard or exile brings it to front</h3>
+          <p class="note">The inbox suggests this already happens. Landed?</p>
         </article>
-        <article data-hrv="212" class="task" data-key="misc/24" data-suggest="keep" data-mountain="every-mechanic">
-          <h3 data-hrv="213">24 The Stack appears when a card is played, disappears when empty</h3>
-          <p data-hrv="214" class="src">needs-triage</p>
+        <article class="task" data-key="misc/24" data-suggest="keep" data-mountain="every-mechanic">
+          <h3>24 The Stack appears when a card is played, disappears when empty</h3>
+          <p class="src">needs-triage</p>
         </article>
       </div>
-      <article data-hrv="215" class="task feature" data-key="leave-and-join-table" data-suggest="keep" data-mountain="every-mechanic">
-        <h3 data-hrv="216">
-          leave-and-join-table: leave a table, and join one from the game page
-        </h3>
-        <p data-hrv="217" class="src">
+      <article class="task feature" data-key="leave-and-join-table" data-suggest="keep" data-mountain="every-mechanic">
+        <h3>leave-and-join-table: leave a table, and join one from the game page</h3>
+        <p class="src">
           .scratch/leave-and-join-table/spec.md · ready-for-agent · was tabletop-replaces-mural
         </p>
       </article>
-      <div data-hrv="218" class="tickets">
-        <article data-hrv="219" class="task" data-key="leave-and-join-table/01" data-suggest="keep" data-mountain="every-mechanic">
-          <h3 data-hrv="220">01 Spine: seat release and seat.left.v1</h3>
+      <div class="tickets">
+        <article class="task" data-key="leave-and-join-table/01" data-suggest="keep" data-mountain="every-mechanic">
+          <h3>01 Spine: seat release and seat.left.v1</h3>
         </article>
-        <article data-hrv="221" class="task" data-key="leave-and-join-table/02" data-suggest="keep" data-mountain="every-mechanic">
-          <h3 data-hrv="222">02 Tabletop: remove a departed player's cards</h3>
+        <article class="task" data-key="leave-and-join-table/02" data-suggest="keep" data-mountain="every-mechanic">
+          <h3>02 Tabletop: remove a departed player's cards</h3>
         </article>
-        <article data-hrv="223" class="task" data-key="leave-and-join-table/03" data-suggest="keep" data-mountain="every-mechanic">
-          <h3 data-hrv="224">03 Shuffler: leave a table</h3>
+        <article class="task" data-key="leave-and-join-table/03" data-suggest="keep" data-mountain="every-mechanic">
+          <h3>03 Shuffler: leave a table</h3>
         </article>
-        <article data-hrv="225" class="task" data-key="leave-and-join-table/04" data-suggest="keep" data-mountain="every-mechanic">
-          <h3 data-hrv="226">04 Shuffler: join a table from the game page</h3>
+        <article class="task" data-key="leave-and-join-table/04" data-suggest="keep" data-mountain="every-mechanic">
+          <h3>04 Shuffler: join a table from the game page</h3>
         </article>
       </div>
-      <article data-hrv="227" class="task feature" data-key="spine-event-replay" data-suggest="delete" data-mountain="spine-tells-the-story">
-        <h3 data-hrv="228">spine-event-replay: no more lost events on reconnect</h3>
-        <p data-hrv="229" class="src">.scratch/spine-event-replay/spec.md · ready-for-agent</p>
-        <p data-hrv="230" class="note">
+      <article class="task feature" data-key="spine-event-replay" data-suggest="delete" data-mountain="spine-tells-the-story">
+        <h3>spine-event-replay: no more lost events on reconnect</h3>
+        <p class="src">.scratch/spine-event-replay/spec.md · ready-for-agent</p>
+        <p class="note">
           Last-Event-ID handling is in the Spine, Tabletop and Shuffler code; 04 and 05 are resolved. Looks landed, even though 01–03 still say ready-for-agent.
         </p>
       </article>
-      <div data-hrv="231" class="tickets">
-        <article data-hrv="232" class="task" data-key="spine-event-replay/01" data-suggest="delete" data-mountain="spine-tells-the-story">
-          <h3 data-hrv="233">01 Spine: replay on connect</h3>
+      <div class="tickets">
+        <article class="task" data-key="spine-event-replay/01" data-suggest="delete" data-mountain="spine-tells-the-story">
+          <h3>01 Spine: replay on connect</h3>
         </article>
-        <article data-hrv="234" class="task" data-key="spine-event-replay/02" data-suggest="delete" data-mountain="spine-tells-the-story">
-          <h3 data-hrv="235">02 Shuffler subscriber sends Last-Event-ID</h3>
+        <article class="task" data-key="spine-event-replay/02" data-suggest="delete" data-mountain="spine-tells-the-story">
+          <h3>02 Shuffler subscriber sends Last-Event-ID</h3>
         </article>
-        <article data-hrv="236" class="task" data-key="spine-event-replay/03" data-suggest="delete" data-mountain="spine-tells-the-story">
-          <h3 data-hrv="237">03 Tabletop subscriber sends Last-Event-ID</h3>
+        <article class="task" data-key="spine-event-replay/03" data-suggest="delete" data-mountain="spine-tells-the-story">
+          <h3>03 Tabletop subscriber sends Last-Event-ID</h3>
         </article>
-        <article data-hrv="238" class="task" data-key="spine-event-replay/04" data-suggest="delete" data-mountain="spine-tells-the-story">
-          <h3 data-hrv="239">04 Shuffler: port-adapter-gateway for the subscriber</h3>
-          <p data-hrv="240" class="src">resolved</p>
+        <article class="task" data-key="spine-event-replay/04" data-suggest="delete" data-mountain="spine-tells-the-story">
+          <h3>04 Shuffler: port-adapter-gateway for the subscriber</h3>
+          <p class="src">resolved</p>
         </article>
-        <article data-hrv="241" class="task" data-key="spine-event-replay/05" data-suggest="delete" data-mountain="spine-tells-the-story">
-          <h3 data-hrv="242">05 Shuffler: durable seed for lastEventId</h3>
-          <p data-hrv="243" class="src">resolved</p>
+        <article class="task" data-key="spine-event-replay/05" data-suggest="delete" data-mountain="spine-tells-the-story">
+          <h3>05 Shuffler: durable seed for lastEventId</h3>
+          <p class="src">resolved</p>
         </article>
       </div>
-      <article data-hrv="244" class="task feature" data-key="table-shape-by-max-players" data-suggest="keep" data-mountain="spine-tells-the-story">
-        <h3 data-hrv="245">
+      <article class="task feature" data-key="table-shape-by-max-players" data-suggest="keep" data-mountain="spine-tells-the-story">
+        <h3>
           table-shape-by-max-players: the Stack's shape comes from max players at Shuffle Up
         </h3>
-        <p data-hrv="246" class="src">
-          .scratch/table-shape-by-max-players/spec.md · ready-for-agent
-        </p>
+        <p class="src">.scratch/table-shape-by-max-players/spec.md · ready-for-agent</p>
       </article>
-      <div data-hrv="247" class="tickets">
-        <article data-hrv="248" class="task" data-key="table-shape-by-max-players/01" data-suggest="keep" data-mountain="spine-tells-the-story">
-          <h3 data-hrv="249">01 Tabletop: Stack shape driven by maxPlayers</h3>
+      <div class="tickets">
+        <article class="task" data-key="table-shape-by-max-players/01" data-suggest="keep" data-mountain="spine-tells-the-story">
+          <h3>01 Tabletop: Stack shape driven by maxPlayers</h3>
         </article>
-        <article data-hrv="250" class="task" data-key="table-shape-by-max-players/02" data-suggest="keep" data-mountain="spine-tells-the-story">
-          <h3 data-hrv="251">02 Spine: table.created records maxPlayers</h3>
+        <article class="task" data-key="table-shape-by-max-players/02" data-suggest="keep" data-mountain="spine-tells-the-story">
+          <h3>02 Spine: table.created records maxPlayers</h3>
         </article>
-        <article data-hrv="252" class="task" data-key="table-shape-by-max-players/03" data-suggest="keep" data-mountain="spine-tells-the-story">
-          <h3 data-hrv="253">03 seat.joined v2: Tabletop applies the decided shape once</h3>
+        <article class="task" data-key="table-shape-by-max-players/03" data-suggest="keep" data-mountain="spine-tells-the-story">
+          <h3>03 seat.joined v2: Tabletop applies the decided shape once</h3>
         </article>
-        <article data-hrv="254" class="task" data-key="table-shape-by-max-players/04" data-suggest="keep" data-mountain="spine-tells-the-story">
-          <h3 data-hrv="255">04 Shuffler: max-players field end to end</h3>
+        <article class="task" data-key="table-shape-by-max-players/04" data-suggest="keep" data-mountain="spine-tells-the-story">
+          <h3>04 Shuffler: max-players field end to end</h3>
         </article>
       </div>
-      <article data-hrv="256" class="task feature" data-key="tabletop-cards-come-and-go" data-suggest="delete" data-mountain="spine-tells-the-story">
-        <h3 data-hrv="257">
-          tabletop-cards-come-and-go: two-way card transit (spec, map, 12 tickets)
-        </h3>
-        <p data-hrv="258" class="src">
-          .scratch/tabletop-cards-come-and-go/ · was tabletop-replaces-mural
-        </p>
-        <p data-hrv="259" class="note">
+      <article class="task feature" data-key="tabletop-cards-come-and-go" data-suggest="delete" data-mountain="spine-tells-the-story">
+        <h3>tabletop-cards-come-and-go: two-way card transit (spec, map, 12 tickets)</h3>
+        <p class="src">.scratch/tabletop-cards-come-and-go/ · was tabletop-replaces-mural</p>
+        <p class="note">
           Everything is resolved, done or canceled except 09. Delete the feature and keep 09 as a standalone yak?
         </p>
       </article>
-      <div data-hrv="260" class="tickets">
-        <article data-hrv="261" class="task" data-key="tabletop-cards-come-and-go/09" data-suggest="keep" data-mountain="spine-tells-the-story">
-          <h3 data-hrv="262">09 Undo crosses the boundary</h3>
-          <p data-hrv="263">
+      <div class="tickets">
+        <article class="task" data-key="tabletop-cards-come-and-go/09" data-suggest="keep" data-mountain="spine-tells-the-story">
+          <h3>09 Undo crosses the boundary</h3>
+          <p>
             New <code>undo.card.played.v1</code> and <code>undo.card.discarded.v1</code> events.
           </p>
-          <p data-hrv="264" class="src">ready-for-agent</p>
-          <p data-hrv="265" class="note">
-            Overlaps the inbox's spine-return-undo-round-trip. Merge them?
-          </p>
+          <p class="src">ready-for-agent</p>
+          <p class="note">Overlaps the inbox's spine-return-undo-round-trip. Merge them?</p>
         </article>
       </div>
-      <article data-hrv="266" class="task feature" data-key="tabletop-persists-physical-events" data-suggest="keep" data-mountain="spine-tells-the-story">
-        <h3 data-hrv="267">
+      <article class="task feature" data-key="tabletop-persists-physical-events" data-suggest="keep" data-mountain="spine-tells-the-story">
+        <h3>
           tabletop-persists-physical-events: the Tabletop tells the Spine what happened and owns the log-to-state projection
         </h3>
-        <p data-hrv="268" class="src">
+        <p class="src">
           .scratch/tabletop-persists-physical-events/ (spec, PLAN, map) · ready-for-agent
         </p>
-        <p data-hrv="269" class="note">
+        <p class="note">
           The heart of the active Mountain. A commit says "9 tracer-bullet tickets", but no ticket files exist in the directory.
         </p>
       </article>
-      <article data-hrv="270" class="task feature" data-key="tabletop-view-rotation" data-suggest="keep" data-mountain="every-mechanic">
-        <h3 data-hrv="271">tabletop-view-rotation: each player rotates their own view</h3>
-        <p data-hrv="272" class="src">
+      <article class="task feature" data-key="tabletop-view-rotation" data-suggest="keep" data-mountain="every-mechanic">
+        <h3>tabletop-view-rotation: each player rotates their own view</h3>
+        <p class="src">
           .scratch/tabletop-view-rotation/spec.md · ready-for-agent · was tabletop-replaces-mural
         </p>
-        <p data-hrv="273" class="note">card-zoom-modal waits on this.</p>
+        <p class="note">card-zoom-modal waits on this.</p>
       </article>
-      <div data-hrv="274" class="tickets">
-        <article data-hrv="275" class="task" data-key="tabletop-view-rotation/01" data-suggest="keep" data-mountain="every-mechanic">
-          <h3 data-hrv="276">01 Local view rotation with cycle and Home controls</h3>
+      <div class="tickets">
+        <article class="task" data-key="tabletop-view-rotation/01" data-suggest="keep" data-mountain="every-mechanic">
+          <h3>01 Local view rotation with cycle and Home controls</h3>
         </article>
-        <article data-hrv="277" class="task" data-key="tabletop-view-rotation/02" data-suggest="keep" data-mountain="every-mechanic">
-          <h3 data-hrv="278">02 Counter-rotate tldraw's chrome so it stays legible</h3>
+        <article class="task" data-key="tabletop-view-rotation/02" data-suggest="keep" data-mountain="every-mechanic">
+          <h3>02 Counter-rotate tldraw's chrome so it stays legible</h3>
         </article>
       </div>
     </section>
