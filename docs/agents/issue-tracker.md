@@ -1,86 +1,99 @@
-# Issue tracker: Local Markdown
+# Issue tracker: yaks
 
-Issues and specs for this repo live as markdown files in `.scratch/`, **committed to git**.
-This is a one-person project worked from several computers: a file round-trip beats an API
-call, and git carries the state between machines. There is no collaborative ticket system.
+Committed work lives in **yaks** — `yx`, a git-backed TODO CLI (`yx --help`). Pre-decision
+captures go to the inbox, `TODO.md` at the repo root, instead. This is a one-person project
+worked from several computers; there is no collaborative ticket system.
 
-## Conventions
+## Where the state lives
 
-- One feature per directory: `.scratch/<feature-slug>/`
-- The spec is `.scratch/<feature-slug>/spec.md`
-- Implementation issues are one file per ticket at
-  `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` — never a single
-  combined tickets file
-- Every spec and every issue opens with a header block, directly under the `# Title`:
+- Yak history lives in git notes (`refs/notes/yaks`). `.yaks/` is a local cache rebuilt from
+  them; it is gitignored and read-only. Change yaks through `yx`, never by editing `.yaks/`.
+- Every worktree shares the same refs, so a yak changed in a worktree is changed everywhere.
+- `yx sync --show` names origin as the sync remote, but origin holds no yak refs: the yaks have
+  never been pushed. **Don't run `yx sync` unless Jess asks.** Until she does, the yaks exist on
+  this one computer.
 
-      Mountain: tabletop-replaces-mural
-      Ship: tabletop
-      Status: needs-triage
+## A yak
 
-- Comments and conversation history append to the bottom of the file under a `## Comments`
-  heading
+- **Id** — a slug. Yaks moved from the old markdown tracker kept their old slugs, so a slug in a
+  commit message or note is a yak id (`yx show <id>`). A feature's tickets are child yaks with
+  ids `<feature>-NN`. Mint new ids with `yx add --id <slug>`.
+- **Name** — imperative or a bug's symptom, one line.
+- **Context** — the full write-up: what surfaced it, why it matters, where to look. Write
+  enough that an agent with no memory of the conversation can pick it up. `yx context <id>`
+  reads it; `yx context <id> <<'EOF'` replaces it.
+- **Fields** — named documents beside the context, for a yak that carries more than one:
+  `yx field <id> plan` (an implementation plan), `yx field <id> map` (a wayfinding map).
+- **Parent/child** — `yx add "…" --under <parent>`. Children block their parent: a parent isn't
+  ready until its children are done.
+- **Blockers** — ordering between yaks that aren't parent and child:
+  `yx blocker add <id> --by <other-id>`, or `--reason "…"` for a wait on something outside the
+  yaks.
 
-### `Mountain:`
+## Tags
 
-Which of `SEAMAP.md`'s Mountains this work serves. **Required** on every spec and every issue —
-a ticket that can't say where it belongs is a ticket worth questioning. Valid values:
+Every yak carries one Mountain tag and one ship tag. Tags print with an `@` prefix;
+`yx` accepts them with or without it.
 
-| Value                        | Meaning                                                        |
-| ---------------------------- | -------------------------------------------------------------- |
-| `tabletop-replaces-mural`    | Mountain 1 — the synced tldraw canvas ← _achieved_             |
-| `spine-gathers-data`         | Mountain 2 — the Spine records every physical event ← _active_ |
-| `interpreter-learns-to-read` | Mountain 3 — guesses, ears, proactive help                    |
-| `someday-asks-to-play`       | Mountain 4                                                     |
-| `overhead`                   | **Not a Mountain.** Keeps an existing thing working or true — the upkeep that holds `SEAMAP.md` § Safe Harbor. |
-| `none — <one-line why>`      | Genuinely serves no Mountain and isn't upkeep either. Say so out loud rather than guessing a Mountain. |
+**Mountain** — which of `SEAMAP.md`'s Mountains the work serves:
 
-Only the first four are Mountains. `overhead` and `none` are the two ways of saying "no
-Mountain" — the first because the work is upkeep, the second because it's neither.
+| Tag                           | Meaning                                                    |
+| ----------------------------- | ---------------------------------------------------------- |
+| `@every-mechanic`             | Mountain 1 — every mechanic is possible                    |
+| `@spine-tells-the-story`      | Mountain 2 — the Spine records every physical event ← _active_ |
+| `@playing-is-delightful`      | Mountain 3 — polish, the things that make play feel good   |
+| `@interpreter-learns-to-read` | Someday — the Interpreter                                  |
+| `@someday-asks-to-play`       | Someday — it asks to play                                  |
+| `@overhead`                   | **Not a Mountain.** Keeps an existing thing working or true — the upkeep that holds `SEAMAP.md` § Safe Harbor. |
 
-**Safe Harbor is never a value here.** It's a *state* the repo is either in or out of
-(deployed, green, docs true, nothing wrong), not a destination you sail toward, so nothing
-can "serve" it. Work that keeps that state true is `overhead`.
+Safe Harbor is never a tag. It's a *state* the repo is in or out of (deployed, green, docs
+true, nothing wrong), not a destination, so nothing can serve it. Work that keeps that state
+true is `@overhead`. Children inherit their parent's Mountain unless a ticket serves a
+different one. Mountains themselves are never yaks; they live in `SEAMAP.md`.
 
-Issues inherit their spec's Mountain unless a ticket plainly serves a different one.
-Mountains themselves are never tickets — they live only in `SEAMAP.md`.
+**Ship** — which ship's `CLAUDE.md` governs the work: `@shuffler`, `@tabletop`, `@spine`, or
+`@fleet` for work that spans more than one (a contract change, a cross-ship feature). A
+Mountain spans ships even when a given yak doesn't, so the Mountain tag can't answer this.
 
-### `Ship:`
+**Optional:**
 
-Which ship's `CLAUDE.md` governs this work — **required** on every spec and every issue,
-same as `Mountain:`. Valid values: `shuffler`, `tabletop`, `spine`, or `fleet` for work
-that genuinely spans more than one (a contract change, a cross-ship feature). This is
-what tells an agent picking up the ticket which directory to stay in and which ship's
-`CLAUDE.md` to read first — a Mountain can span ships even when a given ticket doesn't,
-so `Mountain:` alone doesn't answer this.
+| Tag          | Meaning                                                              |
+| ------------ | -------------------------------------------------------------------- |
+| `@grilling`  | Needs a design conversation with Jess before anyone builds it        |
+| `@deferred`  | Parked on purpose; the context says what it waits for                |
+| `@low`       | Low priority                                                         |
 
-Issues inherit their spec's Ship unless a ticket plainly touches a different one.
+## Triage
 
-### `Status:`
+The yak's state and tags carry what the old five triage roles did:
 
-The triage state. Use the role strings in `triage-labels.md`.
+| Old role          | In yaks                                                       |
+| ----------------- | ------------------------------------------------------------- |
+| `needs-triage`    | Still a line in `TODO.md`, not a yak yet                      |
+| `needs-info`      | `@grilling`, or `yx blocker add <id> --reason "…"`            |
+| `ready-for-agent` | Shows in `yx list --ready` with no `@grilling` or `@deferred` |
+| `ready-for-human` | `@grilling`, or a name starting with 👩🏽‍🦱 for a job only Jess can do |
+| `wontfix`         | `yx remove <id>`                                              |
+| `resolved`        | `yx done <id>`                                                |
 
-## When a skill says "publish to the issue tracker"
+## Operations
 
-Create a new file under `.scratch/<feature-slug>/` (creating the directory if needed).
+- **What's next** — `yx list --ready`. Narrow with `--tag <mountain-or-ship>`.
+- **Start** — `yx start <id>` before any work. **Finish** — `yx done <id>`.
+- **An inbox line becomes a yak** — `yx add "<name>" --id <slug> --tag <mountain> --tag <ship>`,
+  write its context, add blockers or `--under` a parent if it has them, then delete the line
+  from `TODO.md`. Only multi-session work earns a yak; a one-sitting job goes from `TODO.md`
+  line to done.
+- **When a skill says "publish to the issue tracker"** — add a yak as above. A spec with tickets
+  is a parent yak (the spec in its context) with one child per ticket.
+- **When a skill says "fetch the relevant ticket"** — `yx show <id>`.
+- **History** — `yx log`. If the cache looks wrong, `yx reset` rebuilds it from the notes.
 
-## When a skill says "fetch the relevant ticket"
+## Gotchas
 
-Read the file at the referenced path. The user will normally pass the path or the issue number
-directly.
-
-## Wayfinding operations
-
-For a multi-session research/design effort tracked as a map with child tickets, rather than a
-spec with implementation tickets. The **map** is a file with one **child** file per ticket.
-
-- **Map**: `.scratch/<effort>/map.md` — the Notes / Decisions-so-far / Fog body.
-- **Child ticket**: `.scratch/<effort>/issues/NN-<slug>.md`, numbered from `01`, with the
-  question in the body. A `Type:` line records the ticket type
-  (`research`/`prototype`/`grilling`/`task`); a `Status:` line records `claimed`/`resolved`.
-- **Blocking**: a `Blocked by: NN, NN` line near the top. A ticket is unblocked when every file
-  it lists is `resolved`.
-- **Frontier**: scan `.scratch/<effort>/issues/` for files that are open, unblocked, and
-  unclaimed; first by number wins.
-- **Claim**: set `Status: claimed` and save before any work.
-- **Resolve**: append the answer under an `## Answer` heading, set `Status: resolved`, then
-  append a context pointer to the map's Decisions-so-far in `map.md`.
+- **`yx add` reads stdin, even with `--context`.** Inside a `while read` loop it swallows the
+  loop's remaining input, and the loop ends after one yak. Redirect `</dev/null` on the `yx add`,
+  or add the yak first and set its context with `yx context <id> <<'EOF'`.
+- **zsh doesn't word-split `$var`.** `tags="--tag a --tag b"; yx add x $tags` passes one argument,
+  not four. Build `yx` argument lists explicitly, or in an array: `args=(--tag a --tag b)`, then
+  `yx add x "${args[@]}"`.

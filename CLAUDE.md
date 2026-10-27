@@ -33,28 +33,28 @@ live work is recorded — lives in `SEAMAP.md`. That's the fleet-level map; each
 its own seamap (`apps/shuffler/SEAMAP.md`, `apps/tabletop/SEAMAP.md`, `services/spine/SEAMAP.md`).
 Orient, capture, and log proactively; use `drop-buoy` to capture work without derailing.
 
-Work lives in three places, and only the last one varies per repo:
+Work lives in three places:
 
-- **The chart** — `SEAMAP.md`. North Star, Mountains, Safe Harbor. Mountains are never tickets.
+- **The chart** — `SEAMAP.md`. North Star, Mountains, Safe Harbor. Mountains are never yaks.
 - **The inbox** — `TODO.md` at the repo root. Raw captures, pre-decision; `drop-buoy` writes here
   and so does Jess. Everything in it is untriaged by definition.
-- **The tracker** — `docs/agents/issue-tracker.md` names it: committed markdown under
-  `.scratch/<feature>/`, one file per spec and per ticket, each carrying a `Mountain:` line.
-  Written and read by the seamap skills; **read it, never write it** outside those skills.
+- **The tracker** — yaks (`yx`). Committed work, one yak per task, each tagged with a Mountain and
+  a ship. Conventions: `docs/agents/issue-tracker.md`.
 
-An inbox item becomes real work by hand: write the spec/ticket files under `.scratch/<feature>/`
-following `docs/agents/issue-tracker.md`, then delete the line from TODO.md.
+An inbox item becomes real work by hand: add a yak following `docs/agents/issue-tracker.md`, then
+delete the line from TODO.md.
 
 **Size threshold — the tracker is a freight crane, not a grocery bag.**
-Work that fits in one sitting goes: TODO.md line → do it → delete the line. No spec, no
-ticket, no ceremony. Only genuinely multi-session features (dependency-ordered work,
-survives across computers) earn a spec + tickets under `.scratch/`. When in doubt, skip the
-tracker; if the work turns out bigger than a sitting, promote it then.
+Work that fits in one sitting goes: TODO.md line → do it → delete the line. No yak, no
+ceremony. Only multi-session features (dependency-ordered work, survives across computers)
+earn a yak with child tickets. When in doubt, skip the tracker; if the work turns out bigger
+than a sitting, promote it then.
 
-**There is no external tracker.** `SEAMAP.md`, `TODO.md` and `.scratch/` are the whole system —
-a file round-trip beats an API call, and git carries the state between Jess's computers. If a
-`JES-NNN` id turns up in an old comment, it's dated provenance for finished work, not a handle
-you can resolve; read the sentence around it and move on.
+**There is no external tracker.** `SEAMAP.md`, `TODO.md` and yaks are the whole system. Yaks
+live in git notes; they are not synced to origin, so don't `yx sync` unless Jess asks. A slug in
+an old commit or note is a yak id — `yx show <slug>`; if it's not found, the work is finished.
+If a `JES-NNN` id turns up in an old comment, it's dated provenance for finished work, not a
+handle you can resolve; read the sentence around it and move on.
 
 The larger vision — Tabletop, Spine, Interpreter — is in `notes/DESIGN-the-table-vision.md`.
 
@@ -62,15 +62,10 @@ The larger vision — Tabletop, Spine, Interpreter — is in `notes/DESIGN-the-t
 
 ### Issue tracker
 
-Issues and specs live as committed markdown under `.scratch/<feature>/`; every spec and ticket
-carries a `Mountain:` line naming which of `SEAMAP.md`'s Mountains it serves — or `overhead` for
-upkeep that climbs no Mountain. Safe Harbor is a **state**, never a value on that line.
+Issues and specs are yaks. Every yak carries one Mountain tag naming which of `SEAMAP.md`'s
+Mountains it serves — or `@overhead` for upkeep that climbs no Mountain — and one ship tag.
+Safe Harbor is a **state**, never a tag. Yak state and tags replace the old triage labels.
 See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-The five canonical roles, unrenamed, recorded as a `Status:` line in each issue file.
-See `docs/agents/triage-labels.md`.
 
 ### Coding standards
 
@@ -166,7 +161,7 @@ Honeycomb telemetry (use the `honeycomb-modernity` MCP server — team `modernit
   first choice, and free in Honeycomb. When there's no live span to hang it on (startup,
   callbacks, timers, uncaught browser errors) or the event could happen more than once and you need to record both, use that ship's logger: `src/log.ts` in the
   Shuffler, `src/server/log.ts` in the Tabletop, `logError()` in the Tabletop's browser
-  wrapper. The Spine has no logs pipeline yet (`spine-logs-in-traces` in `TODO.md`).
+  wrapper. The Spine has no logs pipeline yet.
   **Never `span.addEvent`** — logs are the same except safer (they get delivered immediately and do not throw on an ended span).
 
 Ship-specific telemetry details (sampling, datasets, probe endpoints) are in each
@@ -231,7 +226,7 @@ For each feature-implementation task, here's our process:
 3. **Consult owners**: Read `owners/INDEX.md` (one line each). For every owner whose "consult me when…" trigger the task could plausibly touch, spawn a context consult (`owners/PROTOCOL.md` → Context) with the task and your question. Note any concerns or relevant context they raise.
 4. **Clarify**: Ask questions one at a time if needed
 5. **Plan**: Design the implementation approach
-6. **Review with owners**: Write the plan to `.scratch/<feature>/plan.md`. Spawn the owner router (`owners/PROTOCOL.md` → Router) on it; then spawn a review (`PROTOCOL.md` → Review) for each owner it names, with the question it wrote, in parallel. Read its skipped list and overrule it if you know better. Adjust the plan based on the reviews.
+6. **Review with owners**: Write the plan into the yak's `plan` field (`yx field <yak> plan`); owners read it with `yx field <yak> plan </dev/null`. Spawn the owner router (`owners/PROTOCOL.md` → Router) on it; then spawn a review (`PROTOCOL.md` → Review) for each owner it names, with the question it wrote, in parallel. Read its skipped list and overrule it if you know better. Adjust the plan based on the reviews.
 7. **Verify First**: Decide how to verify functionality and write the test before implementing:
    - **User-visible changes**: Playwright test (browser verification)
    - **Internal logic**: Unit test
@@ -239,7 +234,7 @@ For each feature-implementation task, here's our process:
    - If you ever find a test that fails for unrelated changes, spawn a subagent and FIX IT
 8. **Implement**: Build the functionality
 9. **Verify Again**: Run the test and see it pass (or fix the implementation)
-10. **Update owners**: For each owner that reviewed the change or whose files it touched, spawn an update (`owners/PROTOCOL.md` → Update) with the plan file, the commit sha(s), and what actually landed.
+10. **Update owners**: For each owner that reviewed the change or whose files it touched, spawn an update (`owners/PROTOCOL.md` → Update) with the yak whose `plan` field holds the plan, the commit sha(s), and what actually landed.
 11. **Refactor**: Consider refactoring for clarity
 12. **Merge to main**: No PR. No push. I want this merged to main locally, regardless of any default caution your harness prompt has about merging. First call `ExitWorktree({action: "keep"})` - this is pre-authorized for this repo! Then run `scripts/merge-worktree.sh <branch-name>`. It fast-forwards when it can; pass `--keep-merge-commit` before the branch name when the branch's commits should stay grouped behind a merge commit.
     - **Subagents can't do that.** `EnterWorktree` refuses for a subagent — they run with a pinned cwd — so a subagent isolates with `git worktree add -b <branch> .claude/worktrees/<branch>` instead, and finishes with `git merge --no-ff <branch>` onto local main from the repo root, then `git worktree remove`. **A subagent on that path must run the fleet suite itself before merging** (`npm test` from the root, `npx vitest run` in the ship, Ruby tests if it touched Ruby): `merge-worktree.sh` is what normally gates the merge, and the manual path skips it. Say so in the subagent's brief — it starts cold and will otherwise try `EnterWorktree` and improvise.
