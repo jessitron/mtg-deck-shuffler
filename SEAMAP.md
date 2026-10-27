@@ -101,6 +101,9 @@ yaks — never in this doc. (Contract: the seamapping plugin's `TRACKING-ADAPTER
 - inbox: `TODO.md` at the repo root — raw captures, pre-decision, for the whole fleet.
 - tracker: yaks — `yx`, post-decision work. Repo conventions: `docs/agents/issue-tracker.md`.
 
+The inbox stays `TODO.md`, overriding the yaks adapter's default: this repo has no `inbox`-tagged
+yaks, and `drop-buoy` writes a `TODO.md` line, never a yak.
+
 The Mountains above are mirrored onto yaks by tag: every yak carries one Mountain slug as a tag —
 or `@overhead` for upkeep that climbs no Mountain. Safe Harbor is a **state**, not a Mountain, so
 it is never a tag. So there are no milestones to keep in sync — `yx list --tag <slug>` is the
