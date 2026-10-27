@@ -5,6 +5,8 @@ kind: feature
 
 # Two-Faced Cards — a fleet-scoped feature owner
 
+*Paths under `.scratch/` in this knowledge base cite specs and tickets retired to git history. `git log --all --oneline -1 -- <path>` finds the commit that deleted one; `git show <sha>^:<path>` reads it.*
+
 ## The Charge
 
 **A card has faces; face is state, not identity.**

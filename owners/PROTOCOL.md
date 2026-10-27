@@ -12,9 +12,10 @@ right instruction file. The Task Implementation Process in `CLAUDE.md` says when
   starts from the KB and your brief, so it can disagree. That independence is the point.
 - **The brief is self-contained.** The owner has none of your conversation. Give it the
   actual plan, the actual `file:line` list, the actual question.
-- **Point at a plan file instead of re-typing the plan.** For anything over a one-liner,
-  write `.scratch/<feature>/plan.md` and brief each owner with "read `<path>`, here's my
-  question for you." Every owner reads the same words, and `update` gets the same file.
+- **Point at a written plan instead of re-typing the plan.** For anything over a one-liner,
+  write the plan into the yak's `plan` field (`yx field <yak> plan`) and brief each owner with
+  "read it with `yx field <yak> plan </dev/null`, here's my question for you." Every owner
+  reads the same words, and `update` gets the same plan.
 - **Don't pre-argue your conclusion.** Ask the question; don't hand over the answer you want.
 - **Wait for the verdict.** A review gates implementation. Don't start building while the
   owner is still reading.

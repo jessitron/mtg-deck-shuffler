@@ -259,7 +259,7 @@ and `rooms.ts` entries.
 ## The library portal — a pointer-keyed check ahead of `handleTranslateEnd`, first `getInterpolatedProps`, first `InFrontOfTheCanvas` (2026-08-20)
 
 **Ticket-number collision warning, same shape as the two "ticket 12"s already in this KB**:
-this is `.scratch/tabletop-cards-come-and-go/issues/12-plan.md` ("the library portal") — a
+this is `tabletop-cards-come-and-go` ticket 12 ("the library portal", `792f3dcd`) — a
 *third* ticket 12, distinct from both `tabletop-physics` ticket 12 (the `mtg-card` custom-shape
 rewrite) and any other map's ticket 12. Dragging a card onto its owner's library now swallows it
 off the table and back into that player's library (send-then-commit against a new Tabletop
@@ -475,8 +475,7 @@ route as the entry point. Fixed there and in `files.md`'s server section.
 ## Zone Entry Detection
 
 - **`600cac1`** - Detect card zone entry via `onTranslateEnd`, log it
-  (`.scratch/tabletop-physics/issues/01-instrument-the-harness.md`-adjacent ticket
-  `01-zone-entry-events`). Chose `onTranslateEnd` (fires once, on the moved card, when a drag
+  (ticket `01-zone-entry-events`). Chose `onTranslateEnd` (fires once, on the moved card, when a drag
   settles) over `onDragShapesOver`/`onDropShapesOver` (fire on the *target*, every frame during
   drag) because zones are stock locked `geo`/`image` shapes with no ShapeUtil of their own to
   hang a target-side hook on. Debounces on the card's own `meta.zone` so re-entering a
@@ -1161,7 +1160,7 @@ stock-image-behind-a-zone should be folded in.
 
 ## Table-layout ticket 18: commander arrives with owner and ghost (2026-08-09)
 
-`.scratch/tabletop-physics/issues/18-commander-arrives-with-owner-and-ghost.md`, worktree
+`.scratch/tabletop-table-layout/issues/18-commander-arrives-with-owner-and-ghost.md` (`fb88fe1e`), worktree
 `ticket-18-commander-arrives`. `mtg-card` gained two new required, validated `props`: `owner`
 (seatId, `T.string`) and `isCommander` (`T.boolean`) — a fact the shape carries, granting no
 capability (any player can still move any card). Three consequences land in this KB:
@@ -1875,7 +1874,7 @@ too, the same `SKIP_KBDS` fact and capture-on-`window` trick apply.
 
 ## Editable deck title — a second locked-interactive shape, `mtg-title` (2026-08-12, `96551ef`)
 
-`.scratch/editable-deck-title/plan.md`. The seat name label was a stock, locked `text` shape
+The seat name label was a stock, locked `text` shape
 (green serif, `richText`), made `isLocked: true` back in ticket 13 to stop players dragging or
 deleting each other's labels. That lock left it un-editable too. This change makes the title
 editable **without unlocking** by giving it its own custom shape type, `mtg-title` — the

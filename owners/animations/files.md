@@ -121,8 +121,8 @@ Full paths from the repo root.
   Rotation-only catch-up landed `6713421`; extended 2026-08-12 to also compensate the
   counter's orbital translation around the card's fixed center (`offsetLocal` rotated by
   the card's rotation before/after the tap, scaled by `editor.getZoomLevel()`), combined
-  into one `translate(dxPx, dyPx) rotate(...)` WAAPI transform. Plan:
-  `.scratch/counter-orbit-animation/plan.md`.
+  into one `translate(dxPx, dyPx) rotate(...)` WAAPI transform. Landed in
+  `ce10da28`.
 - `apps/tabletop/src/client/TablePage.tsx` — registers the shape util.
 - **Still no CSS source file on the Tabletop** (`tabletop-css-tokens` in `TODO.md`) —
   that's why the animation is WAAPI in the component rather than a CSS transition in a

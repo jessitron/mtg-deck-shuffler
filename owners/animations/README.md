@@ -5,6 +5,8 @@ kind: feature
 
 # Animations Feature
 
+*Paths under `.scratch/` in this knowledge base cite specs and tickets retired to git history. `git log --all --oneline -1 -- <path>` finds the commit that deleted one; `git show <sha>^:<path>` reads it.*
+
 **Owner**: Animations Agent
 
 Animations provide visual feedback for card actions during gameplay and page transitions. They help players understand what just happened — a card was drawn, played, shuffled, or rearranged.
@@ -58,4 +60,4 @@ still has no ship-local stylesheet (`tabletop-css-tokens` in `TODO.md`). This ow
 the platform's declarative animation API with constant keyframes, not a JS animation
 library. Decisions: `.scratch/tabletop-physics/issues/05-rotate-to-tap.md`,
 implementation ticket `.scratch/tabletop-physics/issues/15-tap-animation.md`.
-Counter catch-up plan: `.scratch/counter-orbit-animation/plan.md`.
+Counter catch-up landed in `ce10da28`.

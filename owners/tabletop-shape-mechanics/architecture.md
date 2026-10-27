@@ -89,7 +89,7 @@ how tldraw's own `SelectTool` behaves. See below.
 
 ## Ticket 07: a second, server-side card-removal path (2026-08-21)
 
-`.scratch/shuffler-side-exits-tell-the-table/` — `card.returned` can now arrive from the
+Landed in `fbc07368` — `card.returned` can now arrive from the
 *Shuffler* side (Return button, or a crafted put-in-hand/top/bottom), not only from the
 Tabletop's own library-portal swallow (above). New file `apps/tabletop/src/server/cardRemoval.ts`,
 `applyCardRemoval(tableName, body)`: filters on `envelope.occurredIn === "shuffler"` so the
@@ -147,7 +147,7 @@ See `history.md`'s "Ticket 07" entry, `interactions.md` watch point 28, and `fil
 
 ## The library portal (2026-08-20)
 
-`.scratch/tabletop-cards-come-and-go/issues/12-plan.md` — dragging a card onto its owner's
+Landed in `792f3dcd` — dragging a card onto its owner's
 library swallows it off the table (send-then-commit against a new Tabletop server route,
 `POST /api/tables/:tableSlug/cards/return`, relaying `card.returned.v1` to the Spine). A
 **third** ticket 12 in this KB's numbering, distinct from both `tabletop-physics` ticket 12 (the
@@ -768,7 +768,7 @@ regression test.
 
 ## The editable deck title: `mtg-title` (2026-08-12, `96551ef`)
 
-`.scratch/editable-deck-title/plan.md`. A fifth custom shape type, `mtg-title`
+A fifth custom shape type, `mtg-title`
 (`apps/tabletop/src/shared/mtgTitleShape.ts`, props `{w, h, text}`;
 `apps/tabletop/src/client/shapes/MtgTitleShapeUtil.tsx`, `BaseBoxShapeUtil<MtgTitleShape>`), replaces
 the locked stock `text` seat-name label in `tableFurniture.ts`'s `ensurePlayerArea`. **It is the
@@ -1214,8 +1214,8 @@ cards, locked furniture, *and* stray dropped JPEGs, none of which shared meaning
 
 ## Table-layout ticket 18: commander arrives with owner and ghost — second mint seam, shared builder, decoy pattern
 
-`.scratch/tabletop-physics/issues/18-commander-arrives-with-owner-and-ghost.md` (landed
-2026-08-09). Three changes, only the second and third of which are this owner's territory (the
+`.scratch/tabletop-table-layout/issues/18-commander-arrives-with-owner-and-ghost.md` (landed
+2026-08-09, `fb88fe1e`). Three changes, only the second and third of which are this owner's territory (the
 first — `owner`/`isCommander` becoming validated `MtgCardShapeProps` fields — is a fact the shape
 carries, not a mechanic; it grants no capability and adds no hook):
 

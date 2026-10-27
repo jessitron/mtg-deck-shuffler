@@ -5,6 +5,8 @@ kind: capability
 
 # Tabletop Shape Mechanics
 
+*Paths under `.scratch/` in this knowledge base cite specs and tickets retired to git history. `git log --all --oneline -1 -- <path>` finds the commit that deleted one; `git show <sha>^:<path>` reads it.*
+
 **The charge**: every gesture on a Tabletop card — tap, drag, drop — must act on the shape
 actually under the pointer, using tldraw's own selection/translation state machine correctly,
 even where that state machine has surprising edge cases around custom `ShapeUtil` hooks. This
@@ -86,7 +88,7 @@ point 1 for every shape type at once, including ones with no hook to hang a fix 
 `architecture.md`'s "Ticket 19" section (historical mechanism) and "Ticket 05" section (the
 superseding fix), and watch point 1.
 
-**Editable deck title** (`.scratch/editable-deck-title/plan.md`, landed 2026-08-12, `96551ef`)
+**Editable deck title** (landed 2026-08-12, `96551ef`)
 added a fifth custom shape type, `mtg-title` (`apps/tabletop/src/shared/mtgTitleShape.ts`,
 `apps/tabletop/src/client/shapes/MtgTitleShapeUtil.tsx`), replacing the stock locked `text`
 seat-name label so the title can be edited in place. It is the **second locked-interactive shape**
@@ -97,8 +99,8 @@ always-live-input case). Its mechanics territory is exactly the life-counter pat
 appearance is a separate, unratified decision left to `fleet-design-language`. See
 `architecture.md`'s "editable deck title" section and `history.md`.
 
-**The library portal** (`.scratch/tabletop-cards-come-and-go/issues/12-plan.md`, landed
-2026-08-20) added a pointer-keyed check ahead of `MtgCardShapeUtil.onTranslateEnd`'s existing
+**The library portal** (landed
+2026-08-20, `792f3dcd`) added a pointer-keyed check ahead of `MtgCardShapeUtil.onTranslateEnd`'s existing
 center-keyed `handleTranslateEnd`: dragging every selected card (all owned by the same seat) onto
 that seat's own library swallows them off the table entirely, via a new `cardSwallow.ts` and a
 new server route relaying `card.returned.v1` to the Spine. This is the KB's first example of a
