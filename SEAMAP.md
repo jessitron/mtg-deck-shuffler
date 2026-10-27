@@ -16,10 +16,11 @@ I want to play magic with my friends, remotely, using any deck. I want to do the
 
 ## The Mountains
 
-The ladder — playable at all times, increasingly useful and fun.
+The ladder — playable at all times, increasingly useful and fun. Each Mountain's slug, in
+backticks, is the yak tag that marks work toward it (`yx list --tag <slug>`).
 
-1. **Every mechanic is possible** ← this is a gradual ascent; every once in a while we add one. The basics are there, and we support everything that playing on Mural supported. I want every rule to be supported (while none are enforced). For instance: support tokens, both from Archidekt and paste-in, so that counters follow them. Weird rules like looking at an opponent's top card, without them seeing it. I'd like to support attaching cards, such as equipment, so that they move with the card like counters do
-2. **Spine Tells the Story** ← _active_ — when people play Magic in this app, the game gets
+1. **Every mechanic is possible** `every-mechanic` ← this is a gradual ascent; every once in a while we add one. The basics are there, and we support everything that playing on Mural supported. I want every rule to be supported (while none are enforced). For instance: support tokens, both from Archidekt and paste-in, so that counters follow them. Weird rules like looking at an opponent's top card, without them seeing it. I'd like to support attaching cards, such as equipment, so that they move with the card like counters do
+2. **Spine Tells the Story** `spine-tells-the-story` ← _active_ — when people play Magic in this app, the game gets
    recorded: every physical event a real game produces, from both the Shuffler and the
    Tabletop, crosses the Spine's one append-only log per table. That record is what
    feeds development of the Interpreter, once this mountain is reached. The Spine sits
@@ -28,11 +29,16 @@ The ladder — playable at all times, increasingly useful and fun.
    to the Tabletop. Still includes: the Spine-vocabulary work `tabletop-replaces-mural`'s
    cards-come-and-go map left behind (the eleven Shuffler-only actions — draw,
    shuffle, mulligan, put-on-top/bottom, …).
-3. **The Interpreter learns to read the play** — guesses at unexplained physical
+3. **Playing is delightful** `playing-is-delightful` — polish and nice-to-haves, the things
+   that make play feel good.
+
+### Someday
+
+4. **The Interpreter learns to read the play** `interpreter-learns-to-read` — guesses at unexplained physical
    events, asks in chat, is corrected; then ears (per-player transcription); then
    proactive help ("that triggers your rabbit"). Reads the record Mountain 2 built; a
    narration panel showing what happened is part of how it shows its work.
-4. **Someday: it asks to play.**
+5. **It asks to play.** `someday-asks-to-play`
 
 ## Sea Monster
 
@@ -90,13 +96,12 @@ A change is home when:
 ## Tracking
 
 Where the live work for this project is recorded. Landings, sea monsters, and treasures live as
-issues — never in this doc. (Contract: the seamapping plugin's `TRACKING-ADAPTER.md`.)
+yaks — never in this doc. (Contract: the seamapping plugin's `TRACKING-ADAPTER.md`.)
 
 - inbox: `TODO.md` at the repo root — raw captures, pre-decision, for the whole fleet.
-- tracker: `docs/agents/issue-tracker.md` — specs and tickets, post-decision.
+- tracker: yaks — `yx`, post-decision work. Repo conventions: `docs/agents/issue-tracker.md`.
 
-The Mountains above are mirrored onto issues by the tracker's `Mountain:` line: every spec and
-every ticket names the Mountain it serves — or `overhead` for upkeep that climbs no Mountain,
-or `none` with a reason. Safe Harbor is a **state**, not a Mountain, so it is never a value on
-that line. So there are no milestones to keep in sync — `grep -r 'Mountain: ' .scratch/` is the
+The Mountains above are mirrored onto yaks by tag: every yak carries one Mountain slug as a tag —
+or `@overhead` for upkeep that climbs no Mountain. Safe Harbor is a **state**, not a Mountain, so
+it is never a tag. So there are no milestones to keep in sync — `yx list --tag <slug>` is the
 roll-up.
