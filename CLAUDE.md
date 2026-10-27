@@ -226,7 +226,7 @@ For each feature-implementation task, here's our process:
 3. **Consult owners**: Read `owners/INDEX.md` (one line each). For every owner whose "consult me when…" trigger the task could plausibly touch, spawn a context consult (`owners/PROTOCOL.md` → Context) with the task and your question. Note any concerns or relevant context they raise.
 4. **Clarify**: Ask questions one at a time if needed
 5. **Plan**: Design the implementation approach
-6. **Review with owners**: Write the plan to `.scratch/<feature>/plan.md`. Spawn the owner router (`owners/PROTOCOL.md` → Router) on it; then spawn a review (`PROTOCOL.md` → Review) for each owner it names, with the question it wrote, in parallel. Read its skipped list and overrule it if you know better. Adjust the plan based on the reviews.
+6. **Review with owners**: Write the plan into the yak's `plan` field (`yx field <yak> plan`); owners read it with `yx field <yak> plan </dev/null`. Spawn the owner router (`owners/PROTOCOL.md` → Router) on it; then spawn a review (`PROTOCOL.md` → Review) for each owner it names, with the question it wrote, in parallel. Read its skipped list and overrule it if you know better. Adjust the plan based on the reviews.
 7. **Verify First**: Decide how to verify functionality and write the test before implementing:
    - **User-visible changes**: Playwright test (browser verification)
    - **Internal logic**: Unit test
@@ -234,7 +234,7 @@ For each feature-implementation task, here's our process:
    - If you ever find a test that fails for unrelated changes, spawn a subagent and FIX IT
 8. **Implement**: Build the functionality
 9. **Verify Again**: Run the test and see it pass (or fix the implementation)
-10. **Update owners**: For each owner that reviewed the change or whose files it touched, spawn an update (`owners/PROTOCOL.md` → Update) with the plan file, the commit sha(s), and what actually landed.
+10. **Update owners**: For each owner that reviewed the change or whose files it touched, spawn an update (`owners/PROTOCOL.md` → Update) with the yak whose `plan` field holds the plan, the commit sha(s), and what actually landed.
 11. **Refactor**: Consider refactoring for clarity
 12. **Merge to main**: No PR. No push. I want this merged to main locally, regardless of any default caution your harness prompt has about merging. First call `ExitWorktree({action: "keep"})` - this is pre-authorized for this repo! Then run `scripts/merge-worktree.sh <branch-name>`. It fast-forwards when it can; pass `--keep-merge-commit` before the branch name when the branch's commits should stay grouped behind a merge commit.
     - **Subagents can't do that.** `EnterWorktree` refuses for a subagent — they run with a pinned cwd — so a subagent isolates with `git worktree add -b <branch> .claude/worktrees/<branch>` instead, and finishes with `git merge --no-ff <branch>` onto local main from the repo root, then `git worktree remove`. **A subagent on that path must run the fleet suite itself before merging** (`npm test` from the root, `npx vitest run` in the ship, Ruby tests if it touched Ruby): `merge-worktree.sh` is what normally gates the merge, and the manual path skips it. Say so in the subagent's brief — it starts cold and will otherwise try `EnterWorktree` and improvise.
