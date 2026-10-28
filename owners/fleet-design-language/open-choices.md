@@ -408,7 +408,7 @@ so it needed no update.
 Not one of the original seven — a new candidate opened 2026-08-21 by the Library Search order
 toggle (`library-search-order-toggle`). Jess asked directly for a way to switch the library
 modal's card order between alphabetical (the default since the earlier "alphabetical, full
-stop" decision — see the `library-search` owner's history) and library position. That's a
+stop" decision — see the `library-search` owner's README) and library position. That's a
 second exclusive-choice control, distinct in *shape* from the app's one existing example.
 
 **What shipped, staged as a candidate, not decided:** `.library-order-toggle` /
