@@ -48,7 +48,7 @@ _Distilled edges; the full story (invariants, per-ship wiring table) is in `READ
 - **Auto-instrumentation carrying the trace** — the Shuffler creates almost no manual spans;
   everything hangs off the ambient request span. The two exceptions are both in
   `apps/shuffler/src/table-sync/cardReturnedDispatch.ts` (the `sse subscription: <name>` CONSUMER
-  span and its nested `move returned card to Revealed` INTERNAL span), where there is no ambient
+  span and its nested `move returned card to Look At` INTERNAL span), where there is no ambient
   request to hang off.
 - **The NodeSDK owning logs as well as traces** (`logRecordProcessors`) — that shared wiring is
   what gives log records the same resource (`service.name`, so the same dataset) and shutdown path
@@ -445,7 +445,7 @@ _Distilled edges; the full story (invariants, per-ship wiring table) is in `READ
   exact shape now exists on the Shuffler side**: `apps/shuffler/src/table-sync/cardReturnedDispatch.ts`
   — same extract/context.with/CONSUMER/ROOT_CONTEXT-fallback shape, same "span per event kind, gate
   the routing inside it" pattern, plus a nested `SpanKind.INTERNAL` "move returned card to
-  Revealed" span only when the event is actually applied, and a `card_return.outcome` attribute
+  Look At" span only when the event is actually applied, and a `card_return.outcome` attribute
   stamped on every branch (`applied`/`duplicate`/`invalid`/`other-seat`/`self-initiated`/the
   `applyGameCommand` outcome kind/`error`). **`card_return.outcome` goes on the OUTER `CONSUMER`
   span**, written through the closure over `span` from inside the inner span's callback, while
