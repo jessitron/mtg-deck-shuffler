@@ -77,12 +77,14 @@
       <li data-hrv="35">
         A player drags a card from the table onto their library zone, which sends card.returned to the Spine; the Spine passes it to the Shuffler.
       </li>
+      <li>The card leaves the table when it is dropped, but the Tabletop keeps knowing it exists until it hears the card has moved into Shuffler-land.</li>
     </ol>
     <p data-hrv="36" class="question">
       <!-- @AI: ah here's the thing. From the tabletop perspective, it is dragged to the library - but it is actually returned to the Shuffler's control, where it winds up in a "looking at" state. From there people might actually put it in the library, or more likely in their hand. Dragging it to the library zone in tabletop actually transfers control to Shuffler. -->
       <!-- @Human: Got it. The Tabletop doesn't put anything in the library: the library zone hands the card to the Shuffler. I redrew Library as a library zone on the table plus a Shuffler box, and replaced this question with a new one. -->
-      <!-- @AI: uh, this is a good question. -->
-      Question for the hand-off: does the card leave the table the moment it is dropped, or does it stay on the table until the Shuffler has taken it?
+      <!-- @AI: uh, this is a good question. It leaves the table when dropped, because that's the animation. Ideally we continue to know its existence until we hear that it has moved into Shuffler-land -->
+      <!-- @Human: So the card has a state after the table and before Shuffler-land. I wrote it as sentence 4 and put the next question here: what news tells the Tabletop the card has arrived? -->
+      Question for the hand-off: what does the Tabletop hear that means the card is in Shuffler-land? The Spine accepting card.returned, or word from the Shuffler itself?
     </p>
     <h2 data-hrv="37">Agreed</h2>
     <ul data-hrv="38"></ul>
