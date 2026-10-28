@@ -111,7 +111,10 @@
   `data-hand-position`, so selectors like `.hand-drop-zone[data-hand-position="N"]` match two
   elements, one covered — Playwright waits forever trying to drag onto the covered one; target
   `.hand-drop-zone-before[...]` or `-after[...]` explicitly. (4) `.hand-symbol` moves go beside
-  the slot (`placeHandSymbolAtZone()`), never inside it.
+  the slot (`placeHandSymbolAtZone()`), never inside it. (5) The two zones beside a dragged card
+  are refused in `handleDragOver` (`isDropBesideDraggedCard()`, `1a26d31a`) — a change to
+  `draggedFromPosition`'s type or to zone numbering must keep that helper numeric-only, or the
+  hand-symbol sentinel loses its drops or real cards regain no-op highlights.
 - **State that must survive swaps**: Anything toggled by JS that needs to outlive a `game-state-updated` swap must NOT be re-applied to swapped-in content in `afterSwap` — the settle phase reverts it (see architecture.md). Anchor such state on `document.body` or another non-swapped ancestor. The hamburger menu (`body.game-menu-open`) is the reference example; developer mode (`body.dev-mode`, set server-side from a cookie, gating `.menu-debug` visibility) is a second, JS-free example.
 - **The hand-symbol drag reorder (2026-08-11) is client-only state riding the same drag-and-drop
   wiring as real cards, not a `WhatHappened`-driven animation.** `.hand-symbol` is now draggable

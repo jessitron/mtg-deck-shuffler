@@ -448,6 +448,18 @@ moved hand-symbol is overlapped by zones on both sides, shrinking its grab area.
 `document.getAnimations()` between drags); `verify-hand-symbol-reposition.spec.ts` targets
 `.hand-drop-zone-before[data-hand-position="1"]` because Playwright stalls on the covered twin.
 
+### 2026-10-27: Drop zones beside the dragged card stay dark (`1a26d31a`, `7dd03af5`)
+
+Jess found it confusing that the gaps right beside a dragged hand card lit up — dropping there
+changes nothing. `isDropBesideDraggedCard()` in `game.js` (positions `draggedFromPosition` and
+`+1`, numeric only, so the hand-symbol is exempt) makes `handleDragOver` return before
+`preventDefault`: no `.drag-over`, no-drop cursor, no `drop`. `handleDrop` uses the same helper,
+replacing its old `targetPosition === draggedFromPosition` check. Spec
+`verify-hand-drop-zones-no-op.spec.ts`; this owner's review asked it to arm a zone before each
+refused one, since asserting "none lit" first could pass before any `dragover`. Found while
+testing: Playwright fires `dragover` only on mouse moves, so the spec nudges 1px on arrival
+(architecture.md, "Testing gotcha").
+
 ## Design Decisions
 
 - **No animation library**: Animations are pure CSS. This was never explicitly decided, it just evolved that way.

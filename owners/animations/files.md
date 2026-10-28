@@ -81,6 +81,8 @@ of value that gets tokenized into a custom property.
     `!evt.target.closest("#game-menu")`. This containment check is a **markup constraint on
     anything added to the top strip** — see interactions.md
   - Drag-and-drop setup — removes animation classes on drag start
+  - `isDropBesideDraggedCard()` (`1a26d31a`) — `handleDragOver` refuses the two zones beside the
+    dragged card; `handleDrop` uses it as a backstop
   - `HAND_SYMBOL_SENTINEL`, `handSymbolPositionKey()`, `restoreHandSymbolPosition()`
     (2026-08-11) — the hand-symbol easter-egg reposition. `handleDragStart`/`handleDrop`
     check the sentinel before falling into the real-card logic; the drop path does a
@@ -162,6 +164,10 @@ Full paths from the repo root.
   Drops onto both sides of a wrapped-row line break. Needs a 1600px-tall viewport (the hand sits
   below 720px, where `elementFromPoint` returns null) and waits for `document.getAnimations()` to
   empty between drags, so the previous drop's slide animation doesn't skew the next drag's geometry.
+- `test/verification/verify-hand-drop-zones-no-op.spec.ts` (new, `1a26d31a`/`7dd03af5`) —
+  Playwright. Drags card 1 and checks the gaps beside it (positions 1, 2) never get `.drag-over`
+  while positions 0 and 3 do; each refused zone follows an armed one. Its `dragTo` nudges 1px on
+  arrival because Playwright fires `dragover` only on mouse moves.
 - `test/verification/verify-hand-symbol-reposition.spec.ts` (new, 2026-08-11) — Playwright.
   Drags `.hand-symbol` onto `.hand-drop-zone-before[data-hand-position="1"]` (explicit twin,
   since the overlapping pair would stall Playwright on the covered one), asserts DOM order changed and real cards'

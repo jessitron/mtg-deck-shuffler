@@ -365,6 +365,23 @@ never move up to `.hand-slot`.
 **Highlighting**: only the hovered zone gets `.drag-over`. Lighting up its twin was dropped —
 two overlapping translucent fills would double the colour, an appearance change.
 
+**No-op zones are refused (`1a26d31a`)**: the two zones beside a dragged card (positions
+`draggedFromPosition` and `draggedFromPosition + 1`) would leave it where it is, and Jess found
+them lighting up confusing. `isDropBesideDraggedCard()` in `game.js` names that rule;
+`handleDragOver` returns **before** `preventDefault` for those zones, so they never get
+`.drag-over`, the browser shows its no-drop cursor, no `drop` fires, and on macOS the drag image
+slides back on release. `handleDrop` checks the same helper as a backstop. The helper is true only
+for a numeric `draggedFromPosition`, so the hand-symbol (string sentinel) can still drop anywhere.
+Refusal is native browser feedback, not an animation — don't add a "rejected" style for these zones
+without a design decision.
+
+**Testing gotcha: Playwright's simulated drag fires `dragover` only on mouse moves.** A pointer
+that arrives at a zone gets `dragenter` and then nothing until it moves again (real browsers fire
+`dragover` continuously, every few hundred ms). Anything keyed on `dragover` — `.drag-over`, the
+refusal above — needs a 1px nudge after arrival; `verify-hand-drop-zones-no-op.spec.ts`'s `dragTo`
+does this. Also: asserting "nothing is lit" can pass before any `dragover` has fired, so that spec
+arms a neighbouring zone first and then watches it go dark on the refused one.
+
 **Layout side effect**: a gap takes no width at the end of a flex line, so at some widths a row
 fits one more card than under the old in-flow zones.
 
