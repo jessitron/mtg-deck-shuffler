@@ -28,7 +28,7 @@ export class MtgLifeCounterShapeUtil extends BaseBoxShapeUtil<MtgLifeCounterShap
     const counterH = h - identityBandH;
     const [draft, setDraft] = useState<string | null>(null);
 
-    const setValue = (next: number) =>
+    const setValue = (next: number, { movesLife }: { movesLife: boolean }) =>
       this.editor.run(
         () => {
           const current = this.editor.getShape<MtgLifeCounterShape>(shape.id)?.props.value ?? value;
@@ -39,7 +39,7 @@ export class MtgLifeCounterShapeUtil extends BaseBoxShapeUtil<MtgLifeCounterShap
             type: shape.type,
             props: { ...shape.props, value: next },
           });
-          this.takeFromLife(shape, next - current);
+          if (movesLife) this.takeFromLife(shape, next - current);
         },
         { ignoreShapeLock: true }
       );
@@ -47,7 +47,7 @@ export class MtgLifeCounterShapeUtil extends BaseBoxShapeUtil<MtgLifeCounterShap
     const commitDraft = () => {
       if (draft !== null) {
         const parsed = Number.parseInt(draft, 10);
-        if (Number.isFinite(parsed)) setValue(parsed);
+        if (Number.isFinite(parsed)) setValue(parsed, { movesLife: false });
       }
       setDraft(null);
     };
@@ -134,7 +134,7 @@ export class MtgLifeCounterShapeUtil extends BaseBoxShapeUtil<MtgLifeCounterShap
               style={buttonStyle}
               onPointerDown={markHandled}
               onPointerUp={markHandled}
-              onClick={() => setValue(value - 1)}
+              onClick={() => setValue(value - 1, { movesLife: true })}
             >
               −
             </button>
@@ -176,7 +176,7 @@ export class MtgLifeCounterShapeUtil extends BaseBoxShapeUtil<MtgLifeCounterShap
               style={buttonStyle}
               onPointerDown={markHandled}
               onPointerUp={markHandled}
-              onClick={() => setValue(value + 1)}
+              onClick={() => setValue(value + 1, { movesLife: true })}
             >
               +
             </button>
