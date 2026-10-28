@@ -66,7 +66,7 @@ What each one owns and how they talk: `notes/fleet-domain-map.html`.
 
 **`notes/` at the fleet level holds only genuinely fleet-wide docs.** Ship-specific notes
 live under each ship's own `notes/` (e.g. `apps/shuffler/notes/`, `apps/tabletop/notes/`),
-relative to that ship's own directory — see that ship's `CLAUDE.md`.
+relative to that ship's own directory — see that ship's `CLAUDE.md`. We want very few notes. All notes should be iterated with a human. The truth lives in the code! including tests.
 
 **Adding a workspace under `packages/` has a container cost, in two places** — both of which
 fail only inside the image, never in dev. Every Dockerfile that runs `npm ci` must `COPY` the

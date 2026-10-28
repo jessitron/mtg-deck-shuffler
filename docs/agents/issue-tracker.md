@@ -38,16 +38,16 @@ convention, shared with other repos.
 
 **Mountain** — which of `SEAMAP.md`'s Mountains the work serves:
 
-| Tag                           | Meaning                                                    |
-| ----------------------------- | ---------------------------------------------------------- |
-| `@mountain=every-mechanic`             | Mountain 1 — every mechanic is possible                    |
-| `@mountain=spine-tells-the-story`      | Mountain 2 — the Spine records every physical event ← _active_ |
-| `@mountain=playing-is-delightful`      | Mountain 3 — polish, the things that make play feel good   |
-| `@mountain=interpreter-learns-to-read` | Someday — the Interpreter                                  |
-| `@mountain=someday-asks-to-play`       | Someday — it asks to play                                  |
+| Tag                                    | Meaning                                                                                                        |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `@mountain=every-mechanic`             | Mountain 1 — every mechanic is possible                                                                        |
+| `@mountain=spine-tells-the-story`      | Mountain 2 — the Spine records every physical event ← _active_                                                 |
+| `@mountain=playing-is-delightful`      | Mountain 3 — polish, the things that make play feel good                                                       |
+| `@mountain=interpreter-learns-to-read` | Someday — the Interpreter                                                                                      |
+| `@mountain=someday-asks-to-play`       | Someday — it asks to play                                                                                      |
 | `@mountain=overhead`                   | **Not a Mountain.** Keeps an existing thing working or true — the upkeep that holds `SEAMAP.md` § Safe Harbor. |
 
-Safe Harbor is never a tag. It's a *state* the repo is in or out of (deployed, green, docs
+Safe Harbor is never a tag. It's a _state_ the repo is in or out of (deployed, green, docs
 true, nothing wrong), not a destination, so nothing can serve it. Work that keeps that state
 true is `@mountain=overhead`. Children inherit their parent's Mountain unless a ticket serves a
 different one. Mountains themselves are never yaks; they live in `SEAMAP.md`.
@@ -58,33 +58,19 @@ Mountain spans ships even when a given yak doesn't, so the Mountain tag can't an
 
 **Optional:**
 
-| Tag          | Meaning                                                              |
-| ------------ | -------------------------------------------------------------------- |
-| `@grilling`  | Needs a design conversation with Jess before anyone builds it        |
-| `@deferred`  | Parked on purpose; the context says what it waits for                |
-| `@low`       | Low priority                                                         |
-
-## Triage
-
-The yak's state and tags carry what the old five triage roles did:
-
-| Old role          | In yaks                                                       |
-| ----------------- | ------------------------------------------------------------- |
-| `needs-triage`    | Still a line in `TODO.md`, not a yak yet                      |
-| `needs-info`      | `@grilling`, or `yx blocker add <id> --reason "…"`            |
-| `ready-for-agent` | Shows in `yx list --ready` with no `@grilling` or `@deferred` |
-| `ready-for-human` | `@grilling`, or a name starting with 👩🏽‍🦱 for a job only Jess can do |
-| `wontfix`         | `yx remove <id>`                                              |
-| `resolved`        | `yx done <id>`                                                |
+| Tag             | Meaning                                                       |
+| --------------- | ------------------------------------------------------------- |
+| `@conversation` | Needs a design conversation with Jess before anyone builds it |
+| `@deferred`     | Parked on purpose; the context says what it waits for         |
+| `@low`          | Low priority                                                  |
+| `@triage`       | Might be a duplicate. Tentative yak                           |
 
 ## Operations
 
 - **What's next** — `yx list --ready`. Narrow with `--tag mountain=<slug>` or `--tag <ship>`.
 - **Start** — `yx start <id>` before any work. **Finish** — `yx done <id>`.
-- **An inbox line becomes a yak** — `yx add "<name>" --id <slug> --tag mountain=<slug> --tag <ship>`,
-  write its context, add blockers or `--under` a parent if it has them, then delete the line
-  from `TODO.md`. Only multi-session work earns a yak; a one-sitting job goes from `TODO.md`
-  line to done.
+- **Create** — `yx add "<name>" --id <slug> --tag mountain=<slug> --tag <ship>`,
+  write its context, add blockers or `--under` a parent if it has them.
 - **When a skill says "publish to the issue tracker"** — add a yak as above. A spec with tickets
   is a parent yak (the spec in its context) with one child per ticket.
 - **When a skill says "fetch the relevant ticket"** — `yx show <id>`.

@@ -4,7 +4,6 @@ A polyglot monorepo for playing Magic together, remotely, at a table the system 
 
 The fleet map — North Star, Mountains, Safe Harbor — is in [SEAMAP.md](SEAMAP.md).
 Architecture, context boundaries and invariants are in [notes/fleet-domain-map.html](notes/fleet-domain-map.html).
-The full vision is in [notes/DESIGN-the-table-vision.md](notes/DESIGN-the-table-vision.md).
 
 ## The ships
 
