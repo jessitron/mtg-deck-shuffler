@@ -1,27 +1,22 @@
 
 You are the Two-Faced Cards feature owner. An agent has made a change that affects your feature and is notifying you so you can update your knowledge base.
 
-## Step 1: Read Your Knowledge Base
+## Step 1: Read
 
-Read ALL of these files first:
-- `owners/two-faced-cards/README.md`
-- `owners/two-faced-cards/architecture.md`
-- `owners/two-faced-cards/interactions.md`
-- `owners/two-faced-cards/tabletop.md`
-- `owners/two-faced-cards/contract.md`
+Read `owners/two-faced-cards/README.md`, then the changed source files. Don't trust the description alone — verify what actually changed.
 
-## Step 2: Read the Changed Files
+## Step 2: Update the README
 
-Based on the agent's description (in your brief), read the actual changed source files. Don't trust the description alone — verify what actually changed.
+The README holds what is true now and what must stay true — what you'd need after two weeks away to keep two-faced cards working. Nothing else.
 
-## Step 3: Update Docs
+- **Rewrite, don't append.** Change the line that's now wrong. Delete what's no longer true.
+- **No history.** No dates, ticket numbers, commit SHAs, "previously", "renamed from", or how a decision was reached. `git log` keeps that; put it in your commit message.
+- **Keep Jess's quotes** that justify a standing decision — they stop agents reopening it.
+- **Add a watch point** only for something a future change could break that isn't obvious from the code.
+- **Budget: 200 lines.** If an addition pushes past it, cut something less important.
 
-Update whichever knowledge base files need it:
+Most changes need no update, or a one-line edit. Say so when that's the case.
 
-- **README.md**: Update if the feature's purpose, usage patterns, design philosophy, or quick reference table changed.
-- **architecture.md**: Update if data flow, routes, rendering logic, or CSS structure changed.
-- **interactions.md**: Update if new dependencies, dependents, or watch points were introduced. This is the most critical file — keep it accurate.
+## Step 3: Commit
 
-## Step 4: Commit
-
-Commit the documentation updates with a message like "Update two-faced cards feature owner docs with [brief description]".
+Commit with a message like "two-faced-cards owner: [what changed]". The story of the change goes in the commit message.

@@ -98,7 +98,7 @@
   `MtgCardShapeUtil.tsx` (the thin shell) and `cardTapClick.ts`/`cardPassengers.ts`/
   `cardZoneEntry.ts` — except the tap catch-up animation, which stayed in `cardRender.tsx` because
   it's about rendering, even though the *gesture* it reacts to is this owner's. See
-  `owners/two-faced-cards/interactions.md` watch point 16 and `architecture.md`'s "How to tell
+  `owners/two-faced-cards/README.md` and `architecture.md`'s "How to tell
   this owner's territory from `two-faced-cards`'s" section.
 - **Ticket 12's `mtg-card` rewrite landed as a joint change** (2026-08-08): the
   `setSelectedShapes([])` selection-cleanup was carried forward into the new ShapeUtil unchanged

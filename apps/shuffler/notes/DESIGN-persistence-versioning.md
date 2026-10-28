@@ -65,5 +65,5 @@ correct object?"_ If yes, don't bump.
 
 ## Feature owners with this in scope
 
-- **two-faced-cards** (`owners/two-faced-cards/`): the most cross-cutting feature; card-data shape changes ripple into all three versions. Its `interactions.md` watch points #8 (deck regeneration) and #9 (game/prep state version) point here.
+- **two-faced-cards** (`owners/two-faced-cards/`): the most cross-cutting feature; card-data shape changes ripple into all three versions. Its README watch points on persisted shapes and deck files point here.
 - **library-search**: consumes persisted card data (`cardTypes`) but doesn't own version bumping; tangential.

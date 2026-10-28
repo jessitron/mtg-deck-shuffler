@@ -1541,6 +1541,4 @@ the pointer) is spread across `MtgCardShapeUtil.tsx` (the shell) and `cardTapCli
 `cardPassengers.ts`/`cardZoneEntry.ts`. The file boundary now tracks the concern boundary more
 closely than it used to, but it's still not exact — `cardRender.tsx`'s tap catch-up animation is
 this owner's territory (it's about the *tap* gesture, not the *face*), living in the same file as
-`CardFace`. Don't let file location alone decide which owner a question belongs to. See
-`owners/two-faced-cards/interactions.md` watch point 16 for the cross-reference the other
-direction.
+`CardFace`. Don't let file location alone decide which owner a question belongs to. The two-faced-cards owner (`owners/two-faced-cards/README.md`) owns the face side.
