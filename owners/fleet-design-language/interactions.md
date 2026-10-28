@@ -293,7 +293,7 @@ Concrete, in rough order of how often they bite.
   new reason.
 - **Animations does not reach the mat** (checked 2026-08-07): no animation selector matches
   `.playmat*`, the mat sets no `overflow` so shuffle keyframes still spill past its edge,
-  and `#revealed-cards-section { background-color: inherit }` inherits a computed *color*,
+  and `#look-at-section { background-color: inherit }` inherits a computed *color*,
   not the art. Still consult the animations owner for `game.css` generally.
 - **`.page-container` no longer exists.** If a doc, comment or plan names it, it's stale;
   it's `.playmat-game`. (`.error-page-container` in `src/view/common/html-layout.ts` is an
@@ -310,7 +310,7 @@ Concrete, in rough order of how often they bite.
   rejected the same session, because it would cut across "one appearance, two scales" between
   `/game` and `/prepare`. Instead it stabilizes what `background-size: cover` computes
   *against*, entirely inside `.playmat-game`'s (page-specific) box, via the shared
-  `#command-zone, #library-section, #revealed-cards-section, #hand-section` selector's
+  `#command-zone, #library-section, #look-at-section, #hand-section` selector's
   page-specific sibling — no siblings' `278px` value moved. **A hand past 8 cards still grows
   the mat and re-triggers the crop shift** — accepted, not fixed (measured stable 8–11 cards
   at 1189px mat height, jumping again only at 12 cards = 3rd row). If the hand's row height,
@@ -332,7 +332,7 @@ Concrete, in rough order of how often they bite.
   LEFT, on both play pages — pure placement, no appearance change.** On `/game`,
   `.game-top-row` is a flex row with no `order` property, so DOM order **is** visual order;
   `formatActiveGameHtmlSection` (`active-game-page.ts`) now emits `commandZoneHtml`,
-  `revealedCardsHtml`, `librarySectionHtml` in that sequence. On `/prepare`,
+  `lookAtHtml`, `librarySectionHtml` in that sequence. On `/prepare`,
   `.playmat .cool-command-zone-surround` and `.section-that-is-horizontally-aligned-with-command-zone`
   (the library-side rule) swapped `grid-column` (surround 4→2, library 2→4) and the
   library's `justify-self` flipped `end`→`start` to keep it hugging the side nearer the
@@ -584,8 +584,8 @@ not by recomputing new numbers.**
   prepare side: delete, don't recompute.** She removed the whole
   `.section-that-is-horizontally-aligned-with-command-zone { padding-top: 22px; }` rule and
   its comment from `game.css`, and dropped the class itself from the markup
-  (`library-components.ts`'s `#library-section`, `revealed-cards-components.ts`'s
-  `#revealed-cards-section`). The selector no longer exists anywhere in the app — grep
+  (`library-components.ts`'s `#library-section`, `look-at-components.ts`'s
+  `#look-at-section`, then named `revealed-cards-components.ts`/`#revealed-cards-section`). The selector no longer exists anywhere in the app — grep
   confirms it. `/game` no longer offsets the library stack against the commander card at
   all; both now sit at their natural position now that the surround shrank. **The numeric
   coupling didn't get fixed, it got retired** — there is no replacement number to keep in

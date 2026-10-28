@@ -348,7 +348,7 @@ component needed to change its render function to accept a color.
   `.pushable-flat` used on `/game`) **without touching `.pushable-flat` itself**, which
   stays `--dark-pink` everywhere else (site pages, `/prepare`'s Shuffle Up button); and a
   new scoped `.playmat-game .card-buttons button, .playmat-game .library-buttons button`
-  override that recolors Draw/Shuffle/Search/Reveal and the revealed-card action buttons
+  override that recolors Draw/Shuffle/Search/Look at and the Look At card action buttons
   (Play/Put in Hand/Put on Top/Put on Bottom on the main page, **not** the modal versions)
   from the shared bare-black rule in `playmat.css`, scoped so `/prepare`'s identical bare
   rule is untouched. Out of scope, left on fixed/semantic colors: `.end-game-actions`

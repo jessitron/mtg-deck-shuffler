@@ -157,7 +157,7 @@ keep-vs-collapse question — so it only got a plain specimen alongside `.play-b
 `card-played-face-down`) and deliberately did NOT inherit this grey.** The library's "Play
 Face Down" button (`library-components.ts`) reuses `table-face-down-button`/
 `play-face-down-button` for JS wiring only, not `.modal-action-button.face-down-button`, so
-it renders as a plain `.library-buttons button` (black/seat-color, like Reveal/Mill) rather
+it renders as a plain `.library-buttons button` (black/seat-color, like Look at/Mill) rather
 than the grey above. This is scoped, not a resolution of this choice — see
 [history.md](history.md)'s 2026-08-21 entry for the reasoning (no plain "Play" button in that
 grid to contrast against). If choice 3 is ever resolved into token-based families, that
@@ -436,6 +436,23 @@ gallery doesn't show a stale subtitle row.
 exclusive-two-way-toggle idiom (retag `badge-standard`, promote to the design language), or
 does she want something else? Until then, don't copy this shape to a third site citing it as
 precedent.
+
+---
+
+## 9. Button label casing — "Look at" vs "Look At"
+
+Opened 2026-10-27 by the Reveal → Look At rename (`315a614c`). The library button and the
+library-search modal action say **"Look at"** (sentence case), as Jess wrote it in the
+request. Every other label in `.library-buttons` and the card action sets is Title Case —
+Draw, Mill, Play Face Down, Put in Hand, Put on Top — and the zone itself is "Look At" in
+titles ("Return to Look At", "remove from Look At"), the glossary, and span names. This
+owner's context consult recommended "Look At" for the button; the implementer kept Jess's
+casing and left the call to her.
+
+**Decision needed from Jess:** Title Case "Look At" on the buttons (matches siblings and the
+zone name), or keep sentence-case "Look at" (verb phrase, reads as an action)? Either way it's
+a text-only change in `library-components.ts` (`#look-at-button`), `game-modals.ts` (the
+"Look at" action), and the `design.ejs` specimen; the Playwright specs select by id, not text.
 
 ---
 
