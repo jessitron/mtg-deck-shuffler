@@ -39,7 +39,7 @@
     },
     "backImageUrl": {
       "type": ["string", "null"],
-      "description": "Present (non-null) exactly when the card has a printed back face — null, never omitted, when it doesn't (two-faced-cards watch point 17)."
+      "description": "Present (non-null) exactly when the card has a printed back face — null, never omitted, when it doesn't (owners/two-faced-cards: backImageUrl is gated on twoFaced)."
     },
     "cardName": {
       "type": "string",
