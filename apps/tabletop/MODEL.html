@@ -63,7 +63,7 @@
       </g>
       <g data-hrv="28" class="arrow" id="arrow-card-library-zone">
         <line data-hrv="29" x1="380" y1="280" x2="465" y2="280"></line>
-        <text data-hrv="30" x="425" y="268">dropped on</text>
+        <text data-hrv="30" x="425" y="268">returned to</text>
       </g>
       <g data-hrv="44" class="arrow" id="arrow-library-zone-spine">
         <line data-hrv="45" x1="610" y1="280" x2="715" y2="280"></line>
@@ -82,8 +82,9 @@
         A player drags a card from the table onto their library zone, and the card disappears from view. The zone sends card.returned to the Spine.
       </li>
       <li data-hrv="53">
-        <!-- @AI: "dropped" -->
-        A dropped card leaves the table and becomes a departing card. The Tabletop forgets it when card.arrived comes back from the Spine.
+        <!-- @AI: "dropped" no. Returned. -->
+        <!-- @Human: Returned it is. Changed here and on the arrow, which said 'dropped on' and now says 'returned to'. -->
+        A returned card leaves the table and becomes a departing card. The Tabletop forgets it when card.arrived comes back from the Spine.
       </li>
       <li data-hrv="60">
         If card.arrived doesn't come back in time, the departing card returns to the table just above the library zone, with a note on it saying the return failed.
