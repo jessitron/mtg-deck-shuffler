@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="41">
+<html data-hrv-next="47">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model: a card returns to the library</title>
@@ -37,13 +37,13 @@
         <rect data-hrv="17" x="470" y="250" width="140" height="60" rx="8"></rect>
         <text data-hrv="18" x="540" y="280">library zone</text>
       </g>
-      <g class="box" id="box-shuffler">
-        <rect x="720" y="250" width="140" height="60" rx="8"></rect>
-        <text x="790" y="280">Shuffler</text>
+      <g data-hrv="41" class="box" id="box-shuffler">
+        <rect data-hrv="42" x="720" y="250" width="140" height="60" rx="8"></rect>
+        <text data-hrv="43" x="790" y="280">Shuffler</text>
       </g>
       <g data-hrv="19" class="arrow" id="arrow-player-library-zone">
         <line data-hrv="20" x1="470" y1="80" x2="535" y2="245"></line>
-        <text data-hrv="21" x="535" y="150">owns</text>
+        <text data-hrv="21" x="535" y="150">has</text>
       </g>
       <g data-hrv="22" class="arrow" id="arrow-card-table">
         <line data-hrv="23" x1="240" y1="280" x2="165" y2="280"></line>
@@ -57,16 +57,18 @@
         <line data-hrv="29" x1="380" y1="280" x2="465" y2="280"></line>
         <text data-hrv="30" x="425" y="268">dropped on</text>
       </g>
-      <g class="arrow" id="arrow-library-zone-shuffler">
-        <line x1="610" y1="280" x2="715" y2="280"></line>
-        <text x="665" y="268">hands card to</text>
+      <g data-hrv="44" class="arrow" id="arrow-library-zone-shuffler">
+        <line data-hrv="45" x1="610" y1="280" x2="715" y2="280"></line>
+        <text data-hrv="46" x="665" y="268">hands card to</text>
       </g>
     </svg>
     <h2 data-hrv="31">Sentences</h2>
     <ol data-hrv="32">
-      <li data-hrv="33">Each player owns one library zone.</li>
+      <li data-hrv="33">Each player has a library zone, which represents their library.</li>
       <li data-hrv="34">A card sits on the table until a player moves it.</li>
-      <li data-hrv="35">A player drags a card from the table onto their library zone, and the zone hands the card to the Shuffler.</li>
+      <li data-hrv="35">
+        A player drags a card from the table onto their library zone, and the zone hands the card to the Shuffler.
+      </li>
     </ol>
     <p data-hrv="36" class="question">
       <!-- @AI: ah here's the thing. From the tabletop perspective, it is dragged to the library - but it is actually returned to the Shuffler's control, where it winds up in a "looking at" state. From there people might actually put it in the library, or more likely in their hand. Dragging it to the library zone in tabletop actually transfers control to Shuffler. -->
