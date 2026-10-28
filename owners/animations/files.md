@@ -68,13 +68,13 @@ of value that gets tokenized into a custom property.
   - Lines 129-138: `formatLibraryStack()` — applies `.shuffling` class
 - `src/view/play-game/game-modals.ts`
   - `formatModalActionButton()`: `data-card-id`/`data-current-face` attributes for clipboard copy — now added for Play OR Discard, and only when NOT in table mode (table-mode buttons get `table-play-button` instead of `play-button` and a conditional `hx-on::after-request` that closes `#modal-container` only on success)
-- `src/view/play-game/revealed-cards-components.ts`
-  - Lines 54-56: `data-card-id` and `data-current-face` attributes for clipboard copy
+- `src/view/play-game/look-at-components.ts` (the Look At zone, `#look-at-section`/`#look-at-area`)
+  - Lines 50-51: `data-card-id` and `data-current-face` attributes for clipboard copy
 
 ## JavaScript (client-side animation triggers)
 
 - `public/game.js`
-  - `htmx:beforeSwap`/`htmx:afterSwap` handlers near the top — stash/restore hand & revealed scroll positions; `afterSwap` also calls `syncMenuToggleAria()`. Note: the hamburger menu's open state is NOT restored here (it lives on `document.body`, which swaps never touch — see architecture.md "settle phase" gotcha).
+  - `htmx:beforeSwap`/`htmx:afterSwap` handlers near the top — stash/restore hand & Look At (`#look-at-area`, `lookAtScrollPosition`) scroll positions; `afterSwap` also calls `syncMenuToggleAria()`. Note: the hamburger menu's open state is NOT restored here (it lives on `document.body`, which swaps never touch — see architecture.md "settle phase" gotcha).
   - `htmx:beforeRequest` handler (table mode, JES-127) — on `table-play-button` sets optimistic "Sent to table" text + disables; no clipboard
   - `htmx:beforeRequest` handler — copies card image to clipboard on Play/Discard (keyed on `play-button` class; solo Discard buttons carry both `discard-button` and `play-button`)
   - `click` handler (document-level) — opens/closes the hamburger; closes on

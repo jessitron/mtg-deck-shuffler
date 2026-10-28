@@ -460,6 +460,13 @@ refused one, since asserting "none lit" first could pass before any `dragover`. 
 testing: Playwright fires `dragover` only on mouse moves, so the spec nudges 1px on arrival
 (architecture.md, "Testing gotcha").
 
+### 2026-10-27: The Revealed zone is now Look At (`315a614c`, `0e79cbf7`, `87f2d67e`)
+
+Rename only, no behaviour change. `revealed-cards-components.ts` became `look-at-components.ts`;
+`#revealed-cards-section`/`#revealed-cards-area` became `#look-at-section`/`#look-at-area`
+(classes unchanged), and `game.js`'s scroll stash/restore reads `#look-at-area`
+(`lookAtScrollPosition`). Older entries above that say "Revealed" mean this zone.
+
 ## Design Decisions
 
 - **No animation library**: Animations are pure CSS. This was never explicitly decided, it just evolved that way.
