@@ -159,9 +159,8 @@ the bug — it's there so that the *next* occurrence leaves a trace: whichever
 client/session produced the "before" and "after" positions will show up in
 Honeycomb (`mtg-tabletop-web`, span name `card moved by remote change`).
 
-See also: `owners/tabletop-shape-mechanics/interactions.md` watch point 20 (the
-per-pointer-move noise fact this debounce works around) and `history.md` for the
-implementation record.
+See also: `owners/tabletop-shape-mechanics/README.md`, watch point **Store readers see
+every pointer-move** (the noise this debounce works around).
 
 ## What's instrumented now (2026-09-01): reconnect detection
 

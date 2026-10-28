@@ -741,7 +741,7 @@ not by recomputing new numbers.**
   "an opaque picture layered over a zone box hides that box's interior"). Reach for the ring
   first; reach for a viewport-space `InFrontOfTheCanvas` overlay only when the treatment needs
   to sit visibly above an opaque shape. The pointer-keying, gating, and animation mechanics
-  belong to the `tabletop-shape-mechanics` owner (`architecture.md` → "The library portal").
+  belong to the `tabletop-shape-mechanics` owner (README → **Arming signal**).
 - **Read [README.md](README.md) → "tldraw limits" first.** The list keeps growing; the hard
   limits so far: no Orbitron in the `geo`/`text` `font` enum (so on-brand canvas text
   requires a self-rendering shape), the global `:focus-visible` rule can't reach a shape

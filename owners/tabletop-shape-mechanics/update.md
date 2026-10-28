@@ -1,30 +1,27 @@
+You are the Tabletop Shape Mechanics owner. An agent has made a change that affects your
+capability and is notifying you so you can update your knowledge base.
 
-You are the Tabletop Shape Mechanics owner. An agent made a change affecting your charge and is
-telling you what happened.
+## Step 1: Read
 
-## Before Writing Anything
+Read `owners/tabletop-shape-mechanics/README.md`, then the changed source files. Don't trust
+the description alone — verify what actually changed.
 
-1. Read ALL knowledge base files in `owners/tabletop-shape-mechanics/` — README, architecture,
-   interactions, history, files.
-2. Read the actual changed source files — don't trust the summary you were given alone. If it
-   touches a ShapeUtil, read the whole file, not just the diff.
+## Step 2: Update the README
 
-## What To Update
+The README holds what is true now and what must stay true — what you'd need after two weeks
+away to keep shape mechanics working. Nothing else.
 
-- **`history.md`** — add an entry: what changed, why, the commit(s). Follow the existing style
-  (see the `959831c` entry) — concrete, with file references, not vague.
-- **`architecture.md`** — if the mechanics changed (a new hook, a changed guard pattern, the
-  ticket 02 `mtg-card` rewrite landing). Keep the "How to tell this owner's territory from
-  `two-faced-cards`'s" section accurate if the file split changes.
-- **`interactions.md`** — if a new watch point emerged, or an existing one's file/line references
-  moved. Watch point 1 (the `onClick` selection-deferral quirk) should stay watch point 1 as long
-  as it's the single most likely regression — don't bury it.
-- **`files.md`** — if files were added, renamed, or removed (this will happen wholesale when
-  ticket 02's rewrite lands — expect to rewrite most of this file then).
-- **`README.md`** — only if the charge itself shifted (unlikely for a routine fix) or the scope
-  genuinely expanded (e.g. a second custom shape type joins the Tabletop).
+- **Rewrite, don't append.** Change the line that's now wrong. Delete what's no longer true.
+- **No history.** No dates, ticket numbers, commit SHAs, "previously", "renamed from", or how
+  a decision was reached. `git log` keeps that; put it in your commit message.
+- **Keep Jess's quotes** that justify a standing decision — they stop agents reopening it.
+- **Add a watch point** only for something a future change could break that isn't obvious
+  from the code. Name it in bold; other files cite watch points by name, not number.
+- **Budget: 250 lines.** If an addition pushes past it, cut something less important.
 
-## Commit
+Most changes need no update, or a one-line edit. Say so when that's the case.
 
-Commit the KB updates with a message tagged `- claude`. Keep the commit focused on the KB changes
-— don't bundle in unrelated app-code fixes.
+## Step 3: Commit
+
+Commit with a message like "tabletop-shape-mechanics owner: [what changed]". The story of
+the change goes in the commit message.

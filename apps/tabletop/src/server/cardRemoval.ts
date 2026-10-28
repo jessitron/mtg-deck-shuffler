@@ -29,8 +29,8 @@ export type CardRemovalOutcome =
  * bounce back and remove the very shape that swallow already handled client-side. Any
  * passenger shapes (counters/notes) are reparented to the card's own parent (always the
  * page, in practice) in place — the ticket's "attachments stay behind, detached" — since
- * there's no `Editor` instance on the server to lean on for that (tabletop-shape-mechanics,
- * 2026-08-21).
+ * there's no `Editor` instance on the server to lean on for that. The client's
+ * `evictPassengers` is the other eviction path; change one, change the other.
  */
 export async function applyCardRemoval(tableName: string, body: unknown): Promise<CardRemovalOutcome> {
   const result = validateIncomingEvent<CardReturnedPayload>(body, CARD_RETURNED_EVENT_NAME);
