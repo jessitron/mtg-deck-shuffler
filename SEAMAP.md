@@ -17,7 +17,8 @@ I want to play magic with my friends, remotely, using any deck. I want to do the
 ## The Mountains
 
 The ladder — playable at all times, increasingly useful and fun. Each Mountain's slug, in
-backticks, is the yak tag that marks work toward it (`yx list --tag <slug>`).
+backticks, names the yak tag `@mountain=<slug>` that marks work toward it
+(`yx list --tag mountain=<slug>`).
 
 1. **Every mechanic is possible** `every-mechanic` ← this is a gradual ascent; every once in a while we add one. The basics are there, and we support everything that playing on Mural supported. I want every rule to be supported (while none are enforced). For instance: support tokens, both from Archidekt and paste-in, so that counters follow them. Weird rules like looking at an opponent's top card, without them seeing it. I'd like to support attaching cards, such as equipment, so that they move with the card like counters do
 2. **Spine Tells the Story** `spine-tells-the-story` ← _active_ — when people play Magic in this app, the game gets
@@ -104,7 +105,7 @@ yaks — never in this doc. (Contract: the seamapping plugin's `TRACKING-ADAPTER
 The inbox stays `TODO.md`, overriding the yaks adapter's default: this repo has no `inbox`-tagged
 yaks, and `drop-buoy` writes a `TODO.md` line, never a yak.
 
-The Mountains above are mirrored onto yaks by tag: every yak carries one Mountain slug as a tag —
-or `@overhead` for upkeep that climbs no Mountain. Safe Harbor is a **state**, not a Mountain, so
-it is never a tag. So there are no milestones to keep in sync — `yx list --tag <slug>` is the
-roll-up.
+The Mountains above are mirrored onto yaks by tag: every yak carries one `@mountain=<slug>` tag —
+or `@mountain=overhead` for upkeep that climbs no Mountain. Safe Harbor is a **state**, not a Mountain, so
+it is never a tag. So there are no milestones to keep in sync — `yx list --tag mountain=<slug>` is
+the roll-up.

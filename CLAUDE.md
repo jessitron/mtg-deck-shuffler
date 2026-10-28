@@ -62,8 +62,8 @@ The larger vision — Tabletop, Spine, Interpreter — is in `notes/DESIGN-the-t
 
 ### Issue tracker
 
-Issues and specs are yaks. Every yak carries one Mountain tag naming which of `SEAMAP.md`'s
-Mountains it serves — or `@overhead` for upkeep that climbs no Mountain — and one ship tag.
+Issues and specs are yaks. Every yak carries one Mountain tag, `@mountain=<slug>`, naming which of
+`SEAMAP.md`'s Mountains it serves — or `@mountain=overhead` for upkeep that climbs no Mountain — and one ship tag.
 Safe Harbor is a **state**, never a tag. Yak state and tags replace the old triage labels.
 See `docs/agents/issue-tracker.md`.
 

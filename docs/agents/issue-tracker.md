@@ -32,23 +32,24 @@ worked from several computers; there is no collaborative ticket system.
 
 ## Tags
 
-Every yak carries one Mountain tag and one ship tag. Tags print with an `@` prefix;
-`yx` accepts them with or without it.
+Every yak carries one Mountain tag, `@mountain=<slug>`, and one ship tag. Tags print with an `@`
+prefix; `yx` accepts them with or without it. The `mountain=` form is the seamapping yaks adapter's
+convention, shared with other repos.
 
 **Mountain** — which of `SEAMAP.md`'s Mountains the work serves:
 
 | Tag                           | Meaning                                                    |
 | ----------------------------- | ---------------------------------------------------------- |
-| `@every-mechanic`             | Mountain 1 — every mechanic is possible                    |
-| `@spine-tells-the-story`      | Mountain 2 — the Spine records every physical event ← _active_ |
-| `@playing-is-delightful`      | Mountain 3 — polish, the things that make play feel good   |
-| `@interpreter-learns-to-read` | Someday — the Interpreter                                  |
-| `@someday-asks-to-play`       | Someday — it asks to play                                  |
-| `@overhead`                   | **Not a Mountain.** Keeps an existing thing working or true — the upkeep that holds `SEAMAP.md` § Safe Harbor. |
+| `@mountain=every-mechanic`             | Mountain 1 — every mechanic is possible                    |
+| `@mountain=spine-tells-the-story`      | Mountain 2 — the Spine records every physical event ← _active_ |
+| `@mountain=playing-is-delightful`      | Mountain 3 — polish, the things that make play feel good   |
+| `@mountain=interpreter-learns-to-read` | Someday — the Interpreter                                  |
+| `@mountain=someday-asks-to-play`       | Someday — it asks to play                                  |
+| `@mountain=overhead`                   | **Not a Mountain.** Keeps an existing thing working or true — the upkeep that holds `SEAMAP.md` § Safe Harbor. |
 
 Safe Harbor is never a tag. It's a *state* the repo is in or out of (deployed, green, docs
 true, nothing wrong), not a destination, so nothing can serve it. Work that keeps that state
-true is `@overhead`. Children inherit their parent's Mountain unless a ticket serves a
+true is `@mountain=overhead`. Children inherit their parent's Mountain unless a ticket serves a
 different one. Mountains themselves are never yaks; they live in `SEAMAP.md`.
 
 **Ship** — which ship's `CLAUDE.md` governs the work: `@shuffler`, `@tabletop`, `@spine`, or
@@ -78,9 +79,9 @@ The yak's state and tags carry what the old five triage roles did:
 
 ## Operations
 
-- **What's next** — `yx list --ready`. Narrow with `--tag <mountain-or-ship>`.
+- **What's next** — `yx list --ready`. Narrow with `--tag mountain=<slug>` or `--tag <ship>`.
 - **Start** — `yx start <id>` before any work. **Finish** — `yx done <id>`.
-- **An inbox line becomes a yak** — `yx add "<name>" --id <slug> --tag <mountain> --tag <ship>`,
+- **An inbox line becomes a yak** — `yx add "<name>" --id <slug> --tag mountain=<slug> --tag <ship>`,
   write its context, add blockers or `--under` a parent if it has them, then delete the line
   from `TODO.md`. Only multi-session work earns a yak; a one-sitting job goes from `TODO.md`
   line to done.
