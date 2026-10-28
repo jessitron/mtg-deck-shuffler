@@ -184,6 +184,11 @@ Verify changes with (from `apps/shuffler/`):
 - `./verify.sh` - Playwright verification (builds, starts on a random high port, runs the specs)
   - Forwards its arguments to `npx playwright test`, so `./verify.sh verify-yo-fast-start`
     runs just the specs matching that name — full server lifecycle, one spec's runtime
+- **Hit-testing the hand needs a tall viewport.** The hand sits below Playwright's default
+  720px, where `elementFromPoint` returns null — a spec can "fail" on old and new code
+  alike. Use `test.use({ viewport: { width: 1280, height: 1600 } })`. And Playwright's
+  simulated drag fires `dragover` only on mouse moves, so nudge 1px after arriving at a
+  drop zone (`dragTo` in `verify-hand-drop-zones-no-op.spec.ts`)
 
 **The suite traces itself.** `test/harness-telemetry/` holds a Playwright reporter that sends
 spans about the *run* — one trace per run, a span per spec, test and step (every `page.goto`,
