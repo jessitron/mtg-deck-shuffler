@@ -99,7 +99,7 @@ export function dispatchSpineEvent(tableName: string, event: unknown): Promise<v
           }
         } catch (error) {
           const err = error instanceof Error ? error : new Error(String(error));
-          span.recordException(err);
+          span.recordException(err); /* allowed - says Jess */
           span.setAttributes({ error: true, "exception.type": err.name, "exception.message": err.message });
           span.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
           log.error(`spine sse: ${event.name} dispatch failed`, { "table.slug": tableName }, error);

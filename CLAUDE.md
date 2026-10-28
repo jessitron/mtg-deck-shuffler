@@ -104,8 +104,8 @@ How will you know it's working?
 - Unit tests, you know how to do this already
 - Playwright scripts for UI tests, the ships have their own when necessary
 - When a test is broken, unrelated to your work, fork a subagent off to fix it! Do not waste your time and every future agent's time with it. Tell the subagent to first check whether the test is still valid, and if not, delete it.
-- If you want to verify in a browser, you can use the chrome extension. If it isn't connected, stop, and walk the user through connecting it again — don't just ask them to fix it and move on.
-- To make sure it's working as you expect, check traces and span attributes in Honeycomb. If the MCP is not found, then stop and ask the user to authorize it.
+- If you want to verify in a browser, you can use the chrome extension. If it isn't connected, STOP, and walk the user through connecting it again.
+- Verify traces and span attributes in Honeycomb. If the MCP is not found, then stop and ask the user to authorize it.
 
 ## Observability
 
@@ -113,25 +113,15 @@ Honeycomb telemetry (use the `honeycomb-modernity` MCP server — team `modernit
 
 - **Local tests**: environment `local`.
 - **Production**: environment `mtg-deck-shuffler` (the orion cluster in jessitron-sandbox).
-- **API key sourcing**: `.be` holds `HONEYCOMB_API_KEY`; source it **before** `.env`, or OTLP export silently 401s ("unknown API key"). The `verify.sh` scripts source both in that order; if you start a server by hand for telemetry, do the same.
+- **API key sourcing**: `.be` holds `HONEYCOMB_API_KEY`; run commands as `with-be <command>` to have access to it.
 - **Is anyone playing?** Check before deploying: `with-be scripts/is-anyone-playing.mjs`
-  (exit 0 = clear, 1 = someone's playing). It counts play events over the last hour across
-  the whole environment: Shuffler game routes (`http.route` contains `:gameId`) OR span
-  names `shape.moved`, `card.zoneMoved`, `sse subscription: card.played`,
-  `add player furniture`. Same query as the "Who is playing?" panel on the board
-  "Is Someone Playing Right Now?" (board_id `iFWhpa9AFeC`, env `mtg-deck-shuffler`);
-  the board's saved results go stale, so re-run rather than read them. Most Tabletop play
-  goes over tldraw sync and makes no server spans, so `table.name` on `mtg-tabletop`
-  alone undercounts.
 
 - **Recording that something happened**: put it on the span as **attributes** — always the
   first choice, and free in Honeycomb. When there's no live span to hang it on (startup,
   callbacks, timers, uncaught browser errors) or the event could happen more than once and you need to record both, use that ship's logger: `src/log.ts` in the
   Shuffler, `src/server/log.ts` in the Tabletop, `logError()` in the Tabletop's browser
   wrapper. The Spine has no logs pipeline yet.
-  **Never `span.addEvent`** — logs are the same except safer (they get delivered immediately and do not throw on an ended span).
-  The exception is `span.recordException`, standard OTel: call it, and also put `error: true`, `exception.type` and
-  `exception.message` on the span as attributes, and set status ERROR.
+  **Never `span.addEvent`** — logs are the same except safer (they get delivered immediately and do not throw on an ended span). `span.recordException` is okay.
 
 Ship-specific telemetry details (sampling, datasets, probe endpoints) are in each
 ship's `CLAUDE.md`. You can add attributes freely. Before touching wiring, consult the fleet-is-observable
@@ -139,7 +129,7 @@ owner (`owners/fleet-is-observable/`).
 
 ## Documentation
 
-Design directives, features, vocabulary, and code structure in `notes/`. Keep updated with changes.
+SEAMAP.md, OVERVIEW.html, notes/fleet-domain-map.html
 
 Code comments should be very limited. Never reference tickets or dates in code comments; that's what the commit message is for.
 
@@ -199,6 +189,7 @@ For each feature-implementation task, here's our process:
 7. **Verify First**: Decide how to verify functionality and write the test before implementing:
    - **User-visible changes**: Playwright test (browser verification)
    - **Internal logic**: Unit test
+   - if appropriate, property-based tests are welcome
    - Run the test and confirm it fails
    - If you ever find a test that fails for unrelated changes, spawn a subagent and FIX IT
 8. **Implement**: Build the functionality

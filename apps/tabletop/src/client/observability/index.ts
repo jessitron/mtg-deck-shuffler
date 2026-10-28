@@ -146,7 +146,7 @@ export async function inSpan<T>(name: string, fn: (span: Span) => Promise<T> | T
       return await fn(span);
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));
-      span.recordException(err);
+      span.recordException(err); /* adds an event, but this is exempted from the rule, because this is standard OTel procedure in this case. - jess */
       span.setAttributes({ error: true, "exception.type": err.name, "exception.message": err.message });
       span.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
       throw error;
