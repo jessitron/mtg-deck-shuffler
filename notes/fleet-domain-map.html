@@ -180,57 +180,6 @@ code { font-size: .85em; background: var(--external); padding: 0 4px; }
         </div>
       </section>
       <section>
-        <h2>Tabletop: the shared gameplay space</h2>
-        <p class="lede" style="margin-top:-8px">
-          The current Tabletop code is a prototype slated for re-implementation. This section describes the intended domain; the vocabulary and the contracts carry over.
-        </p>
-        <figure>
-          <div class="scroll">
-            <svg viewBox="0 0 760 300" role="img" aria-label="Left: a table with a central Stack and up to four seats in compass positions. Right: one player area with playmat, library, graveyard, exile and command zone.">
-              <text class="h" x="20" y="14">TABLE (one tldraw room)</text> <rect class="tab" x="100" y="115" width="80" height="70"></rect><text class="h" x="140" y="155" text-anchor="middle">Stack</text> <rect class="box" x="75" y="26" width="130" height="60"></rect><text x="140" y="60" text-anchor="middle">seat N</text> <rect class="box" x="75" y="214" width="130" height="60"></rect><text x="140" y="248" text-anchor="middle">seat S</text> <rect class="box" x="20" y="90" width="50" height="120"></rect><text x="45" y="154" text-anchor="middle">W</text> <rect class="box" x="230" y="90" width="50" height="120"></rect><text x="255" y="154" text-anchor="middle">E</text> <text class="m" x="20" y="292">seats fill S, N, E, W by join order</text> <text class="h" x="330" y="14">PLAYER AREA (one per seat)</text> <rect class="box" x="330" y="26" width="410" height="250"></rect> <rect class="tab" x="342" y="38" width="228" height="226"></rect><text class="h" x="456" y="150" text-anchor="middle">playmat</text><text class="m" x="456" y="168" text-anchor="middle">cards, counters, notes</text> <rect class="tab" x="584" y="38" width="68" height="70"></rect><text x="618" y="77" text-anchor="middle">library</text> <rect class="tab" x="660" y="38" width="68" height="70"></rect><text x="694" y="77" text-anchor="middle">command</text> <rect class="tab" x="584" y="118" width="144" height="68"></rect><text x="656" y="156" text-anchor="middle">graveyard</text> <rect class="tab" x="584" y="196" width="144" height="68"></rect><text x="656" y="234" text-anchor="middle">exile</text>
-            </svg>
-          </div>
-          <figcaption>
-            Zones are geography: a card's zone is whichever box its bounds land in. Every played card arrives on the Stack and a human drags it to the playmat if it's a permanent.
-          </figcaption>
-        </figure>
-        <div class="grid">
-          <div class="card" style="--c: var(--tabletop)">
-            <h3>Shapes</h3>
-            <ul>
-              <li><code>mtg-card</code>: instance, cardDefinitionId, face, faceDown, tapped, owner</li>
-              <li>
-                <code>mtg-zone</code> · <code>mtg-counter</code> · <code>mtg-life-counter</code> · <code>mtg-title</code>
-              </li>
-              <li>Counters and notes ride a card as <b>passengers</b></li>
-            </ul>
-          </div>
-          <div class="card" style="--c: var(--tabletop)">
-            <h3>Gestures</h3>
-            <ul>
-              <li>tap · drag to zone · transform · turn face down/up</li>
-              <li>attach counter or note</li>
-              <li>library portal swallow (the only gesture sent to the Spine so far)</li>
-              <li>
-                every other gesture sent to the Spine as a physical event <span class="tag plan">planned</span>
-              </li>
-            </ul>
-          </div>
-          <div class="card" style="--c: var(--tabletop)">
-            <h3>Identity</h3>
-            <ul>
-              <li>
-                A card's identity rides on its <code>mtg-card</code> shape: instance, cardDefinitionId, owner
-              </li>
-              <li>The Table's URL slug <b>is</b> the Spine's Table id, opaque</li>
-              <li>
-                Session: <code>?seat=</code> or an anonymous pseudonym kept in localStorage <span class="tag plan">planned</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </section>
-      <section>
         <h2>Spine: the log</h2>
         <figure>
           <div class="scroll">
