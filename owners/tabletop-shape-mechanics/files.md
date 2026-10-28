@@ -82,8 +82,9 @@ split by hook, tabletop-architecture ticket 01 (2026-08-11)**: `cardRender.tsx`,
   otherwise silently unwritable through the ordinary `editor.updateShape` call, even from a DOM
   handler inside `component()`. See `architecture.md`'s life-counter section. Since commander
   damage (2026-10-27, `b071cc15`), `setValue` reads the current value from the store, returns on a
-  no-op, marks a history stopping point, and calls private `takeFromLife` to move the linked life
-  counter by the opposite delta, all in the one run (watch point 30). Declares `static override
+  no-op, marks a history stopping point, and, for a +/− button press only, calls private
+  `takeFromLife` to move the linked life counter by the opposite delta, all in the one run. A typed
+  value leaves life alone (watch point 30). Declares `static override
   migrations = mtgLifeCounterShapeMigrations`.
 - `apps/tabletop/src/client/shapes/MtgTitleShapeUtil.tsx` — **new, editable-deck-title
   (2026-08-12, `96551ef`)**: extends `BaseBoxShapeUtil<MtgTitleShape>`, no interaction hooks (same
@@ -561,7 +562,8 @@ split by hook, tabletop-architecture ticket 01 (2026-08-11)**: `cardRender.tsx`,
 - `apps/tabletop/test/verification/verify-life-counter.spec.ts` — the life counter's Playwright
   spec. Since commander damage (2026-10-27, `b071cc15`): "commander damage comes off the damaged
   player's life…" presses + twice, Ctrl-Z once, + then −, and types a value, checking the damaged
-  seat's life after each step and that the attacker's life never moves. Guards watch point 30.
+  seat's life after each step (after the correction, typing leaves life alone; the follow-up
+  commit changes the spec's expectation) and that the attacker's life never moves. Guards watch point 30.
 - `apps/tabletop/test/verification/verify-counter.spec.ts` — **new, ticket 18**: counter
   attach/ride/detach, the stale-counter-selection regression (drag counter, then drag card —
   the card must move), two counters evicting to the graveyard's edge when the host card dies,

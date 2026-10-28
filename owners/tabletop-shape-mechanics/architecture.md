@@ -760,15 +760,18 @@ class the way `MtgCounterShapeUtil` does; see the new caution below.
 
 The snippet in fact 4 above is the original `setValue`. It now does more. A commander-damage
 counter is an `mtg-life-counter` with a non-null `lifeCounterId` prop that points at the damaged
-seat's own life counter (stamped by `addCommanderDamageCounters` in `tableFurniture.ts`). Every
-change to it moves that life counter by the opposite amount. `setValue` is one
+seat's own life counter (stamped by `addCommanderDamageCounters` in `tableFurniture.ts`). A
+**button press** on it moves that life counter by the opposite amount: + takes one life, − gives
+one back. **Typing a value leaves life alone.** Typing means "make this say this number now"
+(Jess's rule, a correction made after `b071cc15`). `setValue` takes a flag that says whether the
+change came from a button. `setValue` is one
 `editor.run(fn, { ignoreShapeLock: true })` that does four things:
 
 1. Reads `current` from the store (`editor.getShape(shape.id)`), not the render-time `value`.
    Returns early when `next === current`.
 2. Calls `editor.markHistoryStoppingPoint("set counter value")`.
 3. Writes its own `value`.
-4. Calls `takeFromLife(shape, next - current)`. It reads the linked life counter from the store at
+4. Only for a button press, calls `takeFromLife(shape, next - current)`. It reads the linked life counter from the store at
    click time and writes `life.props.value - damage`. It does nothing when `lifeCounterId` is null
    or the shape is gone.
 
@@ -787,9 +790,11 @@ The mechanics facts this rests on:
   ticket 16's multi-untap, which wants several writes coalesced into one entry. Here each press is
   its own entry.
 - **The typed input commits twice.** Enter calls `commitDraft()` and then `blur()`, and `onBlur`
-  calls `commitDraft()` again with the stale render-time `value`. An absolute set absorbs that. A
-  delta doubled. The store read in step 1 plus the no-op early return makes the second commit
-  harmless. Keep both for as long as a side effect depends on the delta.
+  calls `commitDraft()` again with the stale render-time `value`. An absolute set absorbs that.
+  Before the typed path stopped moving life, that double commit doubled the delta. The store read
+  in step 1 plus the no-op early return makes the second commit harmless, so the second commit
+  adds no extra undo step either. Keep both. If a typed commit ever drives a side effect again, the
+  double commit comes back.
 - **The link is a typed, validated prop, not `meta`.** `meta` is unvalidated and outside the
   migration system. `lifeCounterId` got the shape's first props migration (see "Registration").
   Damage counters minted before it migrate to null and stay unlinked. Nothing parses the link out

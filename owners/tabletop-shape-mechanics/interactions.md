@@ -954,14 +954,19 @@
 
 30. **A life-counter change can write a second locked shape — keep the whole `setValue` shape
     intact.** (Commander damage, `b071cc15`, 2026-10-27.) A damage counter's `setValue` moves the
-    life counter named by its `lifeCounterId` prop (`MtgLifeCounterShapeUtil.tsx`, `takeFromLife`).
-    See `architecture.md`'s "Commander damage" subsection. Watch for:
+    life counter named by its `lifeCounterId` prop (`MtgLifeCounterShapeUtil.tsx`, `takeFromLife`),
+    **on +/− button presses only**. Typing a value leaves life alone (Jess's rule: typing means
+    "make this say this number now"). See `architecture.md`'s "Commander damage" subsection.
+    Watch for:
+    - **A typed value moving life.** `setValue`'s button flag is what keeps the typed path from
+      calling `takeFromLife`. Don't default it to true, and don't route `commitDraft` through it.
     - **A write outside the run.** Both writes must sit inside the one
       `editor.run(fn, { ignoreShapeLock: true })`. Move the second write out, or into a
       `setTimeout`/effect, and it becomes a silent no-op (watch point 22) and a separate undo entry.
     - **Losing the store read or the no-op return.** The typed input commits twice (Enter, then
       blur, with a stale render-time `value`). Compute the delta from the render-time `value`, or
-      drop `if (next === current) return`, and a typed value takes double the life.
+      drop `if (next === current) return`, and the second commit writes again. Before the typed
+      path stopped moving life, it took double the life. Keep both anyway.
     - **Losing `markHistoryStoppingPoint`.** Without it, consecutive presses merge into one undo
       step. That applies to plain life counters too, not only damage counters.
     - **Reading the link any other way.** `lifeCounterId` is a validated prop with a migration

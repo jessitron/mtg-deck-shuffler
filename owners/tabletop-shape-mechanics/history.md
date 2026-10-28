@@ -18,8 +18,8 @@ is what landed.
 (a) reads `current` from the store with `editor.getShape(shape.id)` and returns early when
 `next === current`; (b) calls `editor.markHistoryStoppingPoint("set counter value")`; (c) writes
 its own `value`; (d) calls private `takeFromLife(shape, next - current)`, which reads the life
-counter from the store at click time and subtracts the delta. + takes a life, − gives it back, a
-typed value moves life by the difference, and one Ctrl-Z reverts both shapes. Tests:
+counter from the store at click time and subtracts the delta. + takes a life, − gives it back,
+and one Ctrl-Z reverts both shapes. Tests:
 `test/verification/verify-life-counter.spec.ts` "commander damage comes off the damaged player's
 life…" (+ twice, Ctrl-Z, + then −, typed 6; the attacker's life never moves), and
 `test/seatJoined.test.ts` asserts the damage counter's `lifeCounterId` resolves to the damaged
@@ -42,6 +42,13 @@ watch point 30:
   return fixes it. Any delta-driven side effect hung off `setValue` must keep both.
 - **Last-writer-wins now spans two shapes.** A press on a damage counter writes another seat's
   life counter; a concurrent press on that life counter can lose one write (watch point 10 (c)).
+
+**Correction from Jess, same day, in a follow-up commit: typing a value into a damage counter
+leaves life alone.** Typing means "make this say this number now"; only the +/− buttons move life
+(+ takes one, − gives one back). `setValue` takes a flag so that only button presses call
+`takeFromLife`. The bullets above that say "a typed value moves life by the difference" or "a
+typed value doubled a delta" describe `b071cc15` as it first landed. The store read, the no-op
+early return, and the history stopping point all stay.
 
 ## `mtg-card` gains required `cardSource`, through migration step 2: the first added-prop migration (2026-10-06)
 
