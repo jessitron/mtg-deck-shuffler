@@ -78,22 +78,24 @@
     </svg>
     <h2 data-hrv="31">Sentences</h2>
     <ol data-hrv="32">
-      <li data-hrv="33">Each player has a library zone, which represents their library.</li>
-      <li data-hrv="34">A card sits on the table until a player moves it.</li>
       <li data-hrv="35">
         A player drags a card from the table onto their library zone, which sends card.returned to the Spine.
       </li>
       <li data-hrv="53">
-        The card leaves the table when it is dropped, but the Tabletop keeps knowing it exists until card.arrived comes back from the Spine.
+        A dropped card leaves the table and becomes a departing card. The Tabletop forgets it when card.arrived comes back from the Spine.
       </li>
     </ol>
     <p data-hrv="36" class="question">
       <!-- @AI: ok here's something else: make a new box for new questions, so they can have their own thread. After directives are resolved you can remove the old question, before that you can cross it out or check-mark it or womsething -->
       <!-- @Human: Done. This box now holds the answered question, checked and crossed out. The live question has its own box below; I'll remove this one after you resolve it. -->
-      Question for the waiting card: what does the Tabletop call a card that has left the table but hasn't arrived yet? A
+      ✓ <s>Question for the waiting card: what does the Tabletop call a card that has left the table but hasn't arrived yet?</s> Not a Magic word; the Tabletop's own. Named it: a departing card.
     </p>
+    <p class="question">Question for the departing card: what should happen if card.arrived never comes back?</p>
     <h2 data-hrv="37">Agreed</h2>
-    <ul data-hrv="38"></ul>
+    <ul data-hrv="38">
+      <li data-hrv="33">Each player has a library zone, which represents their library.</li>
+      <li data-hrv="34">A card sits on the table until a player moves it.</li>
+    </ul>
     <h2 data-hrv="39">Open</h2>
     <ul data-hrv="40">
       <li data-hrv="54">
