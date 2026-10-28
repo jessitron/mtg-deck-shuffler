@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="54">
+<html data-hrv-next="55">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model: a card returns to the library</title>
@@ -42,7 +42,10 @@
         <text data-hrv="43" x="790" y="390">Shuffler</text>
       </g>
       <g data-hrv="47" class="box" id="box-spine">
-        <rect data-hrv="48" x="720" y="250" width="140" height="60" rx="8"></rect>
+        <rect data-hrv="48" x="720" y="250" width="140" height="60" rx="8">
+          <!-- @AI: um, this whole part is outside the tabletop's purview though. The card.returned event is sent to the spine, and then let's wait for a card.arrived event to come back from the spine -->
+          <!-- @Human: Right, the Shuffler leaves the board. The Tabletop sends card.returned to the Spine and waits for card.arrived to come back from it. -->
+        </rect>
         <text data-hrv="49" x="790" y="280">Spine</text>
       </g>
       <g data-hrv="19" class="arrow" id="arrow-player-library-zone">
@@ -63,7 +66,7 @@
       </g>
       <g data-hrv="44" class="arrow" id="arrow-library-zone-spine">
         <line data-hrv="45" x1="610" y1="280" x2="715" y2="280"></line>
-        <text data-hrv="46" x="665" y="268"><!-- @AI: technically we send a card.returned event to the Spine, which then sends it to Shuffler. tabletop never talks to shuffler directlly --><!-- @Human: Added the Spine between them: the drop sends card.returned to the Spine, and the Spine passes it to the Shuffler. -->card.returned</text>
+        <text data-hrv="46" x="665" y="268"><!-- @AI: technically we send a card.returned event to the Spine, which then sends it to Shuffler. tabletop never talks to shuffler directlly --><!-- @Human: Added the Spine between them: the drop sends card.returned to the Spine, and the Spine passes it to the Shuffler. --><!-- @AI: can the spine and shuffler here be another color or something to say that they are outside? -->card.returned</text>
       </g>
       <g data-hrv="50" class="arrow" id="arrow-spine-shuffler">
         <line data-hrv="51" x1="790" y1="310" x2="790" y2="355"></line>
@@ -96,7 +99,9 @@ In event-driven systems, is it normal to hold on to a request until you receive 
     <ul data-hrv="38"></ul>
     <h2 data-hrv="39">Open</h2>
     <ul data-hrv="40">
-      <li>Nothing tells the Tabletop yet that the card arrived in looked-at. It needs to hear that.</li>
+      <li data-hrv="54">
+        Nothing tells the Tabletop yet that the card arrived in looked-at. It needs to hear that.
+      </li>
     </ul>
   </body>
 </html>
