@@ -1,0 +1,33 @@
+Rename the Shuffler's "Reveal" concept (a private look at the top of the library) to "Look At".
+In MTG, "reveal" means showing a card to everyone; the Shuffler's feature is a private look-at
+(GLOSSARY already flags this). Ship: apps/shuffler only, plus fleet docs/owner KBs.
+
+New vocabulary: the zone is "Look At" (a noun zone like Hand / Library / CommandZone).
+- Domain (src/domain-types.ts, src/GameState.ts, src/GameEvents.ts):
+  RevealedLocation{type:"Revealed"} -> LookAtLocation{type:"LookAt"};
+  CardMoveDestination "Revealed" -> "LookAt"; isRevealed -> isInLookAt; listRevealed -> listLookAt;
+  addToRevealed -> addToLookAt; GameState.reveal(position) -> lookAt(position);
+  nameMove "Reveal" -> "Look at" (history/undo label).
+- Persistence: location type is persisted (gameCards[].location and every event's move/moves).
+  Bump PERSISTED_GAME_STATE_VERSION 12 -> 13 and MIGRATE v12 on load (lossless string rewrite
+  "Revealed" -> "LookAt" in gameCards locations and in MoveCardEvent.move / DealOpeningHand /
+  Mulligan moves). Unit test: a v12 game with a Revealed card loads with the card in LookAt.
+- Route: POST /reveal-card/:gameId/:gameCardIndex -> POST /look-at-card/... (all callers:
+  library-components.ts button, game-modals.ts library-search "Reveal" action and "Return to
+  revealed cards"). Error strings "Cannot reveal card"/"Error revealing card"/log "reveal card failed".
+- UI text: library button "Reveal" -> "Look at"; library-search modal action "Reveal" -> "Look at";
+  titles "Copy image and remove from revealed" -> "... from Look At"; "Return to revealed cards" ->
+  "Return to Look At"; "No cards revealed yet" (dead branch) deleted.
+- Ids/classes: #reveal-button/.reveal-button -> #look-at-button/.look-at-button; grid-area reveal ->
+  look-at; #revealed-cards-section/.revealed-cards-section -> #look-at-section/.look-at-section;
+  #revealed-cards-area/.revealed-cards-area -> #look-at-area/.look-at-area; action ids
+  reveal-action-<action>-<index> -> look-at-action-<action>-<index>; game.js scroll-restore
+  selector + variable; views/design.ejs gallery specimen; file revealed-cards-components.ts ->
+  look-at-components.ts (formatRevealedCardsHtmlFragment -> formatLookAtHtmlFragment).
+- Telemetry: span "move returned card to Revealed" -> "move returned card to Look At".
+- Docs: apps/shuffler/CLAUDE.md, notes/GLOSSARY.md (Reveal + Revealed cards entries become Look At,
+  keep the Look-At-vs-Reveal caution), notes/fleet-domain-map.html zone diagram, owner KBs.
+- NOT touched: contracts/ (no schema names the zone; card.returned carries no destination), Spine,
+  Tabletop source; MTG rules text in deck JSON; "reveal" meaning public face-up (face-down
+  payload description, two-faced-cards "reveal a face"); developer-mode "reveals debug info".
+Tests first (unit + Playwright verify-button-ids, verify-tabletop-integration), then code.
