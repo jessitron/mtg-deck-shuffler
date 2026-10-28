@@ -50,7 +50,10 @@ split by hook, tabletop-architecture ticket 01 (2026-08-11)**: `cardRender.tsx`,
   `value`, no ownership enforcement — any player can change any counter), the
   `TLGlobalShapePropsMap` augmentation registering `mtg-life-counter`, and
   `mtgLifeCounterShapeProps` validators, imported by client `MtgLifeCounterShapeUtil.tsx` and
-  server `rooms.ts`. Not to be confused with `mtgCounterShape.ts` below, a different shape
+  server `rooms.ts`. Since commander damage (2026-10-27, `b071cc15`) it also carries
+  `label`, `sleeveColor`, and `lifeCounterId` (null on a life counter; on a commander-damage
+  counter, the damaged seat's life counter), plus `mtgLifeCounterShapeMigrations`
+  (`AddLifeCounterId: 1`), registered in `rooms.ts` and on the util. Not to be confused with `mtgCounterShape.ts` below, a different shape
   (`mtg-counter`, the drag-onto-a-card disc) — the naming-collision note in that file's doc
   comment applies here too.
 - `apps/tabletop/src/shared/mtgTitleShape.ts` — **new, editable-deck-title (2026-08-12,
@@ -77,7 +80,11 @@ split by hook, tabletop-architecture ticket 01 (2026-08-11)**: `cardRender.tsx`,
   point 23). Its `setValue` wraps every prop write in `this.editor.run(fn, { ignoreShapeLock:
   true })` — the new lock-gate finding, watch point 22 — since a locked shape's props are
   otherwise silently unwritable through the ordinary `editor.updateShape` call, even from a DOM
-  handler inside `component()`. See `architecture.md`'s life-counter section.
+  handler inside `component()`. See `architecture.md`'s life-counter section. Since commander
+  damage (2026-10-27, `b071cc15`), `setValue` reads the current value from the store, returns on a
+  no-op, marks a history stopping point, and calls private `takeFromLife` to move the linked life
+  counter by the opposite delta, all in the one run (watch point 30). Declares `static override
+  migrations = mtgLifeCounterShapeMigrations`.
 - `apps/tabletop/src/client/shapes/MtgTitleShapeUtil.tsx` — **new, editable-deck-title
   (2026-08-12, `96551ef`)**: extends `BaseBoxShapeUtil<MtgTitleShape>`, no interaction hooks (same
   locked-shape posture as `MtgZoneShapeUtil`/`MtgLifeCounterShapeUtil`). `component()` renders an
@@ -395,7 +402,8 @@ split by hook, tabletop-architecture ticket 01 (2026-08-11)**: `cardRender.tsx`,
 - `apps/tabletop/src/server/rooms.ts` — builds the server-side `TLSocketRoom` schema via
   `createTLSchema({ shapes: { ...defaultShapeSchemas, "mtg-card": {...}, "mtg-counter": {...},
   "mtg-life-counter": {...}, "mtg-title": {...}, "mtg-zone": {...} } })` (`"mtg-title"` added
-  editable-deck-title, 2026-08-12).
+  editable-deck-title, 2026-08-12). `"mtg-card"` and `"mtg-life-counter"` carry `migrations:`; the
+  others don't yet.
   The server-side twin of `TablePage.tsx`'s client registration; same "must spread the defaults
   explicitly" gotcha applies here, on the schema-validation side (see `architecture.md`).
   **Since 2026-08-20, also exports `RoomEntry.stackCardCount(owner)`** — replaces the deleted
@@ -548,6 +556,12 @@ split by hook, tabletop-architecture ticket 01 (2026-08-11)**: `cardRender.tsx`,
   `instanceId`s, the real card's `index` sorting above the ghost's, two commanders each getting
   their own ghost, and the seat's sleeve baked into both. It does not drive a pointer at the
   ghost — see watch point 16.
+  Since commander damage (2026-10-27, `b071cc15`), its "commander damage counters" block also
+  asserts that a damage counter's `lifeCounterId` resolves to the damaged seat's `mtg-life-counter`.
+- `apps/tabletop/test/verification/verify-life-counter.spec.ts` — the life counter's Playwright
+  spec. Since commander damage (2026-10-27, `b071cc15`): "commander damage comes off the damaged
+  player's life…" presses + twice, Ctrl-Z once, + then −, and types a value, checking the damaged
+  seat's life after each step and that the attacker's life never moves. Guards watch point 30.
 - `apps/tabletop/test/verification/verify-counter.spec.ts` — **new, ticket 18**: counter
   attach/ride/detach, the stale-counter-selection regression (drag counter, then drag card —
   the card must move), two counters evicting to the graveyard's edge when the host card dies,

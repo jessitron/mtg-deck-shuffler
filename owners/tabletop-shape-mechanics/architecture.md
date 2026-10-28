@@ -401,6 +401,13 @@ shape writes it back without the new prop, and `up` re-fills the default. For `c
 means a custom card can reset to `"scryfall"` — accepted, since it affects only telemetry
 (`card.source`) and the `card.returned` POST, not rendering (image URLs are absolute).
 
+**`mtg-life-counter` has its own sequence.** `mtgLifeCounterShapeMigrations` in
+`src/shared/mtgLifeCounterShape.ts` (`AddLifeCounterId: 1`: `up` sets `lifeCounterId = null`,
+`down` deletes it) is the first props migration on a shape other than `mtg-card`. It is wired the
+same two ways: `"mtg-life-counter": { props, migrations }` in `rooms.ts` and `static override
+migrations` on `MtgLifeCounterShapeUtil`. `mtg-counter`, `mtg-title`, and `mtg-zone` still have
+none; their first added prop starts one.
+
 Zones/furniture used to be drawn as stock, locked `geo`/`image` shapes with no custom ShapeUtil of
 their own — ticket 13 (below) gave them one, `mtg-zone`. `MtgCardShapeUtil.tsx`'s own comment
 still explains why `onTranslateEnd` (card-side) rather than `onDragShapesOver`/`onDropShapesOver`
@@ -748,6 +755,48 @@ locked shapes never reach `PointingShape`, and its interactivity lives entirely 
 not a ShapeUtil `onClick`. Watch point 6's step 4 (the pointer-events registration cost) applies
 in full, as anticipated — but the life counter does NOT reuse tldraw's `.tl-image-container`
 class the way `MtgCounterShapeUtil` does; see the new caution below.
+
+### Commander damage: one control writes two locked shapes (2026-10-27, `b071cc15`)
+
+The snippet in fact 4 above is the original `setValue`. It now does more. A commander-damage
+counter is an `mtg-life-counter` with a non-null `lifeCounterId` prop that points at the damaged
+seat's own life counter (stamped by `addCommanderDamageCounters` in `tableFurniture.ts`). Every
+change to it moves that life counter by the opposite amount. `setValue` is one
+`editor.run(fn, { ignoreShapeLock: true })` that does four things:
+
+1. Reads `current` from the store (`editor.getShape(shape.id)`), not the render-time `value`.
+   Returns early when `next === current`.
+2. Calls `editor.markHistoryStoppingPoint("set counter value")`.
+3. Writes its own `value`.
+4. Calls `takeFromLife(shape, next - current)`. It reads the linked life counter from the store at
+   click time and writes `life.props.value - damage`. It does nothing when `lifeCounterId` is null
+   or the shape is gone.
+
+The mechanics facts this rests on:
+
+- **The first cross-shape write in this app.** A DOM control inside one shape's `component()`
+  writes a different locked shape. One `ignoreShapeLock` run covers both writes, so fact 4's gate
+  applies to the target as well as the source. A second shape written outside the run is a
+  silent no-op.
+- **Undo reverts both shapes, through the lock.** The run's writes share one history entry. Undo
+  replays store diffs and does not go through the public `updateShapes`, so the lock does not
+  block it. `verify-life-counter.spec.ts` confirms it: one Ctrl-Z reverts the damage counter and
+  the life counter.
+- **Each counter change is its own undo step, on every life counter.** Without the stopping
+  point, consecutive presses merged into one undo step, so one Ctrl-Z undid two presses. Compare
+  ticket 16's multi-untap, which wants several writes coalesced into one entry. Here each press is
+  its own entry.
+- **The typed input commits twice.** Enter calls `commitDraft()` and then `blur()`, and `onBlur`
+  calls `commitDraft()` again with the stale render-time `value`. An absolute set absorbs that. A
+  delta doubled. The store read in step 1 plus the no-op early return makes the second commit
+  harmless. Keep both for as long as a side effect depends on the delta.
+- **The link is a typed, validated prop, not `meta`.** `meta` is unvalidated and outside the
+  migration system. `lifeCounterId` got the shape's first props migration (see "Registration").
+  Damage counters minted before it migrate to null and stay unlinked. Nothing parses the link out
+  of the damage counter's id.
+- **Last-writer-wins (fact 3) now spans two shapes.** A press on a damage counter writes another
+  seat's life counter. A concurrent press on that life counter by someone else can lose one write.
+  Accepted, same as before.
 
 ### A second, smaller finding: don't reuse tldraw's own `.tl-image-container` class name just for its `pointer-events: all` side effect
 

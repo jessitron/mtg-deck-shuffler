@@ -1,5 +1,48 @@
 # History
 
+## Commander damage comes off the damaged player's life — the first cross-shape write, the life counter's first migration (2026-10-27)
+
+Yak "Commander damage decrements life" (@tabletop). Commit `b071cc15`, merged to main as
+`7198ab6b`. `MtgLifeCounterShapeProps` (`src/shared/mtgLifeCounterShape.ts`) gained
+`lifeCounterId: T.string.nullable()`, added by `mtgLifeCounterShapeMigrations`
+(`createShapePropsMigrationIds("mtg-life-counter", { AddLifeCounterId: 1 })`: `up` sets null,
+`down` deletes it). The sequence is registered in `src/server/rooms.ts` and as `static override
+migrations` on `MtgLifeCounterShapeUtil`. `addCommanderDamageCounters` in
+`src/server/tableFurniture.ts` stamps ``lifeCounterId = createShapeId(`life-counter-${tableName}-${targetSeatId}`)``
+on every damage counter; `ensurePlayerArea` gives life counters null. Damage counters at existing
+tables migrate to null and stay unlinked. There is no fallback that parses the link out of the
+damage counter's id. This owner's context consult recommended a typed prop over `meta`, and that
+is what landed.
+
+`MtgLifeCounterShapeUtil.setValue` is now one `editor.run(fn, { ignoreShapeLock: true })` that
+(a) reads `current` from the store with `editor.getShape(shape.id)` and returns early when
+`next === current`; (b) calls `editor.markHistoryStoppingPoint("set counter value")`; (c) writes
+its own `value`; (d) calls private `takeFromLife(shape, next - current)`, which reads the life
+counter from the store at click time and subtracts the delta. + takes a life, − gives it back, a
+typed value moves life by the difference, and one Ctrl-Z reverts both shapes. Tests:
+`test/verification/verify-life-counter.spec.ts` "commander damage comes off the damaged player's
+life…" (+ twice, Ctrl-Z, + then −, typed 6; the attacker's life never moves), and
+`test/seatJoined.test.ts` asserts the damage counter's `lifeCounterId` resolves to the damaged
+seat's `mtg-life-counter`.
+
+Five things to carry forward, recorded in `architecture.md`'s "Commander damage" subsection and
+watch point 30:
+
+- **First cross-shape write.** A control inside one shape's `component()` writes a second locked
+  shape. One `ignoreShapeLock` run covers both writes. Undo replays store diffs and does not go
+  through `updateShapes`, so Ctrl-Z reverts the locked life counter too.
+- **The link is a typed, validated prop.** `meta` is unvalidated and outside the migration
+  system. Every new prop on `mtg-life-counter` appends a step to the same sequence.
+- **Undo granularity changed for every life counter.** Two findings differ from the plan. Without
+  `markHistoryStoppingPoint`, consecutive presses merged into one undo step, so one Ctrl-Z undid
+  two presses. Now each counter change is its own undo step, on plain life counters too.
+- **The typed input commits twice.** Enter calls `commitDraft()` and then `blur()`, and `onBlur`
+  calls `commitDraft()` again with the stale render-time `value`. That was harmless for an
+  absolute set, but it doubled a delta. Reading `current` from the store plus the no-op early
+  return fixes it. Any delta-driven side effect hung off `setValue` must keep both.
+- **Last-writer-wins now spans two shapes.** A press on a damage counter writes another seat's
+  life counter; a concurrent press on that life counter can lose one write (watch point 10 (c)).
+
 ## `mtg-card` gains required `cardSource`, through migration step 2: the first added-prop migration (2026-10-06)
 
 Archidekt custom cards (commit `07d700dc`). `MtgCardShapeProps` gained

@@ -472,6 +472,8 @@
     updates once per commit, not per keystroke. Confirms hazards (a)/(b)/(d) generalize beyond the life
     counter to any locked shape with a live DOM control that writes to its props. See
     `architecture.md`'s "editable deck title" section.
+    **A damage counter's control also writes a second locked shape** (its seat's life counter),
+    which widens (c) and (d) to two shapes. See watch point 30.
 
 11. **Defining ANY drag hook on a ShapeUtil makes every instance of that shape a drag target
     for every unlocked dragged shape — narrow both `can*` gates.** (Ticket 18, 2026-08-08.)
@@ -949,6 +951,26 @@
     - **Code reading the prop off the wire, not the shape.** Payloads from older senders omit
       `cardSource`; go through `cardSourceOf()` (`src/shared/cardSource.ts`), which maps absent to
       `"scryfall"`.
+
+30. **A life-counter change can write a second locked shape — keep the whole `setValue` shape
+    intact.** (Commander damage, `b071cc15`, 2026-10-27.) A damage counter's `setValue` moves the
+    life counter named by its `lifeCounterId` prop (`MtgLifeCounterShapeUtil.tsx`, `takeFromLife`).
+    See `architecture.md`'s "Commander damage" subsection. Watch for:
+    - **A write outside the run.** Both writes must sit inside the one
+      `editor.run(fn, { ignoreShapeLock: true })`. Move the second write out, or into a
+      `setTimeout`/effect, and it becomes a silent no-op (watch point 22) and a separate undo entry.
+    - **Losing the store read or the no-op return.** The typed input commits twice (Enter, then
+      blur, with a stale render-time `value`). Compute the delta from the render-time `value`, or
+      drop `if (next === current) return`, and a typed value takes double the life.
+    - **Losing `markHistoryStoppingPoint`.** Without it, consecutive presses merge into one undo
+      step. That applies to plain life counters too, not only damage counters.
+    - **Reading the link any other way.** `lifeCounterId` is a validated prop with a migration
+      (`AddLifeCounterId: 1`). Don't move it to `meta`, and don't parse it out of the damage
+      counter's id. Pre-migration damage counters are null and stay unlinked on purpose. The next
+      prop on `mtg-life-counter` appends a step to `mtgLifeCounterShapeMigrations` with a real
+      `down` (watch point 29's rules apply to this shape too).
+    - **Regression tests:** `verify-life-counter.spec.ts` "commander damage comes off the damaged
+      player's life…" and `seatJoined.test.ts`'s `lifeCounterId` assertion.
 
 ## Not Related To
 
