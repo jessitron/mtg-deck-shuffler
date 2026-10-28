@@ -37,6 +37,9 @@ command -v aws >/dev/null 2>&1 || { echo "❌ AWS CLI not installed"; exit 1; }
 source "$REPO_ROOT/scripts/preflight-aws.sh"
 check_aws_credentials "$ECR_REPO" || exit 1
 
+source "$REPO_ROOT/scripts/preflight-play.sh"
+check_nobody_playing || exit 1
+
 # Test kubectl connection
 kubectl cluster-info >/dev/null 2>&1 || { echo "❌ kubectl not connected to cluster"; exit 1; }
 

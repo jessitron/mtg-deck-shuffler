@@ -18,6 +18,7 @@
 # NOT the ingest key. `HONEYCOMB_API_KEY` in .be is the `local` environment's ingest key
 # and has only createDatasets access, so it cannot write markers and would target the wrong
 # environment anyway. This needs a key for the PROD environment with Markers access.
+# The same key needs Queries access too: is-anyone-playing.mjs uses it.
 set -uo pipefail
 
 SHIP="${1:-}"

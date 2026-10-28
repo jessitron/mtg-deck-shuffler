@@ -101,7 +101,8 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
    `k8s/configmap.yaml`). A silent-off guard must treat an **empty** team key as
    unconfigured (`isTelemetryConfigured()` in `harnessTracing.ts`).
 2. **Two keys, not interchangeable.** `HONEYCOMB_API_KEY` = env `local`, ingest only.
-   `HONEYCOMB_MARKER_KEY` = env `mtg-deck-shuffler`, markers. Writing to the wrong environment
+   `HONEYCOMB_MARKER_KEY` = env `mtg-deck-shuffler`, markers + queries (the deploy gate
+   `scripts/is-anyone-playing.mjs` queries with it). Writing to the wrong environment
    succeeds silently — check with `curl https://api.honeycomb.io/1/auth -H "X-Honeycomb-Team:
    $KEY"`. `deploy-marker.sh` must stay after `kubectl rollout status`, non-fatal (`|| true`),
    with its `/1/auth` environment guard.
