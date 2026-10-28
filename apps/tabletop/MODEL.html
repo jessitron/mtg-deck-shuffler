@@ -20,8 +20,6 @@
   <body data-hrv="1">
     <h1 data-hrv="2">A card returns from the table to the library</h1>
     <svg data-hrv="3" viewBox="0 0 880 380" role="img" aria-label="Player, Card, Table, library zone, inside the Tabletop; the Spine outside">
-      <!-- @AI: oh no the SVG didn't render -->
-      <!-- @Human: My bug: a stray backreference swallowed the closing defs tag, so everything was hidden inside it. Fixed; reload. -->
       <defs data-hrv="4">
         <marker data-hrv="5" id="head" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
           <path data-hrv="6" d="M0,0 L10,5 L0,10 z" fill="#444"></path>
@@ -84,10 +82,13 @@
       <li data-hrv="53">
         A dropped card leaves the table and becomes a departing card. The Tabletop forgets it when card.arrived comes back from the Spine.
       </li>
+      <li>If card.arrived doesn't come back in time, the departing card returns to the table just above the library zone, with a note on it saying the return failed.</li>
     </ol>
     <p data-hrv="59" class="question">
-      <!-- @AI: right, a timeout is correct here -->
-      Question for the departing card: what should happen if card.arrived never comes back?
+      <!-- @AI: right, a timeout is correct here.
+it has to return to a spot just above the library with a note on it that says the return failed, or something -->
+      <!-- @Human: Sentence 5: on timeout, the departing card comes back to the table just above the library zone, with a note saying the return failed. -->
+      ✓ <s>Question for the departing card: what should happen if card.arrived never comes back?</s> A timeout, then back to the table.
     </p>
     <h2 data-hrv="37">Agreed</h2>
     <ul data-hrv="38">
