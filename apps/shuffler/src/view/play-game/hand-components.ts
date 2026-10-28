@@ -3,13 +3,15 @@ import { formatCardContainer } from "../common/shared-components.js";
 
 export function formatHandSectionHtmlFragment(game: GameState, whatHappened: WhatHappened): string {
   const handCardsList = game.listHand();
-  const handCardsWithDropZones = handCardsList
+  const handSlots = handCardsList
     .map((gameCard: GameCard, index: number) => {
       const cardHtml = formatCardContainer({ gameCard, actions: "", gameId: game.gameId, expectedVersion: game.getStateVersion(), whatHappened, draggable: true, handPosition: index });
-      const dropZoneBefore = index === 0 ? `<div class="hand-drop-zone hand-drop-zone-leading" data-hand-position="${index}"></div>` : "";
-      // Add a drop zone after each card
-      const dropZoneAfter = `<div class="hand-drop-zone" data-hand-position="${index + 1}"></div>`;
-      return `${dropZoneBefore}${cardHtml}${dropZoneAfter}`;
+      // Each slot carries a drop zone on both sides; neighbouring zones overlap and share a position.
+      return `<div class="hand-slot">
+            <div class="hand-drop-zone hand-drop-zone-before" data-hand-position="${index}"></div>
+            ${cardHtml}
+            <div class="hand-drop-zone hand-drop-zone-after" data-hand-position="${index + 1}"></div>
+          </div>`;
     })
     .join("");
 
@@ -18,7 +20,7 @@ export function formatHandSectionHtmlFragment(game: GameState, whatHappened: Wha
   return `<div id="hand-section" data-testid="hand-section">
         ${mulliganButtonHtml}
         <div id="hand-cards" class="hand-cards">
-          ${handCardsWithDropZones}
+          ${handSlots}
           <div class="hand-symbol" draggable="true">
             <div class="hand-count">${handCardsList.length}</div>
             <img src="/images/hand.png" alt="Hand" />

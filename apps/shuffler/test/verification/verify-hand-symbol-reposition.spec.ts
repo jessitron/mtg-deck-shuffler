@@ -20,7 +20,7 @@ test.describe('Hand-symbol reposition easter egg', () => {
     );
     expect(childrenBefore[childrenBefore.length - 1]).toContain('hand-symbol');
 
-    await page.dragAndDrop('#hand-cards .hand-symbol', '#hand-cards .hand-drop-zone[data-hand-position="1"]');
+    await page.dragAndDrop('#hand-cards .hand-symbol', '#hand-cards .hand-drop-zone-before[data-hand-position="1"]');
 
     const childrenAfterDrag = await page.locator('#hand-cards').evaluate((el) =>
       Array.from(el.children).map((c) => c.className)

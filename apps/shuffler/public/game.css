@@ -429,9 +429,8 @@ body {
 }
 
 .hand-cards {
-  position: relative;
   display: flex;
-  gap: 0px;
+  column-gap: 10px;
   row-gap: 5px;
   justify-content: flex-start;
   flex-wrap: wrap;
@@ -481,23 +480,27 @@ body {
   cursor: grabbing;
 }
 
+.hand-slot {
+  position: relative;
+}
+
 .hand-drop-zone {
+  position: absolute;
+  top: 0;
   width: 80px;
-  margin: 0 -35px;
-  min-width: 20px;
   height: 278px;
   border-radius: 5px;
   transition: all 0.2s ease;
-  flex-shrink: 0;
   z-index: 10;
   overflow: visible;
 }
 
-.hand-drop-zone-leading {
-  position: absolute;
+.hand-drop-zone-before {
   left: -45px;
-  top: 0;
-  margin: 0;
+}
+
+.hand-drop-zone-after {
+  right: -45px;
 }
 
 .hand-drop-zone.drag-over {

@@ -233,12 +233,19 @@ function restoreHandSymbolPosition() {
     return;
   }
 
-  const maxPosition = dropZones.length - 1; // one drop zone per hand position, 0..cardCount
+  const maxPosition = Math.max(...Array.from(dropZones, (zone) => parseInt(zone.dataset.handPosition)));
   const targetPosition = Math.min(parseInt(stored), maxPosition);
   const targetZone = document.querySelector(`#hand-cards .hand-drop-zone[data-hand-position="${targetPosition}"]`);
   if (targetZone) {
-    targetZone.parentNode.insertBefore(handSymbol, targetZone.nextSibling);
+    placeHandSymbolAtZone(handSymbol, targetZone);
   }
+}
+
+// A zone lives inside its card's .hand-slot, so the symbol goes beside the slot, not into it.
+function placeHandSymbolAtZone(handSymbol, zone) {
+  const slot = zone.closest(".hand-slot");
+  const before = zone.classList.contains("hand-drop-zone-before") ? slot : slot.nextSibling;
+  slot.parentNode.insertBefore(handSymbol, before);
 }
 
 // Set up drag-and-drop handlers after HTMX swaps
@@ -329,7 +336,7 @@ function handleDrop(e) {
   const dropPosition = parseInt(dropZone.dataset.handPosition);
 
   if (draggedCard && draggedFromPosition === HAND_SYMBOL_SENTINEL) {
-    dropZone.parentNode.insertBefore(draggedCard, dropZone.nextSibling);
+    placeHandSymbolAtZone(draggedCard, dropZone);
 
     const gameContainer = document.querySelector("#game-container");
     const gameId = gameContainer?.dataset.gameId;
