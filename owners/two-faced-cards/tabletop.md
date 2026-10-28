@@ -173,7 +173,7 @@ is (still just moves to Table). What's built instead (card-played-face-down tick
 2026-08-21): a **distinct event kind**, `card.played-face-down` (own contract schema,
 own builder `buildCardPlayedFaceDownEvent`), sent by a "Play Face Down" button on the
 **hand card modal only** (`formatModalCardActionsForHand` in
-`apps/shuffler/src/view/play-game/game-modals.ts`) — not on Revealed, per spec.md.
+`apps/shuffler/src/view/play-game/game-modals.ts`) — not on Look At (formerly Revealed), per spec.md.
 Concealment lives entirely in *which event kind was sent*, not in a flag or a new field
 on `GameCard`. This supersedes the 2026-08-07 "dropped to the Mural-parity buoy list"
 note below, which described the button before it existed; the button/event-kind is now
