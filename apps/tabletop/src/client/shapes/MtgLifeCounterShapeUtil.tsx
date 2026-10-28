@@ -1,5 +1,5 @@
 import { BaseBoxShapeUtil, HTMLContainer } from "tldraw";
-import { MtgLifeCounterShape, mtgLifeCounterShapeProps } from "../../shared/mtgLifeCounterShape";
+import { MtgLifeCounterShape, mtgLifeCounterShapeMigrations, mtgLifeCounterShapeProps } from "../../shared/mtgLifeCounterShape";
 import { useState, type CSSProperties, type PointerEventHandler } from "react";
 
 function isDarkHex(hex: string): boolean {
@@ -12,9 +12,10 @@ function isDarkHex(hex: string): boolean {
 export class MtgLifeCounterShapeUtil extends BaseBoxShapeUtil<MtgLifeCounterShape> {
   static override type = "mtg-life-counter" as const;
   static override props = mtgLifeCounterShapeProps;
+  static override migrations = mtgLifeCounterShapeMigrations;
 
   override getDefaultProps(): MtgLifeCounterShape["props"] {
-    return { w: 130, h: 48, value: 40, label: null, sleeveColor: null };
+    return { w: 130, h: 48, value: 40, label: null, sleeveColor: null, lifeCounterId: null };
   }
 
   override isAspectRatioLocked(): boolean {
@@ -29,12 +30,17 @@ export class MtgLifeCounterShapeUtil extends BaseBoxShapeUtil<MtgLifeCounterShap
 
     const setValue = (next: number) =>
       this.editor.run(
-        () =>
+        () => {
+          const current = this.editor.getShape<MtgLifeCounterShape>(shape.id)?.props.value ?? value;
+          if (next === current) return;
+          this.editor.markHistoryStoppingPoint("set counter value");
           this.editor.updateShape<MtgLifeCounterShape>({
             id: shape.id,
             type: shape.type,
             props: { ...shape.props, value: next },
-          }),
+          });
+          this.takeFromLife(shape, next - current);
+        },
         { ignoreShapeLock: true }
       );
 
@@ -178,6 +184,18 @@ export class MtgLifeCounterShapeUtil extends BaseBoxShapeUtil<MtgLifeCounterShap
         </div>
       </HTMLContainer>
     );
+  }
+
+  private takeFromLife(damageCounter: MtgLifeCounterShape, damage: number) {
+    const { lifeCounterId } = damageCounter.props;
+    if (lifeCounterId === null) return;
+    const life = this.editor.getShape<MtgLifeCounterShape>(lifeCounterId as MtgLifeCounterShape["id"]);
+    if (!life) return;
+    this.editor.updateShape<MtgLifeCounterShape>({
+      id: life.id,
+      type: life.type,
+      props: { value: life.props.value - damage },
+    });
   }
 
   override getIndicatorPath(shape: MtgLifeCounterShape) {

@@ -387,7 +387,7 @@ export async function ensurePlayerArea(
       parentId: pageId,
       isLocked: true,
       opacity: 1,
-      props: { w: LIFE_COUNTER_W, h: LIFE_COUNTER_H, value: 40, label: null, sleeveColor: null },
+      props: { w: LIFE_COUNTER_W, h: LIFE_COUNTER_H, value: 40, label: null, sleeveColor: null, lifeCounterId: null },
       meta: {},
     } as any);
 
@@ -471,6 +471,7 @@ export async function addCommanderDamageCounters(
     const labelId = createShapeId(`name-label-${entry.tableName}-${targetSeatId}`);
     const label = store.get(labelId) as { index: IndexKey } | undefined;
     let counterZ = label ? getIndexAbove(label.index) : nextFurnitureIndex(entry.tableName);
+    const lifeCounterId = createShapeId(`life-counter-${entry.tableName}-${targetSeatId}`);
 
     commanderNames.forEach((commanderName, i) => {
       const counterIndex = target.damageCounterCount++;
@@ -492,6 +493,7 @@ export async function addCommanderDamageCounters(
           value: 0,
           label: commanderName,
           sleeveColor: opponentSleeveColor ?? null,
+          lifeCounterId,
         },
         meta: {},
       } as any);
