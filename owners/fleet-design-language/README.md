@@ -238,7 +238,9 @@ by starting a `:root` there.
   the spec in the same commit.
 - `verify-fleet-tokens.spec.ts` (both ships), `html-layout-fleet-tokens.test.ts`,
   `scripts/check-fleet-tokens.sh`: tokens resolve non-empty (assert plumbing, not hexes),
-  none re-declared in `styles.css`, Orbitron fetchable. Browsers fetch fonts lazily, so a
+  none re-declared in `styles.css`, Orbitron fetchable. `SHARED_TOKENS` covers
+  `--armed-glow`, which the Tabletop's armed-zone ring (`MtgZoneShapeUtil.tsx`) and
+  library portal (`LibraryPortalOverlay.tsx`) read. Browsers fetch fonts lazily, so a
   ship with no Orbitron surface must `document.fonts.load` before `check`.
 - A boot check isn't a link check: `import.meta.resolve` passes with a dangling workspace
   symlink. Curl `/fleet/tokens.css` on the built image.

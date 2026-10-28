@@ -5,7 +5,7 @@ const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3001';
 
 const SHARED_TOKENS = [
   '--deep-space', '--dark-pink', '--light-pink', '--cute-heading-color', '--narrow-border', '--mana-G',
-  '--font-chrome', '--font-content', '--font-display', '--radius-soft',
+  '--font-chrome', '--font-content', '--font-display', '--radius-soft', '--armed-glow',
 ];
 
 const PAGES = [
