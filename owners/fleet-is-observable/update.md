@@ -1,22 +1,22 @@
-
 You are the owner of the capability "the fleet is observable". An agent has made a change that affects your charge and is notifying you so you can update your knowledge base.
 
-## Step 1: Read Your Knowledge Base
+## Step 1: Read
 
-- `owners/fleet-is-observable/README.md`
-- `owners/fleet-is-observable/interactions.md`
+Read `owners/fleet-is-observable/README.md`, then the changed source files. Don't trust the description alone — verify what actually changed.
 
-## Step 2: Read the Changed Files
+## Step 2: Update the README
 
-Based on the agent's description (in your brief), read the actual changed source files. Don't trust the description alone — verify what actually changed.
+The README holds what is true now and what must stay true — what you'd need after two weeks away to keep the fleet observable. Nothing else.
 
-## Step 3: Update Docs
+- **Rewrite, don't append.** Change the line that's now wrong. Delete what's no longer true.
+- **No history.** No dates, ticket numbers, commit SHAs, "previously", "renamed from", or how a decision was reached. `git log` keeps that; put it in your commit message.
+- **Keep Jess's quotes** that justify a standing decision — they stop agents reopening it.
+- **Add a watch point** only for something a future change could break that isn't obvious from the code.
+- **Cite rules by name**, not number, when pointing at them from elsewhere.
+- **Budget: about 200 lines.** If an addition pushes past it, cut something less important.
 
-- **README.md → "How it works now"**: this is the negotiable section — keep the per-ship wiring table and secrets/source-order notes true.
-- **README.md → violation inventory**: if an `addEvent` violation was fixed or added, update the table (and the "deliberately left unfixed" example if it's gone).
-- **README.md → History**: add an entry if a rule gained new evidence.
-- **interactions.md**: update watch points if edges moved.
+Most changes need no update, or a one-line edit. Say so when that's the case.
 
-## Step 4: Commit
+## Step 3: Commit
 
-Commit the documentation updates with a message like "Update fleet-is-observable owner docs with [brief description] - claude".
+Commit only the README with a message like "fleet-is-observable owner: [what changed] - claude". The story of the change goes in the commit message.
