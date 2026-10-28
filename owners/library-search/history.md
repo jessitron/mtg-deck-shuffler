@@ -93,7 +93,7 @@
 Neighbors changed around us; the feature is untouched. Recorded for accuracy:
 `fromPersistedGameState` mints `cardInstanceId` on load (optional field, no version
 bump, same signature); `PersistedGamePrep` gained optional
-`tableName`/`playerName`/`seatId`; the hand/revealed card modal action rows gained
+`tableName`/`playerName`/`seatId`; the hand/revealed (now Look At) card modal action rows gained
 Discard + table-mode variants via a new optional 4th param on
 `getModalCardActionsByLocation(..., inTableMode)`; htmx `responseHandling` gained a
 502 entry. Modal co-tenancy (containers, `/close-modal`, z-index) unchanged; the new
@@ -237,3 +237,17 @@ The grouping feature was blocked once because `types` wasn't in persisted card d
 - **`abca0193`** - the card modal (opened from library rows) shows no Gatherer link for custom cards.
 - Library modal routes and `library-modal.ejs` unchanged. Verified live: `/prep-library-modal` lists the
   three custom cards of the test deck.
+
+## 2026-10-27: Reveal renamed to Look At — the library card modal's first action
+
+- **`315a614c`** - The library card modal's first action is now **"Look at"**, posting `/look-at-card`
+  (button id `card-action-look-at`; was "Reveal" → `/reveal-card`). The location type `"Revealed"` became
+  `"LookAt"` (`LookAtLocation`, `listLookAt`, `isInLookAt`, `GameState.lookAt`); the Table card's
+  "Return" action now titles "Return to Look At". The library section's top-of-library button is
+  `#look-at-button` / "Look at".
+- `PERSISTED_GAME_STATE_VERSION` 12 → 13. `migratePersistedGameState`
+  (`src/port-persist-state/migrate.ts`) rewrites `"Revealed"` in `gameCards[].location` and in events'
+  `move`/`moves`; it runs in `GameState.fromPersistedGameState` and in `POST /create-game-from-state`,
+  so version 12 games still open the library modal instead of hitting `IncompatibleStateVersionError`.
+- Library modal routes, `library-modal.ejs`, and `listLibrary()` filtering unchanged.
+- **`87f2d67e`** - Playwright spec clicks the Look at button. **`0e79cbf7`** - glossary/domain map follow.
