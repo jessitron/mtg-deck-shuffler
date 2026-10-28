@@ -22,7 +22,7 @@ ship, never the fleet-scoped ones.
   regardless of what the shape displays. These are tricky.
 - [library search](library-search/README.md) — _feature, Shuffler_ — consult me before changes to card
   definitions, modals, persistence, game state, deck adapters, or the prep/game pages.
-- [animations](animations/README.md) — _feature, Shuffler_ — consult me before changes to card
+- [animations](animations/README.md) — _feature, Shuffler + Tabletop tap_ — consult me before changes to card
   display/rendering, game.css, HTMX swap attributes, card containers, drag-and-drop,
   game.js event handlers, or CSS keyframes/transitions.
 - [the fleet design language](fleet-design-language/README.md) — _capability, fleet_ —

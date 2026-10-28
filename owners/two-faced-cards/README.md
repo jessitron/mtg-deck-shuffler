@@ -183,8 +183,8 @@ div.flip-container-with-button
     site get the matching test case on the others (`cardPlayedEvent.test.ts`,
     `gateways.test.ts` › `buildSeatJoinedEvent commanders`).
 13. **A new Tabletop gesture that writes `face`/`faceDown`** follows `CardContextMenu`'s
-    `commit()` pattern: `markHistoryStoppingPoint` + `updateShapes` + unconditional
-    `setSelectedShapes([])`, or the next drag grabs the stale selection.
+    `commit()` pattern: `markHistoryStoppingPoint` + `updateShapes`, so it undoes as one step.
+    Don't add a selection clear; `clearStaleSelectionOnPointerDown` handles that centrally.
 
 ## Observing face state in tests
 
