@@ -489,6 +489,11 @@ describe("seat joined — commander damage counters", () => {
     expect(counters[0].props.value).toBe(0);
     expect(counters[0].props.label).toBe("Kenrith");
     expect(counters[0].props.sleeveColor).toBe("#123456");
+
+    const aliceLife = shapesOf("dmg-two-seats").find((s) => s.id === counters[0].props.lifeCounterId);
+    expect(aliceLife?.type).toBe("mtg-life-counter");
+    expect(aliceLife?.props.label).toBeNull();
+    expect(aliceLife?.x).toBe(lifeCounterPosition(0).x);
   });
 
   it("gives a partner-deck opponent two damage counters, each labeled with its own commander's name", async () => {

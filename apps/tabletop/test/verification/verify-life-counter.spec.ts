@@ -132,3 +132,75 @@ test("pressing the life counter's +/- button doesn't disturb an existing selecti
 
   await context.close();
 });
+
+test("commander damage comes off the damaged player's life: + takes one, − and undo give it back, typing moves life by the difference", async ({
+  browser,
+  baseURL,
+}) => {
+  const tableSlug = `verify-commander-damage-${Date.now()}`;
+  const { context, page } = await openTable(browser, tableSlug);
+
+  const aliceSeat = `e2e-seat-dmg-alice-${Date.now()}`;
+  const bobSeat = `e2e-seat-dmg-bob-${Date.now()}`;
+  const alice = await page.request.post(`${baseURL}/api/tables/${tableSlug}/events`, {
+    data: seatJoined(tableSlug, { seatId: aliceSeat, playerName: "Alice" }),
+  });
+  expect(alice.status()).toBe(201);
+  const bobJoined = seatJoined(tableSlug, { seatId: bobSeat, playerName: "Bob" });
+  const bob = await page.request.post(`${baseURL}/api/tables/${tableSlug}/events`, {
+    data: {
+      ...bobJoined,
+      payload: {
+        ...bobJoined.payload,
+        commanders: [
+          {
+            card: { cardDefinitionId: randomUUID(), instanceId: randomUUID() },
+            cardName: "Kenrith",
+            frontImageUrl: "https://example.com/kenrith.jpg",
+            backImageUrl: null,
+          },
+        ],
+      },
+    },
+  });
+  expect(bob.status()).toBe(201);
+
+  const damageCounter = page.locator(`.tl-shape[data-shape-id*="damage-counter-${tableSlug}-${aliceSeat}-"]`);
+  await expect(damageCounter).toHaveCount(1, { timeout: 10000 });
+  const damageInput = damageCounter.getByTestId("mtg-life-counter-input");
+  const aliceLife = page
+    .locator(`.tl-shape[data-shape-id="shape:life-counter-${tableSlug}-${aliceSeat}"]`)
+    .getByTestId("mtg-life-counter-input");
+  const bobLife = page
+    .locator(`.tl-shape[data-shape-id="shape:life-counter-${tableSlug}-${bobSeat}"]`)
+    .getByTestId("mtg-life-counter-input");
+  await expect(aliceLife).toHaveValue("40");
+
+  const plus = damageCounter.getByRole("button", { name: "increase life" });
+  const minus = damageCounter.getByRole("button", { name: "decrease life" });
+  await plus.click();
+  await plus.click();
+  await expect(damageInput).toHaveValue("2");
+  await expect(aliceLife).toHaveValue("38");
+  await expect(bobLife).toHaveValue("40");
+
+  await page.locator(".tl-container").evaluate((el) => (el as HTMLElement).focus());
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(damageInput).toHaveValue("1");
+  await expect(aliceLife).toHaveValue("39");
+
+  await plus.click();
+  await minus.click();
+  await expect(damageInput).toHaveValue("1");
+  await expect(aliceLife).toHaveValue("39");
+
+  await damageInput.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("6");
+  await page.keyboard.press("Enter");
+  await expect(damageInput).toHaveValue("6");
+  await expect(aliceLife).toHaveValue("34");
+
+  await expect(bobLife).toHaveValue("40");
+  await context.close();
+});
