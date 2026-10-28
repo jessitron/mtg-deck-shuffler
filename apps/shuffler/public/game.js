@@ -311,7 +311,15 @@ function handleDragEnd(e) {
   draggedFromPosition = null;
 }
 
+// The gaps on either side of the dragged card would leave it where it is.
+function isDropBesideDraggedCard(dropPosition) {
+  return typeof draggedFromPosition === "number" && (dropPosition === draggedFromPosition || dropPosition === draggedFromPosition + 1);
+}
+
 function handleDragOver(e) {
+  if (isDropBesideDraggedCard(parseInt(e.currentTarget.dataset.handPosition))) {
+    return;
+  }
   if (e.preventDefault) {
     e.preventDefault();
   }
@@ -348,13 +356,13 @@ function handleDrop(e) {
   }
 
   if (draggedCard && draggedFromPosition !== null) {
+    if (isDropBesideDraggedCard(dropPosition)) {
+      return false;
+    }
+
     let targetPosition = dropPosition;
     if (dropPosition > draggedFromPosition) {
       targetPosition = dropPosition - 1;
-    }
-
-    if (draggedFromPosition === targetPosition) {
-      return false;
     }
 
     // Get the game ID and expected version from the page
