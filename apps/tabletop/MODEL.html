@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="60">
+<html data-hrv-next="61">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model: a card returns to the library</title>
@@ -82,14 +82,10 @@
       <li data-hrv="53">
         A dropped card leaves the table and becomes a departing card. The Tabletop forgets it when card.arrived comes back from the Spine.
       </li>
-      <li>If card.arrived doesn't come back in time, the departing card returns to the table just above the library zone, with a note on it saying the return failed.</li>
+      <li data-hrv="60">
+        If card.arrived doesn't come back in time, the departing card returns to the table just above the library zone, with a note on it saying the return failed.
+      </li>
     </ol>
-    <p data-hrv="59" class="question">
-      <!-- @AI: right, a timeout is correct here.
-it has to return to a spot just above the library with a note on it that says the return failed, or something -->
-      <!-- @Human: Sentence 5: on timeout, the departing card comes back to the table just above the library zone, with a note saying the return failed. -->
-      ✓ <s>Question for the departing card: what should happen if card.arrived never comes back?</s> A timeout, then back to the table.
-    </p>
     <h2 data-hrv="37">Agreed</h2>
     <ul data-hrv="38">
       <li data-hrv="33">Each player has a library zone, which represents their library.</li>
