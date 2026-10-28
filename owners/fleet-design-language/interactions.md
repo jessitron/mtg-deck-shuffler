@@ -957,6 +957,19 @@ not by recomputing new numbers.**
 - **Deciding a canvas treatment is not blocked by that plumbing; implementing it is.** Staging
   happens on `/design` in the Shuffler, which already has the tokens and the fonts. Stage first.
 
+**The hand's drop zones (`game.css` → `.hand-slot`, `.hand-drop-zone*`)**
+
+- If anything gives `.hand-slot` a `z-index`, `transform`, `opacity`, `filter`,
+  `will-change` or `overflow` clip, the slot becomes a stacking context and the next
+  slot's card paints over this slot's trailing zone — the gap goes dead on one side. The
+  animations owner relies on the same constraint (its slide classes live on
+  `.card-container`, not the slot).
+- If the card spacing changes, `.hand-cards { column-gap }` and the zones' `∓45px` offsets
+  move together (offset = 35px card overlap + gap), and the `/design` dimensions row
+  (`views/design.ejs`, grep `hand-drop-zone`) gets the new numbers.
+- If a change ever highlights both twin zones on one gap, that is an appearance change —
+  the translucent fill doubles where they overlap. Stage it on `/design` first.
+
 ## Not related to
 
 - **Card movement choreography** — slide/grow/shuffle keyframes, HTMX swap timing,

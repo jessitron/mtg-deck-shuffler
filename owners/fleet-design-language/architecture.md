@@ -228,11 +228,21 @@ Documented in a comment in `game.css` and worth keeping:
 | Layer | z-index |
 | --- | --- |
 | Page content, step overlays | 1–3 |
-| `.hand-drop-zone` | 10 |
+| `.hand-drop-zone` (absolute inside `.hand-slot`) | 10 |
 | `.game-menu-panel` | 500 |
 | `.modal-overlay` | 1000 |
 | `.card-modal-overlay` | 2000 |
 | `.card-modal-close` | 2001 |
+
+**The hand's layout (since `d35c2492`).** `#hand-cards` is a flex row of `.hand-slot`s
+(`position: relative`, nothing else); each slot holds a `.hand-drop-zone-before`, the card,
+and a `.hand-drop-zone-after`, both `position: absolute` at ∓45px, so neighbouring zones
+overlap on every gap and share a `data-hand-position`. The 10px card spacing is
+`.hand-cards { column-gap: 10px }` (a literal — no spacing token exists). For the
+z-index 10 to lift a zone over the *next* slot's card, `.hand-slot` must stay out of the
+stacking-context business: no `z-index`, `transform`, `opacity`, `filter`, `will-change`
+or `overflow` clip on it. Only the hovered zone takes `.drag-over`; lighting both twins
+would stack the translucent fill on one line (an appearance change this owner blocked).
 
 ## The gallery
 

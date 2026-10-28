@@ -541,6 +541,8 @@ Do these as their own commits once the choices are settled. They're mechanical.
 - **Delete the debug leftover:** `site.css` → `.step > * { border: 0px solid red }`.
 - **Adopt a spacing scale.** No scale exists. Proposed: `4 · 8 · 12 · 16 · 24 · 32 · 48`
   — every current value rounds to one of these within 2px except 5, 15 and 18.
+  The hand's card spacing (`.hand-cards { column-gap: 10px }`, `d35c2492`) is one of
+  those 10s; it is coupled to the drop zones' `∓45px` offsets, so move them together.
 
 ---
 
