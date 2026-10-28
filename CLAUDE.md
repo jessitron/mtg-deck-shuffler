@@ -129,6 +129,8 @@ Honeycomb telemetry (use the `honeycomb-modernity` MCP server — team `modernit
   Shuffler, `src/server/log.ts` in the Tabletop, `logError()` in the Tabletop's browser
   wrapper. The Spine has no logs pipeline yet.
   **Never `span.addEvent`** — logs are the same except safer (they get delivered immediately and do not throw on an ended span).
+  The exception is `span.recordException`, standard OTel: call it, and also put `error: true`, `exception.type` and
+  `exception.message` on the span as attributes, and set status ERROR.
 
 Ship-specific telemetry details (sampling, datasets, probe endpoints) are in each
 ship's `CLAUDE.md`. You can add attributes freely. Before touching wiring, consult the fleet-is-observable

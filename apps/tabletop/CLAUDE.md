@@ -185,7 +185,7 @@ collector, not the server. Server side:
   attributes on the receiving span instead, via `trace.getActiveSpan()`). A rejected or
   deduped event never gets a doing-span at all — it's outcome data on the receiving span
   only. Follow this shape for any new SSE-driven event handling.
-- **Never `span.addEvent`.** This ship is where that rule came from: `rooms.ts` calls it
+- **Never `span.addEvent`** (`recordException` excepted — see the root `CLAUDE.md`). This ship is where that rule came from: `rooms.ts` calls it
   from tldraw's throttled `pruneSessions` callback, which has no ambient span, so prod logs
   fill with "Operation attempted on ended Span" and the events are dropped. `log.ts` exists
   to fix that.

@@ -9,7 +9,7 @@ You are the owner of the capability "the fleet is observable": for any interesti
 Given the agent's plan (in your brief), check it against:
 
 1. **The Charge** — will the new behavior leave a trace that explains it? New user actions, routes, event kinds and services need spans or attributes.
-2. **Standing decisions** — does it reopen any (`addEvent`/`recordException`, cost arguments, a shared OTel library, hand-set `traceparent` headers, a required `traceparent`)?
+2. **Standing decisions** — does it reopen any (`addEvent` outside `recordException`, `recordException` without exception attributes on the span, cost arguments, a shared OTel library, hand-set `traceparent` headers, a required `traceparent`)?
 3. **Watch points** — does it touch any (scripts and `.be`, keys, OTel or undici versions, samplers, ingress and scheme, the Shuffler bootstrap, attribute spellings, background callbacks, outbound sends, streams, containers, shutdown)?
 
 Read source files when the plan's details aren't enough to judge.

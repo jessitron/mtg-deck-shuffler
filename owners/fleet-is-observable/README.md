@@ -20,8 +20,10 @@ Honeycomb shows you why."
 1. **Attributes first, always.** _(Jess: "Attributes are ALWAYS better than a log.")_ When
    receiving a request, put every parameter on the span; add return values; put the condition
    of a conditional on the span so code paths show. No PII concerns in this app.
-2. **Never `span.addEvent` — and so never `span.recordException`**, which is `addEvent`
-   underneath. _(Jess, authoritative.)_ When there is no span to hang it on (startup, timers,
+2. **Never `span.addEvent` — except `span.recordException`**, the standard OTel way to
+   record an exception. _(Jess, authoritative.)_ Whoever calls `recordException` also puts the
+   exception on the span itself: `error: true`, `exception.type`, `exception.message`, and
+   status ERROR — the span event alone is a separate row a query on the span won't see. When there is no span to hang it on (startup, timers,
    callbacks, background streams) or it can happen more than once, write a trace-participating
    log. A log lands on the trace as `meta.annotation_type = span_event`, so nothing is lost,
    and it still works when the span has already ended — where `addEvent` throws.
@@ -195,9 +197,10 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
     new Rack service too). `SPINE_BASE_PATH` wraps every route in `r.on(prefix)`; if prod
     `http.route` looks doubled or missing, start there. Prod `HONEYCOMB_ENV_SLUG` in the
     configmap drives the admin page's trace links.
-23. **Known `recordException` drift** (breaks "never `addEvent`"): `spineEventDispatch.ts`'s catch block and
-    `inSpan()` in the Tabletop's `observability/index.ts`. Drop the call when touching either;
-    the logger carries the exception. A grep for `addEvent` won't find these.
+23. **`recordException` sites stamp the span too**: `spineEventDispatch.ts`'s catch block and
+    `inSpan()` in the Tabletop's `observability/index.ts`. A new one copies their four lines
+    (`recordException`, the three attributes, status ERROR) — the event alone is invisible to
+    a query on the span.
 24. **No ship stamps its build yet.** A new init path should put the short sha on its
     resource as `service.version` (the harness does). Until then, deploy markers are the only
     build signal.

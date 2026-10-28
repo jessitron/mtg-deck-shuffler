@@ -145,8 +145,10 @@ export async function inSpan<T>(name: string, fn: (span: Span) => Promise<T> | T
     try {
       return await fn(span);
     } catch (error) {
-      span.recordException(error as Error);
-      span.setStatus({ code: SpanStatusCode.ERROR, message: String(error) });
+      const err = error instanceof Error ? error : new Error(String(error));
+      span.recordException(err);
+      span.setAttributes({ error: true, "exception.type": err.name, "exception.message": err.message });
+      span.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
       throw error;
     } finally {
       span.end();

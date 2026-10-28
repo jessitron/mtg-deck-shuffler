@@ -1,4 +1,4 @@
-import { context, propagation, ROOT_CONTEXT, trace, SpanKind } from "@opentelemetry/api";
+import { context, propagation, ROOT_CONTEXT, trace, SpanKind, SpanStatusCode } from "@opentelemetry/api";
 import { applyCardArrival, applyCardDiscard } from "./cardArrival.js";
 import { applyCardRemoval } from "./cardRemoval.js";
 import { tableNameFromSlug } from "../shared/slugify.js";
@@ -98,7 +98,10 @@ export function dispatchSpineEvent(tableName: string, event: unknown): Promise<v
             return;
           }
         } catch (error) {
-          span.recordException(error as Error);
+          const err = error instanceof Error ? error : new Error(String(error));
+          span.recordException(err);
+          span.setAttributes({ error: true, "exception.type": err.name, "exception.message": err.message });
+          span.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
           log.error(`spine sse: ${event.name} dispatch failed`, { "table.slug": tableName }, error);
         } finally {
           span.end();
