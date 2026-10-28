@@ -15,11 +15,12 @@ _All paths below are relative to `apps/shuffler/` — e.g. `src/app.ts` is `apps
   - `.dragging`, `.drag-over` — drag-and-drop styling
   - `.game-header-row` — the game's top strip (deck-title plaque + hamburger as
     **siblings**); carries the comment explaining why nothing may nest inside `#game-menu`
-  - `.hand-cards` — now `position: relative` (2026-08-09), so `.hand-drop-zone-leading` can
-    anchor to it
-  - `.hand-drop-zone-leading` (new, 2026-08-09) — the "before card 0" drop zone, taken out of
-    flex flow (`position: absolute; left: -45px; top: 0; margin: 0`) to fix a row-alignment
-    bug in the wrapped hand grid; see architecture.md "New mechanism"
+  - `.hand-cards` — `column-gap: 10px; row-gap: 5px` carry card spacing (`d35c2492`); no
+    longer `position: relative`
+  - `.hand-slot` — `position: relative` only; must never become a stacking context
+  - `.hand-drop-zone`, `.hand-drop-zone-before` (`left: -45px`), `.hand-drop-zone-after`
+    (`right: -45px`) — absolute 80x278 `z-index: 10` twins inside each slot; see architecture.md
+    "Hand drop zones"
   - `.hand-symbol` (2026-08-11) — gained `cursor: grab` at rest, now draggable
   - `.hand-symbol.dragging` (2026-08-11, new) — sibling selector alongside
     `.card-container.dragging`, same opacity/scale/cursor-grabbing declarations
@@ -55,10 +56,10 @@ of value that gets tokenized into a custom property.
 
 ## TypeScript (animation class application)
 
-- `src/view/play-game/hand-components.ts` — renders the leading `.hand-drop-zone` (before card
-  0) with the added `.hand-drop-zone-leading` class (2026-08-09); `data-hand-position` unchanged,
-  so drag-and-drop targeting in `game.js` is untouched. Renders `.hand-symbol` (image +
-  card count) as the **last** child of `#hand-cards` on every render — this is why the
+- `src/view/play-game/hand-components.ts` — wraps each card in a `.hand-slot` with a
+  `.hand-drop-zone-before` (position i) and `.hand-drop-zone-after` (position i+1) (`d35c2492`).
+  Renders `.hand-symbol` (image + card count) as the **last** child of `#hand-cards`, after
+  the slots, on every render — this is why the
   client-side reposition (below) has to be reapplied after every swap rather than
   persisted server-side.
 - `src/view/common/shared-components.ts`
@@ -157,15 +158,22 @@ Full paths from the repo root.
 - `test/verification/verify-hand-grid-alignment.spec.ts` (new, 2026-08-09) — Playwright. Asserts
   every wrapped row's leftmost card shares the same x-coordinate, guarding against the leading
   drop zone's flex-flow width bug recurring.
+- `test/verification/verify-hand-drop-zones-line-break.spec.ts` (new, `d35c2492`) — Playwright.
+  Drops onto both sides of a wrapped-row line break. Needs a 1600px-tall viewport (the hand sits
+  below 720px, where `elementFromPoint` returns null) and waits for `document.getAnimations()` to
+  empty between drags, so the previous drop's slide animation doesn't skew the next drag's geometry.
 - `test/verification/verify-hand-symbol-reposition.spec.ts` (new, 2026-08-11) — Playwright.
-  Drags `.hand-symbol` into a `.hand-drop-zone`, asserts DOM order changed and real cards'
+  Drags `.hand-symbol` onto `.hand-drop-zone-before[data-hand-position="1"]` (explicit twin,
+  since the overlapping pair would stall Playwright on the covered one), asserts DOM order changed and real cards'
   `data-hand-position` values are untouched, then draws a card and confirms the symbol
   re-inserts at its stored slot while the new card still appends after the last real card.
 - `test/verification/verify-mulligan.spec.ts` — carries comments at the two former 1800ms
   sleep sites explaining why no animation wait is needed, and at line ~120 marking the
   `Mulligan #2` assertion as **load-bearing synchronization** for the following Ctrl+Z.
   Don't "simplify" that assertion away.
-- **No Shuffler spec asserts on animation state**, and none can — see architecture.md,
-  "Animation completion is NOT observable from the DOM." The Tabletop's tap animation is
-  the exception: it's WAAPI, so `element.getAnimations()` observes it, and
-  `verify-tap-animation.spec.ts` (Tabletop section above) does exactly that.
+- **No Shuffler spec asserts on animation classes** — see architecture.md, "Animation
+  completion is NOT observable from the DOM." One spec *waits* on running animations:
+  `verify-hand-drop-zones-line-break.spec.ts` polls `document.getAnimations()` until empty
+  before measuring card boxes. The Tabletop's tap animation is WAAPI, so
+  `element.getAnimations()` observes it, and `verify-tap-animation.spec.ts` (Tabletop section
+  above) asserts on it.

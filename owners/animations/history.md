@@ -427,6 +427,27 @@ No guard/debounce pattern existed to reuse, and none was added. Verified in a re
 (two tabs on the same table-mode game, a fake `card.returned` event delivered to a real Spine,
 the second tab's Revealed area updates via its own `EventSource` with no manual reload).
 
+### 2026-10-27: Hand drop zones work on both sides of a line break (`d35c2492`)
+
+Each hand card now sits in a `.hand-slot` (`position: relative`, must never become a stacking
+context) holding absolute twin zones: `.hand-drop-zone-before` (position i, `left: -45px`) and
+`.hand-drop-zone-after` (position i+1, `right: -45px`), 80x278, `z-index: 10`. Neighbouring
+twins overlap and share a position, so the gap between the end of one wrapped row and the start
+of the next is droppable from both rows. Card spacing moved to `.hand-cards { column-gap: 10px;
+row-gap: 5px }`; `.hand-drop-zone-leading` and `.hand-cards { position: relative }` (the
+2026-08-09 fix) were deleted — no zone is in flex flow any more, so that bug class is gone.
+
+`game.js`: new `placeHandSymbolAtZone()` puts the hand-symbol beside the zone's slot (before it
+for a before-zone, after it for an after-zone); `restoreHandSymbolPosition()` clamps to the
+highest `data-hand-position` instead of `dropZones.length - 1`.
+
+Deviation from plan: twin-zone highlighting dropped — only the hovered zone gets `.drag-over`,
+since lighting both would stack the translucent fill (an appearance change). Not addressed: a
+moved hand-symbol is overlapped by zones on both sides, shrinking its grab area. Specs: new
+`verify-hand-drop-zones-line-break.spec.ts` (1600px-tall viewport; waits on
+`document.getAnimations()` between drags); `verify-hand-symbol-reposition.spec.ts` targets
+`.hand-drop-zone-before[data-hand-position="1"]` because Playwright stalls on the covered twin.
+
 ## Design Decisions
 
 - **No animation library**: Animations are pure CSS. This was never explicitly decided, it just evolved that way.

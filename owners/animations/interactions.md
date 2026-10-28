@@ -100,19 +100,22 @@
   and `verify-tap-animation.spec.ts` observes the animation via `getAnimations()` — a
   switch from WAAPI to a CSS transition would need `getAnimations()`-compatible assertions
   rechecked (CSS transitions do appear in `getAnimations()`, but keyframe shape differs).
-- **Hand grid alignment vs. drop-zone flex participation (fixed 2026-08-09)**: `.hand-cards` is a
-  wrapped flex row, so any element that exists **once per hand rather than once per row/card**
-  (like the leading `.hand-drop-zone` before card 0) adds its box width to whichever row it lands
-  in, throwing off column alignment on every row below it. Fixed by taking that one element out
-  of flex flow (`.hand-drop-zone-leading`, `position: absolute` on now-`position: relative`
-  `.hand-cards`). **Watch point for future hand-grid changes**: before adding any new per-hand
-  (not per-card) element inside `.hand-cards`, check whether it's in flex flow — if so it will
-  skew row width the same way. `data-hand-position` (the drag-and-drop key `game.js` reads) is
-  independent of flex participation, so this fix didn't touch drag-and-drop.
+- **Hand grid: every drop zone is out of flex flow, inside a `.hand-slot` (`d35c2492`)**: each
+  card is wrapped in `.hand-slot` (`position: relative`) holding absolute `.hand-drop-zone-before`
+  / `-after` twins; spacing comes from `.hand-cards` `column-gap`/`row-gap`. **Watch points**:
+  (1) `.hand-slot` must never become a stacking context — a `transform`/`opacity`/`filter`/
+  `z-index`/`isolation` on it traps the zones' `z-index: 10` under the next slot's card, so card
+  animations stay on `.card-container`, not the slot. (2) Before adding any per-hand (not
+  per-card) element inside `.hand-cards`, check whether it's in flex flow — a once-per-hand flex
+  item skews row width (the 2026-08-09 bug). (3) Twin zones overlap and share a
+  `data-hand-position`, so selectors like `.hand-drop-zone[data-hand-position="N"]` match two
+  elements, one covered — Playwright waits forever trying to drag onto the covered one; target
+  `.hand-drop-zone-before[...]` or `-after[...]` explicitly. (4) `.hand-symbol` moves go beside
+  the slot (`placeHandSymbolAtZone()`), never inside it.
 - **State that must survive swaps**: Anything toggled by JS that needs to outlive a `game-state-updated` swap must NOT be re-applied to swapped-in content in `afterSwap` — the settle phase reverts it (see architecture.md). Anchor such state on `document.body` or another non-swapped ancestor. The hamburger menu (`body.game-menu-open`) is the reference example; developer mode (`body.dev-mode`, set server-side from a cookie, gating `.menu-debug` visibility) is a second, JS-free example.
 - **The hand-symbol drag reorder (2026-08-11) is client-only state riding the same drag-and-drop
   wiring as real cards, not a `WhatHappened`-driven animation.** `.hand-symbol` is now draggable
-  into any `.hand-drop-zone`; `game.js` distinguishes it from a real card via a sentinel
+  into any `.hand-drop-zone` (placed beside the zone's `.hand-slot`); `game.js` distinguishes it from a real card via a sentinel
   (`HAND_SYMBOL_SENTINEL`) checked first in both `handleDragStart` and `handleDrop`, and its
   position lives in `sessionStorage` (`hand-symbol-position:<gameId>`), reapplied by
   `restoreHandSymbolPosition()` on every `htmx:afterSwap`/`DOMContentLoaded` — because

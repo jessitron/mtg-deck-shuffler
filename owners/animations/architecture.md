@@ -71,9 +71,14 @@ Two consequences:
   shuffle animates `.library-card-back` transforms, which no asserted locator reads. This is
   why both 1800ms mulligan sleeps could be deleted outright in `65f12e8`.
 
-If a future animation ever *does* need a completion signal, it has to be added deliberately
-(an `animationend` listener setting a class on a non-swapped ancestor — see the settle-phase
-gotcha above); there is nothing to observe today.
+The **class** never tells you an animation is done — but a running CSS animation does show up
+in `document.getAnimations()`, and drops out when it finishes. So a test that needs the geometry
+to settle (it measures boxes the slide is still transforming) can wait on
+`page.waitForFunction(() => document.getAnimations().length === 0)`.
+`verify-hand-drop-zones-line-break.spec.ts` does this between its two drags (`d35c2492`). Use it
+only when the next step reads a transformed box; otherwise the second consequence above still holds.
+If production code ever needs a completion signal, add one deliberately (an `animationend`
+listener setting a class on a non-swapped ancestor — see the settle-phase gotcha above).
 
 (This is a **Shuffler** property — class-based CSS animations. The Tabletop's tap animation
 is WAAPI, so its running state *is* observable via `element.getAnimations()`, which is what
@@ -332,42 +337,39 @@ nothing landed):
 
 `game.js` (lines 183-186) removes animation classes when a drag starts, preventing animation flicker when a card is dropped in a new position. After drop, HTMX swaps in the new hand state, which may include new animation classes from `WhatHappened`.
 
-## New mechanism: taking a one-time drop zone out of flex flow (2026-08-09)
+## Hand drop zones: twin zones in a per-card slot (`d35c2492`, replaces the 2026-08-09 leading-zone fix)
 
 `.hand-drop-zone` elements are the drag-and-drop targets between hand cards (`data-hand-position`
-keys the drop, in `game.js`); they're rendered once per hand row by `hand-components.ts`, with
-negative margins (-35px each side) creating a 10px net-width overlap onto the neighboring card so
-the drop target reads as "between two cards" rather than "beside one."
+keys the drop, in `game.js`). `hand-components.ts` wraps each card in a `.hand-slot` holding two
+zones: `.hand-drop-zone-before` (position `i`, `left: -45px`) and `.hand-drop-zone-after`
+(position `i+1`, `right: -45px`). Every zone is `position: absolute; top: 0`, 80x278, `z-index: 10`,
+so **no zone is a flex item** — card spacing comes from `.hand-cards { column-gap: 10px; row-gap: 5px }`.
 
-The **leading** drop zone (before card 0) is different: it exists **once per hand, not once per
-row** (there's only one "before the first card" position). Left as an ordinary in-flow flex item,
-its +10px net width was added to row 1's width only — row 1 has one more drop zone than every
-row below it, so row 1's cards sat 10px further right than row 2's, breaking the wrapped grid's
-column alignment.
+Neighbouring slots' zones overlap and share a `data-hand-position` (card i's after-zone and card
+i+1's before-zone are both `i+1`). That's the point: the gap between the last card of one wrapped
+row and the first card of the next is droppable from **both** sides of the line break.
 
-**Fix**: `.hand-drop-zone-leading` (new class, added alongside the existing `.hand-drop-zone` on
-that one element) takes it **out of flex flow entirely** — `position: absolute; left: -45px; top:
-0; margin: 0` — positioned relative to `.hand-cards`, which is now `position: relative`. `-45px`
-reproduces the same 35px visual overlap onto card 0 that the in-flow negative margin gave the
-other drop zones (35px margin + 10px own width contribution, now folded into the offset since the
-element no longer contributes width to the flex line at all). Because it's absolutely positioned,
-it no longer participates in wrapping/alignment math for any row — it only visually overlaps
-whichever row card 0 is in.
+**History of the shape.** The earlier layout (in-flow zones with -35px margins, plus a
+`.hand-drop-zone-leading` taken out of flow on a `position: relative` `.hand-cards`) fixed the
+row-alignment bug but left the line break droppable from one side only. Both `.hand-drop-zone-leading`
+and `.hand-cards { position: relative }` are gone. The general lesson still holds: an element in
+flex flow that exists once per hand (not once per card) skews the wrapped grid; keeping every
+zone absolute inside its own slot removes the whole class of bug.
 
-**This is a new, third case in the "state that must survive swaps" family of body-anchoring
-patterns** (see above) — except here the fix isn't anchoring to a swap-surviving ancestor, it's
-**removing a flex participant from flow so its box no longer affects sibling layout**, while
-keeping it in the same swapped subtree and keeping `data-hand-position` untouched for
-`game.js`'s drag-and-drop targeting. Generalize this if a future one-time/edge-case element
-(exists once per collection, not once per row/item) is found to be distorting a wrapped flex
-grid: take it out of flow with `position: absolute` on a `position: relative` container, and
-compute the offset to preserve the original visual overlap.
+**Invariant: `.hand-slot` is `position: relative` only and must never become a stacking context.**
+The zones' `z-index: 10` has to compete with neighbouring slots' cards; a `transform`, `opacity < 1`,
+`filter`, `z-index`, or `isolation` on `.hand-slot` would trap each zone under the next slot's card.
+This bites animations in particular: the slide/drop keyframes must stay on `.card-container`,
+never move up to `.hand-slot`.
 
-No CSS keyframes/transitions, no `WhatHappened` field, and no `game.js` change — this is a pure
-layout fix, not an animation. It's recorded here because the affected element (`.hand-drop-zone`)
-lives inside the same flex-wrap hand grid that hosts the card-move/card-drop animations, and the
-principle (one-time elements in a per-row collection break flex-wrap alignment; take them out of
-flow) is a general layout gotcha worth keeping alongside the other hand-layout knowledge.
+**Highlighting**: only the hovered zone gets `.drag-over`. Lighting up its twin was dropped —
+two overlapping translucent fills would double the colour, an appearance change.
+
+**Layout side effect**: a gap takes no width at the end of a flex line, so at some widths a row
+fits one more card than under the old in-flow zones.
+
+No CSS keyframes/transitions, no `WhatHappened` field. It's recorded here because the zones live
+inside the same flex-wrap hand grid that hosts the card-move/card-drop animations.
 
 ## New shape: a draggable non-card element sharing the hand's drag-and-drop wiring (2026-08-11)
 
@@ -398,12 +400,14 @@ per-game (`hand-symbol-position:<gameId>`, `handSymbolPositionKey()` in `game.js
   `card-moved-*`/`dropped-from-*` classes, so running that cleanup on it would be a no-op
   at best and a `NaN` position at worst.
 - `handleDrop` checks the sentinel **first**. Instead of the real-card path's
-  `htmx.ajax(... /move-hand-card ...)`, it does a plain DOM `insertBefore` next to the
-  dropped-on zone and writes the zone's `data-hand-position` to `sessionStorage`. No
+  `htmx.ajax(... /move-hand-card ...)`, it calls `placeHandSymbolAtZone()` — a plain DOM
+  `insertBefore` beside the zone's `.hand-slot` (before the slot for a before-zone, after it
+  for an after-zone; never inside the slot) — and writes the zone's `data-hand-position` to `sessionStorage`. No
   network request, no server round-trip, no swap.
-- `restoreHandSymbolPosition()` reads the stored position, clamps it to
-  `dropZones.length - 1` (hand can shrink/grow between saves — draw, discard, mulligan),
-  and re-inserts the symbol next to that zone. Silently no-ops if there's no stored value,
+- `restoreHandSymbolPosition()` reads the stored position, clamps it to the
+  highest `data-hand-position` present (hand can shrink/grow between saves — draw, discard,
+  mulligan; zone count is now 2 per card, so it can't be derived from `dropZones.length`),
+  and re-inserts the symbol via `placeHandSymbolAtZone()` at the first zone with that position. Silently no-ops if there's no stored value,
   no `gameId`, no symbol in the DOM, or no drop zones — all soft-fail, matching this
   codebase's general best-effort-client-state style.
 
@@ -424,6 +428,10 @@ also gained `cursor: grab` at rest, matching the affordance real cards already h
 `[draggable="true"]` (cards don't need an explicit `cursor: grab` rule — check why before
 copying one over reflexively; here it was added because `.hand-symbol` had no prior cursor
 rule at all).
+
+**Known gap (not addressed in `d35c2492`)**: once the symbol is moved between two slots,
+the neighbouring zones (absolute, `z-index: 10`, ±45px) overlap it from both sides, shrinking
+its grab area to a strip in the middle.
 
 **Test**: `test/verification/verify-hand-symbol-reposition.spec.ts` drags the symbol,
 asserts DOM order changed and that real cards' `data-hand-position` values are untouched
