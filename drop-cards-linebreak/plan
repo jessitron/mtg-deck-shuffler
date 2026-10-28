@@ -9,3 +9,9 @@ Change:
 4. Tests: new test/verification/verify-hand-drop-zones-line-break.spec.ts (both sides of the line-break gap resolve to the same position; real drags from each side reorder correctly). Update verify-hand-symbol-reposition.spec.ts: the selector `.hand-drop-zone[data-hand-position="1"]` now matches two zones; its children-of-#hand-cards checks see slots.
 5. views/design.ejs:952 — update the `.hand-drop-zone` row ("80 × 278, absolute in .hand-slot, 45px past the card edge").
 No appearance change intended: same card spacing, same drop target footprint, same drag-over styling.
+
+
+Constraints from the animations context consult:
+- draggable, data-hand-position and animation classes stay on .card-container, never the slot.
+- .hand-slot gets position: relative only — no overflow clip, no z-index/transform/opacity/filter/will-change (must not become a stacking context, or the next slot's card paints over this slot's trailing zone).
+- Keep the 10px spacing (215px slide offset was tuned for ~210px card pitch).
