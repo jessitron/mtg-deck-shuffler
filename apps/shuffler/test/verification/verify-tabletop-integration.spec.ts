@@ -201,7 +201,7 @@ async function gameSeatId(page: Page, gameId: string): Promise<string> {
 test.describe('Browser push: a card.returned event reaches every open tab on the game (ticket 04)', () => {
   test.skip(!tabletopBuilt, 'apps/tabletop is not built — run `cd apps/tabletop && npm run build` for this flow');
 
-  test('two tabs open on the same table-mode game: a card.returned event delivered to the Spine shows up in Revealed on the second tab, with no manual reload', async ({
+  test('two tabs open on the same table-mode game: a card.returned event delivered to the Spine shows up in Look At on the second tab, with no manual reload', async ({
     page,
     context,
   }) => {
@@ -213,7 +213,7 @@ test.describe('Browser push: a card.returned event reaches every open tab on the
     // A second browser tab on the same game — the scenario ticket 04 exists for.
     const secondTab = await context.newPage();
     await secondTab.goto(`${BASE_URL}/game/${gameId}`);
-    await expect(secondTab.locator('#revealed-cards-area .card-container')).toHaveCount(0);
+    await expect(secondTab.locator('#look-at-area .card-container')).toHaveCount(0);
 
     // Deliver the fake card.returned directly at the Spine — the real path a Tabletop
     // portal-swallow gesture would take, without needing that gesture here.
@@ -224,14 +224,14 @@ test.describe('Browser push: a card.returned event reaches every open tab on the
 
     // The second tab's own EventSource, not the first tab's, is what re-fetches this —
     // no page reload, no action taken on this tab at all.
-    await expect(secondTab.locator('#revealed-cards-area .card-container')).toHaveCount(1, { timeout: 15000 });
+    await expect(secondTab.locator('#look-at-area .card-container')).toHaveCount(1, { timeout: 15000 });
   });
 });
 
 test.describe('Cross-ship: a card return travels Tabletop → Spine → Shuffler → browser, with no direct Tabletop→Shuffler HTTP call (ticket 05)', () => {
   test.skip(!tabletopBuilt, 'apps/tabletop is not built — run `cd apps/tabletop && npm run build` for this flow');
 
-  test('a card.returned sent through the Tabletop\'s own real send route (the library-portal swallow\'s server-side leg, ticket 12) lands in the Shuffler\'s Revealed zone', async ({
+  test('a card.returned sent through the Tabletop\'s own real send route (the library-portal swallow\'s server-side leg, ticket 12) lands in the Shuffler\'s Look At zone', async ({
     page,
   }) => {
     const tableName = `e2e-return-${Date.now()}`;
@@ -251,8 +251,8 @@ test.describe('Cross-ship: a card return travels Tabletop → Spine → Shuffler
     expect(response.ok()).toBe(true);
 
     // The card.returned event, delivered to the Shuffler over its own Spine SSE subscription,
-    // lands it in Revealed — no manual reload, no direct Tabletop→Shuffler HTTP call anywhere
+    // lands it in Look At — no manual reload, no direct Tabletop→Shuffler HTTP call anywhere
     // in this path (confirmed statically by no-direct-tabletop-shuffler-http.test.ts).
-    await expect(page.locator('#revealed-cards-area .card-container')).toHaveCount(1, { timeout: 15000 });
+    await expect(page.locator('#look-at-area .card-container')).toHaveCount(1, { timeout: 15000 });
   });
 });

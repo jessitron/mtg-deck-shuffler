@@ -63,9 +63,9 @@ test("mulligan stage and count survive a persistence round-trip", async () => {
 
 test("rejects a game saved in an older, incompatible format", async () => {
   const cardRepository = new InMemoryCardRepositoryAdapter();
-  // A game persisted before the cardTypes change (any version below current)
+  // A game persisted before the cardTypes change
   const oldGame: any = {
-    version: PERSISTED_GAME_STATE_VERSION - 1,
+    version: 11,
     gameId: 42,
     status: GameStatus.Active,
     prepId: 1,
@@ -80,4 +80,26 @@ test("rejects a game saved in an older, incompatible format", async () => {
   await expect(GameState.fromPersistedGameState(oldGame, cardRepository)).rejects.toThrow(
     IncompatibleStateVersionError
   );
+});
+
+test("migrates a version 12 game: its Revealed zone becomes Look At", async () => {
+  await fc.assert(fc.asyncProperty(deckWithOneCommander, async (testDeck) => {
+    const cardRepository = new InMemoryCardRepositoryAdapter();
+    await cardRepository.saveCards([...testDeck.cards, ...testDeck.commanders]);
+
+    const game = GameState.newGame(7, 1, 2, testDeck);
+    game.startGame();
+    game.lookAt(0);
+    const lookedAtIndex = game.listLookAt()[0].gameCardIndex;
+
+    const asSavedByVersion12: any = JSON.parse(JSON.stringify(game.toPersistedGameState()).replaceAll('"LookAt"', '"Revealed"'));
+    asSavedByVersion12.version = 12;
+
+    const restored = await GameState.fromPersistedGameState(asSavedByVersion12, cardRepository);
+
+    expect(restored.listLookAt().map((gc) => gc.gameCardIndex)).toEqual([lookedAtIndex]);
+    expect(JSON.stringify(restored.toPersistedGameState())).not.toContain("Revealed");
+    restored.undo(restored.getStateVersion() - 1);
+    expect(restored.listLookAt()).toHaveLength(0);
+  }));
 });

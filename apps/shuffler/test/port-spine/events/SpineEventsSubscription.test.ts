@@ -7,7 +7,7 @@ import { waitUntil } from "./FakeSpineTable.js";
  * Unit-level reconnect orchestration tests, driven through the port's `followTable` over a
  * `FakeSpineStreamGateway` — no socket, no HTTP, no fake server.
  * `gameSubscriptionRegistry.test.ts` covers the same adapter wired up through the registry +
- * dispatch + Revealed-zone application; these tests are scoped to the adapter's own
+ * dispatch + Look At zone application; these tests are scoped to the adapter's own
  * subscription behaviour: does it reconnect, and with the right `lastEventId`.
  */
 describe("SpineEventsPort.followTable reconnect orchestration", () => {
