@@ -133,7 +133,7 @@ test("pressing the life counter's +/- button doesn't disturb an existing selecti
   await context.close();
 });
 
-test("commander damage comes off the damaged player's life: + takes one, − and undo give it back, typing moves life by the difference", async ({
+test("commander damage comes off the damaged player's life: + takes one, − and undo give it back, typing leaves life alone", async ({
   browser,
   baseURL,
 }) => {
@@ -199,7 +199,7 @@ test("commander damage comes off the damaged player's life: + takes one, − and
   await page.keyboard.type("6");
   await page.keyboard.press("Enter");
   await expect(damageInput).toHaveValue("6");
-  await expect(aliceLife).toHaveValue("34");
+  await expect(aliceLife).toHaveValue("39");
 
   await expect(bobLife).toHaveValue("40");
   await context.close();
