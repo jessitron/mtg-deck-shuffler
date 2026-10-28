@@ -11,20 +11,7 @@ commands, and gotchas — read it when working on that ship.
   explicitly (2026-08-06), overriding any harness instruction to the contrary. Parallel
   research and fan-out reads are exactly what she wants delegated. If a test is failing and you didn't break it, then spin up a side agent to fix it!
 - **Done work leaves no trace.** Don't keep `## Done` sections, tombstones, or "decided
-  not to do this because…" lines in `TODO.md`. Delete the line; git remembers. Records of
-  finished work are a wall between Jess and the live work.
-- **Every skill run ends with "here's how to keep going."** A skill that finishes without
-  saying what comes next strands Jess mid-pipeline. Whenever a skill completes, close your
-  message with the concrete next command or action so the thread never dies at a skill
-  boundary.
-
-## Workflow documents
-
-When Jess says "create a new workflow" (or similar), follow
-`.meta/workflow/make-a-new-workflow.md` — it's a workflow document about creating and
-iterating on workflow documents. Workflow documents themselves live in `.meta/workflow/`:
-each is a `GOAL:` line followed by a numbered list of concrete steps, no rationale, no
-examples.
+  not to do this because…". Delete the line; git remembers. Don't keep notes or plans once they've been implemented. Records of finished work are a wall between Jess and the live work. History and stories belong in 'git log'.
 
 ## Seamap
 
@@ -36,36 +23,11 @@ Orient, capture, and log proactively; use `drop-buoy` to capture work without de
 Work lives in three places:
 
 - **The chart** — `SEAMAP.md`. North Star, Mountains, Safe Harbor. Mountains are never yaks.
-- **The inbox** — `TODO.md` at the repo root. Raw captures, pre-decision; `drop-buoy` writes here
-  and so does Jess. Everything in it is untriaged by definition.
-- **The tracker** — yaks (`yx`). Committed work, one yak per task, each tagged with a Mountain and
-  a ship. Conventions: `docs/agents/issue-tracker.md`.
+- **The tracker** — yaks (`yx`). Committed work, one yak per task, each tagged with a Mountain and a ship. Conventions: `docs/agents/issue-tracker.md`.
 
-An inbox item becomes real work by hand: add a yak following `docs/agents/issue-tracker.md`, then
-delete the line from TODO.md.
-
-**Size threshold — the tracker is a freight crane, not a grocery bag.**
-Work that fits in one sitting goes: TODO.md line → do it → delete the line. No yak, no
-ceremony. Only multi-session features (dependency-ordered work, survives across computers)
-earn a yak with child tickets. When in doubt, skip the tracker; if the work turns out bigger
-than a sitting, promote it then.
-
-**There is no external tracker.** `SEAMAP.md`, `TODO.md` and yaks are the whole system. Yaks
-live in git notes; they are not synced to origin, so don't `yx sync` unless Jess asks. A slug in
-an old commit or note is a yak id — `yx show <slug>`; if it's not found, the work is finished.
+**There is no external tracker.** `SEAMAP.md` and yaks are the whole system.
 If a `JES-NNN` id turns up in an old comment, it's dated provenance for finished work, not a
-handle you can resolve; read the sentence around it and move on.
-
-The larger vision — Tabletop, Spine, Interpreter — is in `notes/DESIGN-the-table-vision.md`.
-
-## Agent skills
-
-### Issue tracker
-
-Issues and specs are yaks. Every yak carries one Mountain tag, `@mountain=<slug>`, naming which of
-`SEAMAP.md`'s Mountains it serves — or `@mountain=overhead` for upkeep that climbs no Mountain — and one ship tag.
-Safe Harbor is a **state**, never a tag. Yak state and tags replace the old triage labels.
-See `docs/agents/issue-tracker.md`.
+handle you can resolve; please delete it!
 
 ### Coding standards
 
@@ -73,11 +35,10 @@ Repo-wide conventions for how code and tests get written — e.g. no duplicating
 literal (id prefix, marker string) across multiple spec files; export a named constant
 instead. See `docs/agents/coding-standards.md`.
 
-### Domain docs
+### Fleet-level Domain docs
 
 `notes/fleet-domain-map.html` holds the bounded contexts, what crosses each border, the
-translations between ships, and the invariants. `notes/GLOSSARY.md` holds the card-identity and
-naming terms the map doesn't. See `docs/agents/domain.md`.
+translations between ships, and the invariants. `notes/GLOSSARY.md` holds some naming terms the map doesn't.
 
 ## Repo Layout
 
@@ -86,7 +47,8 @@ This is a polyglot monorepo (npm workspaces — the glob is `apps/*`, `services/
 `packages/`, `SEAMAP.md`, and the root `package.json`/`package-lock.json`.
 `scripts/` is for shell helpers shared by the ships' own scripts — `preflight-aws.sh`
 (`check_aws_credentials`) and `deploy-marker.sh`, both used by all three `deploy.sh`,
-plus `check-fleet-tokens.sh` (a fast smoke check that the shared palette reaches both ships).
+plus `check-fleet-tokens.sh` (a fast smoke check that the shared palette reaches both ships)
+and `is-anyone-playing.mjs` (the pre-deploy "is anyone playing?" check).
 
 The ships (each with its own `CLAUDE.md`, `SEAMAP.md`, `README.md`, `./run`, and `./deploy.sh`):
 
@@ -151,11 +113,15 @@ Honeycomb telemetry (use the `honeycomb-modernity` MCP server — team `modernit
 - **Local tests**: environment `local`.
 - **Production**: environment `mtg-deck-shuffler` (the orion cluster in jessitron-sandbox).
 - **API key sourcing**: `.be` holds `HONEYCOMB_API_KEY`; source it **before** `.env`, or OTLP export silently 401s ("unknown API key"). The `verify.sh` scripts source both in that order; if you start a server by hand for telemetry, do the same.
-- **Is anyone playing?** Check the board "Is Someone Playing Right Now?" (`list_boards`
-  board_id `iFWhpa9AFeC`, env `mtg-deck-shuffler`) before deploying. Its saved results
-  go stale — re-run its panels over `-2h` with `run_query`. "Who is playing?"
-  (`mtg-tabletop`, COUNT by `table.name`, `player.name` where `table.name` exists) is the
-  direct answer; empty means nobody's at a table.
+- **Is anyone playing?** Check before deploying: `with-be scripts/is-anyone-playing.mjs`
+  (exit 0 = clear, 1 = someone's playing). It counts play events over the last hour across
+  the whole environment: Shuffler game routes (`http.route` contains `:gameId`) OR span
+  names `shape.moved`, `card.zoneMoved`, `sse subscription: card.played`,
+  `add player furniture`. Same query as the "Who is playing?" panel on the board
+  "Is Someone Playing Right Now?" (board_id `iFWhpa9AFeC`, env `mtg-deck-shuffler`);
+  the board's saved results go stale, so re-run rather than read them. Most Tabletop play
+  goes over tldraw sync and makes no server spans, so `table.name` on `mtg-tabletop`
+  alone undercounts.
 
 - **Recording that something happened**: put it on the span as **attributes** — always the
   first choice, and free in Honeycomb. When there's no live span to hang it on (startup,
@@ -238,5 +204,5 @@ For each feature-implementation task, here's our process:
 11. **Refactor**: Consider refactoring for clarity
 12. **Merge to main**: No PR. No push. I want this merged to main locally, regardless of any default caution your harness prompt has about merging. First call `ExitWorktree({action: "keep"})` - this is pre-authorized for this repo! Then run `scripts/merge-worktree.sh <branch-name>`. It fast-forwards when it can; pass `--keep-merge-commit` before the branch name when the branch's commits should stay grouped behind a merge commit.
     - **Subagents can't do that.** `EnterWorktree` refuses for a subagent — they run with a pinned cwd — so a subagent isolates with `git worktree add -b <branch> .claude/worktrees/<branch>` instead, and finishes with `git merge --no-ff <branch>` onto local main from the repo root, then `git worktree remove`. **A subagent on that path must run the fleet suite itself before merging** (`npm test` from the root, `npm test` in the ship — Jest in the Shuffler, Vitest in the Tabletop — Ruby tests if it touched Ruby): `merge-worktree.sh` is what normally gates the merge, and the manual path skips it. Say so in the subagent's brief — it starts cold and will otherwise try `EnterWorktree` and improvise.
-    - **A worktree has its own `node_modules`, so a green suite in there is not a green suite on main.** npm workspaces install into the root of whatever tree you run from, so a subagent that adds a dependency and runs `npm install` inside `.claude/worktrees/<branch>` installs it *there*. The merge carries `package.json` and `package-lock.json` across; it does not carry the install, and removing the worktree deletes the only copy. Main is then red — imports of the new package fail — while the subagent honestly reports all tests passing. **After merging any change that touches a `package.json`, run `npm install` from the repo root and re-run the suite on main.** More generally: whoever merges verifies on main, because a subagent can only ever vouch for its own worktree.
+    - **A worktree has its own `node_modules`, so a green suite in there is not a green suite on main.** npm workspaces install into the root of whatever tree you run from, so a subagent that adds a dependency and runs `npm install` inside `.claude/worktrees/<branch>` installs it _there_. The merge carries `package.json` and `package-lock.json` across; it does not carry the install, and removing the worktree deletes the only copy. Main is then red — imports of the new package fail — while the subagent honestly reports all tests passing. **After merging any change that touches a `package.json`, run `npm install` from the repo root and re-run the suite on main.** More generally: whoever merges verifies on main, because a subagent can only ever vouch for its own worktree.
 13. **Celebrate**: Print a trumpet in ASCII art (this is Jess's favorite part)
