@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html data-hrv-next="41">
+  <head>
+    <meta charset="utf-8">
+    <title>Tabletop model: a card returns to the library</title>
+    <style>
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2em auto; color: #222; }
+  svg { width: 100%; height: auto; }
+  .box rect { fill: #fff8e7; stroke: #444; stroke-width: 2; }
+  .box text { font-size: 20px; text-anchor: middle; dominant-baseline: middle; }
+  .arrow line { stroke: #444; stroke-width: 2; marker-end: url(#head); }
+  .arrow text { font-size: 15px; font-style: italic; text-anchor: middle; }
+  .question { background: #fde2f3; border-left: 4px solid #c2187a; padding: 0.5em 1em; }
+</style>
+  </head>
+  <body data-hrv="1">
+    <h1 data-hrv="2">A card returns from the table to the library</h1>
+    <svg data-hrv="3" viewBox="0 0 800 340" role="img" aria-label="Player, Card, Table, Library">
+      <defs data-hrv="4">
+        <marker data-hrv="5" id="head" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+          <path data-hrv="6" d="M0,0 L10,5 L0,10 z" fill="#444"></path>
+        </marker>
+      </defs>
+      <g data-hrv="7" class="box" id="box-player">
+        <rect data-hrv="8" x="320" y="20" width="160" height="60" rx="8"></rect>
+        <text data-hrv="9" x="400" y="50">Player</text>
+      </g>
+      <g data-hrv="10" class="box" id="box-table">
+        <rect data-hrv="11" x="40" y="250" width="160" height="60" rx="8"></rect>
+        <text data-hrv="12" x="120" y="280">Table</text>
+      </g>
+      <g data-hrv="13" class="box" id="box-card">
+        <rect data-hrv="14" x="320" y="250" width="160" height="60" rx="8"></rect>
+        <text data-hrv="15" x="400" y="280">Card</text>
+      </g>
+      <g data-hrv="16" class="box" id="box-library">
+        <rect data-hrv="17" x="600" y="250" width="160" height="60" rx="8"></rect>
+        <text data-hrv="18" x="680" y="280">Library</text>
+      </g>
+      <g data-hrv="19" class="arrow" id="arrow-player-library">
+        <line data-hrv="20" x1="470" y1="80" x2="640" y2="245"></line>
+        <text data-hrv="21" x="600" y="150">owns</text>
+      </g>
+      <g data-hrv="22" class="arrow" id="arrow-card-table">
+        <line data-hrv="23" x1="320" y1="280" x2="205" y2="280"></line>
+        <text data-hrv="24" x="262" y="268">sits on</text>
+      </g>
+      <g data-hrv="25" class="arrow" id="arrow-player-card">
+        <line data-hrv="26" x1="400" y1="80" x2="400" y2="245"></line>
+        <text data-hrv="27" x="445" y="170">returns</text>
+      </g>
+      <g data-hrv="28" class="arrow" id="arrow-card-library">
+        <line data-hrv="29" x1="480" y1="280" x2="595" y2="280"></line>
+        <text data-hrv="30" x="537" y="268">goes into</text>
+      </g>
+    </svg>
+    <h2 data-hrv="31">Sentences</h2>
+    <ol data-hrv="32">
+      <li data-hrv="33">Each player owns one library.</li>
+      <li data-hrv="34">A card sits on the table until a player moves it.</li>
+      <li data-hrv="35">A player returns a card from the table to its owner's library.</li>
+    </ol>
+    <p data-hrv="36" class="question">
+      Question for the library: when a card goes back, does the player choose where in the library it lands (top, bottom, shuffled in), or is that decided somewhere else?
+    </p>
+    <h2 data-hrv="37">Agreed</h2>
+    <ul data-hrv="38"></ul>
+    <h2 data-hrv="39">Open</h2>
+    <ul data-hrv="40"></ul>
+  </body>
+</html>
