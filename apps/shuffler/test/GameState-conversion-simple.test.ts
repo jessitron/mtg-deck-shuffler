@@ -88,7 +88,6 @@ test("migrates a version 12 game: its Revealed zone becomes Look At", async () =
     await cardRepository.saveCards([...testDeck.cards, ...testDeck.commanders]);
 
     const game = GameState.newGame(7, 1, 2, testDeck);
-    game.startGame();
     game.lookAt(0);
     const lookedAtIndex = game.listLookAt()[0].gameCardIndex;
 

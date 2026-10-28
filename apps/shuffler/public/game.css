@@ -146,7 +146,7 @@ body {
   padding-top: 20px;
 }
 
-/* Top row: command zone, revealed cards, library, and table */
+/* Top row: command zone, Look At, library, and table */
 .game-top-row {
   display: flex;
   min-height: 300px;
@@ -159,7 +159,7 @@ body {
 
 #command-zone,
 #library-section,
-#revealed-cards-section,
+#look-at-section,
 #hand-section {
   padding-right: 20px;
   padding-left: 20px;
@@ -194,7 +194,7 @@ body {
   flex-shrink: 0;
 }
 
-#revealed-cards-section {
+#look-at-section {
   background-color: inherit;
   border: none;
 }
@@ -249,7 +249,7 @@ body {
   box-shadow: 0 2px 0 color-mix(in srgb, var(--seat-secondary, var(--deep-space)) 65%, black), 0 3px 3px hsl(0deg 0% 0% / 0.35);
 }
 
-/* Draw/Shuffle/Search/Reveal (library-buttons) and the revealed-card action buttons
+/* Draw/Shuffle/Search/Look at (library-buttons) and the Look At card action buttons
  * (card-buttons) share a bare black-fill rule with /prepare (playmat.css) — scope the
  * seat-color override to /game only, leaving /prepare's plain black buttons alone. */
 .playmat-game .card-buttons button,
@@ -292,7 +292,7 @@ body {
 
 .library-buttons {
   display: grid;
-  grid-template-areas: "draw draw" "reveal mill" "play-top-face-down play-top-face-down" "play-bottom-face-down play-bottom-face-down" "search shuffle";
+  grid-template-areas: "draw draw" "look-at mill" "play-top-face-down play-top-face-down" "play-bottom-face-down play-bottom-face-down" "search shuffle";
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   max-width: 216px;
@@ -312,8 +312,8 @@ body {
   grid-area: search;
 }
 
-.library-buttons .reveal-button {
-  grid-area: reveal;
+.library-buttons .look-at-button {
+  grid-area: look-at;
 }
 
 .library-buttons .mill-button {
@@ -328,24 +328,24 @@ body {
   grid-area: play-bottom-face-down;
 }
 
-.revealed-cards-section {
+.look-at-section {
   display: flex;
   min-width: 300px;
   flex-direction: column;
   flex: 1;
 }
 
-.revealed-cards-area {
+.look-at-area {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.revealed-cards-area .card-buttons {
+.look-at-area .card-buttons {
   margin-top: 18px;
 }
 
-.revealed-cards-area .mtg-card-image {
+.look-at-area .mtg-card-image {
   box-shadow: 5px 5px 10px rgba(200, 200, 200, 0.9);
 }
 

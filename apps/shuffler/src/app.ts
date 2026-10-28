@@ -19,6 +19,7 @@ import { markCurrentSpanAsError, setCommonSpanAttributes, stampRouteParamsOnSpan
 import { log } from "./log.js";
 import { DeckRetrievalRequest, RetrieveDeckPort } from "./port-deck-retrieval/types.js";
 import { PersistStatePort, PERSISTED_GAME_STATE_VERSION, PersistedGameState, IncompatibleStateVersionError } from "./port-persist-state/types.js";
+import { migratePersistedGameState } from "./port-persist-state/migrate.js";
 import { PersistPrepPort, PersistedGamePrep, PERSISTED_GAME_PREP_VERSION, IncompatiblePrepVersionError } from "./port-persist-prep/types.js";
 import { PLAYMATS, DEFAULT_PLAYMAT_PATH, sleeveQuickPicksForPlaymat, isKnownPlaymatPath, isValidSleeveColor } from "./table-look.js";
 import { CardRepositoryPort } from "./port-card-repository/types.js";
@@ -862,8 +863,8 @@ export function createApp(
             cardsInZone = game.listLibrary();
           } else if (location.type === "Hand") {
             cardsInZone = game.listHand();
-          } else if (location.type === "Revealed") {
-            cardsInZone = game.listRevealed();
+          } else if (location.type === "LookAt") {
+            cardsInZone = game.listLookAt();
           } else if (location.type === "CommandZone") {
             cardsInZone = game.listCommandZone();
           } else {
@@ -1140,7 +1141,7 @@ export function createApp(
     const { "state-json": stateJsonString } = req.body;
 
     try {
-      const stateData = JSON.parse(stateJsonString);
+      const stateData = migratePersistedGameState(JSON.parse(stateJsonString));
 
       // Validate version
       if (stateData.version !== PERSISTED_GAME_STATE_VERSION) {
@@ -1273,7 +1274,7 @@ export function createApp(
     });
   });
 
-  app.post("/reveal-card/:gameId/:gameCardIndex", async (req, res) => {
+  app.post("/look-at-card/:gameId/:gameCardIndex", async (req, res) => {
     const gameId = parseGameIdParam(req, res);
     if (gameId === null) return;
     const gameCardIndex = parseInt(req.params.gameCardIndex);
@@ -1286,16 +1287,16 @@ export function createApp(
         gameId,
         expectedVersionFromRequest(req),
         (game) => {
-          game.moveByGameCardIndex(gameCardIndex, "Revealed", browserTabId);
+          game.moveByGameCardIndex(gameCardIndex, "LookAt", browserTabId);
         },
         async (game) => {
-          const cardToReveal = game.findCardByIndex(gameCardIndex);
-          if (!game.tableName || !cardToReveal || cardToReveal.location.type !== "Table") return;
-          await sendCardReturnedBeforeMutate(game, cardToReveal, sessionId);
+          const cardToLookAt = game.findCardByIndex(gameCardIndex);
+          if (!game.tableName || !cardToLookAt || cardToLookAt.location.type !== "Table") return;
+          await sendCardReturnedBeforeMutate(game, cardToLookAt, sessionId);
         }
       );
 
-      renderCommandOutcome(res, gameId, outcome, "Cannot reveal card: Game is not active", (game) => formatActiveGameHtmlSection(game));
+      renderCommandOutcome(res, gameId, outcome, "Cannot look at card: Game is not active", (game) => formatActiveGameHtmlSection(game));
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       markCurrentSpanAsError(errorMessage, {
@@ -1304,8 +1305,8 @@ export function createApp(
         "game.game_id": gameId,
         "game.game_card_index": gameCardIndex,
       });
-      log.error("reveal card failed", { "game.game_id": gameId, "game.game_card_index": gameCardIndex }, error);
-      res.status(500).send(`<div>Error revealing card</div>`);
+      log.error("look at card failed", { "game.game_id": gameId, "game.game_card_index": gameCardIndex }, error);
+      res.status(500).send(`<div>Error looking at card</div>`);
     }
   });
 
@@ -1479,7 +1480,7 @@ export function createApp(
         },
         async (game) => {
           const cardToPlay = game.findCardByIndex(gameCardIndex);
-          if (!game.tableName || !cardToPlay || (cardToPlay.location.type !== "Hand" && cardToPlay.location.type !== "Revealed")) {
+          if (!game.tableName || !cardToPlay || (cardToPlay.location.type !== "Hand" && cardToPlay.location.type !== "LookAt")) {
             return;
           }
           await sendCardBeforeMutate(game, cardToPlay, sessionId, faceDown);
@@ -1799,8 +1800,8 @@ export function createApp(
               cardsInZone = game.listLibrary();
             } else if (location.type === "Hand") {
               cardsInZone = game.listHand();
-            } else if (location.type === "Revealed") {
-              cardsInZone = game.listRevealed();
+            } else if (location.type === "LookAt") {
+              cardsInZone = game.listLookAt();
             } else if (location.type === "CommandZone") {
               cardsInZone = game.listCommandZone();
             } else {

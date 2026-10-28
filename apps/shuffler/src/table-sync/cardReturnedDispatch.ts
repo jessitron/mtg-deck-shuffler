@@ -37,7 +37,7 @@ export interface CardReturnedDispatchDeps {
  * first consumer of that standard, this is the second). Continues the trace from the
  * broadcast envelope's `traceparent` (injected fresh at publish time by the Spine's
  * `Table#broadcast`) as a CHILD span — one Honeycomb trace covering the Tabletop's portal
- * drag through the Spine to this move into Revealed, not an unlinked new one.
+ * drag through the Spine to this move into Look At, not an unlinked new one.
  *
  * Resolves with `applied: true` once the event has been fully handled and confirmed to
  * have actually landed — applied, or correctly passed over as a duplicate/other-seat/
@@ -110,7 +110,7 @@ export async function dispatchSpineEventForGame(
           // delivering it again, instead of it being skipped for good.
           let applyThrew = false;
           await tracer.startActiveSpan(
-            "move returned card to Revealed",
+            "move returned card to Look At",
             {
               kind: SpanKind.INTERNAL,
               attributes: {
@@ -127,7 +127,7 @@ export async function dispatchSpineEventForGame(
             async (doingSpan) => {
               try {
                 const outcome = await applyGameCommand(deps, gameId, undefined, (game) => {
-                  game.moveByGameCardIndex(envelope.payload.gameCardIndex, "Revealed", undefined, "returned", envelope.seq);
+                  game.moveByGameCardIndex(envelope.payload.gameCardIndex, "LookAt", undefined, "returned", envelope.seq);
                 });
 
                 if (outcome.kind === "applied") {
