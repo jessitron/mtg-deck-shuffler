@@ -1,0 +1,11 @@
+Plan: hand drop zones across a line break (Shuffler only)
+
+Problem: #hand-cards renders [leading-zone(0, absolute)] card0 zone1 card1 … zone(n) hand-symbol. Each in-flow zone (80px, −35px margins, net 10px) wraps onto one line or the other, so at a line break only one side of the gap is droppable.
+
+Change:
+1. src/view/play-game/hand-components.ts — wrap each card in `<div class="hand-slot">` holding [zone before (data-hand-position=i), card, zone after (i+1)]. Two zones share every interior position; they overlap and act as one. The `.hand-drop-zone-leading` special case goes away.
+2. public/game.css — `.hand-slot { position: relative; }`; `.hand-drop-zone` becomes `position: absolute; top: 0; width: 80px; height: 278px` with `.hand-drop-zone-before { left: -45px }` / `-after { right: -45px }` (same 80px footprint centered on the gap as today: 35px over the card, 45px outside). The 10px card spacing the zones used to supply moves to `.hand-cards { column-gap: 10px }`. `.drag-over` look unchanged. Delete `.hand-drop-zone-leading`.
+3. public/game.js — drop handler unchanged for cards (reads data-hand-position). Hand-symbol easter egg: insert the symbol after the zone's `.hand-slot` (before-zone at 0 → before the first slot); `restoreHandSymbolPosition` computes max position from the zones' data, not zone count, and inserts relative to slots. When dragging over overlapping twin zones, highlight both (drag-over on all zones with that position) so the gap reads as one target; clear both on leave/drop.
+4. Tests: new test/verification/verify-hand-drop-zones-line-break.spec.ts (both sides of the line-break gap resolve to the same position; real drags from each side reorder correctly). Update verify-hand-symbol-reposition.spec.ts: the selector `.hand-drop-zone[data-hand-position="1"]` now matches two zones; its children-of-#hand-cards checks see slots.
+5. views/design.ejs:952 — update the `.hand-drop-zone` row ("80 × 278, absolute in .hand-slot, 45px past the card edge").
+No appearance change intended: same card spacing, same drop target footprint, same drag-over styling.
