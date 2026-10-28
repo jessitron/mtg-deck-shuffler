@@ -9,7 +9,7 @@ Runbook for the persisted-format version constants: what each guards, **when to 
 | Constant                       | Defined in                                  | Current | Stamped on                                    | Validated (fails) at                                                 |
 | ------------------------------ | ------------------------------------------- | ------- | --------------------------------------------- | -------------------------------------------------------------------- |
 | `PERSISTED_DECK_VERSION`       | `src/types.ts`                              | 4       | every `Deck` (adapters + `hydrateDeck`)       | `LocalFileAdapter.retrieveDeck` → `DeckVersionMismatchError`         |
-| `PERSISTED_GAME_STATE_VERSION` | `src/port-persist-state/types.ts`           | 12      | `PersistedGameState` (`toPersistedGameState`) | `GameState.fromPersistedGameState` → `IncompatibleStateVersionError` |
+| `PERSISTED_GAME_STATE_VERSION` | `src/port-persist-state/types.ts`           | 13      | `PersistedGameState` (`toPersistedGameState`) | `GameState.fromPersistedGameState` → `IncompatibleStateVersionError` (v12 migrates first) |
 | `PERSISTED_GAME_PREP_VERSION`  | `src/port-persist-prep/types.ts`            | 4       | `PersistedGamePrep`                           | `/prepare` + `/start-game` routes → `IncompatiblePrepVersionError`   |
 | `PersistedDeck.version`        | `src/port-persist-state/persisted-types.ts` | 2       | `PersistedDeck` (`dehydrateDeck`)             | not validated on load (dehydrated form)                              |
 
@@ -39,7 +39,7 @@ When unsure, ask: _"Does the old persisted bytes, read back by the new code, pro
 
 1. **Increment the constant.** It's a literal type (`: N = N`) — change both occurrences. Leave a comment saying what break it marks.
 2. **Decide migrate vs. reject:**
-   - **Migrate** if old data can be transformed to new cheaply and losslessly (e.g. defaulting a new field). Add a branch in the load path that upgrades then proceeds.
+   - **Migrate** if old data can be transformed to new cheaply and losslessly (e.g. defaulting a new field). Add a branch in the load path that upgrades then proceeds. Example: `migratePersistedGameState` (`src/port-persist-state/migrate.ts`) rewrites v12 "Revealed" locations to "LookAt"; it runs in `GameState.fromPersistedGameState` and in `POST /create-game-from-state`, before each version check.
    - **Reject (fail loudly)** if old data can't be salvaged — e.g. the `CardDefinition` shape changed underneath, so a saved game's cardDefinitionId refs point at incompatible/absent cache rows. Don't let it crash deep in hydration with a cryptic "card not found"; reject at the validation point. _(The cardTypes change rejected, because there was no migration path.)_
 3. **Wire the loud failure** (reject case):
    - Add or reuse a typed error in the relevant port's `types.ts` (`IncompatibleStateVersionError`, `IncompatiblePrepVersionError`, `DeckVersionMismatchError`).
