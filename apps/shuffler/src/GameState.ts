@@ -7,12 +7,13 @@ import {
   GameCard,
   LibraryLocation,
   HandLocation,
-  RevealedLocation,
+  LookAtLocation,
   TableLocation,
   CommandZoneLocation,
   printLocation,
 } from "./domain-types.js";
 import { PersistedGameState, PERSISTED_GAME_STATE_VERSION, IncompatibleStateVersionError } from "./port-persist-state/types.js";
+import { migratePersistedGameState } from "./port-persist-state/migrate.js";
 import { PrepId } from "./port-persist-prep/types.js";
 import { CardMove, GameEvent, GameEventLog, MoveCardVerb, StartGameEvent, compactShuffleMoves, expandCompactShuffleMoves } from "./GameEvents.js";
 import { trace } from "@opentelemetry/api";
@@ -22,7 +23,7 @@ import { hydrateGameCards, dehydrateGameCards } from "./port-card-repository/hyd
 
 export { GameId, GameStatus, CardLocation, GameCard, LibraryLocation, CommandZoneLocation };
 
-export type CardMoveDestination = "Revealed" | "Hand" | "LibraryTop" | "LibraryBottom";
+export type CardMoveDestination = "LookAt" | "Hand" | "LibraryTop" | "LibraryBottom";
 
 class SeededRandom {
   private seed: number;
@@ -46,8 +47,8 @@ export function isInHand(gameCard: GameCard): gameCard is GameCard & { location:
   return gameCard.location.type === "Hand";
 }
 
-export function isRevealed(gameCard: GameCard): gameCard is GameCard & { location: RevealedLocation } {
-  return gameCard.location.type === "Revealed";
+export function isInLookAt(gameCard: GameCard): gameCard is GameCard & { location: LookAtLocation } {
+  return gameCard.location.type === "LookAt";
 }
 
 export function isOnTable(gameCard: GameCard): gameCard is GameCard & { location: TableLocation } {
@@ -201,9 +202,10 @@ export class GameState {
   }
 
   static async fromPersistedGameState(
-    psg: PersistedGameState | any,
+    storedGame: PersistedGameState | any,
     cardRepo: CardRepositoryPort
   ): Promise<GameState> {
+    const psg = migratePersistedGameState(storedGame);
     if (psg.version !== PERSISTED_GAME_STATE_VERSION) {
       throw new IncompatibleStateVersionError(psg.version, PERSISTED_GAME_STATE_VERSION);
     }
@@ -280,8 +282,8 @@ export class GameState {
     return this.gameCards.filter(isInHand).sort((a, b) => a.location.position - b.location.position);
   }
 
-  public listRevealed(): readonly (GameCard & { location: RevealedLocation })[] {
-    return this.gameCards.filter(isRevealed).sort((a, b) => a.location.position - b.location.position);
+  public listLookAt(): readonly (GameCard & { location: LookAtLocation })[] {
+    return this.gameCards.filter(isInLookAt).sort((a, b) => a.location.position - b.location.position);
   }
 
   public listTable(): readonly (GameCard & { location: TableLocation })[] {
@@ -463,11 +465,11 @@ export class GameState {
     return this.executeMove(move, true, browserTabId, verb, spineSeq);
   }
 
-  private addToRevealed(gameCard: GameCard, browserTabId?: string, verb?: MoveCardVerb, spineSeq?: number): this {
-    const revealedCards = this.listRevealed();
-    const maxPosition = revealedCards.length > 0 ? Math.max(...revealedCards.map((gc) => gc.location.position)) : -1;
+  private addToLookAt(gameCard: GameCard, browserTabId?: string, verb?: MoveCardVerb, spineSeq?: number): this {
+    const lookAtCards = this.listLookAt();
+    const maxPosition = lookAtCards.length > 0 ? Math.max(...lookAtCards.map((gc) => gc.location.position)) : -1;
     const nextPosition = maxPosition + 1;
-    this.moveCard(gameCard, { type: "Revealed", position: nextPosition }, browserTabId, verb, spineSeq);
+    this.moveCard(gameCard, { type: "LookAt", position: nextPosition }, browserTabId, verb, spineSeq);
     return this;
   }
 
@@ -524,13 +526,13 @@ export class GameState {
 
     const cardToPlay = this.gameCards[gameCardIndex];
 
-    if (!isInHand(cardToPlay) && !isRevealed(cardToPlay)) {
-      throw new Error(`Card at gameCardIndex ${gameCardIndex} is not in hand or revealed`);
+    if (!isInHand(cardToPlay) && !isInLookAt(cardToPlay)) {
+      throw new Error(`Card at gameCardIndex ${gameCardIndex} is not in hand or Look At`);
     }
 
     const cardsToMoveLeft = this.gameCards
       .filter((gc) => gc.location.type === cardToPlay.location.type)
-      .filter((gc) => isInHand(gc) || isRevealed(gc)) // this is for type happiness
+      .filter((gc) => isInHand(gc) || isInLookAt(gc)) // this is for type happiness
       .filter((gc) => gc.location.position > cardToPlay.location.position);
 
     // Move card to table
@@ -612,15 +614,15 @@ export class GameState {
     return {};
   }
 
-  public reveal(position: number, browserTabId?: string): this {
+  public lookAt(position: number, browserTabId?: string): this {
     const libraryCards = this.listLibrary();
-    const cardToReveal = libraryCards.find((gc) => (gc.location as LibraryLocation).position === position);
+    const cardToLookAt = libraryCards.find((gc) => (gc.location as LibraryLocation).position === position);
 
-    if (!cardToReveal) {
+    if (!cardToLookAt) {
       throw new Error(`No card found at library position ${position}`);
     }
 
-    this.addToRevealed(cardToReveal, browserTabId);
+    this.addToLookAt(cardToLookAt, browserTabId);
 
     this.validateInvariants();
     return this;
@@ -641,8 +643,8 @@ export class GameState {
     const cardToMove = allCards[gameCardIndex];
 
     switch (destination) {
-      case "Revealed":
-        this.addToRevealed(cardToMove, browserTabId, verb, spineSeq);
+      case "LookAt":
+        this.addToLookAt(cardToMove, browserTabId, verb, spineSeq);
         break;
       case "Hand":
         this.addToHand(cardToMove, browserTabId);
@@ -794,8 +796,8 @@ export class GameState {
       cardsInZone = this.listLibrary();
     } else if (location.type === "Hand") {
       cardsInZone = this.listHand();
-    } else if (location.type === "Revealed") {
-      cardsInZone = this.listRevealed();
+    } else if (location.type === "LookAt") {
+      cardsInZone = this.listLookAt();
     } else if (location.type === "CommandZone") {
       cardsInZone = this.listCommandZone();
     } else {
@@ -831,8 +833,8 @@ export class GameState {
       cardsInZone = this.listLibrary();
     } else if (location.type === "Hand") {
       cardsInZone = this.listHand();
-    } else if (location.type === "Revealed") {
-      cardsInZone = this.listRevealed();
+    } else if (location.type === "LookAt") {
+      cardsInZone = this.listLookAt();
     } else if (location.type === "CommandZone") {
       cardsInZone = this.listCommandZone();
     } else {

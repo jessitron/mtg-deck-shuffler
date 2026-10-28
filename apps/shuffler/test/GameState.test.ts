@@ -1,7 +1,7 @@
 import { describe, test, expect } from "@jest/globals";
 import * as fc from "fast-check";
 import { GameState } from "../src/GameState.js";
-import { GameStatus, GameCard, LibraryLocation, HandLocation, RevealedLocation, TableLocation } from "../src/domain-types.js";
+import { GameStatus, GameCard, LibraryLocation, HandLocation, LookAtLocation, TableLocation } from "../src/domain-types.js";
 import { CardDefinition, Deck, DeckProvenance, PERSISTED_DECK_VERSION } from "../src/types.js";
 import {
   lightningBolt,
@@ -329,7 +329,7 @@ describe("GameState", () => {
     );
   });
 
-  test("reveal moves card from Library to Revealed", () => {
+  test("lookAt moves card from Library to Look At", () => {
     fc.assert(
       fc.property(anyDeck, (deck) => {
         fc.pre(deck.cards.length > 0);
@@ -339,44 +339,44 @@ describe("GameState", () => {
         const libraryBefore = gameState.listLibrary();
         expect(libraryBefore.length).toBe(deck.cards.length);
 
-        const revealedBefore = gameState.listRevealed();
-        expect(revealedBefore.length).toBe(0);
+        const lookAtBefore = gameState.listLookAt();
+        expect(lookAtBefore.length).toBe(0);
 
-        // Pick a random valid position to reveal
-        const positionToReveal = deck.cards.length > 1 ? Math.floor(Math.random() * deck.cards.length) : 0;
-        const cardToReveal = libraryBefore[positionToReveal];
+        // Pick a random valid position to look at
+        const positionToLookAt = deck.cards.length > 1 ? Math.floor(Math.random() * deck.cards.length) : 0;
+        const cardToLookAt = libraryBefore[positionToLookAt];
 
-        gameState.reveal(positionToReveal);
+        gameState.lookAt(positionToLookAt);
 
         // Check library: should have one less card now
         const libraryAfter = gameState.listLibrary();
         expect(libraryAfter.length).toBe(deck.cards.length - 1);
 
-        // Check revealed: should have 1 card now
-        const revealedAfter = gameState.listRevealed();
-        expect(revealedAfter.length).toBe(1);
-        expect(revealedAfter[0].card.name).toBe(cardToReveal.card.name);
-        expect((revealedAfter[0].location as RevealedLocation).position).toBe(0);
+        // Check Look At: should have 1 card now
+        const lookAtAfter = gameState.listLookAt();
+        expect(lookAtAfter.length).toBe(1);
+        expect(lookAtAfter[0].card.name).toBe(cardToLookAt.card.name);
+        expect((lookAtAfter[0].location as LookAtLocation).position).toBe(0);
       })
     );
   });
 
-  test("reveal throws error when position does not exist in Library", () => {
+  test("lookAt throws error when position does not exist in Library", () => {
     fc.assert(
       fc.property(anyDeck, (deck) => {
         const gameState = GameState.newGame(1, 1, 1, deck);
 
-        // Try to reveal a position that doesn't exist
+        // Try to look at a position that doesn't exist
         const invalidPosition = deck.cards.length + 5;
 
         expect(() => {
-          gameState.reveal(invalidPosition);
+          gameState.lookAt(invalidPosition);
         }).toThrow(new RegExp(`No card found at library position ${invalidPosition}`));
       })
     );
   });
 
-  test("multiple reveals position cards correctly in Revealed", () => {
+  test("multiple looks position cards correctly in Look At", () => {
     fc.assert(
       fc.property(anyDeck, (deck) => {
         fc.pre(deck.cards.length >= 3);
@@ -385,22 +385,22 @@ describe("GameState", () => {
 
         const libraryBefore = gameState.listLibrary();
 
-        // Reveal first card (position 0)
-        const firstCardToReveal = libraryBefore[0];
-        gameState.reveal(0);
-        let revealed = gameState.listRevealed();
-        expect(revealed.length).toBe(1);
-        expect(revealed[0].card.name).toBe(firstCardToReveal.card.name);
-        expect((revealed[0].location as RevealedLocation).position).toBe(0);
+        // Look at first card (position 0)
+        const firstCardToLookAt = libraryBefore[0];
+        gameState.lookAt(0);
+        let lookAtCards = gameState.listLookAt();
+        expect(lookAtCards.length).toBe(1);
+        expect(lookAtCards[0].card.name).toBe(firstCardToLookAt.card.name);
+        expect((lookAtCards[0].location as LookAtLocation).position).toBe(0);
 
-        // Reveal second card (now at position 1 since first was removed)
-        const secondCardToReveal = libraryBefore[1];
-        gameState.reveal(1);
-        revealed = gameState.listRevealed();
-        expect(revealed.length).toBe(2);
-        expect(revealed[0].card.name).toBe(firstCardToReveal.card.name); // position 0
-        expect(revealed[1].card.name).toBe(secondCardToReveal.card.name); // position 1
-        expect((revealed[1].location as RevealedLocation).position).toBe(1);
+        // Look at second card (now at position 1 since first was removed)
+        const secondCardToLookAt = libraryBefore[1];
+        gameState.lookAt(1);
+        lookAtCards = gameState.listLookAt();
+        expect(lookAtCards.length).toBe(2);
+        expect(lookAtCards[0].card.name).toBe(firstCardToLookAt.card.name); // position 0
+        expect(lookAtCards[1].card.name).toBe(secondCardToLookAt.card.name); // position 1
+        expect((lookAtCards[1].location as LookAtLocation).position).toBe(1);
 
         // Library should have 2 less cards
         const library = gameState.listLibrary();
@@ -409,7 +409,7 @@ describe("GameState", () => {
     );
   });
 
-  test("reveal works with any library position", () => {
+  test("lookAt works with any library position", () => {
     fc.assert(
       fc.property(anyDeck, (deck) => {
         fc.pre(deck.cards.length >= 3);
@@ -417,23 +417,23 @@ describe("GameState", () => {
         const gameState = GameState.newGame(1, 1, 1, deck);
         const libraryBefore = gameState.listLibrary();
 
-        // Reveal the last card first
+        // Look at the last card first
         const lastPosition = deck.cards.length - 1;
         const lastCard = libraryBefore[lastPosition];
-        gameState.reveal(lastPosition);
+        gameState.lookAt(lastPosition);
 
-        let revealed = gameState.listRevealed();
-        expect(revealed.length).toBe(1);
-        expect(revealed[0].card.name).toBe(lastCard.card.name);
+        let lookAtCards = gameState.listLookAt();
+        expect(lookAtCards.length).toBe(1);
+        expect(lookAtCards[0].card.name).toBe(lastCard.card.name);
 
-        // Then reveal the first card
+        // Then look at the first card
         const firstCard = libraryBefore[0];
-        gameState.reveal(0);
+        gameState.lookAt(0);
 
-        revealed = gameState.listRevealed();
-        expect(revealed.length).toBe(2);
-        expect(revealed[0].card.name).toBe(lastCard.card.name); // position 0 in revealed
-        expect(revealed[1].card.name).toBe(firstCard.card.name); // position 1 in revealed
+        lookAtCards = gameState.listLookAt();
+        expect(lookAtCards.length).toBe(2);
+        expect(lookAtCards[0].card.name).toBe(lastCard.card.name); // position 0 in Look At
+        expect(lookAtCards[1].card.name).toBe(firstCard.card.name); // position 1 in Look At
 
         // Library should have 2 less cards
         const library = gameState.listLibrary();
@@ -481,24 +481,24 @@ describe("GameState", () => {
     );
   });
 
-  test("playCard moves card from revealed to table and shifts remaining cards left", () => {
+  test("playCard moves card from Look At to table and shifts remaining cards left", () => {
     fc.assert(
       fc.property(anyDeck, (deck) => {
         fc.pre(deck.cards.length >= 4);
 
         const gameState = GameState.newGame(1, 1, 1, deck);
 
-        // Reveal cards to populate revealed zone using revealByGameCardIndex
+        // Move cards into the Look At zone
         const libraryCards = gameState.listLibrary();
         for (let i = 0; i < 4; i++) {
-          gameState.moveByGameCardIndex(libraryCards[i].gameCardIndex, "Revealed");
+          gameState.moveByGameCardIndex(libraryCards[i].gameCardIndex, "LookAt");
         }
 
-        const revealedBefore = gameState.listRevealed();
-        expect(revealedBefore.length).toBe(4);
+        const lookAtBefore = gameState.listLookAt();
+        expect(lookAtBefore.length).toBe(4);
 
         // Play the second card (position 1)
-        const cardToPlay = revealedBefore[1];
+        const cardToPlay = lookAtBefore[1];
         const whatHappened = gameState.playCard(cardToPlay.gameCardIndex);
 
         // Check that the card moved to table
@@ -506,22 +506,22 @@ describe("GameState", () => {
         expect(tableCards.length).toBe(1);
         expect(tableCards[0].card.name).toBe(cardToPlay.card.name);
 
-        // Check that remaining revealed cards shifted left
-        const revealedAfter = gameState.listRevealed();
-        expect(revealedAfter.length).toBe(3);
-        expect(revealedAfter[0].card.name).toBe(revealedBefore[0].card.name); // position 0 unchanged
-        expect(revealedAfter[1].card.name).toBe(revealedBefore[2].card.name); // moved from position 2 to 1
-        expect(revealedAfter[2].card.name).toBe(revealedBefore[3].card.name); // moved from position 3 to 2
+        // Check that remaining Look At cards shifted left
+        const lookAtAfter = gameState.listLookAt();
+        expect(lookAtAfter.length).toBe(3);
+        expect(lookAtAfter[0].card.name).toBe(lookAtBefore[0].card.name); // position 0 unchanged
+        expect(lookAtAfter[1].card.name).toBe(lookAtBefore[2].card.name); // moved from position 2 to 1
+        expect(lookAtAfter[2].card.name).toBe(lookAtBefore[3].card.name); // moved from position 3 to 2
 
         // Check WhatHappened contains the cards that moved left
         expect(whatHappened.movedLeft?.length).toBe(2);
-        expect(whatHappened.movedLeft?.[0]?.card.name).toBe(revealedBefore[2].card.name);
-        expect(whatHappened.movedLeft?.[1]?.card.name).toBe(revealedBefore[3].card.name);
+        expect(whatHappened.movedLeft?.[0]?.card.name).toBe(lookAtBefore[2].card.name);
+        expect(whatHappened.movedLeft?.[1]?.card.name).toBe(lookAtBefore[3].card.name);
       })
     );
   });
 
-  test("playCard throws error when card is not in hand or revealed", () => {
+  test("playCard throws error when card is not in hand or Look At", () => {
     fc.assert(
       fc.property(anyDeck, (deck) => {
         fc.pre(deck.cards.length > 0);
@@ -534,7 +534,7 @@ describe("GameState", () => {
 
         expect(() => {
           gameState.playCard(libraryCardIndex);
-        }).toThrow(/Card at gameCardIndex \d+ is not in hand or revealed/);
+        }).toThrow(/Card at gameCardIndex \d+ is not in hand or Look At/);
       })
     );
   });
@@ -885,16 +885,16 @@ describe("GameState", () => {
   });
 
   describe("moveByGameCardIndex", () => {
-    test("Revealed adds the card to the revealed zone", () => {
+    test("LookAt adds the card to the Look At zone", () => {
       fc.assert(
         fc.property(anyDeck, (deck) => {
           fc.pre(deck.cards.length >= 1);
           const gameState = GameState.newGame(1, 1, 1, deck);
           const card = gameState.listLibrary()[0];
 
-          gameState.moveByGameCardIndex(card.gameCardIndex, "Revealed");
+          gameState.moveByGameCardIndex(card.gameCardIndex, "LookAt");
 
-          expect(gameState.listRevealed().map((c) => c.card.name)).toContain(card.card.name);
+          expect(gameState.listLookAt().map((c) => c.card.name)).toContain(card.card.name);
         })
       );
     });
@@ -949,7 +949,7 @@ describe("GameState", () => {
         fc.property(anyDeck, (deck) => {
           const gameState = GameState.newGame(1, 1, 1, deck);
 
-          expect(() => gameState.moveByGameCardIndex(999999, "Revealed")).toThrow(
+          expect(() => gameState.moveByGameCardIndex(999999, "LookAt")).toThrow(
             "Invalid game card index: 999999"
           );
         })

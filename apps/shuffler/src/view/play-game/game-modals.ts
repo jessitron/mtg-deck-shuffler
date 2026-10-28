@@ -146,10 +146,10 @@ function formatModalCardActionsForHand(gameId: GameId, gameCard: GameCard, expec
     .join("");
 }
 
-// Generate action buttons for revealed cards
-function formatModalCardActionsForRevealed(gameId: GameId, gameCard: GameCard, expectedVersion: number, inTableMode: boolean): string {
+// Generate action buttons for cards in Look At
+function formatModalCardActionsForLookAt(gameId: GameId, gameCard: GameCard, expectedVersion: number, inTableMode: boolean): string {
   const playishClass = inTableMode ? "table-play-button" : "play-button";
-  const playTitle = inTableMode ? "Send to the table and remove from revealed" : "Copy image and remove from revealed";
+  const playTitle = inTableMode ? "Send to the table and remove from Look At" : "Copy image and remove from Look At";
   const actions: CardAction[] = [
     { action: "Play", endpoint: "/play-card", title: playTitle, cssClass: `modal-action-button ${playishClass}` },
     { action: "Put in Hand", endpoint: "/put-in-hand", title: "Move card to hand", cssClass: "modal-action-button put-in-hand-button" },
@@ -178,7 +178,7 @@ function formatModalCardActionsForRevealed(gameId: GameId, gameCard: GameCard, e
 // Generate action buttons for cards in library
 function formatModalCardActionsForLibrary(gameId: GameId, gameCard: GameCard, expectedVersion: number): string {
   const actions: CardAction[] = [
-    { action: "Reveal", endpoint: "/reveal-card", title: "Reveal", cssClass: "modal-action-button" },
+    { action: "Look at", endpoint: "/look-at-card", title: "Look at", cssClass: "modal-action-button" },
     { action: "Put in Hand", endpoint: "/put-in-hand", title: "Put in Hand", cssClass: "modal-action-button secondary" },
   ];
 
@@ -203,11 +203,11 @@ function formatModalCardActionsForLibrary(gameId: GameId, gameCard: GameCard, ex
 function formatModalCardActionsForTable(gameId: GameId, gameCard: GameCard, expectedVersion: number): string {
   return formatModalActionButton(
     "Return",
-    "/reveal-card",
+    "/look-at-card",
     gameId,
     gameCard.gameCardIndex,
     expectedVersion,
-    "Return to revealed cards",
+    "Return to Look At",
     "modal-action-button",
     gameCard.card.cardDefinitionId,
     gameCard.currentFace
@@ -219,8 +219,8 @@ export function getModalCardActionsByLocation(gameCard: GameCard, gameId: GameId
   switch (gameCard.location.type) {
     case "Hand":
       return formatModalCardActionsForHand(gameId, gameCard, expectedVersion, inTableMode);
-    case "Revealed":
-      return formatModalCardActionsForRevealed(gameId, gameCard, expectedVersion, inTableMode);
+    case "LookAt":
+      return formatModalCardActionsForLookAt(gameId, gameCard, expectedVersion, inTableMode);
     case "Library":
       return formatModalCardActionsForLibrary(gameId, gameCard, expectedVersion);
     case "Table":

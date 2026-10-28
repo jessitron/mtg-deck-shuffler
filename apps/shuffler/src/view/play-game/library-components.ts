@@ -24,16 +24,16 @@ export function formatLibrarySectionHtmlFragment(game: GameState, whatHappened: 
                   hx-get="/library-modal/${game.gameId}"
                   hx-target="#modal-container"
                   hx-swap="innerHTML">Search</button>
-          <button id="reveal-button" class="reveal-button"
+          <button id="look-at-button" class="look-at-button"
                   ${
                     game.listLibrary().length > 0
-                      ? `hx-post="/reveal-card/${game.gameId}/${game.listLibrary()[0].gameCardIndex}"
+                      ? `hx-post="/look-at-card/${game.gameId}/${game.listLibrary()[0].gameCardIndex}"
                        hx-vals='{"expected-version": ${expectedVersion}}'
                        hx-target="#game-container"
                        hx-swap="outerHTML"`
                       : "disabled"
                   }
-                  >Reveal</button>
+                  >Look at</button>
           <button id="mill-button" class="mill-button"
                   ${
                     game.listLibrary().length > 0

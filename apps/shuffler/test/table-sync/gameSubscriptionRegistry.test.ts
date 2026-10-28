@@ -56,7 +56,7 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
   });
 
   test(
-    "a card.returned.v2 arrival moves the identified card into Revealed",
+    "a card.returned.v2 arrival moves the identified card into Look At",
     async () => {
       fakeTable = createFakeSpineTable();
       const tableId = `table-${randomUUID()}`;
@@ -71,15 +71,15 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
 
       fakeTable.publish(cardReturnedEvent(tableId, libraryCard.gameCardIndex, libraryCard.card.cardDefinitionId));
 
-      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listRevealed().length === 1);
+      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listLookAt().length === 1);
       const gameAfter = await loadGame(persistStatePort, cardRepository, gameId);
-      expect(gameAfter.listRevealed()[0].gameCardIndex).toBe(libraryCard.gameCardIndex);
+      expect(gameAfter.listLookAt()[0].gameCardIndex).toBe(libraryCard.gameCardIndex);
     },
     10000
   );
 
   test(
-    "dedups the same event id delivered twice: one move to Revealed",
+    "dedups the same event id delivered twice: one move to Look At",
     async () => {
       fakeTable = createFakeSpineTable();
       const tableId = `table-${randomUUID()}`;
@@ -94,13 +94,13 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
 
       const event = cardReturnedEvent(tableId, libraryCard.gameCardIndex, libraryCard.card.cardDefinitionId);
       fakeTable.publish(event);
-      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listRevealed().length === 1);
+      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listLookAt().length === 1);
 
       fakeTable.publish(event);
       await new Promise((r) => setTimeout(r, 150)); // give a would-be second move time to land
 
       const gameAfter = await loadGame(persistStatePort, cardRepository, gameId);
-      expect(gameAfter.listRevealed()).toHaveLength(1);
+      expect(gameAfter.listLookAt()).toHaveLength(1);
     },
     10000
   );
@@ -121,7 +121,7 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
       expect(fakeTable.lastEventIdsSeen()).toEqual([undefined]); // first connection: nothing applied yet
 
       fakeTable.publish(cardReturnedEvent(tableId, firstCard.gameCardIndex, firstCard.card.cardDefinitionId));
-      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listRevealed().length === 1);
+      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listLookAt().length === 1);
 
       fakeTable.dropConnections();
       // Published while the subscriber has no live connection — the Spine's stream has
@@ -129,12 +129,12 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
       fakeTable.publish(cardReturnedEvent(tableId, secondCard.gameCardIndex, secondCard.card.cardDefinitionId));
 
       await waitUntil(() => fakeTable!.connectionCount() === 1); // reconnected on its own
-      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listRevealed().length === 2);
+      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listLookAt().length === 2);
 
       const gameAfter = await loadGame(persistStatePort, cardRepository, gameId);
-      const revealedIndexes = gameAfter.listRevealed().map((gc) => gc.gameCardIndex);
-      expect(revealedIndexes).toContain(firstCard.gameCardIndex);
-      expect(revealedIndexes).toContain(secondCard.gameCardIndex);
+      const lookAtIndexes = gameAfter.listLookAt().map((gc) => gc.gameCardIndex);
+      expect(lookAtIndexes).toContain(firstCard.gameCardIndex);
+      expect(lookAtIndexes).toContain(secondCard.gameCardIndex);
 
       // The reconnect sent back the seq of the first (already-applied) event.
       const seqsSeen = fakeTable.lastEventIdsSeen();
@@ -168,9 +168,9 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
         })
       );
 
-      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, ownGameId)).listRevealed().length === 1);
+      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, ownGameId)).listLookAt().length === 1);
       const otherGameAfter = await loadGame(persistStatePort, cardRepository, otherGameId);
-      expect(otherGameAfter.listRevealed()).toHaveLength(0);
+      expect(otherGameAfter.listLookAt()).toHaveLength(0);
     },
     10000
   );
@@ -195,7 +195,7 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
       await new Promise((r) => setTimeout(r, 150)); // give a would-be apply time to land
 
       const gameAfter = await loadGame(persistStatePort, cardRepository, gameId);
-      expect(gameAfter.listRevealed()).toHaveLength(0);
+      expect(gameAfter.listLookAt()).toHaveLength(0);
     },
     10000
   );
@@ -236,7 +236,7 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
       await waitUntil(() => fakeTable!.connectionCount() === 1);
 
       fakeTable.publish(cardReturnedEvent(tableId, firstCard.gameCardIndex, firstCard.card.cardDefinitionId));
-      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listRevealed().length === 1);
+      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listLookAt().length === 1);
 
       // Full teardown — every browser tab closed, registry entry gone — not a mid-stream drop.
       getGameSubscriptionRegistry().get(String(gameId))?.subscription.stop();
@@ -256,11 +256,11 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
 
       expect(fakeTable.lastEventIdsSeen()[1]).toBe(1);
 
-      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listRevealed().length === 2);
+      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listLookAt().length === 2);
       const gameAfter = await loadGame(persistStatePort, cardRepository, gameId);
-      const revealedIndexes = gameAfter.listRevealed().map((gc) => gc.gameCardIndex);
-      expect(revealedIndexes).toContain(firstCard.gameCardIndex);
-      expect(revealedIndexes).toContain(secondCard.gameCardIndex);
+      const lookAtIndexes = gameAfter.listLookAt().map((gc) => gc.gameCardIndex);
+      expect(lookAtIndexes).toContain(firstCard.gameCardIndex);
+      expect(lookAtIndexes).toContain(secondCard.gameCardIndex);
     },
     10000
   );

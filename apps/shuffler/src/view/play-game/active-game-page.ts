@@ -2,7 +2,7 @@ import { GameState, WhatHappened } from "../../GameState.js";
 import { formatPageWrapper } from "../common/html-layout.js";
 import { formatHandSectionHtmlFragment } from "./hand-components.js";
 import { formatLibrarySectionHtmlFragment } from "./library-components.js";
-import { formatRevealedCardsHtmlFragment } from "./revealed-cards-components.js";
+import { formatLookAtHtmlFragment } from "./look-at-components.js";
 import { escapeHtml, formatCommandZoneHtmlFragment, formatDeckTitleHtmlFragment } from "../common/shared-components.js";
 import { formatGameMenuHtmlFragment } from "./game-menu.js";
 import { colorsForPlaymat, DEFAULT_PLAYMAT_PATH, luminance } from "../../table-look.js";
@@ -65,7 +65,7 @@ export function formatActiveGameHtmlSection(game: GameState, whatHappened: WhatH
   const commandZoneHtml = formatCommandZoneHtmlFragment(game);
   const tableCardsCount = game.listTable().length;
   const librarySectionHtml = formatLibrarySectionHtmlFragment(game, whatHappened);
-  const revealedCardsHtml = formatRevealedCardsHtmlFragment(game, whatHappened);
+  const lookAtHtml = formatLookAtHtmlFragment(game, whatHappened);
   const handSectionHtml = formatHandSectionHtmlFragment(game, whatHappened);
   const menuHtml = formatGameMenuHtmlFragment(game);
   const { secondaryColor } = colorsForPlaymat(game.playmatImagePath ?? DEFAULT_PLAYMAT_PATH, game.sleeveColor);
@@ -102,7 +102,7 @@ export function formatActiveGameHtmlSection(game: GameState, whatHappened: WhatH
            ${tableSectionHtml}
       <div class="game-top-row">
         ${commandZoneHtml}
-        ${revealedCardsHtml}
+        ${lookAtHtml}
         ${librarySectionHtml}
 
       </div>

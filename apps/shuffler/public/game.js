@@ -1,6 +1,6 @@
 // Store scroll positions before HTMX swaps
 let handScrollPosition = 0;
-let revealedCardsScrollPosition = 0;
+let lookAtScrollPosition = 0;
 
 document.addEventListener("htmx:beforeSwap", function (evt) {
   // Store the current scroll position of the hand section
@@ -9,10 +9,10 @@ document.addEventListener("htmx:beforeSwap", function (evt) {
     handScrollPosition = handSection.scrollLeft;
   }
 
-  // Store the current scroll position of the revealed cards section
-  const revealedCardsSection = document.querySelector("#revealed-cards-area");
-  if (revealedCardsSection) {
-    revealedCardsScrollPosition = revealedCardsSection.scrollLeft;
+  // Store the current scroll position of the Look At section
+  const lookAtSection = document.querySelector("#look-at-area");
+  if (lookAtSection) {
+    lookAtScrollPosition = lookAtSection.scrollLeft;
   }
 });
 
@@ -25,12 +25,12 @@ document.addEventListener("htmx:afterSwap", function (evt) {
     handSection.scrollLeft = Math.min(handScrollPosition, Math.max(0, maxScrollLeft));
   }
 
-  // Restore the scroll position of the revealed cards section
-  const revealedCardsSection = document.querySelector("#revealed-cards-area");
-  if (revealedCardsSection && revealedCardsScrollPosition > 0) {
+  // Restore the scroll position of the Look At section
+  const lookAtSection = document.querySelector("#look-at-area");
+  if (lookAtSection && lookAtScrollPosition > 0) {
     // Only restore if the scroll position is still valid (not beyond the new scroll width)
-    const maxScrollLeft = revealedCardsSection.scrollWidth - revealedCardsSection.clientWidth;
-    revealedCardsSection.scrollLeft = Math.min(revealedCardsScrollPosition, Math.max(0, maxScrollLeft));
+    const maxScrollLeft = lookAtSection.scrollWidth - lookAtSection.clientWidth;
+    lookAtSection.scrollLeft = Math.min(lookAtScrollPosition, Math.max(0, maxScrollLeft));
   }
 
   syncMenuToggleAria();

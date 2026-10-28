@@ -90,8 +90,8 @@ export function nameMove(move: CardMove): string {
   if (move.fromLocation.type === "Library" && move.toLocation.type === "Hand") {
     return "Draw";
   }
-  if (move.toLocation.type === "Revealed") {
-    return "Reveal";
+  if (move.toLocation.type === "LookAt") {
+    return "Look at";
   }
   if (move.toLocation.type === "Table") {
     return "Play";

@@ -34,17 +34,17 @@ describe("applyGameCommand", () => {
 
     const outcome = await applyGameCommand({ persistStatePort, cardRepository }, gameId, undefined, (game) => {
       const card = game.listLibrary()[0];
-      game.moveByGameCardIndex(card.gameCardIndex, "Revealed");
+      game.moveByGameCardIndex(card.gameCardIndex, "LookAt");
     });
 
     expect(outcome.kind).toBe("applied");
     if (outcome.kind === "applied") {
-      expect(outcome.game.listRevealed().length).toBe(1);
+      expect(outcome.game.listLookAt().length).toBe(1);
     }
 
     const reloaded = await persistStatePort.retrieve(gameId);
     const reloadedGame = await GameState.fromPersistedGameState(reloaded!, cardRepository);
-    expect(reloadedGame.listRevealed().length).toBe(1);
+    expect(reloadedGame.listLookAt().length).toBe(1);
   });
 
   test("passes through whatHappened returned by mutate", async () => {
@@ -88,7 +88,7 @@ describe("applyGameCommand", () => {
     // advance the game's version by one prior command
     await applyGameCommand({ persistStatePort, cardRepository }, gameId, undefined, (game) => {
       const card = game.listLibrary()[0];
-      game.moveByGameCardIndex(card.gameCardIndex, "Revealed");
+      game.moveByGameCardIndex(card.gameCardIndex, "LookAt");
     });
 
     let mutateCalled = false;

@@ -357,7 +357,7 @@ join and records all three on BOTH `PersistedGamePrep` and `PersistedGameState`
   `SpanKind.CONSUMER`, parent context extracted from the envelope's `traceparent`, a
   `card_return.outcome` attribute on every branch (`applied`/`duplicate`/`invalid`/the
   `applyGameCommand` outcome kind/`error`), and a nested `SpanKind.INTERNAL` "move returned
-  card to Revealed" span only when the event is actually applied — the fleet's SSE event
+  card to Look At" span only when the event is actually applied — the fleet's SSE event
   standard (`apps/tabletop/CLAUDE.md`), now with a second consumer. Dedup is on the
   envelope's event id, same as the Tabletop's; a redelivered event is a no-op.
   `incomingEventValidation.ts` is this ship's first *inbound* contract
@@ -408,7 +408,7 @@ join and records all three on BOTH `PersistedGamePrep` and `PersistedGameState`
   directly rather than simulating ticket 12's canvas drag — that drag's own mechanics are
   covered by the Tabletop's own `verify-library-portal.spec.ts` against a fake Spine, and a
   real mouse-simulated drag proved unreliable across three concurrently-spawned real
-  processes in one headed browser — and asserts the card lands in the Shuffler's Revealed
+  processes in one headed browser — and asserts the card lands in the Shuffler's Look At
   zone via the real Spine and the Shuffler's own subscriber.
 - **Static check**: `test/no-direct-tabletop-shuffler-http.test.ts` (Jest) scans the
   Tabletop's own source for any `fetch()` call naming the Shuffler, so a future direct

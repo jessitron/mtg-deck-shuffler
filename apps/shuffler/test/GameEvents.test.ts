@@ -135,7 +135,7 @@ describe("GameEventLog", () => {
         move: {
           gameCardIndex: 1,
           fromLocation: { type: "Table" },
-          toLocation: { type: "Revealed", position: 0 },
+          toLocation: { type: "LookAt", position: 0 },
         },
         verb: "returned",
         spineSeq: 3,
@@ -210,7 +210,7 @@ describe("GameEventLog", () => {
         move: {
           gameCardIndex: 1,
           fromLocation: { type: "Table" },
-          toLocation: { type: "Revealed", position: 0 },
+          toLocation: { type: "LookAt", position: 0 },
         },
         verb: "returned",
       };

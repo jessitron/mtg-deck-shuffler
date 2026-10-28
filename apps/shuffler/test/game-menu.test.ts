@@ -25,7 +25,7 @@ describe("game-menu: undo button for tabletop-initiated card return", () => {
   test("shows a disabled Undo button when the most recent event is a card returned from the table", () => {
     const { game, gameCardIndex } = newGameWithCardOnTable();
 
-    game.moveByGameCardIndex(gameCardIndex, "Revealed", undefined, "returned", 1);
+    game.moveByGameCardIndex(gameCardIndex, "LookAt", undefined, "returned", 1);
 
     const menu = formatGameMenuHtmlFragment(game);
 

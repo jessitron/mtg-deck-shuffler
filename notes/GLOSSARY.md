@@ -69,7 +69,7 @@ Card Definition (MTG Deck Shuffler): a definition of a card, including name (fro
 
 Game Card (MTG Deck Shuffler, game scope): a card involved in a game. It has a Card Definition and a Location.
 
-Location (MTG Deck Shuffler, game scope): where a card is. A card is in exactly one location at a time. Many locations include a position, which is unique among cards in that location, for ordering. Locations include: Library(position), Table, Hand(position), Revealed(position).
+Location (MTG Deck Shuffler, game scope): where a card is. A card is in exactly one location at a time. Many locations include a position, which is unique among cards in that location, for ordering. Locations include: Library(position), Table, Hand(position), LookAt(position), CommandZone(position).
 
 Game State (MTG Deck Shuffler, game scope): all the state that is local to a game. This includes a list of Game Cards.
 
@@ -87,9 +87,7 @@ Mulligan Stage / Hand Acceptance Stage (MTG Deck Shuffler, game scope): the stag
 
 Mulligan: during the Mulligan Stage, return the whole hand to the Library, shuffle, and redraw an Opening Hand. A mulligan is recorded as a single atomic event carrying all its moves, so it can be undone in one step (restoring the previous hand and library exactly).
 
-Reveal (MTG Deck Shuffler UI): flip a card from the top of the Library so that the player can look at it. _Naming caution: in MTG rules language this is actually "look at" — private to the player. MTG's "reveal" means showing a card to everyone (or a chosen subset). The Shuffler's Reveal button is a look-at. This subtlety is not yet handled in the larger system; see "Look At vs Reveal (Spine)" below._
-
-Revealed cards (MTG Deck Shuffler, UI): a few cards that a player is looking at. Each one may be returned to the top of the library, put on the bottom of the library, moved into the hand, or put on the table.
+Look At (MTG Deck Shuffler, game scope): a few cards that a player is looking at, privately. The "Look at" button moves the top card of the Library there; the library search modal can move any card there. Each one may be returned to the top of the library, put on the bottom of the library, moved into the hand, or put on the table. _Not "reveal": in MTG rules language "reveal" means showing a card to everyone (or a chosen subset). See "Look At vs Reveal (Spine)" below._
 
 Table (MTG Deck Shuffler, game scope): where cards go when they are played. The table is where the game happens, but we don't track it in MTG Deck Shuffler.
 
@@ -128,11 +126,11 @@ full name of the event being undone — `undo.card.played`, `undo.card.discarded
 adding undo never removes information.
 
 Card Returned (contract): `card.returned` — a card left the table for its player's
-Reveal zone.
+Look At zone.
 
 Spectator (Tabletop): someone at a Table without a Seat. They should be able to draw but not move cards. Not implemented
 
-Look At vs Reveal (Spine, not yet designed): _look at_ — a player sees a card (top of library, an opponent's hand via an effect). _Reveal_ shows a card to everyone, or to chosen players. The Shuffler's Reveal button is a look-at. Later, we will implement a proper Reveal.
+Look At vs Reveal (Spine, not yet designed): _look at_ — a player sees a card (top of library, an opponent's hand via an effect). _Reveal_ shows a card to everyone, or to chosen players. The Shuffler's Look At zone is a look-at. Later, we will implement a proper Reveal.
 
 Physical Event (Spine, emitted by Tabletop): what happened spatially, uninterpreted. "Card rotated to tapped." "A note was placed on Lyra Dawnbringer; the text says 'flying until end of turn'."
 

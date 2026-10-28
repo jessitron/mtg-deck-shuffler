@@ -4,7 +4,8 @@ import { PrepId } from "../port-persist-prep/types.js";
 import { GameId, GameStatus } from "../domain-types.js";
 import { PersistedGameCard } from "./persisted-types.js";
 
-export const PERSISTED_GAME_STATE_VERSION: 12 = 12;
+// 13: the "Revealed" location became "LookAt"; version 12 games migrate on load.
+export const PERSISTED_GAME_STATE_VERSION: 13 = 13;
 
 /** Thrown when a persisted game was saved in a format this build can't load. */
 export class IncompatibleStateVersionError extends Error {

@@ -26,8 +26,8 @@ export interface HandLocation {
   position: number;
 }
 
-export interface RevealedLocation {
-  type: "Revealed";
+export interface LookAtLocation {
+  type: "LookAt";
   position: number;
 }
 
@@ -40,12 +40,12 @@ export interface CommandZoneLocation {
   position: number;
 }
 
-export type CardLocation = LibraryLocation | HandLocation | RevealedLocation | TableLocation | CommandZoneLocation;
+export type CardLocation = LibraryLocation | HandLocation | LookAtLocation | TableLocation | CommandZoneLocation;
 
 export function printLocation(l: CardLocation) {
   switch (l.type) {
     case "Hand":
-    case "Revealed":
+    case "LookAt":
     case "Library":
     case "CommandZone":
       return `${l.type}(${l.position})`;
