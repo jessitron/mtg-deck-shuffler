@@ -16,7 +16,7 @@ const customSleeveSelected = sleeveColor && !sleeveQuickPicks.some(function (p) 
                 data-mat-path="<%= mat.path %>"
                 title="<%= mat.name %>"
                 aria-label="Playmat: <%= mat.name %>"
-                style="background-image: url('<%= mat.path %>')"
+                style="background-image: url('<%= mat.thumbnailPath %>')"
                 hx-post="/prep-table-look/<%= prepId %>"
                 hx-vals='{"playmat-path": "<%= mat.path %>"}'
                 hx-target="#playmat-prepare"

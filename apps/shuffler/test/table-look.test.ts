@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import {
   PLAYMATS,
   DEFAULT_PLAYMAT_PATH,
@@ -20,6 +22,13 @@ describe("PLAYMATS", () => {
     for (const mat of PLAYMATS) {
       expect(mat.path).toMatch(/^\/images\/playmats\/.*\.png$/);
       expect(mat.name.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("gives every mat a thumbnail on disk (new mat? run scripts/make-playmat-thumbnails.sh)", () => {
+    for (const mat of PLAYMATS) {
+      expect(mat.thumbnailPath).toMatch(/^\/images\/playmats\/thumbnails\/.*\.webp$/);
+      expect(fs.existsSync(path.join("public", mat.thumbnailPath))).toBe(true);
     }
   });
 

@@ -16,6 +16,8 @@ export interface PlaymatChoice {
   name: string;
   /** Relative to the Shuffler's public root; made absolute at seat.joined send time. */
   path: string;
+  /** Small WebP for the picker swatch; regenerate with scripts/make-playmat-thumbnails.sh. */
+  thumbnailPath: string;
 }
 
 const PLAYMATS_DIR = path.join(process.cwd(), "public", "images", "playmats");
@@ -44,7 +46,12 @@ function loadPlaymats(): PlaymatChoice[] {
   return filenames.map((filename) => {
     const stem = filename.slice(0, -path.extname(filename).length);
     const slug = slugFromFilename(stem);
-    return { slug, name: nameFromSlug(slug), path: `/images/playmats/${filename}` };
+    return {
+      slug,
+      name: nameFromSlug(slug),
+      path: `/images/playmats/${filename}`,
+      thumbnailPath: `/images/playmats/thumbnails/${stem}.webp`,
+    };
   });
 }
 
