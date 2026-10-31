@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="81">
+<html data-hrv-next="120">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model</title>
@@ -19,14 +19,15 @@
   </head>
   <body data-hrv="1">
     <h1 data-hrv="2">The Tabletop</h1>
-    <svg data-hrv="3" viewBox="0 0 880 520" role="img" aria-label="Player, Card, Table, library zone, Stack, inside the Tabletop; the Spine outside">
+    <h2 data-hrv="81" id="story-returns">A card returns to the library</h2>
+    <svg data-hrv="3" viewBox="0 0 880 380" role="img" aria-label="A card returns: Player, Card, Table, library zone inside the Tabletop; the Spine outside">
       <defs data-hrv="4">
         <marker data-hrv="5" id="head" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
           <path data-hrv="6" d="M0,0 L10,5 L0,10 z" fill="#444"></path>
         </marker>
       </defs>
       <g data-hrv="7" class="boundary" id="boundary-tabletop">
-        <rect data-hrv="8" x="8" y="8" width="680" height="504" rx="14"></rect>
+        <rect data-hrv="8" x="8" y="8" width="680" height="364" rx="14"></rect>
         <text data-hrv="9" x="22" y="32">Tabletop</text>
       </g>
       <g data-hrv="10" class="box" id="box-player">
@@ -48,10 +49,6 @@
       <g data-hrv="22" class="box outside" id="box-spine">
         <rect data-hrv="23" x="720" y="250" width="140" height="60" rx="8"></rect>
         <text data-hrv="24" x="790" y="280">Spine</text>
-      </g>
-      <g data-hrv="56" class="box" id="box-stack">
-        <rect data-hrv="57" x="240" y="430" width="140" height="60" rx="8"></rect>
-        <text data-hrv="58" x="310" y="460">Stack</text>
       </g>
       <g data-hrv="25" class="arrow" id="arrow-player-library-zone">
         <line data-hrv="26" x1="470" y1="80" x2="535" y2="245"></line>
@@ -77,25 +74,56 @@
         <path data-hrv="41" d="M760,312 Q665,370 585,316" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
         <text data-hrv="42" x="665" y="362">card.arrived</text>
       </g>
-      <g data-hrv="59" class="arrow" id="arrow-card-stack">
-        <line data-hrv="60" x1="310" y1="312" x2="310" y2="425"></line>
-        <text data-hrv="61" x="350" y="375">lands on</text>
+    </svg>
+    <h2 data-hrv="82" id="story-arrives">A card arrives on the table</h2>
+    <svg data-hrv="83" viewBox="0 0 880 380" role="img" aria-label="A card arrives: Player, Card, Table, Stack inside the Tabletop; the Spine outside">
+      <g data-hrv="84" class="boundary" id="arrives-boundary-tabletop">
+        <rect data-hrv="85" x="8" y="8" width="680" height="364" rx="14"></rect>
+        <text data-hrv="86" x="22" y="32">Tabletop</text>
       </g>
-      <g data-hrv="62" class="arrow" id="arrow-stack-table">
-        <line data-hrv="63" x1="240" y1="445" x2="110" y2="315"></line>
-        <text data-hrv="64" x="115" y="395">in the middle of</text>
+      <g data-hrv="87" class="box" id="arrives-box-player">
+        <rect data-hrv="88" x="240" y="20" width="140" height="60" rx="8"></rect>
+        <text data-hrv="89" x="310" y="50">Player</text>
       </g>
-      <g data-hrv="65" class="arrow" id="arrow-spine-stack">
-        <path data-hrv="66" d="M820,312 L820,460 L385,460" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
-        <text data-hrv="67" x="600" y="448">card.played</text>
+      <g data-hrv="90" class="box" id="arrives-box-table">
+        <rect data-hrv="91" x="20" y="250" width="140" height="60" rx="8"></rect>
+        <text data-hrv="92" x="90" y="280">Table</text>
       </g>
-      <g data-hrv="68" class="arrow" id="arrow-player-owns-card">
-        <line data-hrv="69" x1="380" y1="72" x2="250" y2="245"></line>
-        <text data-hrv="70" x="270" y="150">owns</text>
+      <g data-hrv="93" class="box" id="arrives-box-card">
+        <rect data-hrv="94" x="240" y="250" width="140" height="60" rx="8"></rect>
+        <text data-hrv="95" x="310" y="280">Card</text>
       </g>
-      <g data-hrv="71" class="arrow" id="arrow-player-handles-card">
-        <path data-hrv="72" d="M380,40 Q130,70 245,262" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
-        <text data-hrv="73" x="135" y="95">moves, taps, turns over</text>
+      <g data-hrv="96" class="box" id="arrives-box-stack">
+        <rect data-hrv="97" x="470" y="250" width="140" height="60" rx="8"></rect>
+        <text data-hrv="98" x="540" y="280">Stack</text>
+      </g>
+      <g data-hrv="99" class="box outside" id="arrives-box-spine">
+        <rect data-hrv="100" x="720" y="250" width="140" height="60" rx="8"></rect>
+        <text data-hrv="101" x="790" y="280">Spine</text>
+      </g>
+      <g data-hrv="102" class="arrow" id="arrives-arrow-spine-stack">
+        <line data-hrv="103" x1="720" y1="280" x2="615" y2="280"></line>
+        <text data-hrv="104" x="665" y="268">card.played</text>
+      </g>
+      <g data-hrv="105" class="arrow" id="arrives-arrow-card-stack">
+        <line data-hrv="106" x1="380" y1="280" x2="465" y2="280"></line>
+        <text data-hrv="107" x="425" y="268">lands on</text>
+      </g>
+      <g data-hrv="108" class="arrow" id="arrives-arrow-card-table">
+        <line data-hrv="109" x1="240" y1="280" x2="165" y2="280"></line>
+        <text data-hrv="110" x="202" y="268">sits on</text>
+      </g>
+      <g data-hrv="111" class="arrow" id="arrives-arrow-stack-table">
+        <path data-hrv="112" d="M540,312 Q320,390 95,316" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
+        <text data-hrv="113" x="320" y="340">in the middle of</text>
+      </g>
+      <g data-hrv="114" class="arrow" id="arrives-arrow-player-owns-card">
+        <line data-hrv="115" x1="280" y1="80" x2="280" y2="245"></line>
+        <text data-hrv="116" x="255" y="160">owns</text>
+      </g>
+      <g data-hrv="117" class="arrow" id="arrives-arrow-player-handles-card">
+        <line data-hrv="118" x1="340" y1="80" x2="340" y2="245"></line>
+        <text data-hrv="119" x="435" y="160">moves, taps, turns over</text>
       </g>
     </svg>
     <p data-hrv="74" class="question" id="q-land">
