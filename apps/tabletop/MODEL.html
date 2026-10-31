@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html data-hrv-next="56">
+<html data-hrv-next="81">
   <head>
     <meta charset="utf-8">
-    <title>Tabletop model: a card returns to the library</title>
+    <title>Tabletop model</title>
     <style>
   body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2em auto; color: #222; }
   svg { width: 100%; height: auto; }
@@ -18,15 +18,15 @@
 </style>
   </head>
   <body data-hrv="1">
-    <h1 data-hrv="2">A card returns from the table to the library</h1>
-    <svg data-hrv="3" viewBox="0 0 880 380" role="img" aria-label="Player, Card, Table, library zone, inside the Tabletop; the Spine outside">
+    <h1 data-hrv="2">The Tabletop</h1>
+    <svg data-hrv="3" viewBox="0 0 880 520" role="img" aria-label="Player, Card, Table, library zone, Stack, inside the Tabletop; the Spine outside">
       <defs data-hrv="4">
         <marker data-hrv="5" id="head" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
           <path data-hrv="6" d="M0,0 L10,5 L0,10 z" fill="#444"></path>
         </marker>
       </defs>
       <g data-hrv="7" class="boundary" id="boundary-tabletop">
-        <rect data-hrv="8" x="8" y="8" width="680" height="364" rx="14"></rect>
+        <rect data-hrv="8" x="8" y="8" width="680" height="504" rx="14"></rect>
         <text data-hrv="9" x="22" y="32">Tabletop</text>
       </g>
       <g data-hrv="10" class="box" id="box-player">
@@ -48,6 +48,10 @@
       <g data-hrv="22" class="box outside" id="box-spine">
         <rect data-hrv="23" x="720" y="250" width="140" height="60" rx="8"></rect>
         <text data-hrv="24" x="790" y="280">Spine</text>
+      </g>
+      <g data-hrv="56" class="box" id="box-stack">
+        <rect data-hrv="57" x="240" y="430" width="140" height="60" rx="8"></rect>
+        <text data-hrv="58" x="310" y="460">Stack</text>
       </g>
       <g data-hrv="25" class="arrow" id="arrow-player-library-zone">
         <line data-hrv="26" x1="470" y1="80" x2="535" y2="245"></line>
@@ -73,14 +77,49 @@
         <path data-hrv="41" d="M760,312 Q665,370 585,316" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
         <text data-hrv="42" x="665" y="362">card.arrived</text>
       </g>
+      <g data-hrv="59" class="arrow" id="arrow-card-stack">
+        <line data-hrv="60" x1="310" y1="312" x2="310" y2="425"></line>
+        <text data-hrv="61" x="350" y="375">lands on</text>
+      </g>
+      <g data-hrv="62" class="arrow" id="arrow-stack-table">
+        <line data-hrv="63" x1="240" y1="445" x2="110" y2="315"></line>
+        <text data-hrv="64" x="130" y="395">in the middle of</text>
+      </g>
+      <g data-hrv="65" class="arrow" id="arrow-spine-stack">
+        <path data-hrv="66" d="M820,312 L820,460 L385,460" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
+        <text data-hrv="67" x="600" y="448">card.played</text>
+      </g>
+      <g data-hrv="68" class="arrow" id="arrow-player-owns-card">
+        <line data-hrv="69" x1="380" y1="72" x2="250" y2="245"></line>
+        <text data-hrv="70" x="270" y="150">owns</text>
+      </g>
+      <g data-hrv="71" class="arrow" id="arrow-player-handles-card">
+        <path data-hrv="72" d="M380,40 Q130,70 245,262" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
+        <text data-hrv="73" x="185" y="95">moves, taps, turns over</text>
+      </g>
     </svg>
-    <h2 data-hrv="43">Sentences</h2>
+    <p data-hrv="74" class="question" id="q-land">
+      A land comes in the same way today: it lands on the Stack, and the player drags it to their playmat. Is that how a land should arrive?
+    </p>
+    <p data-hrv="75" class="question" id="q-face-down">
+      A card played face down shows its back to everyone, in the prototype, its owner included. Can the owner look at it?
+    </p>
+    <p data-hrv="76" class="question" id="q-graveyard">
+      A player drags a card from the table to their graveyard zone. The prototype tells nobody; only the library zone sends an event. Does the Shuffler need to hear?
+    </p>
+    <p data-hrv="77" class="question" id="q-system-note">
+      Any player can drag a note off a card. Can a player remove a system note the same way?
+    </p>
+    <h2 data-hrv="43">This session</h2>
     <ol data-hrv="44">
-      <li data-hrv="45">
-        A player drags a card from the table onto their library zone, and the card disappears from view. The zone sends card.returned to the Spine.
+      <li data-hrv="78">
+        A player plays a card. The Spine sends card.played, and the card lands on the Stack, the shared square in the middle of the table, at the edge nearest its owner.
       </li>
-      <li data-hrv="46">
-        A returned card leaves the table and becomes a departing card. The Tabletop forgets it when card.arrived comes back from the Spine.
+      <li data-hrv="79">
+        Every card has an owner, and only its owner's library zone takes it back.
+      </li>
+      <li data-hrv="80">
+        The table doesn't enforce the rules of Magic: any player can move, tap, or turn over any card.
       </li>
     </ol>
     <h2 data-hrv="47">Agreed</h2>
@@ -89,6 +128,12 @@
       <li data-hrv="50">A card sits on the table until a player moves it.</li>
       <li data-hrv="51">
         If card.arrived doesn't come back in time, the departing card returns to the table just above the library zone, with a system note on it saying the return failed.
+      </li>
+      <li data-hrv="45">
+        A player drags a card from the table onto their library zone, and the card disappears from view. The zone sends card.returned to the Spine.
+      </li>
+      <li data-hrv="46">
+        A returned card leaves the table and becomes a departing card. The Tabletop forgets it when card.arrived comes back from the Spine.
       </li>
     </ul>
     <h2 data-hrv="52">Open</h2>
