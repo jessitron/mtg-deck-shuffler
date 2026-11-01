@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="120">
+<html data-hrv-next="121">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model</title>
@@ -44,7 +44,7 @@
       </g>
       <g data-hrv="19" class="box" id="box-library-zone">
         <rect data-hrv="20" x="470" y="250" width="140" height="60" rx="8"></rect>
-        <text data-hrv="21" x="540" y="280">library zone</text>
+        <text data-hrv="21" x="540" y="280">library: zone</text>
       </g>
       <g data-hrv="22" class="box outside" id="box-spine">
         <rect data-hrv="23" x="720" y="250" width="140" height="60" rx="8"></rect>
@@ -95,7 +95,7 @@
       </g>
       <g data-hrv="96" class="box" id="arrives-box-stack">
         <rect data-hrv="97" x="470" y="250" width="140" height="60" rx="8"></rect>
-        <text data-hrv="98" x="540" y="280">Stack</text>
+        <text data-hrv="98" x="540" y="280">Stack: Zone</text>
       </g>
       <g data-hrv="99" class="box outside" id="arrives-box-spine">
         <rect data-hrv="100" x="720" y="250" width="140" height="60" rx="8"></rect>
@@ -127,15 +127,24 @@
       </g>
     </svg>
     <p data-hrv="74" class="question" id="q-land">
+      <!-- @AI: yep. that's from real user feedback: it's confusing if different cards come in different ways -->
       A land comes in the same way today: it lands on the Stack, and the player drags it to their playmat. Is that how a land should arrive?
     </p>
     <p data-hrv="75" class="question" id="q-face-down">
+      <!-- @AI: remember the principle: everybody can do everything. Anyone can flip it over.
+
+Now, what I want is a "peek" option that produces an overlay visible to only the player that chose to peek.
+
+Because sometimes only one player is supposed to look at it. My players have found a solution for this: one person takes it far away on the canvas and says "don't come over here" and then looks at it. They are clever -->
       A card played face down shows its back to everyone, in the prototype, its owner included. Can the owner look at it?
     </p>
     <p data-hrv="76" class="question" id="q-graveyard">
+      <!-- @AI: the shuffler does not, but the Spine will want to hear about it. I want to send game-significant events like that to the spine (among many other things) -->
       A player drags a card from the table to their graveyard zone. The prototype tells nobody; only the library zone sends an event. Does the Shuffler need to hear?
     </p>
     <p data-hrv="77" class="question" id="q-system-note">
+      <!-- @AI: players can do anything!
+Now, a system note needs a little X on it to remove and that's the normal interaction. If it's easier to disallow anything else, we can do that, but if it's just as straightforward to make the system note a note like anything else that they can move around, great -->
       Any player can drag a note off a card. Can a player remove a system note the same way?
     </p>
     <h2 data-hrv="43">This session</h2>
@@ -170,6 +179,7 @@
         card.arrived doesn't exist yet. Something outside the Tabletop has to send it.
       </li>
       <li data-hrv="55">
+        <!-- @AI: a player can definitely remove it, just like any other thing on the screen -->
         A system note: a note on a card from the system, not from a player. What else writes one, and can a player remove it?
       </li>
     </ul>
