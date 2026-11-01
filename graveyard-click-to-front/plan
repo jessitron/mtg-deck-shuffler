@@ -1,0 +1,36 @@
+# Click-to-front in graveyard and exile (Tabletop, client only)
+
+Behaviour: clicking a card whose centre is in a graveyard or exile zone raises it to the front
+of the z-order instead of tapping. Everywhere else, click still taps. Any player may raise any card.
+
+## Changes (apps/tabletop/src/client/shapes/)
+1. zoneHitTest.ts: move `zoneAt` here from cardZoneEntry.ts, exported. Add
+   `isInDiscardZone(editor, shape)`: zoneAt(...)?.zone is "graveyard" or "exile". Centre hit test,
+   not meta.zone: discard/mill arrivals mint `meta: {}` and paste copies meta.
+2. New `cardBringToFront.ts`: `bringToFrontPartial(editor, shape)` returns `{id, type}` when the card
+   is already last in `getSortedChildIdsForParent(parentId)`, else `{id, type, index:
+   getHighestIndexForParent(parentId)}`. Always truthy, so PointingShape.onPointerUp keeps a marquee
+   alive and the write lands after markHistoryStoppingPoint (watch point 2). Not editor.bringToFront.
+3. cardTapClick.ts `handleCardClick`: first line branches to bringToFrontPartial when the card is in
+   a discard zone, before tap logic, with no microtask. Only the clicked card is raised, even in a
+   multi-select. In the multi-select microtask, skip cards in a discard zone, so a battlefield click
+   doesn't tap a selected graveyard card.
+
+## Left alone, deliberately
+- Context-menu Tap/Untap (decision 11, and it's the only in-zone untap).
+- A card tapped on the battlefield stays tapped on entering the zone.
+- Placement: cascade step, exile landing nudge. Buried-strip reachability gets measured in the spec;
+  a problem there becomes a separate yak.
+- Server `nextIndex` ignores raised cards: a buoy, not this change.
+
+## Verification
+New test/verification/verify-graveyard-front.spec.ts (Playwright): z-index observed inline on the
+shape container, compared in two browser contexts.
+- graveyard: click buried card, it's on top, not tapped, still so in 2nd context and after a click elsewhere
+- exile: same
+- seeded card.discarded card (meta {}) raises rather than taps
+- battlefield card still taps
+- mixed marquee: click battlefield card, graveyard card stays untapped; click graveyard card, nothing taps and selection survives
+- undo restores order
+Tripwires: verify-multi-untap, verify-card-rotate, verify-tap-animation, verify-zone-entry,
+verify-click-then-drag-selection, verify-drag-identity.
