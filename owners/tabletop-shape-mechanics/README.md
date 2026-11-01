@@ -43,7 +43,9 @@ a wrong *shape moving* is ours.
 5. **Passenger attachment *is* tldraw parenting.** No attachment prop on either shape.
    `PASSENGER_TYPES` (`src/shared/passengerTypes.ts`) = `mtg-counter`, `note`.
 6. **The Stack does not evict passengers**; graveyard, exile and library do
-   (`NON_BATTLEFIELD_ZONES`). Cards arrive on the Stack and keep what rides them.
+   (`NON_BATTLEFIELD_ZONES`), and so does a commander's snap onto its ghost (Jess: *"counters
+   should fall off"*). Cards arrive on the Stack and keep what rides them. The command zone is
+   not in that set: a card that fails the snap's gate keeps its riders.
 7. **Two passenger-eviction implementations, deliberately not shared.** Client
    `evictPassengers` (`cardZoneEntry.ts`) finds open spots near a zone's edge; server
    `applyCardRemoval` (`cardRemoval.ts`, no `Editor`) reparents in place as the card leaves the
@@ -67,14 +69,12 @@ a wrong *shape moving* is ours.
 | Card shell (every override declared here) | `src/client/shapes/MtgCardShapeUtil.tsx` |
 | Tap/untap + multi-select propagation | `cardTapClick.ts` (`handleCardClick`); pivot math `cardTap.ts` (`tapPartial`, `TAP_ANGLE`) |
 | Click-to-front in graveyard and exile | `cardBringToFront.ts` (`cardDrawnAtPointer`, `bringToFrontPartial`), branched from `handleCardClick` |
-| Drop/zone entry, Stack nudge, face reset, eviction | `cardZoneEntry.ts` (`handleTranslateEnd`, `evictPassengers`, `nudgeOffAnotherCard`) |
+| Drop/zone entry, Stack nudge, face reset, eviction | `cardZoneEntry.ts` (`handleTranslateEnd`, `evictPassengers`, `nudgeOffAnotherCard`); spot geometry (pure) `openSpotNearZoneEdge.ts` |
 | Commander snap onto its ghost | `cardCommandZoneSnap.ts` (`commanderSnapPartial`) |
 | Passenger gates and drag hooks | `cardPassengers.ts` |
 | Hit test and arming | `zoneHitTest.ts` (`topmostZoneAt`, `zoneAtCardCentre`, `isInDiscardZone`, `armedZoneIdSignal`, `useIsZoneArmed`, `allDraggedCardsBelongToOwner`, `allDraggedCardsAreOwnersCommander`, `useArmedLibraryZoneId`) |
 | Library-portal swallow | `cardSwallow.ts`; arming visual `LibraryPortalOverlay.tsx` via `TLComponents.InFrontOfTheCanvas` |
 | Zones, counters, life counter, title | `MtgZoneShapeUtil.tsx`, `MtgCounterShapeUtil.tsx` + `MtgCounterTool.ts`, `MtgLifeCounterShapeUtil.tsx`, `MtgTitleShapeUtil.tsx` |
-| Eviction spot geometry (pure) | `openSpotNearZoneEdge.ts` |
-| Rendering (two-faced-cards' side of the file split) | `cardRender.tsx` |
 | Stale-selection fix | `src/client/clearStaleSelectionOnPointerDown.ts` (background: `notes/RESEARCH-stale-selection-bug.md`) |
 | Context menu | `src/client/CardContextMenu.tsx`; outside-click fix `closeContextMenuBeforeOutsideClick.ts` |
 | Client registration | `src/client/TablePage.tsx`: `shapeUtils` (to both `useSync` and `<Tldraw>`), `tools`, `uiOverrides`, `components`, `onTldrawMount` |
@@ -163,9 +163,10 @@ a wrong *shape moving* is ours.
     signal — not a parallel one.
 12. **Pre-empting `handleTranslateEnd`.** `onTranslateEnd` tries the pointer zones first; a hit
     returns before `handleTranslateEnd`, so none of its side effects run. `swallowCard` calls
-    `evictPassengers` itself or riders die with the card. `commanderSnapPartial` wants them
-    skipped (a centre over the graveyard must not evict) and sets `meta.zone` itself. Any new early
-    check must re-derive what still applies. Keep:
+    `evictPassengers` itself or riders die with the card. `commanderSnapPartial` calls it too,
+    against the pointer's zone, on every snap (no `meta.zone` debounce to pass; a centre over a
+    neighbouring zone runs none of that zone's effects), and sets `meta.zone` itself. Any new
+    early check must re-derive what still applies. Keep:
     - Pointer zones only inside `select.translating`. `onTranslateEnd` also fires from
       `nudgeShapes` and align/distribute (`getChangesToTranslateShape`), where the parked pointer
       means nothing; those get the centre-based `handleTranslateEnd` alone.
@@ -183,9 +184,9 @@ a wrong *shape moving* is ours.
     `opacity: 0.3` copy, minted first so the real card's index paints over it. The prefix keeps
     `cardArrival.ts`'s `instanceId` dedup from matching it. Locking makes it inert.
     `commanderSnapPartial` shares the arming gate, so a lit zone means a snap, except for an alt-drag
-    clone: fresh shape id, copied props, refused by the `cardShapeId(instanceId)` check. It copies
-    the ghost's `w`/`h`; `rotation` and `tapped` land in one write (a hosted counter's orbit needs
-    it). Mint and look up through `cardShapeId`/`commanderGhostShapeId`.
+    clone: fresh shape id, copied props, refused by the `cardShapeId(instanceId)` check. The snap
+    lands a card out of play: the ghost's `w`/`h`, upright, untapped, `face: "front"`, `faceDown:
+    false`, riders evicted. Mint and look up through `cardShapeId`/`commanderGhostShapeId`.
 16. **Context menu.** Right-click selects the card. `DefaultContextMenu`'s `children` *replace*
     the stock content — anything not re-added is gone. tldraw's `MenuClickCapture` (not
     overridable) closes on outside click by clearing `tlmenus`, desyncing Radix so the menu never
@@ -236,15 +237,14 @@ Specs live in `apps/tabletop/test/verification/`; pure seams in `apps/tabletop/t
   `#shape:card-<id>` is the inner `HTMLContainer`, which has none.
 - **A card stays selected after a drag**, so a click within a few screen px of its edge lands on
   tldraw's resize handle and `onClick` never fires. Click 10 px in (`verify-graveyard-front`).
-- **Wait ~500 ms** after creating a shape or finishing a marquee before the next press at the
-  same point, or tldraw reads a double-click.
+- **Wait ~500 ms** after a shape create or marquee before re-pressing there, or it's a double-click.
 - **Marquee** by brushing from a point over locked furniture (locked shapes start a brush), but
   never the title bar: its input takes the pointer, no brush starts, and the old selection stays.
   `helpers.ts` holds `marqueeSelect`, `discardCard`, `isTapped`, `expectTapped`, and
   `runningAnimationDurations`.
+- **Eviction tweens for 200 ms**: measure a counter's resting spot only after it settles.
 - `.nth()` on shape locators is paint order, which changes on reparent — drag from known points.
 - tldraw culls off-viewport shapes: keep the table in view, and never move the camera after mount.
 - Stale-selection regressions must not clean up selection in the test, or they prove the test,
   not the product.
-- Focusing a custom editing input needs `setTimeout(0)` in the `isEditing` effect; `autoFocus`
-  loses to tldraw's end-of-gesture focus handling.
+- Focusing a custom editing input needs `setTimeout(0)` in `isEditing`; `autoFocus` loses to tldraw.
