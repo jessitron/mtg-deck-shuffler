@@ -48,7 +48,7 @@ export class MtgCounterShapeUtil extends BaseBoxShapeUtil<MtgCounterShape> {
       if (!el) return;
 
       // A hosted counter's local x/y/rotation don't change when the card taps — only
-      // the card's rotation does — so the counter orbits the card's (fixed) page
+      // the card's rotation does — so the counter orbits the card's page
       // center. Its local frame is always axis-aligned with the card's box (dropped
       // counters get their rotation zeroed, see cardPassengers.ts), so the orbit is
       // just offsetLocal rotated by the card's rotation before vs. after the tap.

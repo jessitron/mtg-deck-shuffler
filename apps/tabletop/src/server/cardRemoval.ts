@@ -23,12 +23,11 @@ export type CardRemovalOutcome =
   | { status: "ignored"; reason: "not-shuffler-initiated" | "no-instance-id" };
 
 /**
- * Poofs the tldraw shape for a card that left the Shuffler's Table location (ticket 07):
+ * Poofs the tldraw shape for a card that left the Shuffler's Table location:
  * the Return button, or a crafted put-in-hand/top/bottom. Filters on `occurredIn: "shuffler"`
- * so the Tabletop's own library-portal-initiated `card.returned` sends (ticket 12) don't
+ * so the Tabletop's own library-portal-initiated `card.returned` sends don't
  * bounce back and remove the very shape that swallow already handled client-side. Any
- * passenger shapes (counters/notes) are reparented to the card's own parent (always the
- * page, in practice) in place — the ticket's "attachments stay behind, detached" — since
+ * passenger shapes (counters/notes) are reparented in place to the card's own parent, since
  * there's no `Editor` instance on the server to lean on for that. The client's
  * `evictPassengers` is the other eviction path; change one, change the other.
  */
