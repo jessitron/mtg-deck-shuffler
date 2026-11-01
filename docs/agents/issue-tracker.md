@@ -1,8 +1,8 @@
 # Issue tracker: yaks
 
-Committed work lives in **yaks** — `yx`, a git-backed TODO CLI (`yx --help`). Pre-decision
-captures go to the inbox, `TODO.md` at the repo root, instead. This is a one-person project
-worked from several computers; there is no collaborative ticket system.
+Work lives in **yaks** — `yx`, a git-backed TODO CLI (`yx --help`). Captures become yaks too;
+`TODO.md` at the repo root is only a human's fallback. This is a one-person project worked from
+several computers; there is no collaborative ticket system.
 
 ## Where the state lives
 

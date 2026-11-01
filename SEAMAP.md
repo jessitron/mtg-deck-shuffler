@@ -98,11 +98,9 @@ A change is home when:
 Where the live work for this project is recorded. Landings, sea monsters, and treasures live as
 yaks — never in this doc. (Contract: the seamapping plugin's `TRACKING-ADAPTER.md`.)
 
-- inbox: `TODO.md` at the repo root — raw captures, pre-decision, for the whole fleet.
-- tracker: yaks — `yx`, post-decision work. Repo conventions: `docs/agents/issue-tracker.md`.
-
-The inbox stays `TODO.md`, overriding the yaks adapter's default: this repo has no `inbox`-tagged
-yaks, and `drop-buoy` writes a `TODO.md` line, never a yak.
+- tracker: yaks — `yx`, all captured work. Repo conventions: `docs/agents/issue-tracker.md`.
+- `TODO.md` at the repo root is not an inbox. Agents create yaks; the file is a fallback for a human
+  when creating a yak fails, and an agent converts its lines to yaks when asked.
 
 The Mountains above are mirrored onto yaks by tag: every yak carries one `@mountain=<slug>` tag —
 or `@mountain=overhead` for upkeep that climbs no Mountain. Safe Harbor is a **state**, not a Mountain, so

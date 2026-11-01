@@ -33,7 +33,7 @@ handle you can resolve; please delete it!
 
 Repo-wide conventions for how code and tests get written — e.g. no duplicating a shared
 literal (id prefix, marker string) across multiple spec files; export a named constant
-instead. See `docs/agents/coding-standards.md`.
+instead.
 
 ### Fleet-level Domain docs
 
