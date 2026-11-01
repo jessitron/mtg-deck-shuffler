@@ -16,13 +16,26 @@ import {
 
 const SEAT = "e2e-seat";
 
-function commander(instanceId: string, cardName: string) {
+const FRONT_IMAGE_URL = "https://cards.scryfall.io/normal/front/6/8/688b73bb-7952-4a1b-a878-49f13cf3ba25.jpg";
+const CARD_BACK_IMAGE_URL = "https://example.com/e2e-card-back-snap.jpg";
+const BACK_IMAGE_URL = "https://example.com/e2e-commander-back.jpg";
+
+function commander(instanceId: string, cardName: string, backImageUrl: string | null = null) {
   return {
     card: { cardDefinitionId: randomUUID(), instanceId },
     cardName,
-    frontImageUrl: "https://cards.scryfall.io/normal/front/6/8/688b73bb-7952-4a1b-a878-49f13cf3ba25.jpg",
-    backImageUrl: null,
+    frontImageUrl: FRONT_IMAGE_URL,
+    backImageUrl,
   };
+}
+
+async function chooseFromCardMenu(page: Page, card: Locator, label: string) {
+  await card.click({ button: "right" });
+  await page.getByRole("menuitem", { name: label, exact: true }).click();
+}
+
+async function expectShowingImage(card: Locator, url: string) {
+  await expect(card.locator("img")).toHaveAttribute("src", url, { timeout: 5000 });
 }
 
 function cardLocator(page: Page, instanceId: string): Locator {
@@ -178,7 +191,7 @@ test("a commander dragged with a non-commander card doesn't snap", async ({ page
   await expectCentredNear(card, dropPoint);
 });
 
-test("a commander dropped with the pointer in the zone but its centre over the graveyard keeps its counter", async ({
+test("a commander dropped in its zone sheds its counter, wherever its centre landed", async ({
   page,
   baseURL,
 }) => {
@@ -214,11 +227,61 @@ test("a commander dropped with the pointer in the zone but its centre over the g
     const counterBox = await counter.boundingBox();
     const landed = await card.boundingBox();
     if (!counterBox || !landed) throw new Error("missing bounding box");
-    expect(counterBox.x).toBeGreaterThan(landed.x);
-    expect(counterBox.x + counterBox.width).toBeLessThan(landed.x + landed.width);
-    expect(counterBox.y).toBeGreaterThan(landed.y);
-    expect(counterBox.y + counterBox.height).toBeLessThan(landed.y + landed.height);
+    const overlapsCard =
+      counterBox.x < landed.x + landed.width &&
+      counterBox.x + counterBox.width > landed.x &&
+      counterBox.y < landed.y + landed.height &&
+      counterBox.y + counterBox.height > landed.y;
+    expect(overlapsCard).toBe(false);
   }).toPass({ timeout: 5000 });
+
+  await page.waitForTimeout(300);
+  const counterSpot = await center(counter);
+  await dragCenterTo(page, card, await battlefieldPoint(page, tableSlug));
+  await expectCentredNear(counter, counterSpot);
+});
+
+test("a face-down commander dropped in its zone turns face up", async ({ page, baseURL }) => {
+  const tableSlug = `verify-cmdr-snap-facedown-${Date.now()}`;
+  const instanceId = randomUUID();
+  await joinSeat(page, baseURL, tableSlug, SEAT, "Jess", {
+    cardBackImageUrl: CARD_BACK_IMAGE_URL,
+    commanders: [commander(instanceId, "Kenrith")],
+  });
+  await openTable(page, tableSlug);
+  const card = cardLocator(page, instanceId);
+  await expect(card).toBeAttached();
+  await zoomToFit(page);
+
+  await dragCenterTo(page, card, await battlefieldPoint(page, tableSlug));
+  await chooseFromCardMenu(page, card, "Turn face down");
+  await expectShowingImage(card, CARD_BACK_IMAGE_URL);
+
+  await dragCenterTo(page, card, offCentrePoint(await commandZoneBox(page, tableSlug, SEAT)));
+
+  await expectCovering(card, ghostLocator(page, instanceId));
+  await expectShowingImage(card, FRONT_IMAGE_URL);
+});
+
+test("a transformed commander dropped in its zone goes back to its front face", async ({ page, baseURL }) => {
+  const tableSlug = `verify-cmdr-snap-back-${Date.now()}`;
+  const instanceId = randomUUID();
+  await joinSeat(page, baseURL, tableSlug, SEAT, "Jess", {
+    commanders: [commander(instanceId, "Esika", BACK_IMAGE_URL)],
+  });
+  await openTable(page, tableSlug);
+  const card = cardLocator(page, instanceId);
+  await expect(card).toBeAttached();
+  await zoomToFit(page);
+
+  await dragCenterTo(page, card, await battlefieldPoint(page, tableSlug));
+  await chooseFromCardMenu(page, card, "Transform");
+  await expectShowingImage(card, BACK_IMAGE_URL);
+
+  await dragCenterTo(page, card, offCentrePoint(await commandZoneBox(page, tableSlug, SEAT)));
+
+  await expectCovering(card, ghostLocator(page, instanceId));
+  await expectShowingImage(card, FRONT_IMAGE_URL);
 });
 
 test("an arrow-key nudge with the pointer parked in the command zone doesn't snap", async ({ page, baseURL }) => {
