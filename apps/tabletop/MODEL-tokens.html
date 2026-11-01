@@ -23,7 +23,8 @@
   <body data-hrv="1">
     <h1 data-hrv="2">The Tabletop: tokens</h1>
     <p data-hrv="3">
-      Read first: <a data-hrv="4" href="OVERVIEW.html">the overview</a>, for where the Tabletop sits among its neighbours. Sibling page: <a data-hrv="5" href="MODEL.html">cards on the table</a>; its Agreed sentences are true here too.
+      <!-- @AI: Let's add a section with a table about tokens vs cards. What they have in common, what is different. -->
+      Read first: <a data-hrv="4" href="OVERVIEW.html">the overview</a>, for where the Tabletop sits among its neighbours. Sibling page: <a data-hrv="5" href="MODEL.html">cards on the table</a>; its Agreed sentences are true here too.<br><br>Scope: image-sourced tokens. Out of scope: deck-sourced tokens (from Archidekt), copy tokens (by duplicating a card).<br><br>Purpose: Anything can be a token in Magic, from a coin to an old business card with stats scrawled on it. In our Tabletop, tokens are usually represented by pasted-in images. We want to make image-sourced tokens first-class.
     </p>
     <section data-hrv="7" id="story-creates">
       <h2 data-hrv="8">A player creates an image-sourced token on the table</h2>
@@ -88,7 +89,8 @@
         </g>
       </svg>
       <p data-hrv="37">
-        The prototype has no token. A player stands one in with a sticky note or a dropped image, and the Spine hears nothing of it.
+        <!-- @AI: I usually hate dates but we are stating something about the code that we explicitly plan to change. -->
+        Current state (11/01/2026): The prototype has no concept of token. A player stands one in with a sticky note or a dropped image, and the Spine hears nothing of it.
       </p>
       <p data-hrv="60" class="legend">
         A pink box is a question for you. A gray struck-through one is answered, and goes away next turn.
@@ -164,7 +166,12 @@
       </svg>
     </section>
     <section data-hrv="147" id="story-pile">
-      <h2 data-hrv="148">A player makes a token pile</h2>
+      <h2 data-hrv="148">
+        <!-- @AI: ok I see a need for a lifecycle-of-image-sourced-tokens diagram.
+
+Let's not write it, put it in the retro and I'll do it in the next phase -->
+        A player makes a token pile
+      </h2>
       <svg data-hrv="149" viewBox="0 0 880 300" role="img" aria-label="A player makes a token pile: Player drags an Image into the token Zone, where a TokenPile is created and placed, inside the Tabletop; the Spine outside">
         <g data-hrv="150" class="boundary" id="pile-boundary-tabletop">
           <rect data-hrv="151" x="8" y="8" width="680" height="284" rx="14"></rect>
@@ -215,7 +222,7 @@
       </p>
       <ul data-hrv="143">
         <li data-hrv="268">
-          token.created carries the image the token displays, since that's what an AI interpreter will look at.
+          token.created carries the image the token displays, since that's what defines the image-sourced token
         </li>
       </ul>
       <p data-hrv="232">☐ Looks good.</p>
