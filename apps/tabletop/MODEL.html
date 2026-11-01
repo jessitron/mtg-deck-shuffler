@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="159">
+<html data-hrv-next="167">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model</title>
@@ -122,28 +122,13 @@
         <text data-hrv="116" x="340" y="160">owns</text>
       </g>
     </svg>
-    <p data-hrv="74" class="question" id="q-land">
-      <s>A land comes in the same way today: it lands on the Stack, and the player drags it to their playmat. Is that how a land should arrive?</s>
-    </p>
-    <p data-hrv="75" class="question" id="q-face-down">
-      <s>A card played face down shows its back to everyone, in the prototype, its owner included. Can the owner look at it?</s>
-    </p>
-    <p data-hrv="76" class="question" id="q-graveyard">
-      <s>A player drags a card from the table to their graveyard zone. The prototype tells nobody; only the library zone sends an event. Does the Shuffler need to hear?</s>
-    </p>
-    <p data-hrv="77" class="question" id="q-system-note">
-      <s>Any player can drag a note off a card. Can a player remove a system note the same way?</s>
-    </p>
     <p data-hrv="121" class="question" id="q-other-arrivals">
-      <!-- @AI: yes they do. Commanders begin the game in the command zone. They can be dropped onto the library (well, they can't in the prototype, but I want them to be able to) to return to the Shuffler, because commanders can be sent to your hand by effects.
-
-card.discarded has both a meaning in the game, plus the card lands conveniently in the graveyard. -->
-      Two other ways in, in the prototype: card.discarded lands straight in the graveyard zone, and commanders start in the command zone. Do those stay different from a played card?
+      <s>Two other ways in, in the prototype: card.discarded lands straight in the graveyard zone, and commanders start in the command zone. Do those stay different from a played card?</s>
     </p>
     <h2 data-hrv="122" id="story-handles">A player handles a card on the table</h2>
-    <svg data-hrv="123" viewBox="0 0 880 340" role="img" aria-label="A player handles a card: Player, Card, graveyard zone inside the Tabletop; the Spine outside">
+    <svg data-hrv="123" viewBox="0 0 880 380" role="img" aria-label="A player handles a card: Player, Card, graveyard zone inside the Tabletop; the Spine outside">
       <g data-hrv="124" class="boundary" id="handles-boundary-tabletop">
-        <rect data-hrv="125" x="8" y="8" width="680" height="324" rx="14"></rect>
+        <rect data-hrv="125" x="8" y="8" width="680" height="364" rx="14"></rect>
         <text data-hrv="126" x="22" y="32">Tabletop</text>
       </g>
       <g data-hrv="127" class="box" id="handles-box-player">
@@ -176,22 +161,51 @@ card.discarded has both a meaning in the game, plus the card lands conveniently 
       </g>
       <g data-hrv="148" class="arrow" id="handles-arrow-graveyard-spine">
         <line data-hrv="149" x1="625" y1="280" x2="715" y2="280"></line>
-        <text data-hrv="150" x="665" y="268">game event</text>
+        <text data-hrv="150" x="665" y="268">domain event</text>
+      </g>
+      <g data-hrv="159" class="arrow" id="handles-arrow-card-spine">
+        <path data-hrv="160" d="M340,312 Q570,372 790,315" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
+        <text data-hrv="161" x="570" y="362">physical event</text>
       </g>
     </svg>
     <p data-hrv="151" class="question" id="q-peek-seen">
-      <!-- @AI: no, because it's a private overlay separate from the tabletop, the peek is like a preview, a modal, it isn't ON the table -->
-      When a player peeks, do the other players see that they're peeking?
+      <s>When a player peeks, do the other players see that they're peeking?</s>
     </p>
     <p data-hrv="152" class="question" id="q-game-significant">
-      <!-- @AI: Here's the thing: my goal is to tell the Spine about _everything_ a player does, because later, I want an AI to interpret what's happening in the game.
-But there's some moves that we _know_ affect game state, and others that we don't think do. Moving a card around in the same zone is a physical event, while moving a card between zones is definitely game-significant.
-
-In the contracts:   significance: "physical" | "domain" | "administrative"; -->
-      Which moves are game-significant? A drag to the graveyard zone is. Is a tap? A card turned over? A card moved across the table?
+      <s>Which moves are game-significant? A drag to the graveyard zone is. Is a tap? A card turned over? A card moved across the table?</s>
+    </p>
+    <p data-hrv="162" class="question" id="q-tap">
+      A tap and a card turned over: physical or domain?
+    </p>
+    <p data-hrv="163" class="question" id="q-no-zone">
+      A player drags a card off the Stack onto bare table, in no zone. Is that a move between zones?
     </p>
     <h2 data-hrv="43">This session</h2>
     <ol data-hrv="44">
+      <li data-hrv="164">
+        The Tabletop tells the Spine everything a player does, so that an AI can interpret the game later.
+      </li>
+      <li data-hrv="155">
+        Any player can peek at a face-down card: its face shows in a private overlay, off the table, like a preview. The other players don't see it happen.
+      </li>
+      <li data-hrv="156">
+        A card moved between zones is a domain event; a card moved around within a zone is a physical event. The Shuffler doesn't hear a card dragged to a graveyard zone.
+      </li>
+      <li data-hrv="157">A player removes a system note (maybe it'll have an X on it).</li>
+      <li data-hrv="165">
+        A commander begins the game in the command zone. A player can drop it on the library zone to return it to the Shuffler.
+      </li>
+      <li data-hrv="166">
+        A discarded card lands in the graveyard zone: card.discarded carries a meaning in the game, and it saves the drag.
+      </li>
+    </ol>
+    <h2 data-hrv="47">Agreed</h2>
+    <ul data-hrv="48">
+      <li data-hrv="49">Each player has a library zone, which represents their library.</li>
+      <li data-hrv="50">A card sits on the table until a player moves it.</li>
+      <li data-hrv="51">
+        If card.arrived doesn't come back in time, the departing card returns to the table just above the library zone, with a system note on it saying the return failed.
+      </li>
       <li data-hrv="80">
         Everybody can do everything: the table doesn't enforce the rules of Magic, and any player can move, tap, turn over, or remove anything on it.
       </li>
@@ -200,21 +214,6 @@ In the contracts:   significance: "physical" | "domain" | "administrative"; -->
       </li>
       <li data-hrv="154">
         The library zone and the Stack are both zones. A library zone belongs to one player; the Stack belongs to all of them.
-      </li>
-      <li data-hrv="155">
-        Any player can peek at a face-down card: its face shows in an overlay only that player sees.
-      </li>
-      <li data-hrv="156">
-        A card dragged to a graveyard zone is a game-significant move, so the zone sends an event to the Spine. The Shuffler doesn't hear it.
-      </li>
-      <li data-hrv="157">A player removes a system note (maybe it'll have an X on it).</li>
-    </ol>
-    <h2 data-hrv="47">Agreed</h2>
-    <ul data-hrv="48">
-      <li data-hrv="49">Each player has a library zone, which represents their library.</li>
-      <li data-hrv="50">A card sits on the table until a player moves it.</li>
-      <li data-hrv="51">
-        If card.arrived doesn't come back in time, the departing card returns to the table just above the library zone, with a system note on it saying the return failed.
       </li>
       <li data-hrv="78">
         A player plays a card. The Spine sends card.played, and the card lands on the Stack, the shared square in the middle of the table, at the edge nearest its owner.
@@ -238,7 +237,7 @@ In the contracts:   significance: "physical" | "domain" | "administrative"; -->
         A system note: a note on a card from the system, not from a player. What else writes one?
       </li>
       <li data-hrv="158">
-        Peek needs the Tabletop to know which player is looking. In the prototype, every screen sees the same table and none of them knows whose it is.
+        Every event names the player who did it. In the prototype, no screen knows which player is at it.
       </li>
     </ul>
   </body>
