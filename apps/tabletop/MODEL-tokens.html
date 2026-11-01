@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="146">
+<html data-hrv-next="190">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model: tokens</title>
@@ -25,7 +25,7 @@
     </p>
     <section data-hrv="7" id="story-creates">
       <h2 data-hrv="8">A player creates a token on the table</h2>
-      <svg data-hrv="9" viewBox="0 0 880 380" role="img" aria-label="A player creates a token: Player drags a Token pile made from an Image; the pile generates Tokens, which sit on the Battlefield, inside the Tabletop; the Spine outside">
+      <svg data-hrv="9" viewBox="0 0 880 380" role="img" aria-label="A player creates a token: Player drags from a Token pile made from an Image; the pile generates Tokens, dragged to the Battlefield, inside the Tabletop; the Spine outside">
         <defs data-hrv="10">
           <marker data-hrv="11" id="head" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
             <path data-hrv="12" d="M0,0 L10,5 L0,10 z" fill="#444"></path>
@@ -36,8 +36,8 @@
           <text data-hrv="15" x="22" y="32">Tabletop</text>
         </g>
         <g data-hrv="16" class="box" id="creates-box-player">
-          <rect data-hrv="17" x="30" y="40" width="140" height="60" rx="8"></rect>
-          <text data-hrv="18" x="100" y="70">Player</text>
+          <rect data-hrv="17" x="20" y="40" width="140" height="60" rx="8"></rect>
+          <text data-hrv="18" x="90" y="70">Player</text>
         </g>
         <g data-hrv="19" class="box" id="creates-box-table">
           <rect data-hrv="20" x="20" y="250" width="140" height="60" rx="8"></rect>
@@ -73,12 +73,12 @@
           <text data-hrv="27" x="790" y="280">Spine</text>
         </g>
         <g data-hrv="28" class="arrow" id="creates-arrow-player-token">
-          <line data-hrv="29" x1="170" y1="70" x2="245" y2="70"></line>
-          <text data-hrv="30" x="207" y="58">drags</text>
+          <line data-hrv="29" x1="160" y1="70" x2="245" y2="70"></line>
+          <text data-hrv="30" x="202" y="58">drags from</text>
         </g>
         <g data-hrv="31" class="arrow" id="creates-arrow-token-table">
           <line data-hrv="32" x1="250" y1="280" x2="165" y2="280"></line>
-          <text data-hrv="33" x="207" y="268">sits on</text>
+          <text data-hrv="33" x="207" y="268">dragged to</text>
         </g>
         <g data-hrv="34" class="arrow" id="creates-arrow-token-spine">
           <line data-hrv="35" x1="390" y1="280" x2="715" y2="280"></line>
@@ -95,30 +95,19 @@
         A pink box is a question for you. A struck-through one is answered, and goes away next turn.
       </p>
       <p data-hrv="86" class="question">
-        <!-- @AI: right?? this is a good question. We could add right-click to an image. But I was thinking: we make a "token" zone on the board, and if a player drags an image into it, it creates a token pile! -->
-        How does an image become a token pile: does a player turn an image already on the table into one, or is there a tool that asks for an image?
+        <s>How does an image become a token pile: does a player turn an image already on the table into one, or is there a tool that asks for an image?</s>
       </p>
       <p data-hrv="87" class="question">
-        <!-- @AI: every library zone. -->
-        A token has no owner, so does every library zone poof it, or only the library of the player who dragged it?
+        <s>A token has no owner, so does every library zone poof it, or only the library of the player who dragged it?</s>
       </p>
       <p data-hrv="88" class="question">
-        <!-- @AI: same as the card, which is per-zone iirc -->
-        What does the Spine hear when a token goes poof: one event whichever place took it, or a different event for graveyard, exile, library, and pile?
+        <s>What does the Spine hear when a token goes poof: one event whichever place took it, or a different event for graveyard, exile, library, and pile?</s>
       </p>
       <p data-hrv="89" class="question">
-        <!-- @AI: the sentence just didn't make sense in the context of my longer description, imo -->
-        About "A token sits on the battlefield until a player moves it", which you errr'd: is the trouble "on the battlefield", since a token lands anywhere outside the pile, or "until a player moves it", or something else?
+        <s>About "A token sits on the battlefield until a player moves it", which you errr'd: is the trouble "on the battlefield", since a token lands anywhere outside the pile, or "until a player moves it", or something else?</s>
       </p>
-      <p data-hrv="61" class="question">
-        <s>Tell me about tokens, in any order, as much as you like: what they are, where they come from, how a game uses them.</s>
-      </p>
-      <p data-hrv="62" class="question">
-        <s>Whose token pile is it: one per player, or one for the table?</s>
-      </p>
-      <p data-hrv="63" class="question"><s>How does a token get into a token pile?</s></p>
-      <p data-hrv="64" class="question">
-        <s>When a player drags a token out, is the pile one shorter, or does it still hold that token?</s>
+      <p data-hrv="146" class="question">
+        If dragging from a pile generates a token, how does a player move the pile itself?
       </p>
     </section>
     <section data-hrv="90" id="story-poof">
@@ -175,9 +164,61 @@
         </g>
         <g data-hrv="129" class="arrow" id="poof-arrow-token-spine">
           <path data-hrv="130" d="M310,180 Q540,410 790,183" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
-          <text data-hrv="131" x="560" y="325"><!-- @AI: whenever it changes zones, that event goes to the spine as a domain event, just like a card. Generally, it makes events just like a card. -->?: DomainEvent</text>
+          <text data-hrv="131" x="560" y="325">token.discarded, ...: DomainEvent</text>
         </g>
       </svg>
+    </section>
+    <section data-hrv="147" id="story-pile">
+      <h2 data-hrv="148">A player makes a token pile</h2>
+      <svg data-hrv="149" viewBox="0 0 880 300" role="img" aria-label="A player makes a token pile: Player drags an Image into the token Zone, which creates a Token pile, inside the Tabletop; the Spine outside">
+        <g data-hrv="150" class="boundary" id="pile-boundary-tabletop">
+          <rect data-hrv="151" x="8" y="8" width="680" height="284" rx="14"></rect>
+          <text data-hrv="152" x="22" y="32">Tabletop</text>
+        </g>
+        <g data-hrv="153" class="box" id="pile-box-player">
+          <rect data-hrv="154" x="30" y="50" width="140" height="60" rx="8"></rect>
+          <text data-hrv="155" x="100" y="80">Player</text>
+        </g>
+        <g data-hrv="156" class="box" id="pile-box-image">
+          <rect data-hrv="157" x="250" y="50" width="140" height="60" rx="8"></rect>
+          <text data-hrv="158" x="320" y="80">Image</text>
+        </g>
+        <g data-hrv="159" class="box" id="pile-box-token-zone">
+          <rect data-hrv="160" x="500" y="50" width="150" height="60" rx="8"></rect>
+          <text data-hrv="161" x="575" y="80">token: Zone</text>
+        </g>
+        <g data-hrv="162" class="box" id="pile-box-token-pile">
+          <rect data-hrv="163" x="250" y="190" width="140" height="60" rx="8"></rect>
+          <text data-hrv="164" x="320" y="220">Token pile</text>
+        </g>
+        <g data-hrv="165" class="box outside" id="pile-box-spine">
+          <rect data-hrv="166" x="720" y="190" width="140" height="60" rx="8"></rect>
+          <text data-hrv="167" x="790" y="220">Spine</text>
+        </g>
+        <g data-hrv="168" class="arrow" id="pile-arrow-player-image">
+          <line data-hrv="169" x1="170" y1="80" x2="245" y2="80"></line>
+          <text data-hrv="170" x="207" y="68">drags</text>
+        </g>
+        <g data-hrv="171" class="arrow" id="pile-arrow-image-zone">
+          <line data-hrv="172" x1="390" y1="80" x2="495" y2="80"></line>
+          <text data-hrv="173" x="443" y="68">dragged into</text>
+        </g>
+        <g data-hrv="174" class="arrow" id="pile-arrow-zone-pile">
+          <line data-hrv="175" x1="530" y1="110" x2="395" y2="195"></line>
+          <text data-hrv="176" x="510" y="165">creates</text>
+        </g>
+        <g data-hrv="177" class="arrow" id="pile-arrow-pile-spine">
+          <line data-hrv="178" x1="390" y1="220" x2="715" y2="220"></line>
+          <text data-hrv="179" x="540" y="242">token.pile-created: AdministrativeEvent</text>
+        </g>
+      </svg>
+      <p data-hrv="180" class="question">
+        Is there one token zone on the table, or one for each player?
+      </p>
+      <p data-hrv="181" class="question">
+        Does a token pile stay in the token zone, or can it sit anywhere on the table?
+      </p>
+      <p data-hrv="182" class="question">How does a token pile go away?</p>
     </section>
     <section data-hrv="42" id="this-session">
       <h2 data-hrv="43">This session</h2>
@@ -186,10 +227,15 @@
       </p>
       <ul data-hrv="143">
         <li data-hrv="144">
-          <!-- @AI: wait we haven't talked about dragging token piles. I guess you could though, why not? -->
-          Any player can drag any token pile. Sharing one is the players' choice, and the table doesn't enforce it.
+          Any player can drag from any token pile. Sharing one is the players' choice, and the table doesn't enforce it.
         </li>
-        <li data-hrv="145">The counters and notes on a token go with it when it goes poof.</li>
+        <li data-hrv="183">A player can move a token pile.</li>
+        <li data-hrv="184">
+          Each zone has its own event, as card.discarded and card.returned do: a token dragged to the graveyard sends token.discarded.
+        </li>
+        <li data-hrv="185">
+          The Tabletop sends token.pile-created to the Spine, an administrative event, since a pile is table bookkeeping and not gameplay.
+        </li>
       </ul>
     </section>
     <section data-hrv="48" id="agreed">
@@ -216,13 +262,20 @@
         <li data-hrv="74">
           A token dragged onto the library disappears (poof). It can't be put into your hand.
         </li>
+        <li data-hrv="186">Every library zone poofs a token.</li>
+        <li data-hrv="145">The counters and notes on a token go with it when it goes poof.</li>
+        <li data-hrv="187">
+          A player drags an image into the token zone, and it creates a token pile.
+        </li>
+        <li data-hrv="188">
+          Whenever a token changes zones, a domain event goes to the Spine, just like a card. Generally, a token makes events just like a card.
+        </li>
         <li data-hrv="70">A token has no owner; there's no point in one.</li>
         <li data-hrv="71">
           A token is just an image. We don't know what the image represents, currently.
         </li>
         <li data-hrv="46">
-          <!-- @AI: currentlly. Archidekt supports adding tokens to decks, so someday this will change -->
-          A token comes from no deck: no Shuffler knows it, and it doesn't arrive through card.played.
+          Currently a token comes from no deck: no Shuffler knows it, and it doesn't arrive through card.played. Archidekt supports adding tokens to decks, so someday this will change.
         </li>
         <li data-hrv="47">
           The Tabletop sends token.created to the Spine, a domain event that names the player who made the token.
@@ -230,17 +283,16 @@
       </ul>
     </section>
     <section data-hrv="51" id="open">
-      <h2 data-hrv="52">
-        <!-- @AI: what is the difference between open and a pink question? -->
-        Open
-      </h2>
-      <p data-hrv="72" class="legend">Unanswered.</p>
+      <h2 data-hrv="52">Open</h2>
+      <p data-hrv="72" class="legend">
+        Unanswered, and it can wait. A pink box wants your answer this turn; an Open item stays here across sessions until one takes it up.
+      </p>
       <ul data-hrv="53">
         <li data-hrv="73">
           The battlefield and the table: the same place, or is the battlefield a part of the table?
         </li>
-        <li data-hrv="140">
-          "A token is just an image" stays in Agreed, and a token can also tap and carry counters. Does the sentence want to change, or does it only say what we know of a token?
+        <li data-hrv="189">
+          The contracts have no event for a move into exile yet, for a card or a token.
         </li>
         <li data-hrv="141">
           Is a token pile a Zone? A token goes poof on it, the way it does on graveyard, exile, and library.
