@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="273">
+<html>
   <head>
     <meta charset="utf-8">
     <title>Tabletop model: tokens</title>
@@ -20,344 +20,320 @@
   .arrow text.halo { paint-order: stroke; stroke: #fff; stroke-width: 5px; }
 </style>
   </head>
-  <body data-hrv="1">
-    <h1 data-hrv="2">The Tabletop: tokens</h1>
-    <p data-hrv="3">
-      <!-- @AI: Let's add a section with a table about tokens vs cards. What they have in common, what is different. -->
-      Read first: <a data-hrv="4" href="OVERVIEW.html">the overview</a>, for where the Tabletop sits among its neighbours. Sibling page: <a data-hrv="5" href="MODEL.html">cards on the table</a>; its Agreed sentences are true here too.<br><br>Scope: image-sourced tokens. Out of scope: deck-sourced tokens (from Archidekt), copy tokens (by duplicating a card).<br><br>Purpose: Anything can be a token in Magic, from a coin to an old business card with stats scrawled on it. In our Tabletop, tokens are usually represented by pasted-in images. We want to make image-sourced tokens first-class.
+  <body>
+    <h1>The Tabletop: tokens</h1>
+    <p>
+      Read first: <a href="OVERVIEW.html">the overview</a>, for where the Tabletop sits among its neighbours. Sibling page: <a href="MODEL.html">cards on the table</a>; its Agreed sentences are true here too.
     </p>
-    <section data-hrv="7" id="story-creates">
-      <h2 data-hrv="8">A player creates an image-sourced token on the table</h2>
-      <svg data-hrv="9" viewBox="0 0 880 380" role="img" aria-label="A player creates an image-sourced token: Player drags from a Token pile made from an Image; the pile generates Tokens, dragged to the Battlefield, inside the Tabletop; the Spine outside">
-        <defs data-hrv="10">
-          <marker data-hrv="11" id="head" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-            <path data-hrv="12" d="M0,0 L10,5 L0,10 z" fill="#444"></path>
+    <p>
+      Scope: image-sourced tokens. Out of scope: deck-sourced tokens (from Archidekt), copy tokens (by duplicating a card).
+    </p>
+    <p>
+      Purpose: Anything can be a token in Magic, from a coin to an old business card with stats scrawled on it. In our Tabletop, tokens are usually represented by pasted-in images. We want to make image-sourced tokens first-class.
+    </p>
+    <section id="story-creates">
+      <h2>A player creates an image-sourced token on the table</h2>
+      <svg viewBox="0 0 880 380" role="img" aria-label="A player creates an image-sourced token: Player drags from a Token pile made from an Image; the pile generates Tokens, dragged to the Battlefield, inside the Tabletop; the Spine outside">
+        <defs>
+          <marker id="head" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#444"></path>
           </marker>
         </defs>
-        <g data-hrv="13" class="boundary" id="creates-boundary-tabletop">
-          <rect data-hrv="14" x="8" y="8" width="680" height="364" rx="14"></rect>
-          <text data-hrv="15" x="22" y="32">Tabletop</text>
+        <g class="boundary" id="creates-boundary-tabletop">
+          <rect x="8" y="8" width="680" height="364" rx="14"></rect>
+          <text x="22" y="32">Tabletop</text>
         </g>
-        <g data-hrv="16" class="box" id="creates-box-player">
-          <rect data-hrv="17" x="20" y="40" width="130" height="60" rx="8"></rect>
-          <text data-hrv="18" x="85" y="70">Player</text>
+        <g class="box" id="creates-box-player">
+          <rect x="20" y="40" width="130" height="60" rx="8"></rect>
+          <text x="85" y="70">Player</text>
         </g>
-        <g data-hrv="19" class="box" id="creates-box-table">
-          <rect data-hrv="20" x="20" y="250" width="140" height="60" rx="8"></rect>
-          <text data-hrv="21" x="90" y="280">Battlefield</text>
+        <g class="box" id="creates-box-table">
+          <rect x="20" y="250" width="140" height="60" rx="8"></rect>
+          <text x="90" y="280">Battlefield</text>
         </g>
-        <g data-hrv="22" class="box" id="creates-box-token">
-          <rect data-hrv="23" x="250" y="250" width="140" height="60" rx="8"></rect>
-          <text data-hrv="24" x="320" y="280">Token</text>
+        <g class="box" id="creates-box-token">
+          <rect x="250" y="250" width="140" height="60" rx="8"></rect>
+          <text x="320" y="280">Token</text>
         </g>
-        <g data-hrv="54" class="box" id="creates-box-token-pile">
-          <rect data-hrv="55" x="235" y="40" width="170" height="60" rx="8"></rect>
-          <text data-hrv="56" x="320" y="70">TokenPile</text>
+        <g class="box" id="creates-box-token-pile">
+          <rect x="235" y="40" width="170" height="60" rx="8"></rect>
+          <text x="320" y="70">TokenPile</text>
         </g>
-        <g data-hrv="57" class="arrow" id="creates-arrow-pile-token">
-          <line data-hrv="58" x1="320" y1="100" x2="320" y2="245"></line>
-          <text data-hrv="59" x="365" y="175">generates</text>
-          <text data-hrv="75" x="334" y="238">*</text>
+        <g class="arrow" id="creates-arrow-pile-token">
+          <line x1="320" y1="100" x2="320" y2="245"></line>
+          <text x="365" y="175">generates</text>
+          <text x="334" y="238">*</text>
         </g>
-        <g data-hrv="76" class="box" id="creates-box-image">
-          <rect data-hrv="77" x="500" y="40" width="140" height="60" rx="8"></rect>
-          <text data-hrv="78" x="570" y="70">Image</text>
+        <g class="box" id="creates-box-image">
+          <rect x="500" y="40" width="140" height="60" rx="8"></rect>
+          <text x="570" y="70">Image</text>
         </g>
-        <g data-hrv="79" class="arrow" id="creates-arrow-pile-image">
-          <line data-hrv="80" x1="405" y1="70" x2="495" y2="70"></line>
-          <text data-hrv="81" x="450" y="58">made from</text>
+        <g class="arrow" id="creates-arrow-pile-image">
+          <line x1="405" y1="70" x2="495" y2="70"></line>
+          <text x="450" y="58">made from</text>
         </g>
-        <g data-hrv="82" class="arrow" id="creates-arrow-token-image">
-          <line data-hrv="83" x1="390" y1="250" x2="545" y2="105"></line>
-          <text data-hrv="84" x="512" y="195">looks like</text>
+        <g class="arrow" id="creates-arrow-token-image">
+          <line x1="390" y1="250" x2="545" y2="105"></line>
+          <text x="512" y="195">looks like</text>
         </g>
-        <g data-hrv="25" class="box outside" id="creates-box-spine">
-          <rect data-hrv="26" x="720" y="250" width="140" height="60" rx="8"></rect>
-          <text data-hrv="27" x="790" y="280">Spine</text>
+        <g class="box outside" id="creates-box-spine">
+          <rect x="720" y="250" width="140" height="60" rx="8"></rect>
+          <text x="790" y="280">Spine</text>
         </g>
-        <g data-hrv="28" class="arrow" id="creates-arrow-player-token">
-          <line data-hrv="29" x1="150" y1="70" x2="230" y2="70"></line>
-          <text data-hrv="30" x="190" y="58">drags from</text>
+        <g class="arrow" id="creates-arrow-player-token">
+          <line x1="150" y1="70" x2="230" y2="70"></line>
+          <text x="190" y="58">drags from</text>
         </g>
-        <g data-hrv="31" class="arrow" id="creates-arrow-token-table">
-          <line data-hrv="32" x1="250" y1="280" x2="165" y2="280"></line>
-          <text data-hrv="33" x="207" y="268">dragged to</text>
+        <g class="arrow" id="creates-arrow-token-table">
+          <line x1="250" y1="280" x2="165" y2="280"></line>
+          <text x="207" y="268">dragged to</text>
         </g>
-        <g data-hrv="34" class="arrow" id="creates-arrow-token-spine">
-          <line data-hrv="35" x1="390" y1="280" x2="715" y2="280"></line>
-          <text data-hrv="36" x="553" y="268">token.created: DomainEvent</text>
+        <g class="arrow" id="creates-arrow-token-spine">
+          <line x1="390" y1="280" x2="715" y2="280"></line>
+          <text x="553" y="268">token.created: DomainEvent</text>
         </g>
       </svg>
-      <p data-hrv="37">
-        <!-- @AI: I usually hate dates but we are stating something about the code that we explicitly plan to change. -->
+      <p>
         Current state (11/01/2026): The prototype has no concept of token. A player stands one in with a sticky note or a dropped image, and the Spine hears nothing of it.
       </p>
-      <p data-hrv="60" class="legend">
+      <p class="legend">
         A pink box is a question for you. A gray struck-through one is answered, and goes away next turn.
       </p>
-      <p data-hrv="242" class="question">
-        <s>What does token.created carry, so that an AI interpreting the game can tell a Soldier from a Treasure? We don't know what the image represents, and every token from a pile looks the same.</s>
-      </p>
-      <p data-hrv="262" class="question">
-        <s>Five Soldiers at once: is that five drags, or is there a way to make several in one go?</s>
-      </p>
     </section>
-    <section data-hrv="90" id="story-poof">
-      <h2 data-hrv="91">A token goes poof</h2>
-      <p data-hrv="267">It disappears with a <em>poof</em> animation.</p>
-      <svg data-hrv="92" viewBox="0 0 880 380" role="img" aria-label="A token goes poof: Player drags a Token onto a Token pile, graveyard, exile, or library, inside the Tabletop; the Spine outside">
-        <g data-hrv="93" class="boundary" id="poof-boundary-tabletop">
-          <rect data-hrv="94" x="8" y="8" width="680" height="364" rx="14"></rect>
-          <text data-hrv="95" x="22" y="32">Tabletop</text>
+    <section id="story-poof">
+      <h2>A token goes poof</h2>
+      <p>It disappears with a <em>poof</em> animation.</p>
+      <svg viewBox="0 0 880 380" role="img" aria-label="A token goes poof: Player drags a Token onto a Token pile, graveyard, exile, or library, inside the Tabletop; the Spine outside">
+        <g class="boundary" id="poof-boundary-tabletop">
+          <rect x="8" y="8" width="680" height="364" rx="14"></rect>
+          <text x="22" y="32">Tabletop</text>
         </g>
-        <g data-hrv="190" class="box" id="poof-box-player">
-          <rect data-hrv="191" x="20" y="118" width="110" height="60" rx="8"></rect>
-          <text data-hrv="192" x="75" y="148">Player</text>
+        <g class="box" id="poof-box-player">
+          <rect x="20" y="118" width="110" height="60" rx="8"></rect>
+          <text x="75" y="148">Player</text>
         </g>
-        <g data-hrv="193" class="box" id="poof-box-token">
-          <rect data-hrv="194" x="180" y="118" width="120" height="60" rx="8"></rect>
-          <text data-hrv="195" x="240" y="148">Token</text>
+        <g class="box" id="poof-box-token">
+          <rect x="180" y="118" width="120" height="60" rx="8"></rect>
+          <text x="240" y="148">Token</text>
         </g>
-        <g data-hrv="196" class="box" id="poof-box-pile">
-          <rect data-hrv="197" x="500" y="25" width="170" height="50" rx="8"></rect>
-          <text data-hrv="198" x="585" y="50">TokenPile</text>
+        <g class="box" id="poof-box-pile">
+          <rect x="500" y="25" width="170" height="50" rx="8"></rect>
+          <text x="585" y="50">TokenPile</text>
         </g>
-        <g data-hrv="199" class="box" id="poof-box-graveyard">
-          <rect data-hrv="200" x="500" y="90" width="170" height="50" rx="8"></rect>
-          <text data-hrv="201" x="585" y="115">graveyard: Zone</text>
+        <g class="box" id="poof-box-graveyard">
+          <rect x="500" y="90" width="170" height="50" rx="8"></rect>
+          <text x="585" y="115">graveyard: Zone</text>
         </g>
-        <g data-hrv="202" class="box" id="poof-box-exile">
-          <rect data-hrv="203" x="500" y="155" width="170" height="50" rx="8"></rect>
-          <text data-hrv="204" x="585" y="180">exile: Zone</text>
+        <g class="box" id="poof-box-exile">
+          <rect x="500" y="155" width="170" height="50" rx="8"></rect>
+          <text x="585" y="180">exile: Zone</text>
         </g>
-        <g data-hrv="205" class="box" id="poof-box-library">
-          <rect data-hrv="206" x="500" y="220" width="170" height="50" rx="8"></rect>
-          <text data-hrv="207" x="585" y="245">library: Zone</text>
+        <g class="box" id="poof-box-library">
+          <rect x="500" y="220" width="170" height="50" rx="8"></rect>
+          <text x="585" y="245">library: Zone</text>
         </g>
-        <g data-hrv="208" class="box outside" id="poof-box-spine">
-          <rect data-hrv="209" x="720" y="118" width="140" height="60" rx="8"></rect>
-          <text data-hrv="210" x="790" y="148">Spine</text>
+        <g class="box outside" id="poof-box-spine">
+          <rect x="720" y="118" width="140" height="60" rx="8"></rect>
+          <text x="790" y="148">Spine</text>
         </g>
-        <g data-hrv="211" class="arrow" id="poof-arrow-player-token">
-          <line data-hrv="212" x1="130" y1="148" x2="175" y2="148"></line>
-          <text data-hrv="213" x="152" y="136">drags</text>
+        <g class="arrow" id="poof-arrow-player-token">
+          <line x1="130" y1="148" x2="175" y2="148"></line>
+          <text x="152" y="136">drags</text>
         </g>
-        <g data-hrv="214" class="arrow" id="poof-arrow-token-pile">
-          <line data-hrv="215" x1="300" y1="148" x2="495" y2="50"></line>
-          <text data-hrv="216" class="halo" x="425" y="85">token.deleted</text>
-          <text data-hrv="217" x="300" y="60">goes poof on</text>
+        <g class="arrow" id="poof-arrow-token-pile">
+          <line x1="300" y1="148" x2="495" y2="50"></line>
+          <text class="halo" x="425" y="85">token.deleted</text>
+          <text x="300" y="60">goes poof on</text>
         </g>
-        <g data-hrv="218" class="arrow" id="poof-arrow-token-graveyard">
-          <line data-hrv="219" x1="300" y1="148" x2="495" y2="115"></line>
-          <text data-hrv="220" class="halo" x="425" y="127">token.destroyed</text>
+        <g class="arrow" id="poof-arrow-token-graveyard">
+          <line x1="300" y1="148" x2="495" y2="115"></line>
+          <text class="halo" x="425" y="127">token.destroyed</text>
         </g>
-        <g data-hrv="221" class="arrow" id="poof-arrow-token-exile">
-          <line data-hrv="222" x1="300" y1="148" x2="495" y2="180"></line>
-          <text data-hrv="223" class="halo" x="425" y="173">token.exiled</text>
+        <g class="arrow" id="poof-arrow-token-exile">
+          <line x1="300" y1="148" x2="495" y2="180"></line>
+          <text class="halo" x="425" y="173">token.exiled</text>
         </g>
-        <g data-hrv="224" class="arrow" id="poof-arrow-token-library">
-          <line data-hrv="225" x1="300" y1="148" x2="495" y2="245"></line>
-          <text data-hrv="226" class="halo" x="425" y="216">token.to_shuffler</text>
+        <g class="arrow" id="poof-arrow-token-library">
+          <line x1="300" y1="148" x2="495" y2="245"></line>
+          <text class="halo" x="425" y="216">token.to_shuffler</text>
         </g>
-        <g data-hrv="227" class="arrow" id="poof-arrow-token-spine">
-          <path data-hrv="228" d="M240,180 Q540,460 790,183" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
-          <text data-hrv="229" x="560" y="352">each one: DomainEvent</text>
+        <g class="arrow" id="poof-arrow-token-spine">
+          <path d="M240,180 Q540,460 790,183" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
+          <text x="560" y="352">each one: DomainEvent</text>
         </g>
       </svg>
     </section>
-    <section data-hrv="147" id="story-pile">
-      <h2 data-hrv="148">
-        <!-- @AI: ok I see a need for a lifecycle-of-image-sourced-tokens diagram.
-
-Let's not write it, put it in the retro and I'll do it in the next phase -->
-        A player makes a token pile
-      </h2>
-      <svg data-hrv="149" viewBox="0 0 880 300" role="img" aria-label="A player makes a token pile: Player drags an Image into the token Zone, where a TokenPile is created and placed, inside the Tabletop; the Spine outside">
-        <g data-hrv="150" class="boundary" id="pile-boundary-tabletop">
-          <rect data-hrv="151" x="8" y="8" width="680" height="284" rx="14"></rect>
-          <text data-hrv="152" x="22" y="32">Tabletop</text>
+    <section id="story-pile">
+      <h2>A player makes a token pile</h2>
+      <svg viewBox="0 0 880 300" role="img" aria-label="A player makes a token pile: Player drags an Image into the token Zone, where a TokenPile is created and placed, inside the Tabletop; the Spine outside">
+        <g class="boundary" id="pile-boundary-tabletop">
+          <rect x="8" y="8" width="680" height="284" rx="14"></rect>
+          <text x="22" y="32">Tabletop</text>
         </g>
-        <g data-hrv="153" class="box" id="pile-box-player">
-          <rect data-hrv="154" x="30" y="50" width="140" height="60" rx="8"></rect>
-          <text data-hrv="155" x="100" y="80">Player</text>
+        <g class="box" id="pile-box-player">
+          <rect x="30" y="50" width="140" height="60" rx="8"></rect>
+          <text x="100" y="80">Player</text>
         </g>
-        <g data-hrv="156" class="box" id="pile-box-image">
-          <rect data-hrv="157" x="250" y="50" width="140" height="60" rx="8"></rect>
-          <text data-hrv="158" x="320" y="80">Image</text>
+        <g class="box" id="pile-box-image">
+          <rect x="250" y="50" width="140" height="60" rx="8"></rect>
+          <text x="320" y="80">Image</text>
         </g>
-        <g data-hrv="159" class="box" id="pile-box-token-zone">
-          <rect data-hrv="160" x="500" y="50" width="150" height="60" rx="8"></rect>
-          <text data-hrv="161" x="575" y="80">token: Zone</text>
+        <g class="box" id="pile-box-token-zone">
+          <rect x="500" y="50" width="150" height="60" rx="8"></rect>
+          <text x="575" y="80">token: Zone</text>
         </g>
-        <g data-hrv="162" class="box" id="pile-box-token-pile">
-          <rect data-hrv="163" x="235" y="190" width="170" height="60" rx="8"></rect>
-          <text data-hrv="164" x="320" y="220">TokenPile</text>
+        <g class="box" id="pile-box-token-pile">
+          <rect x="235" y="190" width="170" height="60" rx="8"></rect>
+          <text x="320" y="220">TokenPile</text>
         </g>
-        <g data-hrv="165" class="box outside" id="pile-box-spine">
-          <rect data-hrv="166" x="720" y="190" width="140" height="60" rx="8"></rect>
-          <text data-hrv="167" x="790" y="220">Spine</text>
+        <g class="box outside" id="pile-box-spine">
+          <rect x="720" y="190" width="140" height="60" rx="8"></rect>
+          <text x="790" y="220">Spine</text>
         </g>
-        <g data-hrv="168" class="arrow" id="pile-arrow-player-image">
-          <line data-hrv="169" x1="170" y1="80" x2="245" y2="80"></line>
-          <text data-hrv="170" x="207" y="68">drags</text>
+        <g class="arrow" id="pile-arrow-player-image">
+          <line x1="170" y1="80" x2="245" y2="80"></line>
+          <text x="207" y="68">drags</text>
         </g>
-        <g data-hrv="171" class="arrow" id="pile-arrow-image-zone">
-          <line data-hrv="172" x1="390" y1="80" x2="495" y2="80"></line>
-          <text data-hrv="173" x="443" y="68">dragged into</text>
+        <g class="arrow" id="pile-arrow-image-zone">
+          <line x1="390" y1="80" x2="495" y2="80"></line>
+          <text x="443" y="68">dragged into</text>
         </g>
-        <g data-hrv="174" class="arrow" id="pile-arrow-zone-pile">
-          <line data-hrv="175" x1="395" y1="190" x2="530" y2="115"></line>
-          <text data-hrv="176" x="545" y="170">created and placed in</text>
+        <g class="arrow" id="pile-arrow-zone-pile">
+          <line x1="395" y1="190" x2="530" y2="115"></line>
+          <text x="545" y="170">created and placed in</text>
         </g>
-        <g data-hrv="177" class="arrow" id="pile-arrow-pile-spine">
-          <line data-hrv="178" x1="405" y1="220" x2="715" y2="220"></line>
-          <text data-hrv="179" x="560" y="242">token.pile-created: AdministrativeEvent</text>
+        <g class="arrow" id="pile-arrow-pile-spine">
+          <line x1="405" y1="220" x2="715" y2="220"></line>
+          <text x="560" y="242">token.pile-created: AdministrativeEvent</text>
         </g>
       </svg>
     </section>
-    <section data-hrv="42" id="this-session">
-      <h2 data-hrv="43">This session</h2>
-      <p data-hrv="65" class="legend">
+    <section id="this-session">
+      <h2>This session</h2>
+      <p class="legend">
         Proposed. When you've looked at this list, check "Looks good" at the end of it. Then anything you left untouched moves to Agreed next turn. With no check, nothing moves.
       </p>
-      <ul data-hrv="143">
-        <li data-hrv="268">
-          token.created carries the image the token displays, since that's what defines the image-sourced token
-        </li>
-      </ul>
-      <p data-hrv="232">☐ Looks good.</p>
+      <ul></ul>
+      <p>☐ Looks good.</p>
     </section>
-    <section data-hrv="48" id="agreed">
-      <h2 data-hrv="49">Agreed</h2>
-      <p data-hrv="68" class="legend">The model.</p>
-      <ul data-hrv="50">
-        <li data-hrv="69">
+    <section id="agreed">
+      <h2>Agreed</h2>
+      <p class="legend">The model.</p>
+      <ul>
+        <li>
           A player creates a token by dragging from a token pile to the battlefield, really anywhere outside the pile. The pile doesn't go anywhere; instead a token is generated.
         </li>
-        <li data-hrv="134">The pile is infinite.</li>
-        <li data-hrv="135">
+        <li>The pile is infinite.</li>
+        <li>
           A player can create a token pile from an image. It looks just like the token image, with a border around it or something.
         </li>
-        <li data-hrv="136">
-          People can have any number of token piles. Players can share them, or not.
-        </li>
-        <li data-hrv="137">Tokens aren't cards, but they do represent something in play.</li>
-        <li data-hrv="138">
+        <li>People can have any number of token piles. Players can share them, or not.</li>
+        <li>Tokens aren't cards, but they do represent something in play.</li>
+        <li>
           A token looks like the image. It can tap, and it can carry counters and notes. It can technically be turned face down, although that is a bizarre scenario.
         </li>
-        <li data-hrv="139">
+        <li>
           A token dragged into the graveyard or exile, or back to a token pile, goes poof: it disappears, with a poof animation.
         </li>
-        <li data-hrv="74">
+        <li>
           A token dragged onto the library disappears (poof). It can't be put into your hand.
         </li>
-        <li data-hrv="186">Every library zone poofs a token.</li>
-        <li data-hrv="145">The counters and notes on a token go with it when it goes poof.</li>
-        <li data-hrv="187">
-          A player drags an image into the token zone, and it creates a token pile.
-        </li>
-        <li data-hrv="188">
+        <li>Every library zone poofs a token.</li>
+        <li>The counters and notes on a token go with it when it goes poof.</li>
+        <li>A player drags an image into the token zone, and it creates a token pile.</li>
+        <li>
           Whenever a token changes zones, a domain event goes to the Spine, just like a card. Generally, a token makes events just like a card.
         </li>
-        <li data-hrv="234">
+        <li>
           Any player can drag from any token pile. Sharing one is the players' choice, and the table doesn't enforce it.
         </li>
-        <li data-hrv="235">
+        <li>
           There's a token zone outside each playmat: it's normal to have one for each player, like everybody has their token storage. We don't need to care about ownership. It could grow as they add token piles.
         </li>
-        <li data-hrv="236">
-          For now, a token pile stays in its token zone: a player doesn't move it.
-        </li>
-        <li data-hrv="237">A token pile goes away with a delete option in its menu.</li>
-        <li data-hrv="238">
+        <li>For now, a token pile stays in its token zone: a player doesn't move it.</li>
+        <li>A token pile goes away with a delete option in its menu.</li>
+        <li>
           A token moving into the graveyard from the battlefield is token.destroyed, probably. Into exile is token.exiled, the drag to the library is token.to_shuffler, and back to a pile is token.deleted, all domain events. Anything else is just token.moved (physical).
         </li>
-        <li data-hrv="239">
+        <li>
           The Tabletop sends token.pile-created to the Spine, an administrative event, since a pile is table bookkeeping and not gameplay.
         </li>
-        <li data-hrv="243">
+        <li>
           The playmat represents the battlefield, but players drag cards all over the table, including onto the Stack while it's in the middle, which doesn't do anything, and they're still on the battlefield. So while the playmat is canonically the battlefield, the battlefield overflows into all space on the table that is not an interactive zone.
         </li>
-        <li data-hrv="244">
+        <li>
           A token pile is a TokenPile, its own custom object, not a zone. It is created and placed in the token zone when a player drags an image into the token zone.
         </li>
-        <li data-hrv="254">
+        <li>
           Deleting a token pile sends token.pile-deleted to the Spine, an administrative event like token.pile-created.
         </li>
-        <li data-hrv="255">
-          When a token pile is deleted, the tokens it generated stay on the table.
-        </li>
-        <li data-hrv="256">A token can't make a pile. An image can make a pile.</li>
-        <li data-hrv="257">
+        <li>When a token pile is deleted, the tokens it generated stay on the table.</li>
+        <li>A token can't make a pile. An image can make a pile.</li>
+        <li>
           Only the graveyard, exile, the library, and a TokenPile interact with tokens. A token dropped anywhere else stays.
         </li>
-        <li data-hrv="258">
+        <li>
           Dragging to the library takes a thing back to the Shuffler's dominion, and we don't know whether the intention was the hand, the top of the library, or the bottom. So dragging a token to the library is token.to_shuffler, a domain event that includes the from zone.
         </li>
-        <li data-hrv="259">
-          Library, hand, any destination other than the battlefield is poof for a token.
-        </li>
-        <li data-hrv="263">
-          A token in a zone that doesn't interact with tokens is still on the battlefield.
-        </li>
-        <li data-hrv="264">
+        <li>Library, hand, any destination other than the battlefield is poof for a token.</li>
+        <li>A token in a zone that doesn't interact with tokens is still on the battlefield.</li>
+        <li>
           A drag from a pile that ends on a graveyard, exile, a library, or another pile is a physical event, not a domain event: it doesn't make sense game-wise.
         </li>
-        <li data-hrv="265">
+        <li>
           These are image-sourced tokens, because they were created from an image. Later there will be deck-sourced tokens and copy tokens.
         </li>
-        <li data-hrv="266">Copies of cards do become tokens, with the same poofing.</li>
-        <li data-hrv="269">
+        <li>Copies of cards do become tokens, with the same poofing.</li>
+        <li>
           An image-sourced token knows what image it displays, and right now that's all you can know about it. An AI interpreter will have to look at the image or infer from context.
         </li>
-        <li data-hrv="270">
+        <li>
           Five Soldiers is five drags, or else a counter on a token representing a quantity. It's possible to create 100 of a token, which can be fun.
         </li>
-        <li data-hrv="70">A token has no owner; there's no point in one.</li>
-        <li data-hrv="71">
-          A token is just an image. We don't know what the image represents, currently.
+        <li>
+          token.created carries the image the token displays, since that's what defines the image-sourced token.
         </li>
-        <li data-hrv="46">
+        <li>A token has no owner; there's no point in one.</li>
+        <li>A token is just an image. We don't know what the image represents, currently.</li>
+        <li>
           Currently a token comes from no deck: no Shuffler knows it, and it doesn't arrive through card.played. Archidekt supports adding tokens to decks, so someday tokens will come with the deck definition on table join
         </li>
-        <li data-hrv="47">
+        <li>
           The Tabletop sends token.created to the Spine, a domain event that names the player who made the token.
         </li>
       </ul>
     </section>
-    <section data-hrv="51" id="open">
-      <h2 data-hrv="52">Leaving open</h2>
-      <p data-hrv="72" class="legend">
+    <section id="open">
+      <h2>Leaving open</h2>
+      <p class="legend">
         Questions for other sessions, including other slices. A pink box wants your answer this turn.
       </p>
-      <ul data-hrv="53">
-        <li data-hrv="240">
+      <ul>
+        <li>
           card.discarded is for directly to the graveyard from the hand, and even that isn't technically true: a card could be milled. That's for the cards board.
         </li>
-        <li data-hrv="241">
+        <li>
           A way to move a token pile, later: a move option in its menu, or a click on the border, or a move marker that appears in the corner on hover.
         </li>
-        <li data-hrv="189">
-          The contracts have no event for a move into exile yet, for a card or a token.
-        </li>
-        <li data-hrv="142">
+        <li>The contracts have no event for a move into exile yet, for a card or a token.</li>
+        <li>
           Someday the deck-sourced tokens that come with the deck definition on table join automatically create piles.
         </li>
-        <li data-hrv="249">We just haven't modeled counters and a player's notes yet.</li>
-        <li data-hrv="250">
+        <li>We just haven't modeled counters and a player's notes yet.</li>
+        <li>
           Where a player gets the image to drag, and what an image dropped elsewhere on the table is.
         </li>
-        <li data-hrv="251">How to handle copying cards: that can be different functionality.</li>
-        <li data-hrv="260">
+        <li>How to handle copying cards: that can be different functionality.</li>
+        <li>
           [card|token].to_shuffler is only half an event; we know where it moved from. With a card, Shuffler finds out where it moves to, completing the domain event. A token never gets to the Shuffler, so the other half doesn't happen.
         </li>
-        <li data-hrv="261">
+        <li>
           This decision affects cards too: their event will be card.to_shuffler. The cards board and the contracts still say card.returned.
         </li>
-        <li data-hrv="271">
+        <li>
           Where a TokenPile is placed in the token zone matters, since a player can't yet move it. That's a design question.
         </li>
-        <li data-hrv="272">Multi-token creation waits until a player asks for it.</li>
+        <li>Multi-token creation waits until a player asks for it.</li>
       </ul>
     </section>
   </body>
