@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="54">
+<html data-hrv-next="74">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model: tokens</title>
@@ -23,16 +23,9 @@
     <p data-hrv="3">
       Read first: <a data-hrv="4" href="OVERVIEW.html">the overview</a>, for where the Tabletop sits among its neighbours. Sibling page: <a data-hrv="5" href="MODEL.html">cards on the table</a>; its Agreed sentences are true here too.
     </p>
-    <p data-hrv="6" class="legend">
-      <!-- @AI: put that info in context please, not way up here. -->
-      "This session" is proposed. Agreed is the model. Open is unanswered. A pink box is a question for you; a struck-through one is answered and goes away next turn.
-    </p>
     <section data-hrv="7" id="story-creates">
-      <h2 data-hrv="8">
-        <!-- @AI: Here's the thing. A player creates a token by dragging it out of a token pile onto the battlefield. now ask me more about that. -->
-        A player creates a token on the table
-      </h2>
-      <svg data-hrv="9" viewBox="0 0 880 380" role="img" aria-label="A player creates a token: Player, Token, Table inside the Tabletop; the Spine outside">
+      <h2 data-hrv="8">A player creates a token on the table</h2>
+      <svg data-hrv="9" viewBox="0 0 880 380" role="img" aria-label="A player creates a token: Player drags a Token out of the Token pile onto the Battlefield, inside the Tabletop; the Spine outside">
         <defs data-hrv="10">
           <marker data-hrv="11" id="head" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
             <path data-hrv="12" d="M0,0 L10,5 L0,10 z" fill="#444"></path>
@@ -48,11 +41,19 @@
         </g>
         <g data-hrv="19" class="box" id="creates-box-table">
           <rect data-hrv="20" x="20" y="250" width="140" height="60" rx="8"></rect>
-          <text data-hrv="21" x="90" y="280">Table</text>
+          <text data-hrv="21" x="90" y="280">Battlefield</text>
         </g>
         <g data-hrv="22" class="box" id="creates-box-token">
           <rect data-hrv="23" x="240" y="250" width="140" height="60" rx="8"></rect>
-          <text data-hrv="24" x="310" y="280">Token</text>
+          <text data-hrv="24" x="310" y="280">Token: Image</text>
+        </g>
+        <g data-hrv="54" class="box" id="creates-box-token-pile">
+          <rect data-hrv="55" x="470" y="40" width="160" height="60" rx="8"></rect>
+          <text data-hrv="56" x="550" y="70">Token pile</text>
+        </g>
+        <g data-hrv="57" class="arrow" id="creates-arrow-pile-token">
+          <line data-hrv="58" x1="510" y1="100" x2="385" y2="245"></line>
+          <text data-hrv="59" x="490" y="175">out of</text>
         </g>
         <g data-hrv="25" class="box outside" id="creates-box-spine">
           <rect data-hrv="26" x="720" y="250" width="140" height="60" rx="8"></rect>
@@ -60,7 +61,7 @@
         </g>
         <g data-hrv="28" class="arrow" id="creates-arrow-player-token">
           <line data-hrv="29" x1="310" y1="100" x2="310" y2="245"></line>
-          <text data-hrv="30" x="350" y="175"><!-- @AI: sort of. Let's talk about how this happens ... -->creates</text>
+          <text data-hrv="30" x="340" y="175">drags</text>
         </g>
         <g data-hrv="31" class="arrow" id="creates-arrow-token-table">
           <line data-hrv="32" x1="240" y1="280" x2="165" y2="280"></line>
@@ -74,30 +75,53 @@
       <p data-hrv="37">
         The prototype has no token. A player stands one in with a sticky note or a dropped image, and the Spine hears nothing of it.
       </p>
+      <p data-hrv="60" class="legend">
+        A pink box is a question for you. A struck-through one is answered, and goes away next turn.
+      </p>
+      <p data-hrv="61" class="question">
+        I drew before I asked, and I shouldn't have. Tell me about tokens, in any order, as much as you like: what they are, where they come from, how a game uses them.
+      </p>
+      <p data-hrv="62" class="question">
+        Whose token pile is it: one per player, or one for the table?
+      </p>
+      <p data-hrv="63" class="question">How does a token get into a token pile?</p>
+      <p data-hrv="64" class="question">
+        When a player drags a token out, is the pile one shorter, or does it still hold that token?
+      </p>
       <p data-hrv="38" class="question">
-        Is a token a kind of Card, or its own thing on the table?
+        <s>Is a token a kind of Card, or its own thing on the table?</s>
       </p>
       <p data-hrv="39" class="question">
-        <!-- @AI: nah, there's no point. -->
-        Does a token have an owner, the way every card does?
+        <s>Does a token have an owner, the way every card does?</s>
       </p>
       <p data-hrv="40" class="question">
-        <!-- @AI: a token is just an image. We don't know what it is, currently. -->
-        How does a token say what it is: a name with power and toughness, a picture, or free words?
+        <s>How does a token say what it is: a name with power and toughness, a picture, or free words?</s>
       </p>
       <p data-hrv="41" class="question">
-        <!-- @AI: nope, it isn't like that.
-
-We're missing something here in our process. Nobody asked me, the domain expert, to say anything about token creation. or tokens. I didn't get to word vomit -->
-        Where does a new token land: on the Stack like a card played, or where the player puts it?
+        <s>Where does a new token land: on the Stack like a card played, or where the player puts it?</s>
       </p>
     </section>
     <section data-hrv="42" id="this-session">
       <h2 data-hrv="43">This session</h2>
+      <p data-hrv="65" class="legend">
+        Proposed. Anything you leave untouched moves to Agreed next turn.
+      </p>
       <ul data-hrv="44">
-        <li data-hrv="45">
-          A player creates a token, and it sits on the table until a player moves it.
+        <li data-hrv="66">A token sits on the battlefield until a player moves it.</li>
+        <li data-hrv="67">
+          A token isn't a card: every card has an owner, and a token has none.
         </li>
+      </ul>
+    </section>
+    <section data-hrv="48" id="agreed">
+      <h2 data-hrv="49">Agreed</h2>
+      <p data-hrv="68" class="legend">The model.</p>
+      <ul data-hrv="50">
+        <li data-hrv="69">
+          A player creates a token by dragging it out of a token pile onto the battlefield.
+        </li>
+        <li data-hrv="70">A token has no owner; there's no point in one.</li>
+        <li data-hrv="71">A token is just an image. We don't know what it is, currently.</li>
         <li data-hrv="46">
           A token comes from no deck: no Shuffler knows it, and it doesn't arrive through card.played.
         </li>
@@ -106,13 +130,14 @@ We're missing something here in our process. Nobody asked me, the domain expert,
         </li>
       </ul>
     </section>
-    <section data-hrv="48" id="agreed">
-      <h2 data-hrv="49">Agreed</h2>
-      <ul data-hrv="50"></ul>
-    </section>
     <section data-hrv="51" id="open">
       <h2 data-hrv="52">Open</h2>
-      <ul data-hrv="53"></ul>
+      <p data-hrv="72" class="legend">Unanswered.</p>
+      <ul data-hrv="53">
+        <li data-hrv="73">
+          The battlefield and the table: the same place, or is the battlefield a part of the table?
+        </li>
+      </ul>
     </section>
   </body>
 </html>
