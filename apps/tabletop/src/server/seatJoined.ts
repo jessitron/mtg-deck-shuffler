@@ -1,6 +1,5 @@
 import { Request, Response } from "express";
 import { trace, SpanKind } from "@opentelemetry/api";
-import { createShapeId } from "@tldraw/tlschema";
 import { getOrCreateRoom } from "./rooms.js";
 import { slugifyTableName, tableNameFromSlug } from "../shared/slugify.js";
 import { ensurePlayerArea, pageIdOf, nextIndex, mtgCardShape, addCommanderDamageCounters } from "./tableFurniture.js";
@@ -9,6 +8,7 @@ import { validateIncomingEvent } from "./contractValidation.js";
 import { subscribeToSpine } from "./spineSubscriber.js";
 import { dispatchSpineEvent } from "./spineEventDispatch.js";
 import { CardSource, cardSourceOf } from "../shared/cardSource.js";
+import { cardShapeId, commanderGhostShapeId } from "../shared/mtgCardShape.js";
 
 const tracer = trace.getTracer("mtg-tabletop");
 
@@ -187,7 +187,7 @@ export async function handleSeatJoined(req: Request, res: Response): Promise<voi
 
               store.put(
                 mtgCardShape({
-                  id: createShapeId(`ghost-${instanceId}`),
+                  id: commanderGhostShapeId(instanceId),
                   index: nextIndex(tableName),
                   instanceId: ghostInstanceId(instanceId),
                   isLocked: true,
@@ -197,7 +197,7 @@ export async function handleSeatJoined(req: Request, res: Response): Promise<voi
               );
               store.put(
                 mtgCardShape({
-                  id: createShapeId(`card-${instanceId}`),
+                  id: cardShapeId(instanceId),
                   index: nextIndex(tableName),
                   instanceId,
                   ...sharedFields,

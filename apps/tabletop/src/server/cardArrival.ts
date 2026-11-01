@@ -1,11 +1,11 @@
 import { trace, SpanKind, Span } from "@opentelemetry/api";
-import { createShapeId } from "@tldraw/tlschema";
 import { getOrCreateRoom, RoomEntry, PlayerArea } from "./rooms.js";
 import { slugifyTableName, tableNameFromSlug } from "../shared/slugify.js";
 import { CARD_W, CARD_H, MAX_SEATS, graveyardCardPosition, stackCardPosition } from "./cardLayout.js";
 import { pageIdOf, nextIndex, mtgCardShape } from "./tableFurniture.js";
 import { validateIncomingEvent } from "./contractValidation.js";
 import { CardSource, cardSourceOf, cardSpanAttributes } from "../shared/cardSource.js";
+import { cardShapeId } from "../shared/mtgCardShape.js";
 
 const tracer = trace.getTracer("mtg-tabletop");
 
@@ -117,7 +117,7 @@ async function placeArrivedCard(
       try {
         const position = resolvePosition(entry, playerArea, span);
 
-        const shapeId = createShapeId(`card-${card.instanceId}`);
+        const shapeId = cardShapeId(card.instanceId);
 
         await entry.room.updateStore((store) => {
           store.put(

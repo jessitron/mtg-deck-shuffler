@@ -1,4 +1,4 @@
-import { createShapePropsMigrationIds, createShapePropsMigrationSequence, RecordProps, TLShape } from "@tldraw/tlschema";
+import { createShapeId, createShapePropsMigrationIds, createShapePropsMigrationSequence, RecordProps, TLShape, TLShapeId } from "@tldraw/tlschema";
 import { T } from "@tldraw/validate";
 import type { CardSource } from "./cardSource.js";
 
@@ -30,6 +30,9 @@ declare module "@tldraw/tlschema" {
 }
 
 export type MtgCardShape = TLShape<"mtg-card">;
+
+export const cardShapeId = (instanceId: string): TLShapeId => createShapeId(`card-${instanceId}`);
+export const commanderGhostShapeId = (instanceId: string): TLShapeId => createShapeId(`ghost-${instanceId}`);
 
 export const mtgCardShapeProps: RecordProps<MtgCardShape> = {
   w: T.nonZeroNumber,

@@ -54,7 +54,7 @@ function armedZoneIdSignal(editor: Editor) {
   return signal;
 }
 
-function allDraggedCardsAreOwnersCommander(editor: Editor, seatId: string | null): boolean {
+export function allDraggedCardsAreOwnersCommander(editor: Editor, seatId: string | null): boolean {
   const draggedCards = editor
     .getSelectedShapes()
     .filter((shape): shape is MtgCardShape => shape.type === "mtg-card");

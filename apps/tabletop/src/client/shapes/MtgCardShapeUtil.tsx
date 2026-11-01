@@ -6,6 +6,7 @@ import { canReceivePassenger, canRemovePassenger, handleDragShapesIn, handleDrag
 import { handleTranslateEnd } from "./cardZoneEntry";
 import { allDraggedCardsBelongToOwner, topmostZoneAt } from "./zoneHitTest";
 import { swallowCard } from "./cardSwallow";
+import { commanderSnapPartial } from "./cardCommandZoneSnap";
 import { lerp } from "tldraw";
 
 export class MtgCardShapeUtil extends BaseBoxShapeUtil<MtgCardShape> {
@@ -67,12 +68,15 @@ export class MtgCardShapeUtil extends BaseBoxShapeUtil<MtgCardShape> {
   }
 
   override onTranslateEnd(_initial: MtgCardShape, current: MtgCardShape): TLShapePartial<MtgCardShape> | undefined {
-    const pointerHit = topmostZoneAt(this.editor, this.editor.inputs.currentPagePoint);
+    // onTranslateEnd also fires for arrow-key nudges and align, where the pointer means nothing.
+    const pointerHit = this.editor.isIn("select.translating")
+      ? topmostZoneAt(this.editor, this.editor.inputs.currentPagePoint)
+      : undefined;
     if (pointerHit?.zone === "library" && allDraggedCardsBelongToOwner(this.editor, pointerHit.seatId)) {
       swallowCard(this.editor, current, pointerHit);
       return undefined;
     }
-    return handleTranslateEnd(this.editor, current);
+    return commanderSnapPartial(this.editor, current, pointerHit) ?? handleTranslateEnd(this.editor, current);
   }
 
   override getInterpolatedProps(startShape: MtgCardShape, endShape: MtgCardShape, progress: number): MtgCardShape["props"] {
