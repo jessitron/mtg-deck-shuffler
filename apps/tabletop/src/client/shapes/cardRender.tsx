@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { HTMLContainer } from "tldraw";
 import type { CSSProperties } from "react";
 import { MtgCardShape } from "../../shared/mtgCardShape";
+import { playTapSwing } from "./cardTap";
 
 
 export function CardFace({ shape }: { shape: MtgCardShape }) {
@@ -19,11 +20,7 @@ export function CardFace({ shape }: { shape: MtgCardShape }) {
     prevTappedRef.current = tapped;
     const el = containerRef.current;
     if (!el) return;
-    el.getAnimations().forEach((a) => a.cancel());
-    el.animate([{ transform: `rotate(${tapped ? -90 : 90}deg)` }, { transform: "rotate(0deg)" }], {
-      duration: 500,
-      easing: "ease-out",
-    });
+    playTapSwing(el, tapped);
   }, [tapped]);
 
   return (
