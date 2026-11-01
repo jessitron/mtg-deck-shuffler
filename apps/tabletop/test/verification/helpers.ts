@@ -127,3 +127,65 @@ export async function dragCardTo(page: Page, card: Locator, targetSelector: stri
   const target = page.locator(targetSelector);
   await dragCenterTo(page, card, await center(target));
 }
+
+/** Land a card in the seat's graveyard the way a real discard does, on the server's cascade. */
+export async function discardCard(
+  page: Page,
+  baseURL: string | undefined,
+  tableSlug: string,
+  instanceId: string,
+): Promise<Locator> {
+  const played = cardPlayed(tableSlug, {
+    cardName: "Doomed Dissenter",
+    card: { cardDefinitionId: randomUUID(), instanceId },
+  });
+  const event = { ...played, name: "card.discarded", origin: "shuffler.discardCardSubmit" };
+  await joinSeat(page, baseURL, tableSlug, event.initiator.seatId, event.initiator.playerName);
+  const response = await page.request.post(`${baseURL}/test/tables/${tableSlug}/cards`, { data: event });
+  expect(response.status()).toBe(201);
+  const card = page.locator(`#shape\\:card-${instanceId}`);
+  await expect(card).toBeAttached();
+  return card;
+}
+
+export async function isTapped(page: Page, instanceId: string): Promise<boolean> {
+  const box = await page.locator(`#shape\\:card-${instanceId}`).boundingBox();
+  if (!box) throw new Error(`no bounding box for card ${instanceId}`);
+  return box.width > box.height;
+}
+
+export async function expectTapped(page: Page, instanceId: string, tapped: boolean) {
+  await expect(async () => {
+    expect(await isTapped(page, instanceId)).toBe(tapped);
+  }).toPass({ timeout: 5000 });
+}
+
+export async function marqueeSelect(page: Page, instanceIds: string[]) {
+  const boxes = [];
+  for (const id of instanceIds) {
+    const box = await page.locator(`#shape\\:card-${id}`).boundingBox();
+    if (!box) throw new Error(`no bounding box for card ${id}`);
+    boxes.push(box);
+  }
+  const left = Math.min(...boxes.map((b) => b.x));
+  const top = Math.min(...boxes.map((b) => b.y));
+  const right = Math.max(...boxes.map((b) => b.x + b.width));
+  const bottom = Math.max(...boxes.map((b) => b.y + b.height));
+  await page.mouse.move(left - 15, top - 15);
+  await page.mouse.down();
+  await page.mouse.move(right + 15, bottom + 15, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+}
+
+/** Running WAAPI animations on the card's image container, [duration, ...]. */
+export async function runningAnimationDurations(page: Page, instanceId: string): Promise<number[]> {
+  return page.evaluate((id) => {
+    const el = document.querySelector(`#shape\\:card-${id} .tl-image-container`);
+    if (!el) return [];
+    return el
+      .getAnimations()
+      .filter((a) => a.playState === "running")
+      .map((a) => Number((a.effect as KeyframeEffect | null)?.getTiming().duration ?? 0));
+  }, instanceId);
+}

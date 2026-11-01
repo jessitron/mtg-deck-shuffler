@@ -1,19 +1,6 @@
 import { test, expect, Browser, Page, Locator } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { openTable, placeCard, zoomToFit, center, dragCenterTo } from "./helpers";
-
-
-// Running WAAPI animations on the card's image container, [duration, ...].
-async function runningAnimationDurations(page: Page, instanceId: string): Promise<number[]> {
-  return page.evaluate((id) => {
-    const el = document.querySelector(`#shape\\:card-${id} .tl-image-container`);
-    if (!el) return [];
-    return el
-      .getAnimations()
-      .filter((a) => a.playState === "running")
-      .map((a) => Number((a.effect as KeyframeEffect | null)?.getTiming().duration ?? 0));
-  }, instanceId);
-}
+import { openTable, placeCard, zoomToFit, center, dragCenterTo, runningAnimationDurations } from "./helpers";
 
 test("tapping a card plays a 0.5s rotation catch-up animation", async ({ page, baseURL }) => {
   const tableSlug = `verify-tap-anim-${Date.now()}`;
