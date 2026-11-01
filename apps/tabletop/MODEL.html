@@ -135,6 +135,9 @@
       <s>Any player can drag a note off a card. Can a player remove a system note the same way?</s>
     </p>
     <p data-hrv="121" class="question" id="q-other-arrivals">
+      <!-- @AI: yes they do. Commanders begin the game in the command zone. They can be dropped onto the library (well, they can't in the prototype, but I want them to be able to) to return to the Shuffler, because commanders can be sent to your hand by effects.
+
+card.discarded has both a meaning in the game, plus the card lands conveniently in the graveyard. -->
       Two other ways in, in the prototype: card.discarded lands straight in the graveyard zone, and commanders start in the command zone. Do those stay different from a played card?
     </p>
     <h2 data-hrv="122" id="story-handles">A player handles a card on the table</h2>
@@ -177,9 +180,14 @@
       </g>
     </svg>
     <p data-hrv="151" class="question" id="q-peek-seen">
+      <!-- @AI: no, because it's a private overlay separate from the tabletop, the peek is like a preview, a modal, it isn't ON the table -->
       When a player peeks, do the other players see that they're peeking?
     </p>
     <p data-hrv="152" class="question" id="q-game-significant">
+      <!-- @AI: Here's the thing: my goal is to tell the Spine about _everything_ a player does, because later, I want an AI to interpret what's happening in the game.
+But there's some moves that we _know_ affect game state, and others that we don't think do. Moving a card around in the same zone is a physical event, while moving a card between zones is definitely game-significant.
+
+In the contracts:   significance: "physical" | "domain" | "administrative"; -->
       Which moves are game-significant? A drag to the graveyard zone is. Is a tap? A card turned over? A card moved across the table?
     </p>
     <h2 data-hrv="43">This session</h2>
@@ -199,9 +207,7 @@
       <li data-hrv="156">
         A card dragged to a graveyard zone is a game-significant move, so the zone sends an event to the Spine. The Shuffler doesn't hear it.
       </li>
-      <li data-hrv="157">
-        A player removes a system note with the X on it, like anything else on the table.
-      </li>
+      <li data-hrv="157">A player removes a system note (maybe it'll have an X on it).</li>
     </ol>
     <h2 data-hrv="47">Agreed</h2>
     <ul data-hrv="48">
