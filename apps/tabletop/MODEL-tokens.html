@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="262">
+<html data-hrv-next="267">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model: tokens</title>
@@ -15,6 +15,7 @@
   .boundary rect { fill: none; stroke: #7a9; stroke-width: 2; stroke-dasharray: 10 6; }
   .boundary text { font-size: 16px; fill: #575; font-weight: bold; }
   .question { background: #fde2f3; border-left: 4px solid #c2187a; padding: 0.5em 1em; }
+  .question:has(> s) { background: none; border-left-color: #ccc; color: #888; }
   .legend { color: #555; font-size: 0.9em; }
   .arrow text.halo { paint-order: stroke; stroke: #fff; stroke-width: 5px; }
 </style>
@@ -25,8 +26,8 @@
       Read first: <a data-hrv="4" href="OVERVIEW.html">the overview</a>, for where the Tabletop sits among its neighbours. Sibling page: <a data-hrv="5" href="MODEL.html">cards on the table</a>; its Agreed sentences are true here too.
     </p>
     <section data-hrv="7" id="story-creates">
-      <h2 data-hrv="8">A player creates a token on the table</h2>
-      <svg data-hrv="9" viewBox="0 0 880 380" role="img" aria-label="A player creates a token: Player drags from a Token pile made from an Image; the pile generates Tokens, dragged to the Battlefield, inside the Tabletop; the Spine outside">
+      <h2 data-hrv="8">A player creates an image-sourced token on the table</h2>
+      <svg data-hrv="9" viewBox="0 0 880 380" role="img" aria-label="A player creates an image-sourced token: Player drags from a Token pile made from an Image; the pile generates Tokens, dragged to the Battlefield, inside the Tabletop; the Spine outside">
         <defs data-hrv="10">
           <marker data-hrv="11" id="head" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
             <path data-hrv="12" d="M0,0 L10,5 L0,10 z" fill="#444"></path>
@@ -90,14 +91,16 @@
         The prototype has no token. A player stands one in with a sticky note or a dropped image, and the Spine hears nothing of it.
       </p>
       <p data-hrv="60" class="legend">
-        A pink box is a question for you. A struck-through one is answered, and goes away next turn.
+        A pink box is a question for you. A gray struck-through one is answered, and goes away next turn.
       </p>
       <p data-hrv="242" class="question">
         What does token.created carry, so that an AI interpreting the game can tell a Soldier from a Treasure? We don't know what the image represents, and every token from a pile looks the same.
       </p>
       <p data-hrv="245" class="question">
-        <!-- @AI: nah, that's a physical event but not a domain event, because it doesn't make sense game-wise. (it's a good question) -->
-        From a fresh reader: if a drag from a pile ends on a graveyard, exile, a library, or another pile, was a token created at all?
+        <s>From a fresh reader: if a drag from a pile ends on a graveyard, exile, a library, or another pile, was a token created at all?</s>
+      </p>
+      <p data-hrv="262" class="question">
+        Five Soldiers at once: is that five drags, or is there a way to make several in one go?
       </p>
     </section>
     <section data-hrv="90" id="story-poof">
@@ -161,15 +164,6 @@
           <text data-hrv="229" x="560" y="352">each one: DomainEvent</text>
         </g>
       </svg>
-      <p data-hrv="246" class="question">
-        <s>From a fresh reader: a token dropped somewhere this diagram doesn't show, like the command zone, the Stack, or a token zone outside any pile: does it poof, stay, or bounce back?</s>
-      </p>
-      <p data-hrv="247" class="question">
-        <s>From a fresh reader: "It can't be put into your hand" sits beside token.to_hand. What does the library poof mean in the game: back to hand, into the library, or either?</s>
-      </p>
-      <p data-hrv="248" class="question">
-        <s>From a fresh reader: "Whenever a token changes zones" is a domain event, and "anything else" is token.moved. Does a move onto the Stack or the command zone count as changing zones? Which zones are interactive?</s>
-      </p>
     </section>
     <section data-hrv="147" id="story-pile">
       <h2 data-hrv="148">A player makes a token pile</h2>
@@ -215,28 +209,14 @@
           <text data-hrv="179" x="560" y="242">token.pile-created: AdministrativeEvent</text>
         </g>
       </svg>
-      <p data-hrv="230" class="question">
-        <s>You wrote "drag a token into the token zone". Is that the image, or can a token on the table make a pile too?</s>
-      </p>
-      <p data-hrv="231" class="question">
-        <!-- @AI: retro point: the crossed-off ones should not be pink anymore, pink expresses urgency -->
-        <s>When a token pile is deleted, do the tokens it generated stay on the table?</s>
-      </p>
     </section>
     <section data-hrv="42" id="this-session">
       <h2 data-hrv="43">This session</h2>
       <p data-hrv="65" class="legend">
         Proposed. When you've looked at this list, check "Looks good" at the end of it. Then anything you left untouched moves to Agreed next turn. With no check, nothing moves.
       </p>
-      <ul data-hrv="143">
-        <li data-hrv="253">
-          A token in a zone that doesn't interact with tokens is still on the battlefield.
-        </li>
-      </ul>
-      <p data-hrv="232">
-        <!-- @AI: yes! check. -->
-        ☐ Looks good.
-      </p>
+      <ul data-hrv="143"></ul>
+      <p data-hrv="232">☐ Looks good.</p>
     </section>
     <section data-hrv="48" id="agreed">
       <h2 data-hrv="49">Agreed</h2>
@@ -306,6 +286,16 @@
         <li data-hrv="259">
           Library, hand, any destination other than the battlefield is poof for a token.
         </li>
+        <li data-hrv="263">
+          A token in a zone that doesn't interact with tokens is still on the battlefield.
+        </li>
+        <li data-hrv="264">
+          A drag from a pile that ends on a graveyard, exile, a library, or another pile is a physical event, not a domain event: it doesn't make sense game-wise.
+        </li>
+        <li data-hrv="265">
+          These are image-sourced tokens, because they were created from an image. Later there will be deck-sourced tokens and copy tokens.
+        </li>
+        <li data-hrv="266">Copies of cards do become tokens, with the same poofing.</li>
         <li data-hrv="70">A token has no owner; there's no point in one.</li>
         <li data-hrv="71">
           A token is just an image. We don't know what the image represents, currently.
@@ -334,27 +324,13 @@
           The contracts have no event for a move into exile yet, for a card or a token.
         </li>
         <li data-hrv="142">
-          Someday the tokens that come with the deck definition on table join automatically create piles.
+          Someday the deck-sourced tokens that come with the deck definition on table join automatically create piles.
         </li>
-        <li data-hrv="249">
-          <!-- @AI: oh, we just haven't modeled them yet. Hmm I think we begin to need a domain model top-level page to link to these pages and document the ones that are missing. Put that in the retro, we won't deal with it now. -->
-          Counters and a player's notes aren't modeled on either page: their kinds, who changes them, and what the Spine hears.
-        </li>
+        <li data-hrv="249">We just haven't modeled counters and a player's notes yet.</li>
         <li data-hrv="250">
           Where a player gets the image to drag, and what an image dropped elsewhere on the table is.
         </li>
-        <li data-hrv="251">
-          <!-- @AI: why on earth is this in "leaving open." This is a question about tokens. 
-
-You bring up a good question! copying cards. those copies do become tokens. They have the same poofing. But, let's leave open how to handle copying cards; that can be different functionality. We're talking about non-copy tokens here, so maybe we make that explicit. Better: let's call these something positive. These are image-sourced tokens, because they were created from an image. Later there will be deck-sourced tokens and copy tokens. -->
-          Five Soldiers at once, or a token that copies a card on the table: five drags, and a new pile for each copy?
-        </li>
-        <li data-hrv="252">
-          <!-- @AI: what on earth.
-We just haven't implemented moving token piles, we aren't enforcing anything.
-Delete this -->
-          "For now, a token pile stays in its token zone" is an exception to "Everybody can do everything". The battlefield sentence here may also answer the bare-table question in Open on the cards board.
-        </li>
+        <li data-hrv="251">How to handle copying cards: that can be different functionality.</li>
         <li data-hrv="260">
           [card|token].to_shuffler is only half an event; we know where it moved from. With a card, Shuffler finds out where it moves to, completing the domain event. A token never gets to the Shuffler, so the other half doesn't happen.
         </li>
