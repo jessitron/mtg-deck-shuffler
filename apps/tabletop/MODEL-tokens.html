@@ -221,7 +221,10 @@
       <p data-hrv="65" class="legend">
         Proposed. When you've looked at this list, click the line below and change its ☐ to ☑. Then anything you left untouched moves to Agreed next turn. With no ☑, nothing moves.
       </p>
-      <p data-hrv="232">☐ I've looked at this section.</p>
+      <p data-hrv="232">
+        <!-- @AI: hmm, I can't check it. I'm working on this in html-revisor. Let's move it to the end of the section -->
+        ☐ Looks good.
+      </p>
       <ul data-hrv="143">
         <li data-hrv="233">
           Deleting a token pile sends token.pile-deleted to the Spine, an administrative event like token.pile-created.
@@ -301,12 +304,14 @@
           A way to move a token pile, later: a move option in its menu, or a click on the border, or a move marker that appears in the corner on hover.
         </li>
         <li data-hrv="73">
+          <!-- @AI: a very good question. The playmat represents the battlefield, but in practice, players drag cards all over the table (including the stack while it's in the middle - which doesn't do anything) and they're still on the battlefield. So while the playmat is canonically the battlefield, the battlefield overflows into all space on the table that is not an interactive zone. -->
           The battlefield and the table: the same place, or is the battlefield a part of the table?
         </li>
         <li data-hrv="189">
           The contracts have no event for a move into exile yet, for a card or a token.
         </li>
         <li data-hrv="141">
+          <!-- @AI: yeah, the token pile is a zone, but cards ignore it. -->
           Is a token pile a Zone? A token goes poof on it, the way it does on graveyard, exile, and library.
         </li>
         <li data-hrv="142">
