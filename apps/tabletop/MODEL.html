@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="172">
+<html>
   <head>
     <meta charset="utf-8">
     <title>Tabletop model</title>
@@ -17,216 +17,212 @@
   .question { background: #fde2f3; border-left: 4px solid #c2187a; padding: 0.5em 1em; }
 </style>
   </head>
-  <body data-hrv="1">
-    <h1 data-hrv="2">The Tabletop</h1>
-    <h2 data-hrv="81" id="story-returns">A card returns to the library</h2>
-    <svg data-hrv="3" viewBox="0 0 880 380" role="img" aria-label="A card returns: Player, Card, Table, library zone inside the Tabletop; the Spine outside">
-      <defs data-hrv="4">
-        <marker data-hrv="5" id="head" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-          <path data-hrv="6" d="M0,0 L10,5 L0,10 z" fill="#444"></path>
+  <body>
+    <h1>The Tabletop</h1>
+    <h2 id="story-returns">A card returns to the library</h2>
+    <svg viewBox="0 0 880 380" role="img" aria-label="A card returns: Player, Card, Table, library zone inside the Tabletop; the Spine outside">
+      <defs>
+        <marker id="head" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#444"></path>
         </marker>
       </defs>
-      <g data-hrv="7" class="boundary" id="boundary-tabletop">
-        <rect data-hrv="8" x="8" y="8" width="680" height="364" rx="14"></rect>
-        <text data-hrv="9" x="22" y="32">Tabletop</text>
+      <g class="boundary" id="boundary-tabletop">
+        <rect x="8" y="8" width="680" height="364" rx="14"></rect>
+        <text x="22" y="32">Tabletop</text>
       </g>
-      <g data-hrv="10" class="box" id="box-player">
-        <rect data-hrv="11" x="380" y="20" width="140" height="60" rx="8"></rect>
-        <text data-hrv="12" x="450" y="50">Player</text>
+      <g class="box" id="box-player">
+        <rect x="380" y="20" width="140" height="60" rx="8"></rect>
+        <text x="450" y="50">Player</text>
       </g>
-      <g data-hrv="13" class="box" id="box-table">
-        <rect data-hrv="14" x="20" y="250" width="140" height="60" rx="8"></rect>
-        <text data-hrv="15" x="90" y="280">Table</text>
+      <g class="box" id="box-table">
+        <rect x="20" y="250" width="140" height="60" rx="8"></rect>
+        <text x="90" y="280">Table</text>
       </g>
-      <g data-hrv="16" class="box" id="box-card">
-        <rect data-hrv="17" x="240" y="250" width="140" height="60" rx="8"></rect>
-        <text data-hrv="18" x="310" y="280">Card</text>
+      <g class="box" id="box-card">
+        <rect x="240" y="250" width="140" height="60" rx="8"></rect>
+        <text x="310" y="280">Card</text>
       </g>
-      <g data-hrv="19" class="box" id="box-library-zone">
-        <rect data-hrv="20" x="470" y="250" width="140" height="60" rx="8"></rect>
-        <text data-hrv="21" x="540" y="280">library: Zone</text>
+      <g class="box" id="box-library-zone">
+        <rect x="470" y="250" width="140" height="60" rx="8"></rect>
+        <text x="540" y="280">library: Zone</text>
       </g>
-      <g data-hrv="22" class="box outside" id="box-spine">
-        <rect data-hrv="23" x="720" y="250" width="140" height="60" rx="8"></rect>
-        <text data-hrv="24" x="790" y="280">Spine</text>
+      <g class="box outside" id="box-spine">
+        <rect x="720" y="250" width="140" height="60" rx="8"></rect>
+        <text x="790" y="280">Spine</text>
       </g>
-      <g data-hrv="25" class="arrow" id="arrow-player-library-zone">
-        <line data-hrv="26" x1="470" y1="80" x2="535" y2="245"></line>
-        <text data-hrv="27" x="535" y="150">has</text>
+      <g class="arrow" id="arrow-player-library-zone">
+        <line x1="470" y1="80" x2="535" y2="245"></line>
+        <text x="535" y="150">has</text>
       </g>
-      <g data-hrv="28" class="arrow" id="arrow-card-table">
-        <line data-hrv="29" x1="240" y1="280" x2="165" y2="280"></line>
-        <text data-hrv="30" x="202" y="268">sits on</text>
+      <g class="arrow" id="arrow-card-table">
+        <line x1="240" y1="280" x2="165" y2="280"></line>
+        <text x="202" y="268">sits on</text>
       </g>
-      <g data-hrv="31" class="arrow" id="arrow-player-card">
-        <line data-hrv="32" x1="430" y1="80" x2="320" y2="245"></line>
-        <text data-hrv="33" x="345" y="160">returns</text>
+      <g class="arrow" id="arrow-player-card">
+        <line x1="430" y1="80" x2="320" y2="245"></line>
+        <text x="345" y="160">returns</text>
       </g>
-      <g data-hrv="34" class="arrow" id="arrow-card-library-zone">
-        <line data-hrv="35" x1="380" y1="280" x2="465" y2="280"></line>
-        <text data-hrv="36" x="425" y="268">returned to</text>
+      <g class="arrow" id="arrow-card-library-zone">
+        <line x1="380" y1="280" x2="465" y2="280"></line>
+        <text x="425" y="268">returned to</text>
       </g>
-      <g data-hrv="37" class="arrow" id="arrow-library-zone-spine">
-        <line data-hrv="38" x1="610" y1="280" x2="715" y2="280"></line>
-        <text data-hrv="39" x="665" y="268">card.returned</text>
+      <g class="arrow" id="arrow-library-zone-spine">
+        <line x1="610" y1="280" x2="715" y2="280"></line>
+        <text x="665" y="268">card.returned</text>
       </g>
-      <g data-hrv="40" class="arrow" id="arrow-spine-library-zone">
-        <path data-hrv="41" d="M760,312 Q665,370 585,316" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
-        <text data-hrv="42" x="665" y="362">card.arrived</text>
-      </g>
-    </svg>
-    <h2 data-hrv="82" id="story-arrives">A card arrives on the table</h2>
-    <svg data-hrv="83" viewBox="0 0 880 380" role="img" aria-label="A card arrives: Player, Card, Table, Stack inside the Tabletop; the Spine outside">
-      <g data-hrv="84" class="boundary" id="arrives-boundary-tabletop">
-        <rect data-hrv="85" x="8" y="8" width="680" height="364" rx="14"></rect>
-        <text data-hrv="86" x="22" y="32">Tabletop</text>
-      </g>
-      <g data-hrv="87" class="box" id="arrives-box-player">
-        <rect data-hrv="88" x="240" y="20" width="140" height="60" rx="8"></rect>
-        <text data-hrv="89" x="310" y="50">Player</text>
-      </g>
-      <g data-hrv="90" class="box" id="arrives-box-table">
-        <rect data-hrv="91" x="20" y="250" width="140" height="60" rx="8"></rect>
-        <text data-hrv="92" x="90" y="280">Table</text>
-      </g>
-      <g data-hrv="93" class="box" id="arrives-box-card">
-        <rect data-hrv="94" x="240" y="250" width="140" height="60" rx="8"></rect>
-        <text data-hrv="95" x="310" y="280">Card</text>
-      </g>
-      <g data-hrv="96" class="box" id="arrives-box-stack">
-        <rect data-hrv="97" x="470" y="250" width="140" height="60" rx="8"></rect>
-        <text data-hrv="98" x="540" y="280">Stack: Zone</text>
-      </g>
-      <g data-hrv="99" class="box outside" id="arrives-box-spine">
-        <rect data-hrv="100" x="720" y="250" width="140" height="60" rx="8"></rect>
-        <text data-hrv="101" x="790" y="280">Spine</text>
-      </g>
-      <g data-hrv="102" class="arrow" id="arrives-arrow-spine-stack">
-        <line data-hrv="103" x1="720" y1="280" x2="615" y2="280"></line>
-        <text data-hrv="104" x="665" y="268">card.played</text>
-      </g>
-      <g data-hrv="105" class="arrow" id="arrives-arrow-card-stack">
-        <line data-hrv="106" x1="380" y1="280" x2="465" y2="280"></line>
-        <text data-hrv="107" x="425" y="268">lands on</text>
-      </g>
-      <g data-hrv="108" class="arrow" id="arrives-arrow-card-table">
-        <line data-hrv="109" x1="240" y1="280" x2="165" y2="280"></line>
-        <text data-hrv="110" x="202" y="268">sits on</text>
-      </g>
-      <g data-hrv="111" class="arrow" id="arrives-arrow-stack-table">
-        <path data-hrv="112" d="M540,312 Q320,390 95,316" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
-        <text data-hrv="113" x="320" y="340">in the middle of</text>
-      </g>
-      <g data-hrv="114" class="arrow" id="arrives-arrow-player-owns-card">
-        <line data-hrv="115" x1="310" y1="80" x2="310" y2="245"></line>
-        <text data-hrv="116" x="340" y="160">owns</text>
+      <g class="arrow" id="arrow-spine-library-zone">
+        <path d="M760,312 Q665,370 585,316" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
+        <text x="665" y="362">card.arrived</text>
       </g>
     </svg>
-    <h2 data-hrv="122" id="story-handles">A player handles a card on the table</h2>
-    <svg data-hrv="123" viewBox="0 0 880 380" role="img" aria-label="A player handles a card: Player, Card, graveyard zone inside the Tabletop; the Spine outside">
-      <g data-hrv="124" class="boundary" id="handles-boundary-tabletop">
-        <rect data-hrv="125" x="8" y="8" width="680" height="364" rx="14"></rect>
-        <text data-hrv="126" x="22" y="32">Tabletop</text>
+    <h2 id="story-arrives">A card arrives on the table</h2>
+    <svg viewBox="0 0 880 380" role="img" aria-label="A card arrives: Player, Card, Table, Stack inside the Tabletop; the Spine outside">
+      <g class="boundary" id="arrives-boundary-tabletop">
+        <rect x="8" y="8" width="680" height="364" rx="14"></rect>
+        <text x="22" y="32">Tabletop</text>
       </g>
-      <g data-hrv="127" class="box" id="handles-box-player">
-        <rect data-hrv="128" x="240" y="20" width="140" height="60" rx="8"></rect>
-        <text data-hrv="129" x="310" y="50">Player</text>
+      <g class="box" id="arrives-box-player">
+        <rect x="240" y="20" width="140" height="60" rx="8"></rect>
+        <text x="310" y="50">Player</text>
       </g>
-      <g data-hrv="130" class="box" id="handles-box-card">
-        <rect data-hrv="131" x="240" y="250" width="140" height="60" rx="8"></rect>
-        <text data-hrv="132" x="310" y="280">Card</text>
+      <g class="box" id="arrives-box-table">
+        <rect x="20" y="250" width="140" height="60" rx="8"></rect>
+        <text x="90" y="280">Table</text>
       </g>
-      <g data-hrv="133" class="box" id="handles-box-graveyard">
-        <rect data-hrv="134" x="455" y="250" width="170" height="60" rx="8"></rect>
-        <text data-hrv="135" x="540" y="280">graveyard: Zone</text>
+      <g class="box" id="arrives-box-card">
+        <rect x="240" y="250" width="140" height="60" rx="8"></rect>
+        <text x="310" y="280">Card</text>
       </g>
-      <g data-hrv="136" class="box outside" id="handles-box-spine">
-        <rect data-hrv="137" x="720" y="250" width="140" height="60" rx="8"></rect>
-        <text data-hrv="138" x="790" y="280">Spine</text>
+      <g class="box" id="arrives-box-stack">
+        <rect x="470" y="250" width="140" height="60" rx="8"></rect>
+        <text x="540" y="280">Stack: Zone</text>
       </g>
-      <g data-hrv="139" class="arrow" id="handles-arrow-player-card">
-        <line data-hrv="140" x1="280" y1="80" x2="280" y2="245"></line>
-        <text data-hrv="141" x="185" y="160">moves, taps, turns over</text>
+      <g class="box outside" id="arrives-box-spine">
+        <rect x="720" y="250" width="140" height="60" rx="8"></rect>
+        <text x="790" y="280">Spine</text>
       </g>
-      <g data-hrv="142" class="arrow" id="handles-arrow-player-peeks">
-        <line data-hrv="143" x1="340" y1="80" x2="340" y2="245"></line>
-        <text data-hrv="144" x="385" y="160">peeks at</text>
+      <g class="arrow" id="arrives-arrow-spine-stack">
+        <line x1="720" y1="280" x2="615" y2="280"></line>
+        <text x="665" y="268">card.played</text>
       </g>
-      <g data-hrv="145" class="arrow" id="handles-arrow-card-graveyard">
-        <line data-hrv="146" x1="380" y1="280" x2="450" y2="280"></line>
-        <text data-hrv="147" x="415" y="240">dragged to</text>
+      <g class="arrow" id="arrives-arrow-card-stack">
+        <line x1="380" y1="280" x2="465" y2="280"></line>
+        <text x="425" y="268">lands on</text>
       </g>
-      <g data-hrv="148" class="arrow" id="handles-arrow-graveyard-spine">
-        <line data-hrv="149" x1="625" y1="280" x2="715" y2="280"></line>
-        <text data-hrv="150" x="670" y="240">domain event</text>
+      <g class="arrow" id="arrives-arrow-card-table">
+        <line x1="240" y1="280" x2="165" y2="280"></line>
+        <text x="202" y="268">sits on</text>
       </g>
-      <g data-hrv="159" class="arrow" id="handles-arrow-card-spine">
-        <path data-hrv="160" d="M340,312 Q570,372 790,315" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
-        <text data-hrv="161" x="570" y="362">physical event</text>
+      <g class="arrow" id="arrives-arrow-stack-table">
+        <path d="M540,312 Q320,390 95,316" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
+        <text x="320" y="340">in the middle of</text>
+      </g>
+      <g class="arrow" id="arrives-arrow-player-owns-card">
+        <line x1="310" y1="80" x2="310" y2="245"></line>
+        <text x="340" y="160">owns</text>
       </g>
     </svg>
-    <h2 data-hrv="47">Agreed</h2>
-    <ul data-hrv="48">
-      <li data-hrv="49">Each player has a library zone, which represents their library.</li>
-      <li data-hrv="50">A card sits on the table until a player moves it.</li>
-      <li data-hrv="51">
+    <h2 id="story-handles">A player handles a card on the table</h2>
+    <svg viewBox="0 0 880 380" role="img" aria-label="A player handles a card: Player, Card, graveyard zone inside the Tabletop; the Spine outside">
+      <g class="boundary" id="handles-boundary-tabletop">
+        <rect x="8" y="8" width="680" height="364" rx="14"></rect>
+        <text x="22" y="32">Tabletop</text>
+      </g>
+      <g class="box" id="handles-box-player">
+        <rect x="240" y="20" width="140" height="60" rx="8"></rect>
+        <text x="310" y="50">Player</text>
+      </g>
+      <g class="box" id="handles-box-card">
+        <rect x="240" y="250" width="140" height="60" rx="8"></rect>
+        <text x="310" y="280">Card</text>
+      </g>
+      <g class="box" id="handles-box-graveyard">
+        <rect x="455" y="250" width="170" height="60" rx="8"></rect>
+        <text x="540" y="280">graveyard: Zone</text>
+      </g>
+      <g class="box outside" id="handles-box-spine">
+        <rect x="720" y="250" width="140" height="60" rx="8"></rect>
+        <text x="790" y="280">Spine</text>
+      </g>
+      <g class="arrow" id="handles-arrow-player-card">
+        <line x1="280" y1="80" x2="280" y2="245"></line>
+        <text x="185" y="160">moves, taps, turns over</text>
+      </g>
+      <g class="arrow" id="handles-arrow-player-peeks">
+        <line x1="340" y1="80" x2="340" y2="245"></line>
+        <text x="385" y="160">peeks at</text>
+      </g>
+      <g class="arrow" id="handles-arrow-card-graveyard">
+        <line x1="380" y1="280" x2="450" y2="280"></line>
+        <text x="415" y="240">dragged to</text>
+      </g>
+      <g class="arrow" id="handles-arrow-graveyard-spine">
+        <line x1="625" y1="280" x2="715" y2="280"></line>
+        <text x="670" y="240">domain event</text>
+      </g>
+      <g class="arrow" id="handles-arrow-card-spine">
+        <path d="M340,312 Q570,372 790,315" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
+        <text x="570" y="362">physical event</text>
+      </g>
+    </svg>
+    <h2>Agreed</h2>
+    <ul>
+      <li>Each player has a library zone, which represents their library.</li>
+      <li>A card sits on the table until a player moves it.</li>
+      <li>
         If card.arrived doesn't come back in time, the departing card returns to the table just above the library zone, with a system note on it saying the return failed.
       </li>
-      <li data-hrv="164">
+      <li>
         The Tabletop tells the Spine everything a player does, so that an AI can interpret the game later.
       </li>
-      <li data-hrv="155">
+      <li>
         Any player can peek at a face-down card: its face shows in a private overlay, off the table, like a preview. The other players don't see it happen.
       </li>
-      <li data-hrv="156">
+      <li>
         A card moved between zones is a domain event; a card moved around within a zone is a physical event.
       </li>
-      <li data-hrv="157">A player removes a system note (maybe it'll have an X on it).</li>
-      <li data-hrv="165">
+      <li>A player removes a system note (maybe it'll have an X on it).</li>
+      <li>
         A commander begins the game in the command zone. A player can drop it on the library zone to return it to the Shuffler.
       </li>
-      <li data-hrv="166">
+      <li>
         A discarded card lands in the graveyard zone: card.discarded carries a meaning in the game, and it saves the drag.
       </li>
-      <li data-hrv="167">A tap and a card turned over are domain events.</li>
-      <li data-hrv="168">Every event names the player who did it.</li>
-      <li data-hrv="80">
+      <li>A tap and a card turned over are domain events.</li>
+      <li>Every event names the player who did it.</li>
+      <li>
         Everybody can do everything: the table doesn't enforce the rules of Magic, and any player can move, tap, turn over, or remove anything on it.
       </li>
-      <li data-hrv="153">
+      <li>
         Every card played comes in the same way, lands included: it lands on the Stack, and a player drags it from there.
       </li>
-      <li data-hrv="154">
+      <li>
         The library zone and the Stack are both zones. A library zone belongs to one player; the Stack belongs to all of them.
       </li>
-      <li data-hrv="78">
+      <li>
         A player plays a card. The Spine sends card.played, and the card lands on the Stack, the shared square in the middle of the table, at the edge nearest its owner.
       </li>
-      <li data-hrv="79">
-        Every card has an owner, and only its owner's library zone takes it back.
-      </li>
-      <li data-hrv="45">
+      <li>Every card has an owner, and only its owner's library zone takes it back.</li>
+      <li>
         A player drags a card from the table onto their library zone, and the card disappears from view. The zone sends card.returned to the Spine.
       </li>
-      <li data-hrv="46">
+      <li>
         A returned card leaves the table and becomes a departing card. The Tabletop forgets it when card.arrived comes back from the Spine.
       </li>
     </ul>
-    <h2 data-hrv="52">Open</h2>
-    <ul data-hrv="53">
-      <li data-hrv="54">
-        card.arrived doesn't exist yet. Something outside the Tabletop has to send it.
-      </li>
-      <li data-hrv="55">
+    <h2>Open</h2>
+    <ul>
+      <li>card.arrived doesn't exist yet. Something outside the Tabletop has to send it.</li>
+      <li>
         A system note: a note on a card from the system, not from a player. What else writes one?
       </li>
-      <li data-hrv="169">
+      <li>
         The Stack is drawn as a permanent zone in the middle of the table, but players use that same area for attacking and blocking. Maybe it's a Stack only when a spell is cast, and it goes away once that spell moves off.
       </li>
-      <li data-hrv="170">
+      <li>
         A card dragged off the Stack onto bare table, in no zone: is that a move between zones?
       </li>
-      <li data-hrv="171">
+      <li>
         A visitor with no seat: the prototype lets one in, as a spectator. Can they do everything too?
       </li>
     </ul>
