@@ -96,6 +96,7 @@
         What does token.created carry, so that an AI interpreting the game can tell a Soldier from a Treasure? We don't know what the image represents, and every token from a pile looks the same.
       </p>
       <p data-hrv="245" class="question">
+        <!-- @AI: nah, that's a physical event but not a domain event, because it doesn't make sense game-wise. (it's a good question) -->
         From a fresh reader: if a drag from a pile ends on a graveyard, exile, a library, or another pile, was a token created at all?
       </p>
     </section>
@@ -218,6 +219,7 @@
         <s>You wrote "drag a token into the token zone". Is that the image, or can a token on the table make a pile too?</s>
       </p>
       <p data-hrv="231" class="question">
+        <!-- @AI: retro point: the crossed-off ones should not be pink anymore, pink expresses urgency -->
         <s>When a token pile is deleted, do the tokens it generated stay on the table?</s>
       </p>
     </section>
@@ -231,7 +233,10 @@
           A token in a zone that doesn't interact with tokens is still on the battlefield.
         </li>
       </ul>
-      <p data-hrv="232">☐ Looks good.</p>
+      <p data-hrv="232">
+        <!-- @AI: yes! check. -->
+        ☐ Looks good.
+      </p>
     </section>
     <section data-hrv="48" id="agreed">
       <h2 data-hrv="49">Agreed</h2>
@@ -332,19 +337,26 @@
           Someday the tokens that come with the deck definition on table join automatically create piles.
         </li>
         <li data-hrv="249">
+          <!-- @AI: oh, we just haven't modeled them yet. Hmm I think we begin to need a domain model top-level page to link to these pages and document the ones that are missing. Put that in the retro, we won't deal with it now. -->
           Counters and a player's notes aren't modeled on either page: their kinds, who changes them, and what the Spine hears.
         </li>
         <li data-hrv="250">
           Where a player gets the image to drag, and what an image dropped elsewhere on the table is.
         </li>
         <li data-hrv="251">
+          <!-- @AI: why on earth is this in "leaving open." This is a question about tokens. 
+
+You bring up a good question! copying cards. those copies do become tokens. They have the same poofing. But, let's leave open how to handle copying cards; that can be different functionality. We're talking about non-copy tokens here, so maybe we make that explicit. Better: let's call these something positive. These are image-sourced tokens, because they were created from an image. Later there will be deck-sourced tokens and copy tokens. -->
           Five Soldiers at once, or a token that copies a card on the table: five drags, and a new pile for each copy?
         </li>
         <li data-hrv="252">
+          <!-- @AI: what on earth.
+We just haven't implemented moving token piles, we aren't enforcing anything.
+Delete this -->
           "For now, a token pile stays in its token zone" is an exception to "Everybody can do everything". The battlefield sentence here may also answer the bare-table question in Open on the cards board.
         </li>
         <li data-hrv="260">
-          token.to_shuffler is only half an event: a token never gets to the Shuffler, so the other half doesn't happen.
+          [card|token].to_shuffler is only half an event; we know where it moved from. With a card, Shuffler finds out where it moves to, completing the domain event. A token never gets to the Shuffler, so the other half doesn't happen.
         </li>
         <li data-hrv="261">
           This decision affects cards too: their event will be card.to_shuffler. The cards board and the contracts still say card.returned.
