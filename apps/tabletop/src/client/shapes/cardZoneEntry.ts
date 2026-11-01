@@ -1,7 +1,7 @@
 import { Editor, TLShape, TLShapePartial } from "tldraw";
 import { MtgCardShape } from "../../shared/mtgCardShape";
 import { findOpenSpotsNearZoneEdge, Rect } from "./openSpotNearZoneEdge";
-import { topmostZoneAt, ZoneHit } from "./zoneHitTest";
+import { zoneAtCardCentre, ZoneHit } from "./zoneHitTest";
 import { PASSENGER_TYPES } from "./cardPassengers";
 
 
@@ -14,7 +14,7 @@ const STACK_LANDING_NUDGE = 40;
 const MAX_LANDING_ATTEMPTS = 10;
 
 export function handleTranslateEnd(editor: Editor, current: MtgCardShape): TLShapePartial<MtgCardShape> | undefined {
-  const zoneHit = zoneAt(editor, current);
+  const zoneHit = zoneAtCardCentre(editor, current);
   const zone = zoneHit?.zone;
   const previousZone = (current.meta?.zone as string | undefined) ?? undefined;
   if (zone === previousZone) return undefined;
@@ -61,11 +61,6 @@ function overlapFraction(a: Rect, b: Rect): number {
   const overlapW = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
   const overlapH = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   return (overlapW * overlapH) / (a.w * a.h);
-}
-
-function zoneAt(editor: Editor, shape: MtgCardShape): ZoneHit | undefined {
-  const bounds = editor.getShapePageBounds(shape);
-  return bounds ? topmostZoneAt(editor, bounds.center) : undefined;
 }
 
 export function evictPassengers(editor: Editor, card: MtgCardShape, zoneHit: ZoneHit): void {

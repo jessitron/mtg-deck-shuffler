@@ -82,9 +82,10 @@ Keyframes live in `public/game.css` (slide, grow, shuffle), `public/deck-selecti
    `editor.animateShapes()` (per-frame synced writes plus an undo trail).
 5. **Tap is 0.5s ease-out, not 0.8s.** Jess chose it over this owner's 0.8s lean: tap
    happens often mid-turn and reads better snappy. It matches the Shuffler's slides.
-6. **Tap is a plain click** (`onClick` → `handleCardClick` in `cardTapClick.ts`). tldraw's
-   rotate handle and `onRotate*` hooks stay reserved for free rotation, so a 90° tap and a
-   free 90° rotate never become ambiguous. Tap is never read back out of an angle.
+6. **Tap is a plain click, except on a card centred in a graveyard or exile, where click
+   raises** (`onClick` → `handleCardClick` in `cardTapClick.ts`). tldraw's rotate handle and
+   `onRotate*` hooks stay reserved for free rotation, so a 90° tap and a free 90° rotate never
+   become ambiguous. Tap is never read back out of an angle.
 7. **`dropppedFromLeft/Right` keeps its three p's.** Not worth a rename.
 8. **Refused drop zones get native feedback only.** The two zones beside the dragged card
    don't light up (Jess found that confusing); the browser's no-drop cursor is the feedback.
@@ -163,6 +164,9 @@ Keyframes live in `public/game.css` (slide, grow, shuffle), `public/deck-selecti
       `transform` on `.tl-image-container`, the WAAPI animation overrides it.
     - Running animations are cancelled before a new one starts. A fast double-tap jumps
       once instead of reversing smoothly — accepted.
+    - A raise is z-index only. tldraw renders in id-sorted order and `InnerShape`'s memo
+      ignores `index`, so a raise neither remounts nor re-renders `CardFace`. Recheck both on
+      tldraw upgrades.
 15. **The counter's orbit math re-derives the card's tap.** It reads the host's
     `rotation`, `props.w`/`h` and `TAP_ANGLE` (exported from `cardTap.ts` for this). It
     assumes `tapPartial()` holds the card's page centre fixed and that `cardPassengers.ts`
@@ -190,7 +194,7 @@ Keyframes live in `public/game.css` (slide, grow, shuffle), `public/deck-selecti
 - **Playwright's simulated drag fires `dragover` only on mouse moves.** Nudge 1px after
   arriving at a zone; to assert a zone stays dark, light a neighbour first
   (`verify-hand-drop-zones-no-op.spec.ts`).
-- **Tabletop:** WAAPI animations show in `el.getAnimations()`. For a catch-up transform,
-  read the running animation's first keyframe
-  (`(anim.effect as KeyframeEffect).getKeyframes()[0].transform`) instead of sampling
-  bounding boxes mid-curve (`apps/tabletop/test/verification/verify-tap-animation.spec.ts`).
+- **Tabletop:** WAAPI animations show in `el.getAnimations()`; `runningAnimationDurations`
+  in `apps/tabletop/test/verification/helpers.ts` reads them. For a catch-up transform, read
+  the running animation's first keyframe (`(anim.effect as KeyframeEffect).getKeyframes()[0].transform`)
+  instead of sampling bounding boxes mid-curve (`verify-tap-animation.spec.ts`).

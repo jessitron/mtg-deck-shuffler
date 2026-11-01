@@ -22,6 +22,17 @@ export function topmostZoneAt(editor: Editor, center: VecLike): ZoneHit | undefi
   return winner;
 }
 
+export function zoneAtCardCentre(editor: Editor, card: MtgCardShape): ZoneHit | undefined {
+  const bounds = editor.getShapePageBounds(card);
+  return bounds ? topmostZoneAt(editor, bounds.center) : undefined;
+}
+
+/** Read from where the card sits, not `meta.zone`: discards mint with no zone, and paste copies a stale one. */
+export function isInDiscardZone(editor: Editor, card: MtgCardShape): boolean {
+  const zone = zoneAtCardCentre(editor, card)?.zone;
+  return zone === "graveyard" || zone === "exile";
+}
+
 const armedZoneIdByEditor = new WeakMap<Editor, Computed<TLShapeId | undefined>>();
 function armedZoneIdSignal(editor: Editor) {
   let signal = armedZoneIdByEditor.get(editor);

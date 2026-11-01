@@ -1,5 +1,6 @@
 import { test, expect, Page, BrowserContext } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { expectTapped, marqueeSelect } from "./helpers";
 
 function fakeTraceparent(): string {
   return `00-${randomUUID().replace(/-/g, "")}-${randomUUID().replace(/-/g, "").slice(0, 16)}-01`;
@@ -57,18 +58,6 @@ async function zoomToFit(page: Page) {
   await page.waitForTimeout(300);
 }
 
-async function isTapped(page: Page, instanceId: string): Promise<boolean> {
-  const box = await page.locator(`#shape\\:card-${instanceId}`).boundingBox();
-  if (!box) throw new Error(`no bounding box for card ${instanceId}`);
-  return box.width > box.height;
-}
-
-async function expectTapped(page: Page, instanceId: string, tapped: boolean) {
-  await expect(async () => {
-    expect(await isTapped(page, instanceId)).toBe(tapped);
-  }).toPass({ timeout: 5000 });
-}
-
 async function placeCard(page: Page, baseURL: string | undefined, tableSlug: string, instanceId: string, overrides: Record<string, unknown> = {}) {
   const response = await page.request.post(`${baseURL}/test/tables/${tableSlug}/cards`, {
     data: cardPlayed(tableSlug, {
@@ -95,24 +84,6 @@ async function spreadCardApart(page: Page, instanceId: string, dx: number, dy: n
   await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy, { steps: 10 });
   await page.mouse.up();
   await page.waitForTimeout(200);
-}
-
-async function marqueeSelect(page: Page, instanceIds: string[]) {
-  const boxes = [];
-  for (const id of instanceIds) {
-    const box = await page.locator(`#shape\\:card-${id}`).boundingBox();
-    if (!box) throw new Error(`no bounding box for card ${id}`);
-    boxes.push(box);
-  }
-  const left = Math.min(...boxes.map((b) => b.x));
-  const top = Math.min(...boxes.map((b) => b.y));
-  const right = Math.max(...boxes.map((b) => b.x + b.width));
-  const bottom = Math.max(...boxes.map((b) => b.y + b.height));
-  await page.mouse.move(left - 15, top - 15);
-  await page.mouse.down();
-  await page.mouse.move(right + 15, bottom + 15, { steps: 10 });
-  await page.mouse.up();
-  await page.waitForTimeout(500);
 }
 
 const uniqueSuffix = () => `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
