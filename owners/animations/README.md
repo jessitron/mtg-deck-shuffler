@@ -5,9 +5,6 @@ kind: feature
 
 # Animations — a feature owner (Shuffler, plus the Tabletop's tap)
 
-This file is everything this owner knows. It records what is true now and what must stay
-true. History lives in `git log -- owners/animations/`.
-
 ## The Charge
 
 **When a card moves, the player sees it move.** HTMX swaps replace the DOM instantly; without
@@ -36,7 +33,6 @@ All Shuffler paths are under `apps/shuffler/`.
 | Library shuffle | `.shuffling` on `.library-stack` (animates `.library-card-back`) | 1.5s | `WhatHappened.shuffling` from `shuffle()` and `mulligan()` |
 | Card flip | `.card-flipped` on `.flip-container-outer` | 0.8s `transition` | server re-render + htmx settle (see Mechanisms) |
 | Deck tile fade-in | `.precon-tile` `fadeInTile`, staggered by `--animation-order` | 0.4s | page load; suppressed by `.search-active` (`deck-selection.js`) |
-| Hand-symbol drag (easter egg) | `.hand-symbol.dragging` | none | client-only DOM move, `sessionStorage` |
 | Tabletop tap / untap | `.tl-image-container` in `CardFace` (`cardRender.tsx`) | 0.5s ease-out | `props.tapped` changing |
 | Hosted counter rides the tap | counter's `.tl-image-container` (`MtgCounterShapeUtil.tsx`) | 0.5s ease-out | host card's `props.tapped` changing |
 | Library portal swirl | `LibraryPortalOverlay.tsx`, inline `@keyframes` | 1.6s infinite | a card dragged over a library zone |
@@ -63,7 +59,10 @@ Keyframes live in `public/game.css` (slide, grow, shuffle), `public/deck-selecti
    centre-preserving `Vec.Rot` math). Nothing to interpolate, so on the frame `tapped` changes
    a `useLayoutEffect` runs `rotate(∓90deg) → rotate(0)` on the card's inner
    `.tl-image-container`. Because the trigger is a synced prop, undo and remote peers animate
-   with no extra work.
+   with no extra work. `tapPartial()` is not the only writer: `commanderSnapPartial()`
+   (`cardCommandZoneSnap.ts`) lands a commander dropped in its command zone on its ghost,
+   position instant. A tapped one plays this same untap swing there; an untapped re-drop
+   plays nothing (`verify-commander-snap.spec.ts`).
 
 ## Standing decisions — do not reopen
 
@@ -127,11 +126,10 @@ Keyframes live in `public/game.css` (slide, grow, shuffle), `public/deck-selecti
    drops.
 9. **The hand-symbol is the template for a non-card draggable in `#hand-cards`.** It has no
    server state: `handleDragStart`/`handleDrop` check `HAND_SYMBOL_SENTINEL` **first**; the
-   drop is a DOM move beside the zone's `.hand-slot` (`placeHandSymbolAtZone()`, never inside
-   it) plus a `sessionStorage` write (`hand-symbol-position:<gameId>`); and
-   `restoreHandSymbolPosition()` re-applies it from `setupHandCardDragAndDrop()` on every
-   `afterSwap` and `DOMContentLoaded`, because `hand-components.ts` always renders the symbol
-   last. Don't invent a `WhatHappened` mechanism for something with no server state.
+   drop is a DOM move beside the zone's `.hand-slot` (never inside it) plus a `sessionStorage`
+   write; `restoreHandSymbolPosition()` re-applies it on every `afterSwap` and
+   `DOMContentLoaded`, because `hand-components.ts` always renders the symbol last. Don't
+   invent a `WhatHappened` mechanism for something with no server state.
 10. **`#game-container` swaps can arrive any time.** In table mode, `game.js` opens an
     `EventSource` on `/game-events/:gameId` (when `data-spine-table-id` is present) and
     dispatches `game-state-updated` on `body` — the same trigger as a player's own action.
@@ -167,12 +165,14 @@ Keyframes live in `public/game.css` (slide, grow, shuffle), `public/deck-selecti
     - A raise is z-index only. tldraw renders in id-sorted order and `InnerShape`'s memo
       ignores `index`, so a raise neither remounts nor re-renders `CardFace`. Recheck both on
       tldraw upgrades.
-15. **The counter's orbit math re-derives the card's tap.** It reads the host's
-    `rotation`, `props.w`/`h` and `TAP_ANGLE` (exported from `cardTap.ts` for this). It
-    assumes `tapPartial()` holds the card's page centre fixed and that `cardPassengers.ts`
-    zeroes a hosted counter's rotation on drop. Change either and the orbit goes wrong
-    silently (wrong direction or size, no crash). The host's `tapped` is read via
-    `useValue` off the editor, not the shape's `parentId` argument, which isn't reactive.
+15. **The counter's orbit math re-derives the card's tap.** On the frame `tapped` changes it
+    reads the host's `rotation`, `props.w`/`h` and `TAP_ANGLE` (exported from `cardTap.ts` for
+    this), and takes the old rotation as the new one minus ±`TAP_ANGLE`. So **every writer of
+    `tapped` lands `rotation` in the same atomic write**. Split them, or stop
+    `cardPassengers.ts` zeroing a hosted counter's rotation on drop, and the orbit goes wrong
+    with no crash. It never reads the card's position, so a writer need not hold the centre:
+    the snap moves it. The host's `tapped` is read via `useValue` off the editor, not the
+    shape's `parentId` argument, which isn't reactive. Open bugs: yak `counter-orbit-frame`.
 
 ## Observing animations in tests
 
