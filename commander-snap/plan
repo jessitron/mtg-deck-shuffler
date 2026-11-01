@@ -1,0 +1,22 @@
+# Commander snaps onto its ghost when dropped in its own command zone (Tabletop only)
+
+Yak: "When I put my commander back in my command zone, it snaps to its starting position, covering its shadow."
+
+## Behaviour
+On any drop where the command zone would be armed (pointer in a command zone, every selected card is that seat's commander — the same gate as the glow), each dropped commander lands exactly on its own ghost: x/y = ghost's x/y, rotation 0, tapped false. Instant (returned partial), no tween. Partners each go to their own ghost. Passengers stay aboard (command zone isn't in NON_BATTLEFIELD_ZONES). Fires on every drop, including re-dropping inside the zone. face/faceDown untouched.
+
+Not snapped: non-commanders, another seat's commander, mixed selections, a commander with no ghost (arrived via card.played rather than seat.joined), pointer outside the zone even if the card's centre is inside.
+
+## Changes (apps/tabletop)
+1. src/client/shapes/MtgCardShapeUtil.tsx onTranslateEnd: after the library pre-empt, compute the partial from handleTranslateEnd (keeps meta.zone and the zoneMoved announcement) and merge the snap into it.
+2. New src/client/shapes/cardCommandZoneSnap.ts: `commanderSnapPartial(editor, current, pointerHit)` returning {x, y, rotation: 0, props: {...props, tapped: false}} or undefined; looks up the ghost by shape id.
+3. Export allDraggedCardsAreOwnersCommander from zoneHitTest.ts so glow and snap share one gate.
+4. Shared helper for ghost shape id (src/shared), used by seatJoined.ts mint and the snap, so the `ghost-` literal isn't duplicated.
+
+Merge must run above the `zone === previousZone` debounce in handleTranslateEnd, i.e. handleTranslateEnd returning undefined must still snap (watch point 10).
+
+## Side effects
+Untap goes through props.tapped, so usePhysicsAnnouncements emits card.untapped when a tapped commander snaps. No migration; no new props; no server change; no contract change.
+
+## Verification
+Playwright spec verify-commander-snap.spec.ts, seat.joined with commanders: drag commander out to the battlefield, tap it, drop it off-centre in the command zone, assert it matches the ghost's bounding box; re-drop inside the zone snaps again; non-commander in the zone doesn't move to a ghost; another seat's commander dropped in my zone doesn't snap.
