@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="253">
+<html data-hrv-next="262">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model: tokens</title>
@@ -153,7 +153,7 @@
         </g>
         <g data-hrv="224" class="arrow" id="poof-arrow-token-library">
           <line data-hrv="225" x1="300" y1="148" x2="495" y2="245"></line>
-          <text data-hrv="226" class="halo" x="425" y="216">token.to_hand</text>
+          <text data-hrv="226" class="halo" x="425" y="216">token.to_shuffler</text>
         </g>
         <g data-hrv="227" class="arrow" id="poof-arrow-token-spine">
           <path data-hrv="228" d="M240,180 Q540,460 790,183" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
@@ -161,22 +161,13 @@
         </g>
       </svg>
       <p data-hrv="246" class="question">
-        <!-- @AI: stay. All other zones do not interact with tokens. -->
-        From a fresh reader: a token dropped somewhere this diagram doesn't show, like the command zone, the Stack, or a token zone outside any pile: does it poof, stay, or bounce back?
+        <s>From a fresh reader: a token dropped somewhere this diagram doesn't show, like the command zone, the Stack, or a token zone outside any pile: does it poof, stay, or bounce back?</s>
       </p>
       <p data-hrv="247" class="question">
-        <!-- @AI: this one's a little undefined, and it's a wider open question - dragging a card to the library really takes it back to Shuffler's dominion, and we don't know whether the intention was to put it in the hand, on top of the library, on bottom.
-
-I guess we should be honest and say to_shuffler... which is almost an administrative event? no, it's a domain event but only half of it. The tabletop has the 'from zone' information, which we must include. For now, keep this a domain event but let's be specific that dragging it to the library is token.to_shuffler
-
-This decision affects cards too, thier event will be card.to_shuffler.
-
-A negative is that with tokens, they don't actually get to the shuffler, so the other half of that event doesn't happen. They poof. (library, hand, any destination other than the battlefield is poof for a token.) -->
-        From a fresh reader: "It can't be put into your hand" sits beside token.to_hand. What does the library poof mean in the game: back to hand, into the library, or either?
+        <s>From a fresh reader: "It can't be put into your hand" sits beside token.to_hand. What does the library poof mean in the game: back to hand, into the library, or either?</s>
       </p>
       <p data-hrv="248" class="question">
-        <!-- @AI: only the four listed zones interact with tokens. -->
-        From a fresh reader: "Whenever a token changes zones" is a domain event, and "anything else" is token.moved. Does a move onto the Stack or the command zone count as changing zones? Which zones are interactive?
+        <s>From a fresh reader: "Whenever a token changes zones" is a domain event, and "anything else" is token.moved. Does a move onto the Stack or the command zone count as changing zones? Which zones are interactive?</s>
       </p>
     </section>
     <section data-hrv="147" id="story-pile">
@@ -224,12 +215,10 @@ A negative is that with tokens, they don't actually get to the shuffler, so the 
         </g>
       </svg>
       <p data-hrv="230" class="question">
-        <!-- @AI: that doesn't make sense. A token can't make a pile. An image can make a pile. -->
-        You wrote "drag a token into the token zone". Is that the image, or can a token on the table make a pile too?
+        <s>You wrote "drag a token into the token zone". Is that the image, or can a token on the table make a pile too?</s>
       </p>
       <p data-hrv="231" class="question">
-        <!-- @AI: yes, absolutely -->
-        When a token pile is deleted, do the tokens it generated stay on the table?
+        <s>When a token pile is deleted, do the tokens it generated stay on the table?</s>
       </p>
     </section>
     <section data-hrv="42" id="this-session">
@@ -238,14 +227,11 @@ A negative is that with tokens, they don't actually get to the shuffler, so the 
         Proposed. When you've looked at this list, check "Looks good" at the end of it. Then anything you left untouched moves to Agreed next turn. With no check, nothing moves.
       </p>
       <ul data-hrv="143">
-        <li data-hrv="233">
-          Deleting a token pile sends token.pile-deleted to the Spine, an administrative event like token.pile-created.
+        <li data-hrv="253">
+          A token in a zone that doesn't interact with tokens is still on the battlefield.
         </li>
       </ul>
-      <p data-hrv="232">
-        <!-- @AI: i would check this box if I could -->
-        ☐ Looks good.
-      </p>
+      <p data-hrv="232">☐ Looks good.</p>
     </section>
     <section data-hrv="48" id="agreed">
       <h2 data-hrv="49">Agreed</h2>
@@ -290,7 +276,7 @@ A negative is that with tokens, they don't actually get to the shuffler, so the 
         </li>
         <li data-hrv="237">A token pile goes away with a delete option in its menu.</li>
         <li data-hrv="238">
-          A token moving into the graveyard from the battlefield is token.destroyed, probably. Into exile is token.exiled, the library poof is token.to_hand, and back to a pile is token.deleted, all domain events. Anything else is just token.moved (physical).
+          A token moving into the graveyard from the battlefield is token.destroyed, probably. Into exile is token.exiled, the drag to the library is token.to_shuffler, and back to a pile is token.deleted, all domain events. Anything else is just token.moved (physical).
         </li>
         <li data-hrv="239">
           The Tabletop sends token.pile-created to the Spine, an administrative event, since a pile is table bookkeeping and not gameplay.
@@ -299,6 +285,22 @@ A negative is that with tokens, they don't actually get to the shuffler, so the 
           The playmat represents the battlefield, but players drag cards all over the table, including onto the Stack while it's in the middle, which doesn't do anything, and they're still on the battlefield. So while the playmat is canonically the battlefield, the battlefield overflows into all space on the table that is not an interactive zone.
         </li>
         <li data-hrv="244">A token pile is a zone, but cards ignore it.</li>
+        <li data-hrv="254">
+          Deleting a token pile sends token.pile-deleted to the Spine, an administrative event like token.pile-created.
+        </li>
+        <li data-hrv="255">
+          When a token pile is deleted, the tokens it generated stay on the table.
+        </li>
+        <li data-hrv="256">A token can't make a pile. An image can make a pile.</li>
+        <li data-hrv="257">
+          Only the four listed zones interact with tokens: a token pile, the graveyard, exile, and the library. A token dropped anywhere else stays.
+        </li>
+        <li data-hrv="258">
+          Dragging to the library takes a thing back to the Shuffler's dominion, and we don't know whether the intention was the hand, the top of the library, or the bottom. So dragging a token to the library is token.to_shuffler, a domain event that includes the from zone.
+        </li>
+        <li data-hrv="259">
+          Library, hand, any destination other than the battlefield is poof for a token.
+        </li>
         <li data-hrv="70">A token has no owner; there's no point in one.</li>
         <li data-hrv="71">
           A token is just an image. We don't know what the image represents, currently.
@@ -340,6 +342,12 @@ A negative is that with tokens, they don't actually get to the shuffler, so the 
         </li>
         <li data-hrv="252">
           "For now, a token pile stays in its token zone" is an exception to "Everybody can do everything". The battlefield sentence here may also answer the bare-table question in Open on the cards board.
+        </li>
+        <li data-hrv="260">
+          token.to_shuffler is only half an event: a token never gets to the Shuffler, so the other half doesn't happen.
+        </li>
+        <li data-hrv="261">
+          This decision affects cards too: their event will be card.to_shuffler. The cards board and the contracts still say card.returned.
         </li>
       </ul>
     </section>
