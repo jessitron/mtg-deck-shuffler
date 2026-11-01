@@ -197,9 +197,9 @@ svg text { font-family: var(--sans); fill: var(--ink); }
 }
 .bp .boundary ~ g text { --halo: var(--boundary-tint); }
 .bp .outside rect { fill: var(--paper); }
-.bp .event line { marker-end: url(#m-event-bp); }
-.bp .event.admin line, .bp .event.physical line { marker-end: url(#m-admin-bp); }
-.bp .gen line { stroke: var(--ink); marker-end: url(#m-gen-bp); }
+.bp .event line, .bp .event path { marker-end: url(#m-event-bp); }
+.bp .event.admin line, .bp .event.admin path, .bp .event.physical line, .bp .event.physical path { marker-end: url(#m-admin-bp); }
+.bp .gen line, .bp .gen path { stroke: var(--ink); marker-end: url(#m-gen-bp); }
 .bp-panel { padding: 1em 1.2em 1.1em; border-radius: 10px; }
 .bp-panel figure { margin-top: 0; }
 .bp-panel .current, .bp-panel .question:has(> s) { border-color: var(--muted); }
