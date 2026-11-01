@@ -1,0 +1,26 @@
+# Hosted counter swings rigidly with its card
+
+Reproduced in Chrome on a throwaway Tabletop (seed route on, :5190), Llanowar Elves in the stack, counter at rest offset (38,83) px from card center, sampled every frame.
+- Tap, 100% zoom: counter starts at (-129,159) instead of (38,83), 183 px off.
+- Untap, 100% zoom: starts right, 27 px off the arc at mid-swing (chord, not arc).
+- Tap, 32% zoom: 44 px off at start, on a radius of 29 px.
+
+## Change (apps/tabletop/src/client/shapes/MtgCounterShapeUtil.tsx)
+Replace translate + rotate with one rotation about the card's center, the card's own keyframes with a pivot:
+  rotate(∓90deg) → rotate(0deg), 500ms ease-out, transformOrigin in the keyframes.
+  pivot (counter's local frame) = Rot(cardHalfExtent - {shape.x, shape.y}, -shape.rotation)
+No zoom, no card.rotation, no page coordinates, no TAP_ANGLE. Rot(-shape.rotation) because a hosted counter can be rotated after landing.
+Stays on the .tl-image-container ride-along div, WAAPI, cancels running animations first, no store writes.
+
+Host swap: a counter dragged straight from an untapped card to a tapped one flips hostTapped with no tap. Add a useValue for host id; swing only when the same host flipped.
+
+Stop exporting TAP_ANGLE from cardTap.ts if the counter was its only outside reader.
+
+## Test (test/verification/verify-tap-animation.spec.ts)
+Replace the translate-regex test with "stays pinned through the whole swing": pause card and counter animations, seek to progress 0, .15, .5, assert counter center is on the rigid path (<1.5px) and its angle matches the card's (<1deg), tap and untap, at zoomToFit zoom. Add a host-swap test: dragging from an untapped card to a tapped one runs no animation.
+
+## Out of scope
+Stock notes hosted on a card have no ride-along animation and jump on tap. Hiding the rotate handle on hosted counters is a behavior change. Neither is in this change.
+
+## Owners after landing
+animations watch point 15 and tabletop-shape-mechanics watch point 8.
