@@ -69,9 +69,10 @@ a wrong *shape moving* is ours.
 |---|---|
 | Card shell (every override declared here) | `src/client/shapes/MtgCardShapeUtil.tsx` |
 | Tap/untap + multi-select propagation | `cardTapClick.ts` (`handleCardClick`); pivot math `cardTap.ts` (`tapPartial`, `TAP_ANGLE`) |
+| Click-to-front in graveyard and exile | `cardBringToFront.ts` (`cardDrawnAtPointer`, `bringToFrontPartial`), branched from `handleCardClick` |
 | Drop/zone entry, Stack nudge, face reset, eviction | `cardZoneEntry.ts` (`handleTranslateEnd`, `evictPassengers`, `nudgeOffAnotherCard`) |
 | Passenger gates and drag hooks | `cardPassengers.ts` |
-| Hit test and arming | `zoneHitTest.ts` (`topmostZoneAt`, `armedZoneIdSignal`, `useIsZoneArmed`, `allDraggedCardsBelongToOwner`, `useArmedLibraryZoneId`) |
+| Hit test and arming | `zoneHitTest.ts` (`topmostZoneAt`, `zoneAtCardCentre`, `isInDiscardZone`, `armedZoneIdSignal`, `useIsZoneArmed`, `allDraggedCardsBelongToOwner`, `useArmedLibraryZoneId`) |
 | Library-portal swallow | `cardSwallow.ts`; arming visual `LibraryPortalOverlay.tsx` via `TLComponents.InFrontOfTheCanvas` |
 | Zones, counters, life counter, title | `MtgZoneShapeUtil.tsx`, `MtgCounterShapeUtil.tsx` + `MtgCounterTool.ts`, `MtgLifeCounterShapeUtil.tsx`, `MtgTitleShapeUtil.tsx` |
 | Eviction spot geometry (pure) | `openSpotNearZoneEdge.ts` |
@@ -104,8 +105,9 @@ a wrong *shape moving* is ours.
    clicked card's partial must stay a synchronous return. Multi-select tap propagation is
    deferred with `queueMicrotask` so it lands after `onPointerUp`'s
    `markHistoryStoppingPoint` and joins the same undo entry (one Ctrl+Z). Never `setTimeout`.
-   The batch re-fetches each shape, skips non-cards, and skips cards already at the target
-   state (rotation is a delta; a redundant ±90° corrupts free rotation).
+   The batch re-fetches each shape, skips non-cards, skips cards in a discard zone, and skips
+   cards already at the target state (rotation is a delta; a redundant ±90° corrupts free
+   rotation).
 3. **Rotation pivots around `x,y` (top-left), not the centre.** Writing rotation: recompute
    `x`/`y` to hold the centre fixed (`tapPartial`; the same math zeroes a dropped passenger's
    rotation). Reading a footprint: use `editor.getShapePageBounds()` — raw
@@ -147,8 +149,8 @@ a wrong *shape moving* is ours.
    page-parented; nesting cards in a rotated frame would break it). New passenger type →
    update `PASSENGER_TYPES`, both eviction paths, and use geometry bounds (stock `note` has no
    `w`/`h`).
-9. **Zone hit-testing.** `handleTranslateEnd` resolves the zone at the card's *centre*;
-   arming and the swallow resolve it at the *pointer*. `topmostZoneAt` picks the greatest
+9. **Zone hit-testing.** `handleTranslateEnd` and `isInDiscardZone` resolve the zone at the
+   card's *centre* (`zoneAtCardCentre`); arming and the swallow resolve it at the *pointer*. `topmostZoneAt` picks the greatest
    `index`, not the closest — meaningful only because zones never touch (decision 8).
    `checkZonesDisjoint` runs at module load (`assertLayoutInvariants`) and in
    `cardLayout.test.ts`; `STACK_SIZE` (1000) > `PLAYMAT_H` (952) keeps E/W seats clear of N/S;
@@ -204,7 +206,20 @@ a wrong *shape moving* is ours.
     major version. Re-read those files, then run the tripwires: `verify-drag-identity`,
     `verify-click-then-drag-selection`, `verify-multi-untap` (undo coalescing),
     `verify-zone-armed` (`"select.translating"`), `verify-counter`, `verify-note`,
-    `verify-life-counter`, `verify-rightclick-reopen`.
+    `verify-life-counter`, `verify-rightclick-reopen`, `verify-graveyard-front`.
+21. **Click in a discard zone raises; it never taps.** A card whose centre is in a graveyard or
+    exile goes to the front for anyone who clicks it; only that card rises, even in a
+    multi-select. Keep:
+    - `isInDiscardZone` reading position, not `meta.zone`: discards mint with `meta: {}`, and
+      paste copies a stale zone.
+    - `bringToFrontPartial` always returning a partial, `{id, type}` for a card already in front,
+      so a marquee survives (watch point **`onClick` returning a change**) and the `index` write
+      lands after the history mark. `editor.bringToFront` does neither.
+    - `cardDrawnAtPointer`'s zero margin. tldraw's click resolves with `getHitTestMargin()`,
+      3/zoom, about 13 page units at table zoom; a pile's strips are 6, so without it a strip
+      click raises a card higher up the pile.
+    Context-menu Tap/Untap still works here and is the only in-zone untap: a card tapped on the
+    battlefield stays tapped on entering the zone.
 
 ## How tests observe it
 
@@ -216,9 +231,15 @@ Specs live in `apps/tabletop/test/verification/`; pure seams in `apps/tabletop/t
   shape moved. After clicking a DOM control inside a shape, refocus first:
   `page.locator(".tl-container").evaluate(el => el.focus())`.
 - **Tapped** = bounding box wider than tall (portrait cards).
+- **Z-order** = inline `z-index` on the outer `.tl-shape[data-shape-id="shape:card-<id>"]`.
+  `#shape:card-<id>` is the inner `HTMLContainer`, which has none.
+- **A card stays selected after a drag**, so a click within a few screen px of its edge lands on
+  tldraw's resize handle and `onClick` never fires. Click 10 px in (`verify-graveyard-front`).
 - **Wait ~500 ms** after creating a shape or finishing a marquee before the next press at the
   same point, or tldraw reads a double-click.
 - **Marquee** by brushing from a point over locked furniture (locked shapes start a brush).
+  `helpers.ts` holds `marqueeSelect`, `discardCard`, `isTapped`, `expectTapped`, and
+  `runningAnimationDurations`.
 - `.nth()` on shape locators is paint order, which changes on reparent — drag from known points.
 - tldraw culls off-viewport shapes; keep the whole table in view (the camera zooms once at
   mount and never moves on its own — keep it that way, or coordinate specs flake).
