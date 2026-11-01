@@ -66,9 +66,11 @@ and can be commanders. Face rules are unchanged for them.
 6. **Tabletop Transform is table-local.** The Shuffler keeps its own `currentFace`; no
    inbound `card.transformed` toward the Shuffler. Divergence accepted.
 7. **Leaving the table resets both axes** to `face: front, faceDown: false`. On the
-   Tabletop this happens on library entry (`cardZoneEntry.ts`); the Shuffler does the same
-   in `mulligan()` and `newGame`. No `hand` zone exists on the Tabletop; if one is added, it
-   needs the reset too.
+   Tabletop this happens on library entry (`cardZoneEntry.ts`) and on the command snap
+   (`commanderSnapPartial` in `cardCommandZoneSnap.ts`, on every gated snap: Jess's "face-up"
+   reads as front face up). A commander that reaches the command zone without the snap keeps
+   its face. The Shuffler does the same in `mulligan()` and `newGame`. No `hand` zone exists
+   on the Tabletop; if one is added, it needs the reset too.
 8. **No `twoFaced` flag on the wire or the shape.** `backImageUrl !== null` ⇔ a printed
    back exists. See watch point 1 for what that costs the sender.
 9. **Sleeve is never smuggled into `backImageUrl`.** `sleeveColor` is its own prop. "Card
@@ -135,10 +137,10 @@ div.flip-container-with-button
   sleeved face-up → image inside a square-cornered sleeve frame; unsleeved face-up → image
   for `face`; unsleeved faceDown → `cardBackImageUrl`, else flat `#3a3a3a`. The library pile
   (`MtgZoneShapeUtil`) must render the same way as that seat's face-down cards.
-- Gestures: `src/client/CardContextMenu.tsx` is the only writer of `props.face` and
-  `props.faceDown`. "Transform" shows when any selected card has `backImageUrl !== null`;
-  "Turn face down/up" applies to any card. Menu mechanics belong to
-  `owners/tabletop-shape-mechanics/`.
+- Gestures: `src/client/CardContextMenu.tsx` is the only gesture that writes `props.face`
+  and `props.faceDown`; the zone arrivals in decision 7 reset them as `onTranslateEnd`
+  partials. "Transform" shows when any selected card has `backImageUrl !== null`; "Turn face
+  down/up" applies to any card. Menu mechanics belong to `owners/tabletop-shape-mechanics/`.
 - Dedup and removal look cards up by `props.instanceId`, never by
   `cardDefinitionId + face`. One MDFC transformed is still one instance.
 
