@@ -67,7 +67,7 @@ a wrong *shape moving* is ours.
 | Concern | Location |
 |---|---|
 | Card shell (every override declared here) | `src/client/shapes/MtgCardShapeUtil.tsx` |
-| Tap/untap + multi-select propagation | `cardTapClick.ts` (`handleCardClick`); pivot math `cardTap.ts` (`tapPartial`, `TAP_ANGLE`) |
+| Tap/untap + multi-select propagation | `cardTapClick.ts` (`handleCardClick`); pivot math and swing `cardTap.ts` (`tapPartial`, `playTapSwing`, `hostCenterInPassengerFrame`) |
 | Click-to-front in graveyard and exile | `cardBringToFront.ts` (`cardDrawnAtPointer`, `bringToFrontPartial`), branched from `handleCardClick` |
 | Drop/zone entry, Stack nudge, face reset, eviction | `cardZoneEntry.ts` (`handleTranslateEnd`, `evictPassengers`, `nudgeOffAnotherCard`); spot geometry (pure) `openSpotNearZoneEdge.ts` |
 | Commander snap onto its ghost | `cardCommandZoneSnap.ts` (`commanderSnapPartial`) |
@@ -139,13 +139,16 @@ a wrong *shape moving* is ours.
    dragging card A across card B fires `B.onDragShapesOut`). `onDragShapesOut` filters to
    `parentId === card.id` and ignores a drag moving on to another host.
 8. **Passengers.** `reparentShapes` preserves *page* rotation, so a counter dropped on a tapped
-   card keeps a compensating tilt — `handleDragShapesIn` zeroes it. A child's
-   `onTranslateEnd` never fires when only its parent moves: drive passenger effects from the
-   card's hooks. `applyCardRemoval` moves riders to `card.parentId`, composing only the card's
-   rotation. Cards mint page-parented but needn't stay so: the toolbar's frame tool reparents a
-   card it encloses, so client position writes go through parent space. New passenger type →
-   update `PASSENGER_TYPES`, both eviction paths, and use geometry bounds (stock `note` has no
-   `w`/`h`).
+   card keeps a compensating tilt — `handleDragShapesIn` zeroes it, at the drop only: a hosted
+   counter can be rotated after landing, so its local rotation can be nonzero. Its tap swing is
+   one rotation about `hostCenterInPassengerFrame`, and only when the same host flipped (deps
+   `[hostId, hostTapped]`): a drag straight from an untapped to a tapped card flips `hostTapped`
+   with no tap, so a host change cancels any running swing. A child's `onTranslateEnd` never
+   fires when only its parent moves: drive passenger effects from the card's hooks.
+   `applyCardRemoval` moves riders to `card.parentId`, composing only the card's rotation.
+   Cards mint page-parented but needn't stay so: the toolbar's frame tool reparents a card it
+   encloses, so client position writes go through parent space. New passenger type → update
+   `PASSENGER_TYPES`, both eviction paths, and use geometry bounds (stock `note` has no `w`/`h`).
 9. **Zone hit-testing.** `handleTranslateEnd` and `isInDiscardZone` resolve the zone at the
    card's *centre* (`zoneAtCardCentre`); arming, the swallow and the commander snap resolve it at
    the *pointer*, so the two can disagree on one drop. `topmostZoneAt` picks the greatest
@@ -203,8 +206,7 @@ a wrong *shape moving* is ours.
     that must sit above opaque content layered on a zone (the library's card-back image) goes
     in `TLComponents.InFrontOfTheCanvas` in viewport space, not `component()`.
 19. **Clipboard.** Ctrl+C never reaches `overrides.actions.copy`; tldraw handles it with a
-    bubble-phase document `copy` listener. Intercepting it takes a capture-phase listener on
-    `window`.
+    bubble-phase document `copy` listener. Intercept with a capture-phase one on `window`.
 20. **tldraw upgrades** can change `PointingShape`/`Translating`/`Idle` internals without a
     major version. Re-read those files, then run the tripwires: `verify-drag-identity`,
     `verify-click-then-drag-selection`, `verify-multi-untap` (undo coalescing),
@@ -240,11 +242,9 @@ Specs live in `apps/tabletop/test/verification/`; pure seams in `apps/tabletop/t
 - **Wait ~500 ms** after a shape create or marquee before re-pressing there, or it's a double-click.
 - **Marquee** by brushing from a point over locked furniture (locked shapes start a brush), but
   never the title bar: its input takes the pointer, no brush starts, and the old selection stays.
-  `helpers.ts` holds `marqueeSelect`, `discardCard`, `isTapped`, `expectTapped`, and
-  `runningAnimationDurations`.
-- **Eviction tweens for 200 ms**: measure a counter's resting spot only after it settles.
+- `helpers.ts` holds `marqueeSelect`, `discardCard`, `isTapped`, `expectTapped`, `runningAnimationDurations`.
+- **Eviction tweens for 200 ms**: measure a counter's resting spot after it settles.
 - `.nth()` on shape locators is paint order, which changes on reparent — drag from known points.
 - tldraw culls off-viewport shapes: keep the table in view, and never move the camera after mount.
-- Stale-selection regressions must not clean up selection in the test, or they prove the test,
-  not the product.
+- Stale-selection regressions must not clean up selection in the test.
 - Focusing a custom editing input needs `setTimeout(0)` in `isEditing`; `autoFocus` loses to tldraw.
