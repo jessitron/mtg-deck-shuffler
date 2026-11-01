@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="267">
+<html data-hrv-next="268">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model: tokens</title>
@@ -94,17 +94,24 @@
         A pink box is a question for you. A gray struck-through one is answered, and goes away next turn.
       </p>
       <p data-hrv="242" class="question">
+        <!-- @AI: now this is an interesting domain question! An image-sourced token knows what image it displays, and rn that's all you can know about it. An AI interpreter will have to look at the image or infer from context. -->
         What does token.created carry, so that an AI interpreting the game can tell a Soldier from a Treasure? We don't know what the image represents, and every token from a pile looks the same.
       </p>
       <p data-hrv="245" class="question">
         <s>From a fresh reader: if a drag from a pile ends on a graveyard, exile, a library, or another pile, was a token created at all?</s>
       </p>
       <p data-hrv="262" class="question">
+        <!-- @AI: oh this makes more sense when it's under "token creation"
+
+Right now it's five drags, or else people often put a counter on a token representing a quantity. (at least I do that physically. In this tabletop it's possible to create 100 of a token, which can be fun.)
+
+I'll wait until a player asks for it to support multi-token-creation -->
         Five Soldiers at once: is that five drags, or is there a way to make several in one go?
       </p>
     </section>
     <section data-hrv="90" id="story-poof">
       <h2 data-hrv="91">A token goes poof</h2>
+      <p data-hrv="267">It disappears with a <em>poof</em> animation.</p>
       <svg data-hrv="92" viewBox="0 0 880 380" role="img" aria-label="A token goes poof: Player drags a Token onto a Token pile, graveyard, exile, or library, inside the Tabletop; the Spine outside">
         <g data-hrv="93" class="boundary" id="poof-boundary-tabletop">
           <rect data-hrv="94" x="8" y="8" width="680" height="364" rx="14"></rect>
@@ -185,7 +192,11 @@
           <text data-hrv="161" x="575" y="80">token: Zone</text>
         </g>
         <g data-hrv="162" class="box" id="pile-box-token-pile">
-          <rect data-hrv="163" x="235" y="190" width="170" height="60" rx="8"></rect>
+          <rect data-hrv="163" x="235" y="190" width="170" height="60" rx="8">
+            <!-- @AI: oh wait shit, a token pile is not a zone. A token pile is a TokenPile. Its own custom object.
+
+It is created and placed in the Token Zone when you drag an image into the token zone. (That placement matters, since you can't yet move it. That's a design question.) -->
+          </rect>
           <text data-hrv="164" x="320" y="220">Token pile: Zone</text>
         </g>
         <g data-hrv="165" class="box outside" id="pile-box-spine">
