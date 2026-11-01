@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="242">
+<html data-hrv-next="245">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model: tokens</title>
@@ -37,8 +37,8 @@
           <text data-hrv="15" x="22" y="32">Tabletop</text>
         </g>
         <g data-hrv="16" class="box" id="creates-box-player">
-          <rect data-hrv="17" x="20" y="40" width="140" height="60" rx="8"></rect>
-          <text data-hrv="18" x="90" y="70">Player</text>
+          <rect data-hrv="17" x="20" y="40" width="130" height="60" rx="8"></rect>
+          <text data-hrv="18" x="85" y="70">Player</text>
         </g>
         <g data-hrv="19" class="box" id="creates-box-table">
           <rect data-hrv="20" x="20" y="250" width="140" height="60" rx="8"></rect>
@@ -49,8 +49,8 @@
           <text data-hrv="24" x="320" y="280">Token</text>
         </g>
         <g data-hrv="54" class="box" id="creates-box-token-pile">
-          <rect data-hrv="55" x="250" y="40" width="140" height="60" rx="8"></rect>
-          <text data-hrv="56" x="320" y="70">Token pile</text>
+          <rect data-hrv="55" x="235" y="40" width="170" height="60" rx="8"></rect>
+          <text data-hrv="56" x="320" y="70">Token pile: Zone</text>
         </g>
         <g data-hrv="57" class="arrow" id="creates-arrow-pile-token">
           <line data-hrv="58" x1="320" y1="100" x2="320" y2="245"></line>
@@ -62,7 +62,7 @@
           <text data-hrv="78" x="570" y="70">Image</text>
         </g>
         <g data-hrv="79" class="arrow" id="creates-arrow-pile-image">
-          <line data-hrv="80" x1="390" y1="70" x2="495" y2="70"></line>
+          <line data-hrv="80" x1="405" y1="70" x2="495" y2="70"></line>
           <text data-hrv="81" x="443" y="58">made from</text>
         </g>
         <g data-hrv="82" class="arrow" id="creates-arrow-token-image">
@@ -74,8 +74,8 @@
           <text data-hrv="27" x="790" y="280">Spine</text>
         </g>
         <g data-hrv="28" class="arrow" id="creates-arrow-player-token">
-          <line data-hrv="29" x1="160" y1="70" x2="245" y2="70"></line>
-          <text data-hrv="30" x="202" y="58">drags from</text>
+          <line data-hrv="29" x1="150" y1="70" x2="230" y2="70"></line>
+          <text data-hrv="30" x="190" y="58">drags from</text>
         </g>
         <g data-hrv="31" class="arrow" id="creates-arrow-token-table">
           <line data-hrv="32" x1="250" y1="280" x2="165" y2="280"></line>
@@ -92,8 +92,8 @@
       <p data-hrv="60" class="legend">
         A pink box is a question for you. A struck-through one is answered, and goes away next turn.
       </p>
-      <p data-hrv="146" class="question">
-        <s>If dragging from a pile generates a token, how does a player move the pile itself?</s>
+      <p data-hrv="242" class="question">
+        What does token.created carry, so that an AI interpreting the game can tell a Soldier from a Treasure? We don't know what the image represents, and every token from a pile looks the same.
       </p>
     </section>
     <section data-hrv="90" id="story-poof">
@@ -113,7 +113,7 @@
         </g>
         <g data-hrv="196" class="box" id="poof-box-pile">
           <rect data-hrv="197" x="500" y="25" width="170" height="50" rx="8"></rect>
-          <text data-hrv="198" x="585" y="50">Token pile</text>
+          <text data-hrv="198" x="585" y="50">Token pile: Zone</text>
         </g>
         <g data-hrv="199" class="box" id="poof-box-graveyard">
           <rect data-hrv="200" x="500" y="90" width="170" height="50" rx="8"></rect>
@@ -178,8 +178,8 @@
           <text data-hrv="161" x="575" y="80">token: Zone</text>
         </g>
         <g data-hrv="162" class="box" id="pile-box-token-pile">
-          <rect data-hrv="163" x="250" y="190" width="140" height="60" rx="8"></rect>
-          <text data-hrv="164" x="320" y="220">Token pile</text>
+          <rect data-hrv="163" x="235" y="190" width="170" height="60" rx="8"></rect>
+          <text data-hrv="164" x="320" y="220">Token pile: Zone</text>
         </g>
         <g data-hrv="165" class="box outside" id="pile-box-spine">
           <rect data-hrv="166" x="720" y="190" width="140" height="60" rx="8"></rect>
@@ -198,7 +198,7 @@
           <text data-hrv="176" x="510" y="165">creates</text>
         </g>
         <g data-hrv="177" class="arrow" id="pile-arrow-pile-spine">
-          <line data-hrv="178" x1="390" y1="220" x2="715" y2="220"></line>
+          <line data-hrv="178" x1="405" y1="220" x2="715" y2="220"></line>
           <text data-hrv="179" x="540" y="242">token.pile-created: AdministrativeEvent</text>
         </g>
       </svg>
@@ -208,28 +208,18 @@
       <p data-hrv="231" class="question">
         When a token pile is deleted, do the tokens it generated stay on the table?
       </p>
-      <p data-hrv="180" class="question">
-        <s>Is there one token zone on the table, or one for each player?</s>
-      </p>
-      <p data-hrv="181" class="question">
-        <s>Does a token pile stay in the token zone, or can it sit anywhere on the table?</s>
-      </p>
-      <p data-hrv="182" class="question"><s>How does a token pile go away?</s></p>
     </section>
     <section data-hrv="42" id="this-session">
       <h2 data-hrv="43">This session</h2>
       <p data-hrv="65" class="legend">
-        Proposed. When you've looked at this list, click the line below and change its ☐ to ☑. Then anything you left untouched moves to Agreed next turn. With no ☑, nothing moves.
-      </p>
-      <p data-hrv="232">
-        <!-- @AI: hmm, I can't check it. I'm working on this in html-revisor. Let's move it to the end of the section -->
-        ☐ Looks good.
+        Proposed. When you've looked at this list, check "Looks good" at the end of it. Then anything you left untouched moves to Agreed next turn. With no check, nothing moves.
       </p>
       <ul data-hrv="143">
         <li data-hrv="233">
           Deleting a token pile sends token.pile-deleted to the Spine, an administrative event like token.pile-created.
         </li>
       </ul>
+      <p data-hrv="232">☐ Looks good.</p>
     </section>
     <section data-hrv="48" id="agreed">
       <h2 data-hrv="49">Agreed</h2>
@@ -279,6 +269,10 @@
         <li data-hrv="239">
           The Tabletop sends token.pile-created to the Spine, an administrative event, since a pile is table bookkeeping and not gameplay.
         </li>
+        <li data-hrv="243">
+          The playmat represents the battlefield, but players drag cards all over the table, including onto the Stack while it's in the middle, which doesn't do anything, and they're still on the battlefield. So while the playmat is canonically the battlefield, the battlefield overflows into all space on the table that is not an interactive zone.
+        </li>
+        <li data-hrv="244">A token pile is a zone, but cards ignore it.</li>
         <li data-hrv="70">A token has no owner; there's no point in one.</li>
         <li data-hrv="71">
           A token is just an image. We don't know what the image represents, currently.
@@ -303,16 +297,8 @@
         <li data-hrv="241">
           A way to move a token pile, later: a move option in its menu, or a click on the border, or a move marker that appears in the corner on hover.
         </li>
-        <li data-hrv="73">
-          <!-- @AI: a very good question. The playmat represents the battlefield, but in practice, players drag cards all over the table (including the stack while it's in the middle - which doesn't do anything) and they're still on the battlefield. So while the playmat is canonically the battlefield, the battlefield overflows into all space on the table that is not an interactive zone. -->
-          The battlefield and the table: the same place, or is the battlefield a part of the table?
-        </li>
         <li data-hrv="189">
           The contracts have no event for a move into exile yet, for a card or a token.
-        </li>
-        <li data-hrv="141">
-          <!-- @AI: yeah, the token pile is a zone, but cards ignore it. -->
-          Is a token pile a Zone? A token goes poof on it, the way it does on graveyard, exile, and library.
         </li>
         <li data-hrv="142">
           Someday the tokens that come with the deck definition on table join automatically create piles.
