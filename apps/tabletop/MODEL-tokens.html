@@ -161,12 +161,21 @@
         </g>
       </svg>
       <p data-hrv="246" class="question">
+        <!-- @AI: stay. All other zones do not interact with tokens. -->
         From a fresh reader: a token dropped somewhere this diagram doesn't show, like the command zone, the Stack, or a token zone outside any pile: does it poof, stay, or bounce back?
       </p>
       <p data-hrv="247" class="question">
+        <!-- @AI: this one's a little undefined, and it's a wider open question - dragging a card to the library really takes it back to Shuffler's dominion, and we don't know whether the intention was to put it in the hand, on top of the library, on bottom.
+
+I guess we should be honest and say to_shuffler... which is almost an administrative event? no, it's a domain event but only half of it. The tabletop has the 'from zone' information, which we must include. For now, keep this a domain event but let's be specific that dragging it to the library is token.to_shuffler
+
+This decision affects cards too, thier event will be card.to_shuffler.
+
+A negative is that with tokens, they don't actually get to the shuffler, so the other half of that event doesn't happen. They poof. (library, hand, any destination other than the battlefield is poof for a token.) -->
         From a fresh reader: "It can't be put into your hand" sits beside token.to_hand. What does the library poof mean in the game: back to hand, into the library, or either?
       </p>
       <p data-hrv="248" class="question">
+        <!-- @AI: only the four listed zones interact with tokens. -->
         From a fresh reader: "Whenever a token changes zones" is a domain event, and "anything else" is token.moved. Does a move onto the Stack or the command zone count as changing zones? Which zones are interactive?
       </p>
     </section>
@@ -215,9 +224,11 @@
         </g>
       </svg>
       <p data-hrv="230" class="question">
+        <!-- @AI: that doesn't make sense. A token can't make a pile. An image can make a pile. -->
         You wrote "drag a token into the token zone". Is that the image, or can a token on the table make a pile too?
       </p>
       <p data-hrv="231" class="question">
+        <!-- @AI: yes, absolutely -->
         When a token pile is deleted, do the tokens it generated stay on the table?
       </p>
     </section>
@@ -231,7 +242,10 @@
           Deleting a token pile sends token.pile-deleted to the Spine, an administrative event like token.pile-created.
         </li>
       </ul>
-      <p data-hrv="232">☐ Looks good.</p>
+      <p data-hrv="232">
+        <!-- @AI: i would check this box if I could -->
+        ☐ Looks good.
+      </p>
     </section>
     <section data-hrv="48" id="agreed">
       <h2 data-hrv="49">Agreed</h2>
