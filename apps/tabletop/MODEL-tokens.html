@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="143">
+<html data-hrv-next="146">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model: tokens</title>
@@ -95,15 +95,19 @@
         A pink box is a question for you. A struck-through one is answered, and goes away next turn.
       </p>
       <p data-hrv="86" class="question">
+        <!-- @AI: right?? this is a good question. We could add right-click to an image. But I was thinking: we make a "token" zone on the board, and if a player drags an image into it, it creates a token pile! -->
         How does an image become a token pile: does a player turn an image already on the table into one, or is there a tool that asks for an image?
       </p>
       <p data-hrv="87" class="question">
+        <!-- @AI: every library zone. -->
         A token has no owner, so does every library zone poof it, or only the library of the player who dragged it?
       </p>
       <p data-hrv="88" class="question">
+        <!-- @AI: same as the card, which is per-zone iirc -->
         What does the Spine hear when a token goes poof: one event whichever place took it, or a different event for graveyard, exile, library, and pile?
       </p>
       <p data-hrv="89" class="question">
+        <!-- @AI: the sentence just didn't make sense in the context of my longer description, imo -->
         About "A token sits on the battlefield until a player moves it", which you errr'd: is the trouble "on the battlefield", since a token lands anywhere outside the pile, or "until a player moves it", or something else?
       </p>
       <p data-hrv="61" class="question">
@@ -171,7 +175,7 @@
         </g>
         <g data-hrv="129" class="arrow" id="poof-arrow-token-spine">
           <path data-hrv="130" d="M310,180 Q540,410 790,183" fill="none" stroke="#444" stroke-width="2" marker-end="url(#head)"></path>
-          <text data-hrv="131" x="560" y="325">?: DomainEvent</text>
+          <text data-hrv="131" x="560" y="325"><!-- @AI: whenever it changes zones, that event goes to the spine as a domain event, just like a card. Generally, it makes events just like a card. -->?: DomainEvent</text>
         </g>
       </svg>
     </section>
@@ -180,12 +184,12 @@
       <p data-hrv="65" class="legend">
         Proposed. Anything you leave untouched moves to Agreed next turn.
       </p>
-      <ul data-hrv="44">
-        <li data-hrv="66">A token sits on the battlefield until a player moves it.</li>
-        <li data-hrv="132">
+      <ul data-hrv="143">
+        <li data-hrv="144">
+          <!-- @AI: wait we haven't talked about dragging token piles. I guess you could though, why not? -->
           Any player can drag any token pile. Sharing one is the players' choice, and the table doesn't enforce it.
         </li>
-        <li data-hrv="133">The counters and notes on a token go with it when it goes poof.</li>
+        <li data-hrv="145">The counters and notes on a token go with it when it goes poof.</li>
       </ul>
     </section>
     <section data-hrv="48" id="agreed">
@@ -193,7 +197,7 @@
       <p data-hrv="68" class="legend">The model.</p>
       <ul data-hrv="50">
         <li data-hrv="69">
-          A player creates a token by dragging a token pile onto the battlefield, really anywhere outside the pile. The pile doesn't go anywhere; instead a token is generated.
+          A player creates a token by dragging from a token pile to the battlefield, really anywhere outside the pile. The pile doesn't go anywhere; instead a token is generated.
         </li>
         <li data-hrv="134">The pile is infinite.</li>
         <li data-hrv="135">
@@ -213,8 +217,11 @@
           A token dragged onto the library disappears (poof). It can't be put into your hand.
         </li>
         <li data-hrv="70">A token has no owner; there's no point in one.</li>
-        <li data-hrv="71">A token is just an image. We don't know what it is, currently.</li>
+        <li data-hrv="71">
+          A token is just an image. We don't know what the image represents, currently.
+        </li>
         <li data-hrv="46">
+          <!-- @AI: currentlly. Archidekt supports adding tokens to decks, so someday this will change -->
           A token comes from no deck: no Shuffler knows it, and it doesn't arrive through card.played.
         </li>
         <li data-hrv="47">
@@ -223,7 +230,10 @@
       </ul>
     </section>
     <section data-hrv="51" id="open">
-      <h2 data-hrv="52">Open</h2>
+      <h2 data-hrv="52">
+        <!-- @AI: what is the difference between open and a pink question? -->
+        Open
+      </h2>
       <p data-hrv="72" class="legend">Unanswered.</p>
       <ul data-hrv="53">
         <li data-hrv="73">
