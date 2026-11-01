@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="167">
+<html data-hrv-next="172">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model</title>
@@ -122,9 +122,6 @@
         <text data-hrv="116" x="340" y="160">owns</text>
       </g>
     </svg>
-    <p data-hrv="121" class="question" id="q-other-arrivals">
-      <s>Two other ways in, in the prototype: card.discarded lands straight in the graveyard zone, and commanders start in the command zone. Do those stay different from a played card?</s>
-    </p>
     <h2 data-hrv="122" id="story-handles">A player handles a card on the table</h2>
     <svg data-hrv="123" viewBox="0 0 880 380" role="img" aria-label="A player handles a card: Player, Card, graveyard zone inside the Tabletop; the Spine outside">
       <g data-hrv="124" class="boundary" id="handles-boundary-tabletop">
@@ -168,23 +165,13 @@
         <text data-hrv="161" x="570" y="362">physical event</text>
       </g>
     </svg>
-    <p data-hrv="151" class="question" id="q-peek-seen">
-      <s>When a player peeks, do the other players see that they're peeking?</s>
-    </p>
-    <p data-hrv="152" class="question" id="q-game-significant">
-      <s>Which moves are game-significant? A drag to the graveyard zone is. Is a tap? A card turned over? A card moved across the table?</s>
-    </p>
-    <p data-hrv="162" class="question" id="q-tap">
-      <!-- @AI: domain -->
-      A tap and a card turned over: physical or domain?
-    </p>
-    <p data-hrv="163" class="question" id="q-no-zone">
-      <!-- @AI: the Stack is a funny thing. Right now it's drawn as a permanent zone in the middle of the table, but that same area is used for attacking and blocking by players. 
-I'm not sure how to deal with that. I think maybe it's only a Stack when a spell is cast, and once that spell moves off the stack the stack could go away. -->
-      A player drags a card off the Stack onto bare table, in no zone. Is that a move between zones?
-    </p>
-    <h2 data-hrv="43">This session</h2>
-    <ol data-hrv="44">
+    <h2 data-hrv="47">Agreed</h2>
+    <ul data-hrv="48">
+      <li data-hrv="49">Each player has a library zone, which represents their library.</li>
+      <li data-hrv="50">A card sits on the table until a player moves it.</li>
+      <li data-hrv="51">
+        If card.arrived doesn't come back in time, the departing card returns to the table just above the library zone, with a system note on it saying the return failed.
+      </li>
       <li data-hrv="164">
         The Tabletop tells the Spine everything a player does, so that an AI can interpret the game later.
       </li>
@@ -201,14 +188,8 @@ I'm not sure how to deal with that. I think maybe it's only a Stack when a spell
       <li data-hrv="166">
         A discarded card lands in the graveyard zone: card.discarded carries a meaning in the game, and it saves the drag.
       </li>
-    </ol>
-    <h2 data-hrv="47">Agreed</h2>
-    <ul data-hrv="48">
-      <li data-hrv="49">Each player has a library zone, which represents their library.</li>
-      <li data-hrv="50">A card sits on the table until a player moves it.</li>
-      <li data-hrv="51">
-        If card.arrived doesn't come back in time, the departing card returns to the table just above the library zone, with a system note on it saying the return failed.
-      </li>
+      <li data-hrv="167">A tap and a card turned over are domain events.</li>
+      <li data-hrv="168">Every event names the player who did it.</li>
       <li data-hrv="80">
         Everybody can do everything: the table doesn't enforce the rules of Magic, and any player can move, tap, turn over, or remove anything on it.
       </li>
@@ -239,10 +220,14 @@ I'm not sure how to deal with that. I think maybe it's only a Stack when a spell
       <li data-hrv="55">
         A system note: a note on a card from the system, not from a player. What else writes one?
       </li>
-      <li data-hrv="158">
-        <!-- @AI: huh, I thought it did, from a url parameter.
-But whatever, in theory, every event names the player. -->
-        Every event names the player who did it. In the prototype, no screen knows which player is at it.
+      <li data-hrv="169">
+        The Stack is drawn as a permanent zone in the middle of the table, but players use that same area for attacking and blocking. Maybe it's a Stack only when a spell is cast, and it goes away once that spell moves off.
+      </li>
+      <li data-hrv="170">
+        A card dragged off the Stack onto bare table, in no zone: is that a move between zones?
+      </li>
+      <li data-hrv="171">
+        A visitor with no seat: the prototype lets one in, as a spectator. Can they do everything too?
       </li>
     </ul>
   </body>
