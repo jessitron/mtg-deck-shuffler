@@ -34,3 +34,17 @@ shape container, compared in two browser contexts.
 - undo restores order
 Tripwires: verify-multi-untap, verify-card-rotate, verify-tap-animation, verify-zone-entry,
 verify-click-then-drag-selection, verify-drag-identity.
+
+
+## Adjustments after owner review
+- Discard branch re-resolves the card at the pointer with zero margin
+  (`getShapeAtPoint(currentPagePoint, {hitInside: true, renderingOnly: true, filter: mtg-card}) ?? shape`).
+  The stock 3/zoom margin is about 13 page units at table zoom; the pile step is 6, so a strip click
+  otherwise resolves to a card higher up.
+- `zoneAt` moves as `zoneAtCardCentre`. Exile has no server placement or landing nudge; its cards arrive by drag.
+- Extra spec cases: real cascade seeded by card.discarded with strip clicks at table zoom; already-front
+  card in a marquee keeps selection; tap, then no-op click, then Ctrl+Z undoes the tap; tapped card raises
+  and stays tapped with no animation; context-menu Untap animates in the zone; overlapping card with centre
+  outside taps; card dragged out taps.
+- Extra tripwires: verify-counter, verify-note, verify-zone-armed.
+- Buoys: nextIndex ignores raised cards and restarts after a server restart; pile wrap at 33 cards fully covers a card.
