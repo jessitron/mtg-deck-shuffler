@@ -175,9 +175,12 @@
       <s>Which moves are game-significant? A drag to the graveyard zone is. Is a tap? A card turned over? A card moved across the table?</s>
     </p>
     <p data-hrv="162" class="question" id="q-tap">
+      <!-- @AI: domain -->
       A tap and a card turned over: physical or domain?
     </p>
     <p data-hrv="163" class="question" id="q-no-zone">
+      <!-- @AI: the Stack is a funny thing. Right now it's drawn as a permanent zone in the middle of the table, but that same area is used for attacking and blocking by players. 
+I'm not sure how to deal with that. I think maybe it's only a Stack when a spell is cast, and once that spell moves off the stack the stack could go away. -->
       A player drags a card off the Stack onto bare table, in no zone. Is that a move between zones?
     </p>
     <h2 data-hrv="43">This session</h2>
@@ -189,7 +192,7 @@
         Any player can peek at a face-down card: its face shows in a private overlay, off the table, like a preview. The other players don't see it happen.
       </li>
       <li data-hrv="156">
-        A card moved between zones is a domain event; a card moved around within a zone is a physical event. The Shuffler doesn't hear a card dragged to a graveyard zone.
+        A card moved between zones is a domain event; a card moved around within a zone is a physical event.
       </li>
       <li data-hrv="157">A player removes a system note (maybe it'll have an X on it).</li>
       <li data-hrv="165">
@@ -237,6 +240,8 @@
         A system note: a note on a card from the system, not from a player. What else writes one?
       </li>
       <li data-hrv="158">
+        <!-- @AI: huh, I thought it did, from a url parameter.
+But whatever, in theory, every event names the player. -->
         Every event names the player who did it. In the prototype, no screen knows which player is at it.
       </li>
     </ul>
