@@ -86,6 +86,7 @@
         </g>
       </svg>
       <p data-hrv="85">
+        <!-- @AI: check, you can remove this -->
         Adverbs: UML has no slot for one. An arrow's name is a verb, so "out of" was a sign of a missing verb, and the verb turned out to be generates. A how-many goes on the end of the arrow as a multiplicity: the * says one pile generates any number of tokens, which is how UML says the pile is infinite.
       </p>
       <p data-hrv="37">
@@ -107,6 +108,7 @@
         <s>About "A token sits on the battlefield until a player moves it", which you errr'd: is the trouble "on the battlefield", since a token lands anywhere outside the pile, or "until a player moves it", or something else?</s>
       </p>
       <p data-hrv="146" class="question">
+        <!-- @AI: ah yes, you spotted this contradiction, gj. see below. -->
         If dragging from a pile generates a token, how does a player move the pile itself?
       </p>
     </section>
@@ -150,11 +152,15 @@
           <text data-hrv="119" x="202" y="136">drags</text>
         </g>
         <g data-hrv="120" class="arrow" id="poof-arrow-token-pile">
-          <line data-hrv="121" x1="380" y1="148" x2="465" y2="50"></line>
+          <line data-hrv="121" x1="380" y1="148" x2="465" y2="50">
+            <!-- @AI: token.deleted: domain event -->
+          </line>
           <text data-hrv="122" x="375" y="88">goes poof on</text>
         </g>
         <g data-hrv="123" class="arrow" id="poof-arrow-token-graveyard">
-          <line data-hrv="124" x1="380" y1="148" x2="465" y2="115"></line>
+          <line data-hrv="124" x1="380" y1="148" x2="465" y2="115">
+            <!-- @AI: token.destroyed -->
+          </line>
         </g>
         <g data-hrv="125" class="arrow" id="poof-arrow-token-exile">
           <line data-hrv="126" x1="380" y1="148" x2="465" y2="180"></line>
@@ -209,28 +215,53 @@
         </g>
         <g data-hrv="177" class="arrow" id="pile-arrow-pile-spine">
           <line data-hrv="178" x1="390" y1="220" x2="715" y2="220"></line>
-          <text data-hrv="179" x="540" y="242">token.pile-created: AdministrativeEvent</text>
+          <text data-hrv="179" x="540" y="242"><!-- @AI: nice! yes -->token.pile-created: AdministrativeEvent</text>
         </g>
       </svg>
       <p data-hrv="180" class="question">
+        <!-- @AI: It's normal to have one for each player, like everybody has their token storage.
+We don't need to care about ownership though, there's just a token zone outside each playmat. It could grow as they add token piles. -->
         Is there one token zone on the table, or one for each player?
       </p>
       <p data-hrv="181" class="question">
+        <!-- @AI: let's say, once they drag a token into the token zone, it creates a token pile - and then they can drag that pile anywhere, if they want to. -->
         Does a token pile stay in the token zone, or can it sit anywhere on the table?
       </p>
-      <p data-hrv="182" class="question">How does a token pile go away?</p>
+      <p data-hrv="182" class="question">
+        <!-- @AI: it's a custom object type, so let's give it a "delete" option in its menu -->
+        How does a token pile go away?
+      </p>
     </section>
     <section data-hrv="42" id="this-session">
-      <h2 data-hrv="43">This session</h2>
+      <h2 data-hrv="43">
+        <!-- @AI: I need a checkbox to say that I've looked at this section. So that you iknow for sure that silence is agreement. -->
+        This session
+      </h2>
       <p data-hrv="65" class="legend">
         Proposed. Anything you leave untouched moves to Agreed next turn.
       </p>
       <ul data-hrv="143">
         <li data-hrv="144">
+          <!-- @AI: yes. "The table doesn't enforce it" is a major theme here. -->
           Any player can drag from any token pile. Sharing one is the players' choice, and the table doesn't enforce it.
         </li>
-        <li data-hrv="183">A player can move a token pile.</li>
+        <li data-hrv="183">
+          <!-- @AI: oh no, wait, how would a player move a token pile? When they start a drag on the token pile, they get a token out of it.
+
+Ideas?
+
+... the world doesn't end if they can't move it. For simplicity maybe they can't move it now. It's in their token zone and that's what it is.
+
+Later we could add a 'move' option to its menu
+
+Or maybe they click on the border or a special move marker that appears in the corner on hover? ... anyway, for now, let's not move the token piles. -->
+          A player can move a token pile.
+        </li>
         <li data-hrv="184">
+          <!-- @AI: huh, that's weird. No, this is wrong. 
+card.discarded is for directly to the graveyard from their hand. Hmm, that isn't even technically true, it could be milled. Make a note for this ... where can we make notes for open issues for other slices?
+
+Anyway, a token moving into the graveyard from the battlefield is token.destroyed probably. token.exiled, token.to_hand for the library poof. Anything else is just token.moved (physical) -->
           Each zone has its own event, as card.discarded and card.returned do: a token dragged to the graveyard sends token.discarded.
         </li>
         <li data-hrv="185">
@@ -275,7 +306,7 @@
           A token is just an image. We don't know what the image represents, currently.
         </li>
         <li data-hrv="46">
-          Currently a token comes from no deck: no Shuffler knows it, and it doesn't arrive through card.played. Archidekt supports adding tokens to decks, so someday this will change.
+          Currently a token comes from no deck: no Shuffler knows it, and it doesn't arrive through card.played. Archidekt supports adding tokens to decks, so someday tokens will come with the deck definition on table join
         </li>
         <li data-hrv="47">
           The Tabletop sends token.created to the Spine, a domain event that names the player who made the token.
@@ -283,7 +314,10 @@
       </ul>
     </section>
     <section data-hrv="51" id="open">
-      <h2 data-hrv="52">Open</h2>
+      <h2 data-hrv="52">
+        <!-- @AI: oh I guess this is the place for questions for other sessions. Let's call this "leaving open" -->
+        Open
+      </h2>
       <p data-hrv="72" class="legend">
         Unanswered, and it can wait. A pink box wants your answer this turn; an Open item stays here across sessions until one takes it up.
       </p>
