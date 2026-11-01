@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="74">
+<html data-hrv-next="75">
   <head>
     <meta charset="utf-8">
     <title>Tabletop model: tokens</title>
@@ -53,7 +53,7 @@
         </g>
         <g data-hrv="57" class="arrow" id="creates-arrow-pile-token">
           <line data-hrv="58" x1="510" y1="100" x2="385" y2="245"></line>
-          <text data-hrv="59" x="490" y="175">out of</text>
+          <text data-hrv="59" x="490" y="175"><!-- @AI: adverbs. how do they fit in a UML diagram? -->out of</text>
         </g>
         <g data-hrv="25" class="box outside" id="creates-box-spine">
           <rect data-hrv="26" x="720" y="250" width="140" height="60" rx="8"></rect>
@@ -79,13 +79,14 @@
         A pink box is a question for you. A struck-through one is answered, and goes away next turn.
       </p>
       <p data-hrv="61" class="question">
-        I drew before I asked, and I shouldn't have. Tell me about tokens, in any order, as much as you like: what they are, where they come from, how a game uses them.
+        About tokens: tokens aren't cards, but they do represent something in play. So they have a lot in common with cards, like: they can carry counters and notes. They can tap. They can technically be turned face down, although that is a bizarre scenario. Fun.<br><br>When a token gets dragged into graveyard or exile, it goes poof. Like a poof animation would be great, as it disappears.<br><br>Right now we use images as tokens. It's a pain because they don't tap, and they don't carry their counters.<br><br>What I want is a way to create a token pile from an image. Once you hae a token pile (which looks just like the token image, with a border around it or something), you can drag the token pile onto the battlefield (really anywhere outside the token pile) and the token pile doesn't go anywhere, instead a token is generated. It looks like the image. It has the properties described above. To get rid of it, drag it back to the token pile or the graveyard or exile and it disappears.<br><br>People can have any number of token piles. Players can share them, or not.<br><br>Someday I want the table.join event, which comes with a commander definition, to also come with a list of tokens, which will automatically create piles.<br><br>
       </p>
       <p data-hrv="62" class="question">
         Whose token pile is it: one per player, or one for the table?
       </p>
       <p data-hrv="63" class="question">How does a token get into a token pile?</p>
       <p data-hrv="64" class="question">
+        <!-- @AI: the pile is infinite -->
         When a player drags a token out, is the pile one shorter, or does it still hold that token?
       </p>
       <p data-hrv="38" class="question">
@@ -107,9 +108,15 @@
         Proposed. Anything you leave untouched moves to Agreed next turn.
       </p>
       <ul data-hrv="44">
-        <li data-hrv="66">A token sits on the battlefield until a player moves it.</li>
+        <li data-hrv="66">
+          <!-- @AI: errr -->
+          A token sits on the battlefield until a player moves it.
+        </li>
         <li data-hrv="67">
           A token isn't a card: every card has an owner, and a token has none.
+        </li>
+        <li data-hrv="74">
+          A token dragged onto the library disappears (poof). It can't be put into your hand.
         </li>
       </ul>
     </section>
