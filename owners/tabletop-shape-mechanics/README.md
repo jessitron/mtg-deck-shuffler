@@ -5,9 +5,6 @@ kind: capability
 
 # Tabletop Shape Mechanics — a Tabletop capability owner
 
-This file is everything this owner knows. It records what is true now and what must stay
-true. History lives in `git log -- owners/tabletop-shape-mechanics/`.
-
 ## The Charge
 
 **Every gesture acts on the shape under the pointer.** Click, drag, drop, right-click: the
@@ -71,8 +68,9 @@ a wrong *shape moving* is ours.
 | Tap/untap + multi-select propagation | `cardTapClick.ts` (`handleCardClick`); pivot math `cardTap.ts` (`tapPartial`, `TAP_ANGLE`) |
 | Click-to-front in graveyard and exile | `cardBringToFront.ts` (`cardDrawnAtPointer`, `bringToFrontPartial`), branched from `handleCardClick` |
 | Drop/zone entry, Stack nudge, face reset, eviction | `cardZoneEntry.ts` (`handleTranslateEnd`, `evictPassengers`, `nudgeOffAnotherCard`) |
+| Commander snap onto its ghost | `cardCommandZoneSnap.ts` (`commanderSnapPartial`) |
 | Passenger gates and drag hooks | `cardPassengers.ts` |
-| Hit test and arming | `zoneHitTest.ts` (`topmostZoneAt`, `zoneAtCardCentre`, `isInDiscardZone`, `armedZoneIdSignal`, `useIsZoneArmed`, `allDraggedCardsBelongToOwner`, `useArmedLibraryZoneId`) |
+| Hit test and arming | `zoneHitTest.ts` (`topmostZoneAt`, `zoneAtCardCentre`, `isInDiscardZone`, `armedZoneIdSignal`, `useIsZoneArmed`, `allDraggedCardsBelongToOwner`, `allDraggedCardsAreOwnersCommander`, `useArmedLibraryZoneId`) |
 | Library-portal swallow | `cardSwallow.ts`; arming visual `LibraryPortalOverlay.tsx` via `TLComponents.InFrontOfTheCanvas` |
 | Zones, counters, life counter, title | `MtgZoneShapeUtil.tsx`, `MtgCounterShapeUtil.tsx` + `MtgCounterTool.ts`, `MtgLifeCounterShapeUtil.tsx`, `MtgTitleShapeUtil.tsx` |
 | Eviction spot geometry (pure) | `openSpotNearZoneEdge.ts` |
@@ -81,7 +79,7 @@ a wrong *shape moving* is ours.
 | Context menu | `src/client/CardContextMenu.tsx`; outside-click fix `closeContextMenuBeforeOutsideClick.ts` |
 | Client registration | `src/client/TablePage.tsx`: `shapeUtils` (to both `useSync` and `<Tldraw>`), `tools`, `uiOverrides`, `components`, `onTldrawMount` |
 | Server schema | `src/server/rooms.ts` `createTLSchema` |
-| Shape types, props, migrations | `src/shared/mtg*Shape.ts` |
+| Shape types, props, migrations, card and ghost shape ids | `src/shared/mtg*Shape.ts` |
 | Minting | `mtgCardShape()`, `zoneShape()`, `nextIndex`/`nextFurnitureIndex` in `src/server/tableFurniture.ts`; called from `cardArrival.ts`, `seatJoined.ts` |
 | Server-side removal | `src/server/cardRemoval.ts` (`applyCardRemoval`) |
 | Zone geometry invariant | `src/server/cardLayout.ts` (`checkZonesDisjoint`, `assertLayoutInvariants`, `MAX_SEATS`) |
@@ -125,16 +123,14 @@ a wrong *shape moving* is ours.
    typecheck); (2) client `shapeUtils` keeps the `...defaultShapeUtils` spread (`useSync` does
    *not* fill defaults — furniture silently fails validation); (3) server `createTLSchema` keeps
    `...defaultShapeSchemas` (else the server rejects furniture and disconnects clients);
-   (4) interactive `component()` content needs `pointer-events: all` — `.tl-html-container`
-   is `none` and inherits, and Playwright reports "intercepts pointer events". Set it inline:
-   pasted-image specs locate images by `.tl-image-container`, so a new shape reusing that class
-   breaks them. (5) Replacing a stock util means filtering it out of `defaultShapeUtils` —
+   (4) interactive `component()` content needs inline `pointer-events: all` — `.tl-html-container`
+   is `none` and inherits; pasted-image specs locate `.tl-image-container`, so don't reuse that
+   class. (5) Replacing a stock util means filtering it out of `defaultShapeUtils` —
    `useSync` throws on a duplicate `type`; `<Tldraw>` doesn't.
-6. **Props and migrations.** Every new prop on a persisted shape gets a migration step with a
-   real `down`, wired both as `static override migrations` on the util and `migrations:` in
-   `rooms.ts`; append, never edit a landed step. Without `down`, old-build tabs get
-   `CLIENT_TOO_OLD` mid-deploy. Old tabs round-trip the prop back to its default — fine for
-   telemetry-only props, not for one that drives a gesture guard. `mtg-card` props go through
+6. **Props and migrations.** Every new prop on a persisted shape gets an appended migration step with
+   a real `down` (without it, old tabs get `CLIENT_TOO_OLD` mid-deploy), wired both as `static
+   override migrations` on the util and `migrations:` in `rooms.ts`. Old tabs round-trip the prop
+   to its default — fine for telemetry, not for a gesture guard. `mtg-card` props go through
    `mtgCardShape()`'s signature as a required argument so the compiler finds every mint site.
    Read `cardSource` through `cardSourceOf()`.
 7. **Any drag hook makes every instance a drop target.** `getDraggingOverShape` checks only
@@ -145,20 +141,19 @@ a wrong *shape moving* is ours.
 8. **Passengers.** `reparentShapes` preserves *page* rotation, so a counter dropped on a tapped
    card keeps a compensating tilt — `handleDragShapesIn` zeroes it. A child's
    `onTranslateEnd` never fires when only its parent moves: drive passenger effects from the
-   card's hooks. Server-side reparent math composes only the card's rotation (cards are always
-   page-parented; nesting cards in a rotated frame would break it). New passenger type →
+   card's hooks. `applyCardRemoval` moves riders to `card.parentId`, composing only the card's
+   rotation. Cards mint page-parented but needn't stay so: the toolbar's frame tool reparents a
+   card it encloses, so client position writes go through parent space. New passenger type →
    update `PASSENGER_TYPES`, both eviction paths, and use geometry bounds (stock `note` has no
    `w`/`h`).
 9. **Zone hit-testing.** `handleTranslateEnd` and `isInDiscardZone` resolve the zone at the
-   card's *centre* (`zoneAtCardCentre`); arming and the swallow resolve it at the *pointer*. `topmostZoneAt` picks the greatest
-   `index`, not the closest — meaningful only because zones never touch (decision 8).
-   `checkZonesDisjoint` runs at module load (`assertLayoutInvariants`) and in
-   `cardLayout.test.ts`; `STACK_SIZE` (1000) > `PLAYMAT_H` (952) keeps E/W seats clear of N/S;
-   `playerAreaOrigin` throws past `MAX_SEATS`. Most furniture sits at negative page coords —
-   don't assume positive.
+   card's *centre* (`zoneAtCardCentre`); arming, the swallow and the commander snap resolve it at
+   the *pointer*, so the two can disagree on one drop. `topmostZoneAt` picks the greatest
+   `index`, not the closest — meaningful only because zones never touch (decision 8, enforced at
+   module load by `assertLayoutInvariants`). Most furniture sits at negative page coords.
 10. **Zone entry is debounced on `meta.zone`.** `handleTranslateEnd` returns early when
-    `zone === previousZone`; anything that must run on *every* drop goes above that line. Card
-    `meta` holds only `zone`.
+    `zone === previousZone`; anything that must run on *every* drop goes above that line or
+    pre-empts it, as the commander snap does. Card `meta` holds only `zone`.
 11. **Arming signal.** `armedZoneIdSignal` is one `computed` per `Editor` (a `WeakMap`), read
     via `use*` hooks, writing nothing to the store. It starts with
     `editor.isIn("select.translating")` — if a tldraw upgrade renames that state, arming goes
@@ -166,12 +161,16 @@ a wrong *shape moving* is ours.
     commander; library only if every selected shape is a card owned by that seat with a
     non-null `gameCardIndex`. A new card-aware zone extends this branch shape, inside this
     signal — not a parallel one.
-12. **Pre-empting `handleTranslateEnd`.** The library check in `onTranslateEnd` returns before
-    `handleTranslateEnd`, so none of its side effects run — `swallowCard` calls
-    `evictPassengers` itself or riders die with the card. Any new early check must re-derive
-    what still applies. Never delete synchronously inside `onTranslateEnd`: tldraw
-    non-null-asserts every still-settling shape in a multi-select drag (`swallowCard` defers
-    with `setTimeout(0)`).
+12. **Pre-empting `handleTranslateEnd`.** `onTranslateEnd` tries the pointer zones first; a hit
+    returns before `handleTranslateEnd`, so none of its side effects run. `swallowCard` calls
+    `evictPassengers` itself or riders die with the card. `commanderSnapPartial` wants them
+    skipped (a centre over the graveyard must not evict) and sets `meta.zone` itself. Any new early
+    check must re-derive what still applies. Keep:
+    - Pointer zones only inside `select.translating`. `onTranslateEnd` also fires from
+      `nudgeShapes` and align/distribute (`getChangesToTranslateShape`), where the parked pointer
+      means nothing; those get the centre-based `handleTranslateEnd` alone.
+    - No synchronous delete inside `onTranslateEnd`: tldraw non-null-asserts every
+      still-settling shape in a multi-select drag (`swallowCard` defers with `setTimeout(0)`).
 13. **Store readers see every pointer-move.** `Translating` writes `x`/`y` on each move, so a
     `store.listen()` (user or remote source) needs a per-shape debounce
     (`GENERIC_SETTLE_MS` in `usePhysicsAnnouncements.ts`), and a snapshot read
@@ -183,18 +182,21 @@ a wrong *shape moving* is ours.
 15. **Ghosts.** A commander mints twice in one spot: a `ghost:`-prefixed `instanceId`, locked,
     `opacity: 0.3` copy, minted first so the real card's index paints over it. The prefix keeps
     `cardArrival.ts`'s `instanceId` dedup from matching it. Locking makes it inert.
+    `commanderSnapPartial` shares the arming gate, so a lit zone means a snap, except for an alt-drag
+    clone: fresh shape id, copied props, refused by the `cardShapeId(instanceId)` check. It copies
+    the ghost's `w`/`h`; `rotation` and `tapped` land in one write (a hosted counter's orbit needs
+    it). Mint and look up through `cardShapeId`/`commanderGhostShapeId`.
 16. **Context menu.** Right-click selects the card. `DefaultContextMenu`'s `children` *replace*
     the stock content — anything not re-added is gone. tldraw's `MenuClickCapture` (not
-    overridable via `TLComponents`) closes on outside click by clearing `tlmenus` directly,
-    desyncing Radix's own open state so the menu never reopens; the capture-phase Escape in
-    `closeContextMenuBeforeOutsideClick.ts` prevents it and must skip clicks on the menu itself.
+    overridable) closes on outside click by clearing `tlmenus`, desyncing Radix so the menu never
+    reopens; the capture-phase Escape in `closeContextMenuBeforeOutsideClick.ts` prevents it and
+    must skip clicks on the menu itself.
 17. **Life and damage counters.** `setValue` does both writes (its own value and, for +/−,
     the linked life counter via `takeFromLife`) inside one `ignoreShapeLock` run. Keep:
     the `movesLife` flag false for typed values (never default it true or route `commitDraft`
     through it); the fresh store read and `if (next === current) return` (typed input commits
     twice, Enter then blur); `markHistoryStoppingPoint` (else presses merge into one undo).
-    `lifeCounterId` is a validated, migrated prop — not `meta`, not parsed from an id. Sync is
-    last-writer-wins: simultaneous presses can lose one.
+    `lifeCounterId` is a validated, migrated prop — not `meta`, not parsed from an id.
 18. **Animation and overlays.** `editor.animateShapes` tweens only `x`/`y`/`rotation`/`opacity`;
     tweening a custom prop needs `getInterpolatedProps` (the card has it for `w`/`h`). A visual
     that must sit above opaque content layered on a zone (the library's card-back image) goes
@@ -206,7 +208,8 @@ a wrong *shape moving* is ours.
     major version. Re-read those files, then run the tripwires: `verify-drag-identity`,
     `verify-click-then-drag-selection`, `verify-multi-untap` (undo coalescing),
     `verify-zone-armed` (`"select.translating"`), `verify-counter`, `verify-note`,
-    `verify-life-counter`, `verify-rightclick-reopen`, `verify-graveyard-front`.
+    `verify-life-counter`, `verify-rightclick-reopen`, `verify-graveyard-front`,
+    `verify-commander-snap` (`"select.translating"` in `onTranslateEnd`).
 21. **Click in a discard zone raises; it never taps.** A card whose centre is in a graveyard or
     exile goes to the front for anyone who clicks it; only that card rises, even in a
     multi-select. Keep:
@@ -215,16 +218,14 @@ a wrong *shape moving* is ours.
     - `bringToFrontPartial` always returning a partial, `{id, type}` for a card already in front,
       so a marquee survives (watch point **`onClick` returning a change**) and the `index` write
       lands after the history mark. `editor.bringToFront` does neither.
-    - `cardDrawnAtPointer`'s zero margin. tldraw's click resolves with `getHitTestMargin()`,
-      3/zoom, about 13 page units at table zoom; a pile's strips are 6, so without it a strip
-      click raises a card higher up the pile.
+    - `cardDrawnAtPointer`'s zero margin. tldraw's click margin is about 13 page units at table
+      zoom; a pile's strips are 6, so without it a strip click raises a card higher up the pile.
     Context-menu Tap/Untap still works here and is the only in-zone untap: a card tapped on the
     battlefield stays tapped on entering the zone.
 
 ## How tests observe it
 
-Specs live in `apps/tabletop/test/verification/`; pure seams in `apps/tabletop/test/`
-(`openSpotNearZoneEdge`, `cardLayout`, `furnitureZOrder`, `seatJoined`, `cardRemoval`).
+Specs live in `apps/tabletop/test/verification/`; pure seams in `apps/tabletop/test/`.
 
 - **Selection has no DOM.** `.tl-selected` matches nothing — tldraw paints selection on a
   canvas overlay, so a locator on it always passes. Proxy: press `ArrowRight` and assert the
@@ -237,12 +238,12 @@ Specs live in `apps/tabletop/test/verification/`; pure seams in `apps/tabletop/t
   tldraw's resize handle and `onClick` never fires. Click 10 px in (`verify-graveyard-front`).
 - **Wait ~500 ms** after creating a shape or finishing a marquee before the next press at the
   same point, or tldraw reads a double-click.
-- **Marquee** by brushing from a point over locked furniture (locked shapes start a brush).
+- **Marquee** by brushing from a point over locked furniture (locked shapes start a brush), but
+  never the title bar: its input takes the pointer, no brush starts, and the old selection stays.
   `helpers.ts` holds `marqueeSelect`, `discardCard`, `isTapped`, `expectTapped`, and
   `runningAnimationDurations`.
 - `.nth()` on shape locators is paint order, which changes on reparent — drag from known points.
-- tldraw culls off-viewport shapes; keep the whole table in view (the camera zooms once at
-  mount and never moves on its own — keep it that way, or coordinate specs flake).
+- tldraw culls off-viewport shapes: keep the table in view, and never move the camera after mount.
 - Stale-selection regressions must not clean up selection in the test, or they prove the test,
   not the product.
 - Focusing a custom editing input needs `setTimeout(0)` in the `isEditing` effect; `autoFocus`
