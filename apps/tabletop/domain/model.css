@@ -1,0 +1,205 @@
+/* model.css: the look of a domain model page.
+   Source: ~/code/jessitron/ddd/design/model.css; DESIGN.html there shows every piece.
+   A model page links a copy of this file that sits beside it in domain/. Change the source,
+   then copy it over; don't edit the copy. Classes and marks are listed in
+   process/whiteboard.md. SVG markers can't live in CSS: each page carries the <defs> block
+   from design/model-template.html. */
+
+@import url("https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap");
+
+/* ---------- tokens ---------- */
+:root {
+  --paper: #f7f3ea;
+  --paper-2: #efe8d9;
+  --ink: #2a2622;
+  --ink-soft: #4d463e;
+  --muted: #5e564c;
+  --rule: #d8cdb8;
+  --link: #2f5d8a;
+
+  /* Coad's archetypes: fill, stroke */
+  --mi-fill: #f6d6da;   --mi-stroke: #a8475d;   /* pink: moment-interval */
+  --role-fill: #f8e6a0; --role-stroke: #9a7a12; /* yellow: role */
+  --desc-fill: #d5e3f1; --desc-stroke: #42698f; /* blue: description */
+  --ppt-fill: #d8e8cb;  --ppt-stroke: #557a3e;  /* green: party, place, thing */
+
+  --boundary: #8a6f4a;
+  --boundary-tint: #f2ead9;
+  --outside: #6b645a;
+
+  --event: #c8610f;       /* orange, EventStorming's domain event */
+  --event-ink: #8f430a;
+  --admin: #6b645a;
+  --hot: #d6197c;          /* hotspot magenta */
+  --hot-tint: #fde3f0;
+  --agreed: #557a3e;
+
+  --serif: "Source Serif 4", Georgia, serif;
+  --sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+}
+
+/* ---------- page ---------- */
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.55 var(--serif);
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 2.5em 16px 4em;
+}
+h1, h2, h3 { font-family: var(--serif); line-height: 1.2; }
+h1 { font-size: 2.3em; font-weight: 700; margin: 0 0 .2em; letter-spacing: -.01em; }
+h2 { font-size: 1.45em; font-weight: 600; margin: 2.2em 0 .5em; padding-bottom: .25em; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.1em; font-weight: 600; margin: 1.6em 0 .4em; }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+code, .term-event { font-family: var(--mono); font-size: .88em; }
+.kicker { font: 500 13px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.legend { font-family: var(--sans); font-size: .88em; color: var(--ink-soft); }
+svg { width: 100%; height: auto; display: block; }
+figure { margin: 1.2em 0; }
+figcaption { font-family: var(--sans); font-size: .88em; color: var(--ink-soft); margin-top: .4em; }
+
+/* page header block */
+.masthead { border-bottom: 3px double var(--rule); padding-bottom: 1em; margin-bottom: 1.5em; }
+.meta { font-family: var(--sans); font-size: .9em; color: var(--ink-soft); }
+.meta dt { font-weight: 600; float: left; width: 5.5em; clear: left; }
+.meta dd { margin: 0 0 .35em 5.5em; }
+.readfirst { font-family: var(--sans); font-size: .9em; background: var(--paper-2); border-radius: 6px; padding: .5em .8em; }
+
+/* table of contents */
+.toc { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5em; font-family: var(--sans); font-size: .92em; margin-top: 1em; padding: .8em 1em; border: 1px solid var(--rule); border-radius: 6px; }
+.toc ol, .toc ul { margin: .5em 0 0; padding-left: 1.3em; }
+.toc ul { list-style: none; padding-left: 0; }
+.toc li { margin: .2em 0; }
+.toc .count { color: var(--ink-soft); }
+.dot { display: inline-block; width: .6em; height: .6em; border-radius: 50%; box-sizing: border-box; margin-right: .45em; }
+.dot.proposed { border: 2px solid var(--event); }
+.dot.agreed { background: var(--agreed); }
+.dot.open { border: 2px solid var(--muted); opacity: .7; }
+@media (max-width: 600px) { .toc { grid-template-columns: 1fr; } }
+
+/* group label: Scenarios, Sentences */
+.group { margin: 2.2em 0 -.4em; color: var(--ink-soft); border-top: 1px solid var(--rule); padding-top: 1.2em; }
+.masthead + .group { border-top: none; padding-top: 0; margin-top: 1.4em; }
+
+/* current-state note */
+.current { font-family: var(--sans); font-size: .9em; border-left: 3px solid var(--outside); padding: .2em .9em; color: var(--ink-soft); }
+.current .kicker { display: block; margin-bottom: .3em; }
+
+/* hotspot: a question for the human */
+.question {
+  font-family: var(--sans); font-size: .95em;
+  background: var(--hot-tint);
+  border: 1.5px solid var(--hot);
+  border-radius: 3px;
+  padding: .55em .9em .55em 2.2em;
+  position: relative;
+  transform: rotate(-.6deg);
+  margin: .8em 0;
+  width: fit-content; max-width: 100%; box-sizing: border-box;
+}
+.question::before {
+  content: "?"; position: absolute; left: .65em; top: .45em;
+  font: 700 1.1em/1 var(--sans); color: var(--hot);
+}
+.question:has(> s) { background: none; border-color: var(--rule); color: var(--muted); transform: none; }
+.question:has(> s)::before { content: "✓"; color: var(--muted); }
+
+/* sentence lists */
+ul.sentences { list-style: none; padding: 0; margin: .4em 0; }
+ul.sentences li { padding: .45em 0 .45em 1.6em; border-bottom: 1px solid var(--rule); position: relative; }
+ul.sentences li::before {
+  content: ""; position: absolute; left: .25em;
+  top: calc(.45em + (1.55em - .6em) / 2); width: .6em; height: .6em;
+  box-sizing: border-box; border-radius: 50%;
+}
+.agreed li::before { background: var(--agreed); }
+.proposed li::before { border: 2px solid var(--event); }
+.open li::before { border: 2px solid var(--muted); opacity: .7; }
+.looksgood {
+  display: inline-flex; align-items: center; gap: .55em; cursor: pointer;
+  font: 500 .95em var(--sans); margin-top: .8em;
+  padding: .45em .9em .45em .6em; border: 1.5px solid var(--event); border-radius: 999px;
+}
+.looksgood input {
+  appearance: none; margin: 0; width: 1.25em; height: 1.25em; border-radius: 50%;
+  border: 2px solid var(--event); display: grid; place-content: center; cursor: pointer;
+}
+.looksgood input::after { content: "✓"; font: 700 .8em/1 var(--sans); color: var(--paper); opacity: 0; }
+.looksgood:has(input:checked) { border-color: var(--agreed); background: color-mix(in srgb, var(--agreed) 12%, transparent); }
+.looksgood input:checked { background: var(--agreed); border-color: var(--agreed); }
+.looksgood input:checked::after { opacity: 1; }
+
+/* glossary term in prose */
+.term { font-family: var(--sans); font-size: .92em; font-weight: 500; padding: 0 .3em; border-radius: 3px; border-bottom: 2px solid; }
+.term.mi   { background: var(--mi-fill);   border-color: var(--mi-stroke); }
+.term.role { background: var(--role-fill); border-color: var(--role-stroke); }
+.term.desc { background: var(--desc-fill); border-color: var(--desc-stroke); }
+.term.ppt  { background: var(--ppt-fill);  border-color: var(--ppt-stroke); }
+
+/* ---------- diagram language ---------- */
+svg text { font-family: var(--sans); fill: var(--ink); }
+.boundary rect { fill: var(--boundary-tint); stroke: var(--boundary); stroke-width: 1.5; stroke-dasharray: 8 4; }
+.boundary text { font: 600 15px var(--serif); fill: var(--boundary); }
+.boundary text.stereo { font: 500 12px var(--sans); letter-spacing: .06em; }
+
+.concept rect { stroke-width: 1.5; }
+.concept line { stroke-width: 1; }
+.concept text { text-anchor: middle; dominant-baseline: middle; }
+.concept .name { font-size: 17px; font-weight: 600; }
+.concept .type { font-weight: 400; fill: var(--ink-soft); }
+.concept .stereo { font-size: 12px; letter-spacing: .06em; fill: var(--ink-soft); }
+.concept .attr { font-size: 13px; fill: var(--ink-soft); }
+.mi   rect { fill: var(--mi-fill);   stroke: var(--mi-stroke); }   .mi   line { stroke: var(--mi-stroke); }
+.role rect { fill: var(--role-fill); stroke: var(--role-stroke); } .role line { stroke: var(--role-stroke); }
+.desc rect { fill: var(--desc-fill); stroke: var(--desc-stroke); } .desc line { stroke: var(--desc-stroke); }
+.ppt  rect { fill: var(--ppt-fill);  stroke: var(--ppt-stroke); }  .ppt  line { stroke: var(--ppt-stroke); }
+
+.outside rect { fill: #fffdf8; stroke: var(--outside); stroke-width: 1.5; stroke-dasharray: 8 4; }
+.outside text { text-anchor: middle; dominant-baseline: middle; fill: var(--outside); }
+.outside .name { font-size: 17px; font-weight: 500; }
+.outside .stereo { font-size: 12px; letter-spacing: .06em; }
+
+.assoc line, .assoc path { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.assoc text { font: italic 15px var(--serif); text-anchor: middle; paint-order: stroke; stroke: var(--halo, var(--paper)); stroke-width: 5px; }
+.assoc text.mult { font: 500 13px var(--sans); font-style: normal; }
+.gen line { stroke: var(--ink); stroke-width: 1.5; marker-end: url(#m-gen); }
+
+.event line, .event path { stroke: var(--event); stroke-width: 2; fill: none; marker-end: url(#m-event); }
+.event text { font: 500 13px var(--mono); fill: var(--event-ink); text-anchor: middle; paint-order: stroke; stroke: var(--halo, var(--paper)); stroke-width: 5px; }
+.event text.stereo { font: 500 12px var(--sans); letter-spacing: .06em; fill: var(--event); }
+.event.admin line, .event.admin path { stroke: var(--admin); marker-end: url(#m-admin); }
+.event.admin text { fill: var(--ink-soft); }
+.event.admin text.stereo { fill: var(--admin); }
+.event.physical line, .event.physical path { stroke: var(--admin); stroke-width: 1; marker-end: url(#m-admin); }
+.event.physical text { fill: var(--muted); }
+.event.physical text.stereo { fill: var(--muted); }
+
+.hotspot rect { fill: var(--hot-tint); stroke: var(--hot); stroke-width: 1.5; }
+.hotspot text { font-size: 13px; fill: var(--ink); }
+.hotspot text.q { font-weight: 700; fill: var(--hot); font-size: 14px; }
+.hotspot line { stroke: var(--hot); stroke-width: 1; }
+
+/* ---------- the blueprint panel: every diagram sits on one ---------- */
+.bp {
+  --paper: #143a63; --ink: #eef4fb; --ink-soft: #c9d9ea; --muted: #a9c1da;
+  --mi-fill: #6e3a5c; --mi-stroke: #ffa3ba; --role-fill: #6f5d1f; --role-stroke: #ffd95a;
+  --desc-fill: #2d5f94; --desc-stroke: #93ccff; --ppt-fill: #2e6448; --ppt-stroke: #a3e6a3;
+  --boundary: #a9c6e6; --boundary-tint: #1d4a7a; --outside: #b5c9de;
+  --event: #ffa94d; --event-ink: #ffc58a; --admin: #b5c9de; --hot: #ff7cbf; --hot-tint: #3a2f5e;
+  --halo: var(--paper); --rule: #3a6797;
+  color: var(--ink);
+  background-color: #143a63;
+  background-image: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+  border-radius: 8px;
+}
+.bp .boundary ~ g text { --halo: var(--boundary-tint); }
+.bp .outside rect { fill: var(--paper); }
+.bp .event line { marker-end: url(#m-event-bp); }
+.bp .event.admin line, .bp .event.physical line { marker-end: url(#m-admin-bp); }
+.bp .gen line { stroke: var(--ink); marker-end: url(#m-gen-bp); }
+.bp-panel { padding: 1em 1.2em 1.1em; border-radius: 10px; }
+.bp-panel figure { margin-top: 0; }
+.bp-panel .current, .bp-panel .question:has(> s) { border-color: var(--muted); }
