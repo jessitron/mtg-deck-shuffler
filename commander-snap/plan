@@ -3,20 +3,18 @@
 Yak: "When I put my commander back in my command zone, it snaps to its starting position, covering its shadow."
 
 ## Behaviour
-On any drop where the command zone would be armed (pointer in a command zone, every selected card is that seat's commander — the same gate as the glow), each dropped commander lands exactly on its own ghost: x/y = ghost's x/y, rotation 0, tapped false. Instant (returned partial), no tween. Partners each go to their own ghost. Passengers stay aboard (command zone isn't in NON_BATTLEFIELD_ZONES). Fires on every drop, including re-dropping inside the zone. face/faceDown untouched.
+On a real drag's drop where the command zone is armed (select.translating, pointer in a command zone, every selected card is that seat's commander: the glow's gate), each dropped commander lands on its own ghost: position, w/h, rotation 0, tapped false, meta.zone "command". Position is instant; a tapped commander plays the normal 0.5s untap swing. Partners each go to their own ghost. Passengers stay aboard. Fires on every drop, including re-drops inside the zone. face/faceDown untouched. A loose counter dragged with a commander stays at the drop point, matching the glow.
 
-Not snapped: non-commanders, another seat's commander, mixed selections, a commander with no ghost (arrived via card.played rather than seat.joined), pointer outside the zone even if the card's centre is inside.
+Not snapped: non-commanders, another seat's commander, commander plus non-commander card, a commander with no ghost, an alt-drag clone, pointer outside the zone, arrow-key nudges and align/distribute (they also fire onTranslateEnd).
 
 ## Changes (apps/tabletop)
-1. src/client/shapes/MtgCardShapeUtil.tsx onTranslateEnd: after the library pre-empt, compute the partial from handleTranslateEnd (keeps meta.zone and the zoneMoved announcement) and merge the snap into it.
-2. New src/client/shapes/cardCommandZoneSnap.ts: `commanderSnapPartial(editor, current, pointerHit)` returning {x, y, rotation: 0, props: {...props, tapped: false}} or undefined; looks up the ghost by shape id.
-3. Export allDraggedCardsAreOwnersCommander from zoneHitTest.ts so glow and snap share one gate.
-4. Shared helper for ghost shape id (src/shared), used by seatJoined.ts mint and the snap, so the `ghost-` literal isn't duplicated.
-
-Merge must run above the `zone === previousZone` debounce in handleTranslateEnd, i.e. handleTranslateEnd returning undefined must still snap (watch point 10).
+1. MtgCardShapeUtil.tsx onTranslateEnd: pointerHit only inside select.translating (also closes the arrow-key swallow hole). Pre-empt, not merge: `commanderSnapPartial(...) ?? handleTranslateEnd(...)`.
+2. New cardCommandZoneSnap.ts: complete partial; uses editor.getPointInParentSpace(current, ghost); refuses a clone (current.id isn't the canonical card id).
+3. Export allDraggedCardsAreOwnersCommander from zoneHitTest.ts.
+4. Shared ghost/card shape id helpers in src/shared, used by the server mints and the snap. ghostInstanceId stays.
 
 ## Side effects
-Untap goes through props.tapped, so usePhysicsAnnouncements emits card.untapped when a tapped commander snaps. No migration; no new props; no server change; no contract change.
+card.untapped and card.zoneMoved announce through usePhysicsAnnouncements. No migration, server, or contract change. rotation and tapped must land in one write (hosted counter orbit).
 
 ## Verification
-Playwright spec verify-commander-snap.spec.ts, seat.joined with commanders: drag commander out to the battlefield, tap it, drop it off-centre in the command zone, assert it matches the ghost's bounding box; re-drop inside the zone snaps again; non-commander in the zone doesn't move to a ghost; another seat's commander dropped in my zone doesn't snap.
+verify-commander-snap.spec.ts: tapped drop untaps onto ghost with 500ms swing; re-drop snaps with no animation; partners; non-commander; other seat's commander; mixed selection; counter aboard with pointer in zone and centre in graveyard; ArrowRight with pointer parked in zone doesn't snap.
