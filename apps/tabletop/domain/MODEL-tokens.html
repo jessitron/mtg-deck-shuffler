@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="442" lang="en">
+<html data-hrv-next="443" lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -422,7 +422,9 @@
           <tr>
             <th data-hrv="436">State</th>
             <td data-hrv="437">Which face is up, face down or not, tapped or not.</td>
-            <td data-hrv="438">Same</td>
+            <td data-hrv="438">
+              Same. <a data-hrv="442" href="https://scryfall.com/card/who/946/cyber-conversion">Here's a reference to show that tokens can be turned face down</a>
+            </td>
           </tr>
           <tr>
             <th data-hrv="298">Owner</th>
@@ -563,16 +565,20 @@
       <ul data-hrv="264" class="sentences agreed">
         <li data-hrv="215">Tokens aren't cards, but they do represent something in play.</li>
         <li data-hrv="216">
-          A token looks like the image. It can tap, and it can carry counters and notes. It can technically be turned face down, although that is a bizarre scenario.
+          A token looks like the image. It behaves like a card, until it moves off the battlefield.
         </li>
         <li data-hrv="239">
           These are image-sourced tokens, because they were created from an image. Later there will be deck-sourced tokens and copy tokens.
         </li>
-        <li data-hrv="240">Copies of cards do become tokens, with the same poofing.</li>
+        <li data-hrv="240">
+          Copies of cards become token copies, which are tokens (but not yet, copying is a different domain slice)
+        </li>
         <li data-hrv="241">
           An image-sourced token knows what image it displays, and right now that's all you can know about it. An AI interpreter will have to look at the image or infer from context.
         </li>
-        <li data-hrv="244">A token has no owner; there's no point in one.</li>
+        <li data-hrv="244">
+          A token has no owner; it has a controller (which we don't track). It was created by a player, but that doesn't have game significance.
+        </li>
         <li data-hrv="245">
           A token is just an image. We don't know what the image represents, currently.
         </li>
