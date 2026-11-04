@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="431" lang="en">
+<html data-hrv-next="441" lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -79,7 +79,7 @@
               <span data-hrv="41" class="dot proposed"></span><a data-hrv="42" href="#this-session">This session</a> <span data-hrv="43" class="count">· 0</span>
             </li>
             <li data-hrv="44">
-              <span data-hrv="45" class="dot agreed"></span><a data-hrv="46" href="#agreed">Agreed</a> <span data-hrv="47" class="count">· 37</span>
+              <span data-hrv="45" class="dot agreed"></span><a data-hrv="46" href="#agreed">Agreed</a> <span data-hrv="47" class="count">· 28</span>
             </li>
             <li data-hrv="48">
               <span data-hrv="49" class="dot open"></span><a data-hrv="50" href="#open">Leaving open</a> <span data-hrv="51" class="count">· 12</span>
@@ -301,7 +301,7 @@
       </p>
       <div data-hrv="376" class="bp bp-panel">
         <figure data-hrv="377">
-          <svg data-hrv="378" viewBox="0 0 880 420" role="img" aria-label="Lifecycle: an Image dragged into the token zone becomes a TokenPile; a drag from the pile makes a Token; a Token moves on the battlefield, then goes poof on a graveyard, exile, library, or pile; a pile can be deleted and its tokens stay">
+          <svg data-hrv="378" viewBox="0 0 880 430" role="img" aria-label="Lifecycle: an Image dragged into the token zone becomes a TokenPile; a drag from the pile makes a Token; a Token moves on the battlefield, then goes poof on a graveyard, exile, library, or pile; a pile can be deleted and its tokens stay">
             <g data-hrv="379" class="concept desc">
               <rect data-hrv="380" x="20" y="70" width="140" height="60" rx="6"></rect>
               <text data-hrv="381" class="name" x="90" y="100">Image</text>
@@ -360,16 +360,23 @@
               <text data-hrv="429" x="615" y="268">goes poof ▸</text>
             </g>
             <g data-hrv="419" class="event">
-              <text data-hrv="420" x="615" y="338">token.destroyed · graveyard</text>
+              <text data-hrv="420" x="660" y="338">token.destroyed · graveyard</text>
             </g>
             <g data-hrv="421" class="event">
-              <text data-hrv="422" x="615" y="358">token.exiled · exile</text>
+              <text data-hrv="422" x="660" y="358">token.exiled · exile</text>
             </g>
             <g data-hrv="423" class="event">
-              <text data-hrv="424" x="615" y="378">token.to_shuffler · any library</text>
+              <text data-hrv="424" x="660" y="378">token.to_shuffler · any library</text>
             </g>
             <g data-hrv="425" class="event">
-              <text data-hrv="426" x="615" y="398">token.deleted · a TokenPile</text>
+              <text data-hrv="426" x="660" y="398">token.deleted · the token zone</text>
+            </g>
+            <g data-hrv="431" class="event">
+              <path data-hrv="432" d="M420,310 C400,380 490,380 470,310"></path>
+              <text data-hrv="433" x="445" y="396">state change</text>
+            </g>
+            <g data-hrv="434" class="assoc">
+              <text data-hrv="435" x="445" y="414">tap, face down or up (not yet)</text>
             </g>
           </svg>
           <figcaption data-hrv="427">
@@ -378,8 +385,7 @@
         </figure>
       </div>
       <p data-hrv="430" class="question">
-        <!-- @AI: there are other things it can do on the battlefield, all the state-change events that don't exist yet -->
-        Is this the whole life? I left out tap, counters, and face down, since they don't change where the token is. The token zone's poof waits on the question in the zones table.
+        <s>Is this the whole life? I left out tap, counters, and face down, since they don't change where the token is. The token zone's poof waits on the question in the zones table.</s>
       </p>
     </section>
     <p data-hrv="277" class="kicker group">Side by side</p>
@@ -405,12 +411,18 @@
             <td data-hrv="290">A drag from a TokenPile: token.created.</td>
           </tr>
           <tr>
-            <th data-hrv="293">Knows</th>
+            <th data-hrv="293">Identity</th>
             <td data-hrv="294">
-              <!-- @AI: break these two out. The token has the same state -->
-              Identity: its instance id, its card definition id, its name, its front and back images, its owner, and whether it's a commander. State: which face is up, face down or not, tapped or not.
+              Its instance id, its card definition id, its name, its front and back images, its owner, and whether it's a commander.
             </td>
-            <td data-hrv="295">The image it displays, and nothing else.</td>
+            <td data-hrv="295">
+              The image it displays, and an instance id, generated when it's created.
+            </td>
+          </tr>
+          <tr>
+            <th data-hrv="436">State</th>
+            <td data-hrv="437">Which face is up, face down or not, tapped or not.</td>
+            <td data-hrv="438">Same</td>
           </tr>
           <tr>
             <th data-hrv="298">Owner</th>
@@ -429,7 +441,9 @@
             <td data-hrv="309">
               Counters and notes. They fall off when it goes to the graveyard, exile, the command zone, or the library. A system note, when its return failed.
             </td>
-            <td data-hrv="310">Counters and notes. They go with it when it goes poof.</td>
+            <td data-hrv="310">
+              Counters and notes. They fall off when it goes poof, the same as off a card.
+            </td>
           </tr>
           <tr>
             <th data-hrv="313">Leaves the table</th>
@@ -450,18 +464,16 @@
         </tbody>
       </table>
       <p data-hrv="363" class="question">
-        <!-- @AI: yes -->
-        Counters and notes could fall off a token that goes poof, the same as off a card, for consistency. Does that replace the Agreed "The counters and notes on a token go with it when it goes poof"?
+        <s>Counters and notes could fall off a token that goes poof, the same as off a card, for consistency. Does that replace the Agreed "The counters and notes on a token go with it when it goes poof"?</s>
       </p>
       <p data-hrv="364" class="question">
-        <!-- @AI: that's a good question. yeah, it should get one, that's a good point. we should generate it on create. -->
-        A card has an instance id. Does a token have one too, so its events can say which token?
+        <s>A card has an instance id. Does a token have one too, so its events can say which token?</s>
       </p>
-      <p data-hrv="323" class="question">
-        <s>What does a card know? The cards page doesn't say. The prototype keeps its name, both faces, its owner, and whether it's a commander.</s>
+      <p data-hrv="439" class="question">
+        With the instance id, the Agreed "An image-sourced token knows what image it displays, and right now that's all you can know about it" is no longer whole. Will you reword it?
       </p>
-      <p data-hrv="324" class="question">
-        <s>Counters and notes aren't modeled yet, so their columns are mostly ?. Fill any cell you know, or tell me to drop the two columns until they have their own page.</s>
+      <p data-hrv="440" class="question">
+        A token's "Any player can" says same, which takes in transform. Earlier you said only a card transforms. Same except transform?
       </p>
     </section>
     <section data-hrv="325" id="side-zones">
@@ -520,30 +532,16 @@
             <th data-hrv="353">Token zone</th>
             <td data-hrv="354">No interaction</td>
             <td data-hrv="355">
-              Poof: it's returning to its token pile, conceptually. An image dragged in makes a TokenPile.
-            </td>
-          </tr>
-          <tr>
-            <th data-hrv="356">
-              TokenPile <span data-hrv="357" class="legend">(not a zone; it's in the token zone)</span>
-            </th>
-            <td data-hrv="358">No interaction</td>
-            <td data-hrv="359">
-              Poof: token.deleted. A drag from a pile that ends on one is physical.
+              Poof: token.deleted. It's returning to its token pile, conceptually. An image dragged in makes a TokenPile; all token piles are here. A drag from a pile that ends here is physical.
             </td>
           </tr>
         </tbody>
       </table>
-      <p data-hrv="360" class="question">
-        <s>A card dropped in a token zone or on a TokenPile: does anything happen, or does it stay, still on the battlefield?</s>
-      </p>
       <p data-hrv="365" class="question">
-        <!-- @AI: yeah, this is a change: it poofs when dropped in the token zone. All token piles are in the token zone. -->
-        A token dropped in the token zone poofs. Is that token.deleted, like a drop on its pile? Then the Agreed "Only the graveyard, exile, the library, and a TokenPile interact with tokens" needs the token zone in it: will you reword it?
+        <s>A token dropped in the token zone poofs. Is that token.deleted, like a drop on its pile? Then the Agreed "Only the graveyard, exile, the library, and a TokenPile interact with tokens" needs the token zone in it: will you reword it?</s>
       </p>
       <p data-hrv="366" class="question">
-        <!-- @AI: correct, it's counters and notes, you're right -->
-        On exile you wrote "and tokens fall off". I read it as counters and notes falling off, as in the Carries row, and wrote that in graveyard, library, and command zone too. Right?
+        <s>On exile you wrote "and tokens fall off". I read it as counters and notes falling off, as in the Carries row, and wrote that in graveyard, library, and command zone too. Right?</s>
       </p>
       <p data-hrv="361" class="current">
         <span data-hrv="362" class="kicker">Current state</span>The prototype has no hand zone, no token zone, and no tokens. Of all a player does to a card, only card.returned reaches the Spine.
@@ -596,10 +594,6 @@
         <li data-hrv="224">
           There's a token zone outside each playmat: it's normal to have one for each player, like everybody has their token storage. It grows as they add token piles.
         </li>
-        <li data-hrv="221">
-          <!-- @AI: please dedup -->
-          A player drags an image into the token zone, and it creates a token pile.
-        </li>
         <li data-hrv="230">
           A token pile is a TokenPile, its own custom object, not a zone. It is created and placed in the token zone when a player drags an image into the token zone.
         </li>
@@ -609,10 +603,6 @@
         <li data-hrv="226">A token pile goes away with a delete option in its menu.</li>
         <li data-hrv="232">
           When a token pile is deleted, the tokens it generated stay on the table.
-        </li>
-        <li data-hrv="233">
-          <!-- @AI: dup -->
-          A token can't make a pile. An image can make a pile.
         </li>
         <li data-hrv="242">
           Five Soldiers is five drags, or else a counter on a token representing a quantity. Later: an option to create 100 of a token (or any number you type in)
@@ -624,38 +614,22 @@
           The playmat represents the battlefield, but players drag cards all over the table, including onto the Stack while it's in the middle, which doesn't do anything, and they're still on the battlefield. So while the playmat is canonically the battlefield, the battlefield overflows into all space on the table that is not an interactive zone.
         </li>
         <li data-hrv="234">
-          <!-- @AI: dedup this section please -->
-          Only the graveyard, exile, the library, and a TokenPile interact with tokens. A token dropped anywhere else stays.
-        </li>
-        <li data-hrv="237">
-          A token in a zone that doesn't interact with tokens is still on the battlefield.
+          Only the graveyard, exile, the library, and the token zone interact with tokens. A token dropped anywhere else stays. All token piles are in the token zone.
         </li>
         <li data-hrv="217">
-          A token dragged into the graveyard or exile, or back to a token pile, goes poof: it disappears, with a poof animation.
+          A token dragged into the graveyard, exile, any library zone, or the token zone goes poof: it disappears, with a poof animation.
         </li>
-        <li data-hrv="218">
-          A token dragged onto the library disappears (poof). It can't be put into your hand.
+        <li data-hrv="220">
+          Counters and notes fall off a token that goes poof, the same as off a card.
         </li>
-        <li data-hrv="219">Every library zone poofs a token.</li>
-        <li data-hrv="236">
-          Library, hand, any destination other than the battlefield is poof for a token.
-        </li>
-        <li data-hrv="220">The counters and notes on a token go with it when it goes poof.</li>
       </ul>
       <h4 data-hrv="269" id="agreed-events">What the Spine hears</h4>
       <ul data-hrv="270" class="sentences agreed">
-        <li data-hrv="222">
-          <!-- @AI: i think this is redundant with our nice chart. The less text we need on this page, the better. then it can't get out of sync -->
-          Whenever a token changes zones, a domain event goes to the Spine, just like a card. Generally, a token makes events just like a card.
-        </li>
-        <li data-hrv="227">
-          A token moving into the graveyard from the battlefield is token.destroyed, probably. Into exile is token.exiled, the drag to the library is token.to_shuffler, and back to a pile is token.deleted, all domain events. Anything else is just token.moved (physical).
-        </li>
         <li data-hrv="235">
           Dragging to the library takes a thing back to the Shuffler's dominion, and we don't know whether the intention was the hand, the top of the library, or the bottom. So dragging a token to the library is token.to_shuffler, a domain event that includes the from zone.
         </li>
         <li data-hrv="238">
-          A drag from a pile that ends on a graveyard, exile, a library, or another pile is a physical event, not a domain event: it doesn't make sense game-wise.
+          A drag from a pile that ends on a graveyard, exile, a library, or the token zone is a physical event, not a domain event: it doesn't make sense game-wise.
         </li>
         <li data-hrv="247">
           The Tabletop sends token.created to the Spine, a domain event that names the player who made the token.
@@ -665,9 +639,6 @@
         </li>
         <li data-hrv="228">
           The Tabletop sends token.pile-created to the Spine, an administrative event, since a pile is table bookkeeping and not gameplay.
-        </li>
-        <li data-hrv="231">
-          Deleting a token pile sends token.pile-deleted to the Spine, an administrative event like token.pile-created.
         </li>
       </ul>
     </section>
