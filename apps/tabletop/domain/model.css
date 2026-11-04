@@ -52,6 +52,14 @@ h1, h2, h3 { font-family: var(--serif); line-height: 1.2; }
 h1 { font-size: 2.3em; font-weight: 700; margin: 0 0 .2em; letter-spacing: -.01em; }
 h2 { font-size: 1.45em; font-weight: 600; margin: 2.2em 0 .5em; padding-bottom: .25em; border-bottom: 1px solid var(--rule); }
 h3 { font-size: 1.1em; font-weight: 600; margin: 1.6em 0 .4em; }
+h4 { font: 600 13px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin: 1.4em 0 .2em; }
+
+/* a comparison table: rows are questions, columns are the things compared */
+table.side { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: .9em; margin: .6em 0 1em; }
+table.side th, table.side td { text-align: left; vertical-align: top; padding: .45em .6em; border-bottom: 1px solid var(--rule); }
+table.side thead th { font-weight: 600; border-bottom: 2px solid var(--ink-soft); }
+table.side tbody th { font-weight: 600; color: var(--ink-soft); width: 9em; }
+table.side td.unknown { color: var(--muted); }
 a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 code, .term-event { font-family: var(--mono); font-size: .88em; }
 .kicker { font: 500 13px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }

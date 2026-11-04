@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="271" lang="en">
+<html data-hrv-next="363" lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -58,6 +58,15 @@
               <a data-hrv="36" href="#story-pile">A player makes a token pile</a>
             </li>
           </ol>
+          <p data-hrv="271" class="kicker">Side by side</p>
+          <ul data-hrv="272">
+            <li data-hrv="273">
+              <a data-hrv="274" href="#side-things">Tokens, cards, counters, notes</a>
+            </li>
+            <li data-hrv="275">
+              <a data-hrv="276" href="#side-zones">Each zone, with a card and with a token</a>
+            </li>
+          </ul>
         </div>
         <div data-hrv="37">
           <p data-hrv="38" class="kicker">Sentences</p>
@@ -279,6 +288,169 @@
           </figcaption>
         </figure>
       </div>
+    </section>
+    <p data-hrv="277" class="kicker group">Side by side</p>
+    <section data-hrv="278" id="side-things">
+      <h3 data-hrv="279">Tokens, cards, counters, notes</h3>
+      <p data-hrv="280" class="legend">
+        Each cell comes from Agreed, on this page or the <a data-hrv="281" href="MODEL.html">cards page</a>. A ? isn't modeled yet.
+      </p>
+      <table data-hrv="282" class="side">
+        <thead>
+          <tr>
+            <th data-hrv="283"></th>
+            <th data-hrv="284">Card</th>
+            <th data-hrv="285">Token</th>
+            <th data-hrv="286">Counter</th>
+            <th data-hrv="287">Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th data-hrv="288">Comes from</th>
+            <td data-hrv="289">
+              card.played from the Spine lands it on the Stack. card.discarded lands it in the graveyard.
+            </td>
+            <td data-hrv="290">A drag from a TokenPile: token.created.</td>
+            <td data-hrv="291" class="unknown">?</td>
+            <td data-hrv="292">A system note comes from the system. A player's note: ?</td>
+          </tr>
+          <tr>
+            <th data-hrv="293">Knows</th>
+            <td data-hrv="294" class="unknown">?</td>
+            <td data-hrv="295">The image it displays, and nothing else.</td>
+            <td data-hrv="296" class="unknown">?</td>
+            <td data-hrv="297" class="unknown">?</td>
+          </tr>
+          <tr>
+            <th data-hrv="298">Owner</th>
+            <td data-hrv="299">Every card has one. Only its owner's library zone takes it back.</td>
+            <td data-hrv="300">None.</td>
+            <td data-hrv="301" class="unknown">?</td>
+            <td data-hrv="302" class="unknown">?</td>
+          </tr>
+          <tr>
+            <th data-hrv="303">A player can</th>
+            <td data-hrv="304">Move, tap, turn over, peek at it face down. Any player can.</td>
+            <td data-hrv="305">Move, tap, turn face down (bizarre). Any player can.</td>
+            <td data-hrv="306" class="unknown">?</td>
+            <td data-hrv="307">Remove a system note.</td>
+          </tr>
+          <tr>
+            <th data-hrv="308">Carries</th>
+            <td data-hrv="309">A system note, when its return failed. Counters and notes: ?</td>
+            <td data-hrv="310">Counters and notes. They go with it when it goes poof.</td>
+            <td data-hrv="311">—</td>
+            <td data-hrv="312">—</td>
+          </tr>
+          <tr>
+            <th data-hrv="313">Leaves the table</th>
+            <td data-hrv="314">
+              Onto its owner's library zone. It's a departing card until card.arrived comes back.
+            </td>
+            <td data-hrv="315">Poof, on a graveyard, an exile, any library zone, or a TokenPile.</td>
+            <td data-hrv="316">With its token. Otherwise: ?</td>
+            <td data-hrv="317">With its token. Otherwise: ?</td>
+          </tr>
+          <tr>
+            <th data-hrv="318">Events</th>
+            <td data-hrv="319">
+              A move between zones, a tap, a turn-over. card.played, card.discarded, card.returned.
+            </td>
+            <td data-hrv="320">
+              Just like a card. token.created, token.destroyed, token.exiled, token.to_shuffler, token.deleted; token.moved is physical.
+            </td>
+            <td data-hrv="321" class="unknown">?</td>
+            <td data-hrv="322" class="unknown">?</td>
+          </tr>
+        </tbody>
+      </table>
+      <p data-hrv="323" class="question">
+        What does a card know? The cards page doesn't say. The prototype keeps its name, both faces, its owner, and whether it's a commander.
+      </p>
+      <p data-hrv="324" class="question">
+        Counters and notes aren't modeled yet, so their columns are mostly ?. Fill any cell you know, or tell me to drop the two columns until they have their own page.
+      </p>
+    </section>
+    <section data-hrv="325" id="side-zones">
+      <h3 data-hrv="326">Each zone, with a card and with a token</h3>
+      <p data-hrv="327" class="legend">
+        Only the graveyard, exile, the library, and a TokenPile interact with tokens. Each cell comes from Agreed; a ? isn't modeled yet.
+      </p>
+      <table data-hrv="328" class="side">
+        <thead>
+          <tr>
+            <th data-hrv="329">Zone</th>
+            <th data-hrv="330">Card</th>
+            <th data-hrv="331">Token</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th data-hrv="332">Battlefield</th>
+            <td data-hrv="333">
+              The playmat, and all table space that isn't an interactive zone. A card sits here until a player moves it.
+            </td>
+            <td data-hrv="334">A token made from a pile lands here, and stays.</td>
+          </tr>
+          <tr>
+            <th data-hrv="335">Stack</th>
+            <td data-hrv="336">
+              card.played lands a card here. Dragging one onto it does nothing; the card is still on the battlefield.
+            </td>
+            <td data-hrv="337">Doesn't interact. Still on the battlefield.</td>
+          </tr>
+          <tr>
+            <th data-hrv="338">Library zone</th>
+            <td data-hrv="339">
+              One per player. Only the owner's takes a card back: card.returned.
+            </td>
+            <td data-hrv="340">Every library zone poofs it: token.to_shuffler.</td>
+          </tr>
+          <tr>
+            <th data-hrv="341">Graveyard</th>
+            <td data-hrv="342">card.discarded lands a card here. A move in is a domain event.</td>
+            <td data-hrv="343">Poof: token.destroyed.</td>
+          </tr>
+          <tr>
+            <th data-hrv="344">Exile</th>
+            <td data-hrv="345">
+              A move in is a domain event. The contracts have no event for it yet.
+            </td>
+            <td data-hrv="346">Poof: token.exiled.</td>
+          </tr>
+          <tr>
+            <th data-hrv="347">Command zone</th>
+            <td data-hrv="348">
+              A commander begins the game here, and can go from here to the library zone.
+            </td>
+            <td data-hrv="349">Doesn't interact. Still on the battlefield.</td>
+          </tr>
+          <tr>
+            <th data-hrv="350">Hand</th>
+            <td data-hrv="351" class="unknown">?</td>
+            <td data-hrv="352">Can't go there.</td>
+          </tr>
+          <tr>
+            <th data-hrv="353">Token zone</th>
+            <td data-hrv="354" class="unknown">?</td>
+            <td data-hrv="355">Doesn't interact. An image dragged in makes a TokenPile.</td>
+          </tr>
+          <tr>
+            <th data-hrv="356">TokenPile <span data-hrv="357" class="legend">(not a zone)</span></th>
+            <td data-hrv="358" class="unknown">?</td>
+            <td data-hrv="359">
+              Poof: token.deleted. A drag from a pile that ends on one is physical.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p data-hrv="360" class="question">
+        A card dropped in a token zone or on a TokenPile: does anything happen, or does it stay, still on the battlefield?
+      </p>
+      <p data-hrv="361" class="current">
+        <span data-hrv="362" class="kicker">Current state</span>The prototype has no hand zone, no token zone, and no tokens. Of all a player does to a card, only card.returned reaches the Spine.
+      </p>
     </section>
     <p data-hrv="202" class="kicker group">Sentences</p>
     <section data-hrv="203" id="this-session">
