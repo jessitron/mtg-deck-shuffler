@@ -1,132 +1,130 @@
 <!DOCTYPE html>
-<html data-hrv-next="77" lang="en">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>The Tabletop · domain model</title>
     <link rel="stylesheet" href="model.css">
   </head>
-  <body data-hrv="1">
+  <body>
     <!-- Arrowheads. CSS can't carry these, so every model page keeps this block as it is. -->
-    <svg data-hrv="2" width="0" height="0" style="position:absolute" aria-hidden="true">
-      <defs data-hrv="3">
-        <marker data-hrv="4" id="m-event" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-          <path data-hrv="5" d="M1,1 L10,6 L1,11" fill="none" stroke="#c8610f" stroke-width="2"></path>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <marker id="m-event" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1,1 L10,6 L1,11" fill="none" stroke="#c8610f" stroke-width="2"></path>
         </marker>
-        <marker data-hrv="6" id="m-admin" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-          <path data-hrv="7" d="M1,1 L10,6 L1,11" fill="none" stroke="#7a7064" stroke-width="2"></path>
+        <marker id="m-admin" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1,1 L10,6 L1,11" fill="none" stroke="#7a7064" stroke-width="2"></path>
         </marker>
-        <marker data-hrv="8" id="m-gen" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
-          <path data-hrv="9" d="M1,1 L14,8 L1,15 z" fill="#f7f3ea" stroke="#2a2622" stroke-width="1.5"></path>
+        <marker id="m-gen" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1,1 L14,8 L1,15 z" fill="#f7f3ea" stroke="#2a2622" stroke-width="1.5"></path>
         </marker>
-        <marker data-hrv="10" id="m-event-bp" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-          <path data-hrv="11" d="M1,1 L10,6 L1,11" fill="none" stroke="#ffa94d" stroke-width="2"></path>
+        <marker id="m-event-bp" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1,1 L10,6 L1,11" fill="none" stroke="#ffa94d" stroke-width="2"></path>
         </marker>
-        <marker data-hrv="12" id="m-admin-bp" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-          <path data-hrv="13" d="M1,1 L10,6 L1,11" fill="none" stroke="#b5c9de" stroke-width="2"></path>
+        <marker id="m-admin-bp" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1,1 L10,6 L1,11" fill="none" stroke="#b5c9de" stroke-width="2"></path>
         </marker>
-        <marker data-hrv="14" id="m-gen-bp" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
-          <path data-hrv="15" d="M1,1 L14,8 L1,15 z" fill="#143a63" stroke="#eef4fb" stroke-width="1.5"></path>
+        <marker id="m-gen-bp" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1,1 L14,8 L1,15 z" fill="#143a63" stroke="#eef4fb" stroke-width="1.5"></path>
         </marker>
       </defs>
     </svg>
-    <header data-hrv="16" class="masthead">
-      <p data-hrv="17" class="kicker">Tabletop · model</p>
-      <h1 data-hrv="18">The Tabletop's domain model</h1>
-      <p data-hrv="19" class="readfirst">
-        Read first: <a data-hrv="20" href="../OVERVIEW.html">the overview</a>, for where the Tabletop sits among its neighbours. This page maps the areas; each area has its own page.
+    <header class="masthead">
+      <p class="kicker">Tabletop · model</p>
+      <h1>The Tabletop's domain model</h1>
+      <p class="readfirst">
+        Read first: <a href="../OVERVIEW.html">the overview</a>, for where the Tabletop sits among its neighbours. This page maps the areas; each area has its own page.
       </p>
-      <dl data-hrv="21" class="meta">
-        <dt data-hrv="22">Scope</dt>
-        <dd data-hrv="23">
-          What sits on the table and what a player does with it. One page per area.
-        </dd>
-        <dt data-hrv="24">Purpose</dt>
-        <dd data-hrv="25">
+      <dl class="meta">
+        <dt>Scope</dt>
+        <dd>What sits on the table and what a player does with it. One page per area.</dd>
+        <dt>Purpose</dt>
+        <dd>
           The Tabletop tells the Spine everything a player does, so that an AI can interpret the game later.
         </dd>
       </dl>
     </header>
-    <p data-hrv="26" class="kicker group">Areas</p>
-    <section data-hrv="27" id="areas">
-      <h3 data-hrv="28">What's on the table</h3>
-      <div data-hrv="29" class="bp bp-panel">
-        <figure data-hrv="30">
-          <svg data-hrv="31" viewBox="0 0 880 300" role="img" aria-label="Areas: Card and Token are modeled; Counter and Note, carried by both, are not modeled yet">
-            <a data-hrv="32" href="MODEL.html">
-              <g data-hrv="33" class="concept ppt">
-                <rect data-hrv="34" x="60" y="40" width="200" height="70" rx="6"></rect>
-                <text data-hrv="35" class="name" x="160" y="68">Card</text>
-                <text data-hrv="36" class="attr" x="160" y="92">cards on the table ▸</text>
+    <p class="kicker group">Areas</p>
+    <section id="areas">
+      <h3>What's on the table</h3>
+      <div class="bp bp-panel">
+        <figure>
+          <svg viewBox="0 0 880 300" role="img" aria-label="Areas: Card and Token are modeled; Counter and Note, carried by both, are not modeled yet">
+            <a href="MODEL.html">
+              <g class="concept ppt">
+                <rect x="60" y="40" width="200" height="70" rx="6"></rect>
+                <text class="name" x="160" y="68">Card</text>
+                <text class="attr" x="160" y="92">cards on the table ▸</text>
               </g>
             </a>
-            <a data-hrv="37" href="MODEL-tokens.html">
-              <g data-hrv="38" class="concept ppt">
-                <rect data-hrv="39" x="560" y="40" width="200" height="70" rx="6"></rect>
-                <text data-hrv="40" class="name" x="660" y="68">Token</text>
-                <text data-hrv="41" class="attr" x="660" y="92">tokens ▸</text>
+            <a href="MODEL-tokens.html">
+              <g class="concept ppt">
+                <rect x="560" y="40" width="200" height="70" rx="6"></rect>
+                <text class="name" x="660" y="68">Token</text>
+                <text class="attr" x="660" y="92">tokens ▸</text>
               </g>
             </a>
-            <g data-hrv="42" class="outside">
-              <rect data-hrv="43" x="160" y="200" width="200" height="70" rx="6"></rect>
-              <text data-hrv="44" class="stereo" x="260" y="220">«not modeled yet»</text>
-              <text data-hrv="45" class="name" x="260" y="245">Counter</text>
+            <g class="outside">
+              <rect x="160" y="200" width="200" height="70" rx="6"></rect>
+              <text class="stereo" x="260" y="220">«not modeled yet»</text>
+              <text class="name" x="260" y="245">Counter</text>
             </g>
-            <g data-hrv="46" class="outside">
-              <rect data-hrv="47" x="460" y="200" width="200" height="70" rx="6"></rect>
-              <text data-hrv="48" class="stereo" x="560" y="220">«not modeled yet»</text>
-              <text data-hrv="49" class="name" x="560" y="245">Note</text>
+            <g class="outside">
+              <rect x="460" y="200" width="200" height="70" rx="6"></rect>
+              <text class="stereo" x="560" y="220">«not modeled yet»</text>
+              <text class="name" x="560" y="245">Note</text>
             </g>
-            <g data-hrv="50" class="assoc">
-              <line data-hrv="51" x1="260" y1="75" x2="560" y2="75"></line>
-              <text data-hrv="52" x="410" y="65">◂ isn't a</text>
+            <g class="assoc">
+              <line x1="260" y1="75" x2="560" y2="75"></line>
+              <text x="410" y="65">◂ isn't a</text>
             </g>
-            <g data-hrv="53" class="assoc">
-              <line data-hrv="54" x1="200" y1="110" x2="240" y2="200"></line>
+            <g class="assoc">
+              <line x1="200" y1="110" x2="240" y2="200"></line>
             </g>
-            <g data-hrv="55" class="assoc">
-              <line data-hrv="56" x1="230" y1="110" x2="500" y2="200"></line>
+            <g class="assoc">
+              <line x1="230" y1="110" x2="500" y2="200"></line>
             </g>
-            <g data-hrv="57" class="assoc">
-              <line data-hrv="58" x1="620" y1="110" x2="320" y2="200"></line>
+            <g class="assoc">
+              <line x1="620" y1="110" x2="320" y2="200"></line>
             </g>
-            <g data-hrv="59" class="assoc">
-              <line data-hrv="60" x1="650" y1="110" x2="590" y2="200"></line>
+            <g class="assoc">
+              <line x1="650" y1="110" x2="590" y2="200"></line>
             </g>
-            <g data-hrv="61" class="assoc">
-              <text data-hrv="62" x="410" y="150">carries ▾</text>
+            <g class="assoc">
+              <text x="410" y="150">carries ▾</text>
             </g>
           </svg>
-          <figcaption data-hrv="63">
+          <figcaption>
             Key: a solid box is a modeled area; click it for its page. Dashed means not modeled yet. Plain lines are associations; read the verb toward ▸ or ▾.
           </figcaption>
         </figure>
       </div>
-      <ul data-hrv="64" class="sentences agreed">
-        <li data-hrv="65">
-          <a data-hrv="66" href="MODEL.html">Cards on the table</a>: how a card arrives, how a player handles it, and how it returns to the library.
+      <ul class="sentences agreed">
+        <li>
+          <a href="MODEL.html">Cards on the table</a>: how a card arrives, how a player handles it, and how it returns to the library.
         </li>
-        <li data-hrv="67">
-          <a data-hrv="68" href="MODEL-tokens.html">Tokens</a>: image-sourced tokens, from image to pile to token to poof, side by side with cards.
+        <li>
+          <a href="MODEL-tokens.html">Tokens</a>: image-sourced tokens, from image to pile to token to poof, side by side with cards.
         </li>
       </ul>
-      <h4 data-hrv="69">Not modeled yet</h4>
-      <ul data-hrv="70" class="sentences open">
-        <li data-hrv="71">
+      <h4>Not modeled yet</h4>
+      <ul class="sentences open">
+        <li>
           Counters. A card or a token carries them; they fall off in the graveyard, exile, the command zone, and the library.
         </li>
-        <li data-hrv="72">Player notes. A card or a token carries them, the same way.</li>
+        <li>Player notes. A card or a token carries them, the same way.</li>
       </ul>
-      <p data-hrv="73" class="question">
+      <p class="question">
         "Player notes": a player's notes on a card or token, or notes a player keeps for themselves, off any card? Or both?
       </p>
-      <p data-hrv="74" class="question">
+      <p class="question">
         The prototype also has life counters and commander-damage counters, which sit on no card. Are those part of Counters, or an area of their own?
       </p>
-      <p data-hrv="75" class="question">
+      <p class="question">
         Other areas the prototype touches: zones, seats and players. Should they be named here as not modeled yet?
       </p>
-      <p data-hrv="76" class="legend">
+      <p class="legend">
         A magenta note is a question for you. A gray checked one is answered, and goes away next turn.
       </p>
     </section>

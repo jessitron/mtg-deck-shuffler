@@ -1,686 +1,647 @@
 <!DOCTYPE html>
-<html data-hrv-next="443" lang="en">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tokens · model</title>
     <link rel="stylesheet" href="model.css">
   </head>
-  <body data-hrv="1">
+  <body>
     <!-- Arrowheads. CSS can't carry these, so every model page keeps this block as it is. -->
-    <svg data-hrv="2" width="0" height="0" style="position:absolute" aria-hidden="true">
-      <defs data-hrv="3">
-        <marker data-hrv="4" id="m-event" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-          <path data-hrv="5" d="M1,1 L10,6 L1,11" fill="none" stroke="#c8610f" stroke-width="2"></path>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <marker id="m-event" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1,1 L10,6 L1,11" fill="none" stroke="#c8610f" stroke-width="2"></path>
         </marker>
-        <marker data-hrv="6" id="m-admin" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-          <path data-hrv="7" d="M1,1 L10,6 L1,11" fill="none" stroke="#7a7064" stroke-width="2"></path>
+        <marker id="m-admin" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1,1 L10,6 L1,11" fill="none" stroke="#7a7064" stroke-width="2"></path>
         </marker>
-        <marker data-hrv="8" id="m-gen" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
-          <path data-hrv="9" d="M1,1 L14,8 L1,15 z" fill="#f7f3ea" stroke="#2a2622" stroke-width="1.5"></path>
+        <marker id="m-gen" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1,1 L14,8 L1,15 z" fill="#f7f3ea" stroke="#2a2622" stroke-width="1.5"></path>
         </marker>
-        <marker data-hrv="10" id="m-event-bp" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-          <path data-hrv="11" d="M1,1 L10,6 L1,11" fill="none" stroke="#ffa94d" stroke-width="2"></path>
+        <marker id="m-event-bp" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1,1 L10,6 L1,11" fill="none" stroke="#ffa94d" stroke-width="2"></path>
         </marker>
-        <marker data-hrv="12" id="m-admin-bp" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-          <path data-hrv="13" d="M1,1 L10,6 L1,11" fill="none" stroke="#b5c9de" stroke-width="2"></path>
+        <marker id="m-admin-bp" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1,1 L10,6 L1,11" fill="none" stroke="#b5c9de" stroke-width="2"></path>
         </marker>
-        <marker data-hrv="14" id="m-gen-bp" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
-          <path data-hrv="15" d="M1,1 L14,8 L1,15 z" fill="#143a63" stroke="#eef4fb" stroke-width="1.5"></path>
+        <marker id="m-gen-bp" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1,1 L14,8 L1,15 z" fill="#143a63" stroke="#eef4fb" stroke-width="1.5"></path>
         </marker>
       </defs>
     </svg>
-    <header data-hrv="16" class="masthead">
-      <p data-hrv="17" class="kicker">Tabletop · model</p>
-      <h1 data-hrv="18">Tokens</h1>
-      <p data-hrv="19" class="readfirst">
-        Read first: <a data-hrv="20" href="../OVERVIEW.html">the overview</a>, for where the Tabletop sits among its neighbours. All areas: <a data-hrv="441" href="index.html">the domain model</a>. Sibling page: <a data-hrv="21" href="MODEL.html">cards on the table</a>; its Agreed sentences are true here too.
+    <header class="masthead">
+      <p class="kicker">Tabletop · model</p>
+      <h1>Tokens</h1>
+      <p class="readfirst">
+        Read first: <a href="../OVERVIEW.html">the overview</a>, for where the Tabletop sits among its neighbours. All areas: <a href="index.html">the domain model</a>. Sibling page: <a href="MODEL.html">cards on the table</a>; its Agreed sentences are true here too.
       </p>
-      <dl data-hrv="22" class="meta">
-        <dt data-hrv="23">Scope</dt>
-        <dd data-hrv="24">
+      <dl class="meta">
+        <dt>Scope</dt>
+        <dd>
           Image-sourced tokens. Out of scope: deck-sourced tokens (from Archidekt), copy tokens (by duplicating a card).
         </dd>
-        <dt data-hrv="25">Purpose</dt>
-        <dd data-hrv="26">
+        <dt>Purpose</dt>
+        <dd>
           Anything can be a token in Magic, from a coin to an old business card with stats scrawled on it. In our Tabletop, tokens are usually represented by pasted-in images. We want to make image-sourced tokens first-class.
         </dd>
       </dl>
-      <nav data-hrv="27" class="toc" data-no-revise>
-        <div data-hrv="28">
-          <p data-hrv="29" class="kicker">Scenarios</p>
-          <ol data-hrv="30">
-            <li data-hrv="31">
-              <a data-hrv="32" href="#story-creates">A player creates an image-sourced token on the table</a>
+      <nav class="toc" data-no-revise>
+        <div>
+          <p class="kicker">Scenarios</p>
+          <ol>
+            <li>
+              <a href="#story-creates">A player creates an image-sourced token on the table</a>
             </li>
-            <li data-hrv="33"><a data-hrv="34" href="#story-poof">A token goes poof</a></li>
-            <li data-hrv="35">
-              <a data-hrv="36" href="#story-pile">A player makes a token pile</a>
-            </li>
+            <li><a href="#story-poof">A token goes poof</a></li>
+            <li><a href="#story-pile">A player makes a token pile</a></li>
           </ol>
-          <p data-hrv="368" class="kicker">Lifecycle</p>
-          <ul data-hrv="369">
-            <li data-hrv="370">
-              <a data-hrv="371" href="#lifecycle">The life of an image-sourced token</a>
-            </li>
+          <p class="kicker">Lifecycle</p>
+          <ul>
+            <li><a href="#lifecycle">The life of an image-sourced token</a></li>
           </ul>
-          <p data-hrv="271" class="kicker">Side by side</p>
-          <ul data-hrv="272">
-            <li data-hrv="273"><a data-hrv="274" href="#side-things">Tokens and cards</a></li>
-            <li data-hrv="275">
-              <a data-hrv="276" href="#side-zones">Each zone, with a card and with a token</a>
-            </li>
+          <p class="kicker">Side by side</p>
+          <ul>
+            <li><a href="#side-things">Tokens and cards</a></li>
+            <li><a href="#side-zones">Each zone, with a card and with a token</a></li>
           </ul>
         </div>
-        <div data-hrv="37">
-          <p data-hrv="38" class="kicker">Sentences</p>
-          <ul data-hrv="39">
-            <li data-hrv="40">
-              <span data-hrv="41" class="dot proposed"></span><a data-hrv="42" href="#this-session">This session</a> <span data-hrv="43" class="count">· 0</span>
+        <div>
+          <p class="kicker">Sentences</p>
+          <ul>
+            <li>
+              <span class="dot proposed"></span><a href="#this-session">This session</a> <span class="count">· 0</span>
             </li>
-            <li data-hrv="44">
-              <span data-hrv="45" class="dot agreed"></span><a data-hrv="46" href="#agreed">Agreed</a> <span data-hrv="47" class="count">· 28</span>
+            <li>
+              <span class="dot agreed"></span><a href="#agreed">Agreed</a> <span class="count">· 28</span>
             </li>
-            <li data-hrv="48">
-              <span data-hrv="49" class="dot open"></span><a data-hrv="50" href="#open">Leaving open</a> <span data-hrv="51" class="count">· 12</span>
+            <li>
+              <span class="dot open"></span><a href="#open">Leaving open</a> <span class="count">· 12</span>
             </li>
           </ul>
         </div>
       </nav>
     </header>
-    <p data-hrv="52" class="kicker group">Scenarios</p>
-    <section data-hrv="53" id="story-creates">
-      <h3 data-hrv="54">A player creates an image-sourced token on the table</h3>
-      <div data-hrv="55" class="bp bp-panel">
-        <figure data-hrv="56">
-          <svg data-hrv="57" viewBox="0 0 880 400" role="img" aria-label="A player creates an image-sourced token: Player drags from a Token pile made from an Image; the pile generates Tokens, dragged to the Battlefield, inside the Tabletop; the Spine outside">
-            <g data-hrv="58" class="boundary">
-              <rect data-hrv="59" x="8" y="8" width="680" height="384" rx="14"></rect>
-              <text data-hrv="60" class="stereo" x="24" y="28">«BOUNDED CONTEXT»</text>
-              <text data-hrv="61" x="24" y="46">Tabletop</text>
+    <p class="kicker group">Scenarios</p>
+    <section id="story-creates">
+      <h3>A player creates an image-sourced token on the table</h3>
+      <div class="bp bp-panel">
+        <figure>
+          <svg viewBox="0 0 880 400" role="img" aria-label="A player creates an image-sourced token: Player drags from a Token pile made from an Image; the pile generates Tokens, dragged to the Battlefield, inside the Tabletop; the Spine outside">
+            <g class="boundary">
+              <rect x="8" y="8" width="680" height="384" rx="14"></rect>
+              <text class="stereo" x="24" y="28">«BOUNDED CONTEXT»</text>
+              <text x="24" y="46">Tabletop</text>
             </g>
-            <g data-hrv="62" class="concept role">
-              <rect data-hrv="63" x="20" y="64" width="130" height="60" rx="6"></rect>
-              <text data-hrv="64" class="name" x="85" y="94">Player</text>
+            <g class="concept role">
+              <rect x="20" y="64" width="130" height="60" rx="6"></rect>
+              <text class="name" x="85" y="94">Player</text>
             </g>
-            <g data-hrv="65" class="concept ppt">
-              <rect data-hrv="66" x="235" y="64" width="170" height="60" rx="6"></rect>
-              <text data-hrv="67" class="name" x="320" y="94">TokenPile</text>
+            <g class="concept ppt">
+              <rect x="235" y="64" width="170" height="60" rx="6"></rect>
+              <text class="name" x="320" y="94">TokenPile</text>
             </g>
-            <g data-hrv="68" class="concept desc">
-              <rect data-hrv="69" x="500" y="64" width="140" height="60" rx="6"></rect>
-              <text data-hrv="70" class="name" x="570" y="94">Image</text>
+            <g class="concept desc">
+              <rect x="500" y="64" width="140" height="60" rx="6"></rect>
+              <text class="name" x="570" y="94">Image</text>
             </g>
-            <g data-hrv="71" class="concept ppt">
-              <rect data-hrv="72" x="20" y="250" width="140" height="60" rx="6"></rect>
-              <text data-hrv="73" class="name" x="90" y="280">Battlefield</text>
+            <g class="concept ppt">
+              <rect x="20" y="250" width="140" height="60" rx="6"></rect>
+              <text class="name" x="90" y="280">Battlefield</text>
             </g>
-            <g data-hrv="74" class="concept ppt">
-              <rect data-hrv="75" x="250" y="250" width="140" height="60" rx="6"></rect>
-              <text data-hrv="76" class="name" x="320" y="280">Token</text>
+            <g class="concept ppt">
+              <rect x="250" y="250" width="140" height="60" rx="6"></rect>
+              <text class="name" x="320" y="280">Token</text>
             </g>
-            <g data-hrv="77" class="outside">
-              <rect data-hrv="78" x="720" y="250" width="140" height="60" rx="6"></rect>
-              <text data-hrv="79" class="stereo" x="790" y="267">«outside»</text>
-              <text data-hrv="80" class="name" x="790" y="289">Spine</text>
+            <g class="outside">
+              <rect x="720" y="250" width="140" height="60" rx="6"></rect>
+              <text class="stereo" x="790" y="267">«outside»</text>
+              <text class="name" x="790" y="289">Spine</text>
             </g>
-            <g data-hrv="81" class="assoc">
-              <line data-hrv="82" x1="150" y1="94" x2="235" y2="94"></line>
-              <text data-hrv="83" x="192" y="84">drags from ▸</text>
+            <g class="assoc">
+              <line x1="150" y1="94" x2="235" y2="94"></line>
+              <text x="192" y="84">drags from ▸</text>
             </g>
-            <g data-hrv="84" class="assoc">
-              <line data-hrv="85" x1="405" y1="94" x2="500" y2="94"></line>
-              <text data-hrv="86" x="452" y="84">made from ▸</text>
+            <g class="assoc">
+              <line x1="405" y1="94" x2="500" y2="94"></line>
+              <text x="452" y="84">made from ▸</text>
             </g>
-            <g data-hrv="87" class="assoc">
-              <line data-hrv="88" x1="320" y1="124" x2="320" y2="250"></line>
-              <text data-hrv="89" x="372" y="175">generates ▾</text>
-              <text data-hrv="90" class="mult" x="334" y="240">*</text>
+            <g class="assoc">
+              <line x1="320" y1="124" x2="320" y2="250"></line>
+              <text x="372" y="175">generates ▾</text>
+              <text class="mult" x="334" y="240">*</text>
             </g>
-            <g data-hrv="91" class="assoc">
-              <line data-hrv="92" x1="390" y1="250" x2="545" y2="124"></line>
-              <text data-hrv="93" x="515" y="195">looks like ▴</text>
+            <g class="assoc">
+              <line x1="390" y1="250" x2="545" y2="124"></line>
+              <text x="515" y="195">looks like ▴</text>
             </g>
-            <g data-hrv="94" class="assoc">
-              <line data-hrv="95" x1="250" y1="280" x2="160" y2="280"></line>
-              <text data-hrv="96" x="205" y="270">◂ dragged to</text>
+            <g class="assoc">
+              <line x1="250" y1="280" x2="160" y2="280"></line>
+              <text x="205" y="270">◂ dragged to</text>
             </g>
-            <g data-hrv="97" class="event">
-              <line data-hrv="98" x1="390" y1="280" x2="718" y2="280"></line>
-              <text data-hrv="99" class="stereo" x="553" y="254">«DOMAIN EVENT»</text>
-              <text data-hrv="100" x="553" y="270">token.created</text>
+            <g class="event">
+              <line x1="390" y1="280" x2="718" y2="280"></line>
+              <text class="stereo" x="553" y="254">«DOMAIN EVENT»</text>
+              <text x="553" y="270">token.created</text>
             </g>
           </svg>
-          <figcaption data-hrv="101">
+          <figcaption>
             Key: fill is the archetype (pink moment-interval, yellow role, blue description, green thing). Plain lines are associations; read the verb toward ▸. Orange arrows are events crossing the boundary.
           </figcaption>
         </figure>
-        <p data-hrv="102" class="current">
-          <span data-hrv="103" class="kicker">Current state · 11/01/2026</span>The prototype has no concept of token. A player stands one in with a sticky note or a dropped image, and the Spine hears nothing of it.
+        <p class="current">
+          <span class="kicker">Current state · 11/01/2026</span>The prototype has no concept of token. A player stands one in with a sticky note or a dropped image, and the Spine hears nothing of it.
         </p>
-        <p data-hrv="104" class="legend">
+        <p class="legend">
           A magenta note is a question for you. A gray checked one is answered, and goes away next turn.
         </p>
       </div>
     </section>
-    <section data-hrv="105" id="story-poof">
-      <h3 data-hrv="106">A token goes poof</h3>
-      <p data-hrv="107">It disappears with a <em>poof</em> animation.</p>
-      <div data-hrv="108" class="bp bp-panel">
-        <figure data-hrv="109">
-          <svg data-hrv="110" viewBox="0 0 880 400" role="img" aria-label="A token goes poof: Player drags a Token onto a Token pile, graveyard, exile, or library, inside the Tabletop; the Spine outside">
-            <g data-hrv="111" class="boundary">
-              <rect data-hrv="112" x="8" y="8" width="680" height="384" rx="14"></rect>
-              <text data-hrv="113" class="stereo" x="24" y="28">«BOUNDED CONTEXT»</text>
-              <text data-hrv="114" x="24" y="46">Tabletop</text>
+    <section id="story-poof">
+      <h3>A token goes poof</h3>
+      <p>It disappears with a <em>poof</em> animation.</p>
+      <div class="bp bp-panel">
+        <figure>
+          <svg viewBox="0 0 880 400" role="img" aria-label="A token goes poof: Player drags a Token onto a Token pile, graveyard, exile, or library, inside the Tabletop; the Spine outside">
+            <g class="boundary">
+              <rect x="8" y="8" width="680" height="384" rx="14"></rect>
+              <text class="stereo" x="24" y="28">«BOUNDED CONTEXT»</text>
+              <text x="24" y="46">Tabletop</text>
             </g>
-            <g data-hrv="115" class="concept role">
-              <rect data-hrv="116" x="20" y="118" width="110" height="60" rx="6"></rect>
-              <text data-hrv="117" class="name" x="75" y="148">Player</text>
+            <g class="concept role">
+              <rect x="20" y="118" width="110" height="60" rx="6"></rect>
+              <text class="name" x="75" y="148">Player</text>
             </g>
-            <g data-hrv="118" class="concept ppt">
-              <rect data-hrv="119" x="190" y="118" width="110" height="60" rx="6"></rect>
-              <text data-hrv="120" class="name" x="245" y="148">Token</text>
+            <g class="concept ppt">
+              <rect x="190" y="118" width="110" height="60" rx="6"></rect>
+              <text class="name" x="245" y="148">Token</text>
             </g>
-            <g data-hrv="121" class="concept ppt">
-              <rect data-hrv="122" x="500" y="25" width="170" height="50" rx="6"></rect>
-              <text data-hrv="123" class="name" x="585" y="50">TokenPile</text>
+            <g class="concept ppt">
+              <rect x="500" y="25" width="170" height="50" rx="6"></rect>
+              <text class="name" x="585" y="50">TokenPile</text>
             </g>
-            <g data-hrv="124" class="concept ppt">
-              <rect data-hrv="125" x="500" y="90" width="170" height="50" rx="6"></rect>
-              <text data-hrv="126" class="name" x="585" y="115">graveyard<tspan data-hrv="127" class="type">: Zone</tspan></text>
+            <g class="concept ppt">
+              <rect x="500" y="90" width="170" height="50" rx="6"></rect>
+              <text class="name" x="585" y="115">graveyard<tspan class="type">: Zone</tspan></text>
             </g>
-            <g data-hrv="128" class="concept ppt">
-              <rect data-hrv="129" x="500" y="155" width="170" height="50" rx="6"></rect>
-              <text data-hrv="130" class="name" x="585" y="180">exile<tspan data-hrv="131" class="type">: Zone</tspan></text>
+            <g class="concept ppt">
+              <rect x="500" y="155" width="170" height="50" rx="6"></rect>
+              <text class="name" x="585" y="180">exile<tspan class="type">: Zone</tspan></text>
             </g>
-            <g data-hrv="132" class="concept ppt">
-              <rect data-hrv="133" x="500" y="220" width="170" height="50" rx="6"></rect>
-              <text data-hrv="134" class="name" x="585" y="245">library<tspan data-hrv="135" class="type">: Zone</tspan></text>
+            <g class="concept ppt">
+              <rect x="500" y="220" width="170" height="50" rx="6"></rect>
+              <text class="name" x="585" y="245">library<tspan class="type">: Zone</tspan></text>
             </g>
-            <g data-hrv="136" class="outside">
-              <rect data-hrv="137" x="720" y="118" width="140" height="60" rx="6"></rect>
-              <text data-hrv="138" class="stereo" x="790" y="135">«outside»</text>
-              <text data-hrv="139" class="name" x="790" y="157">Spine</text>
+            <g class="outside">
+              <rect x="720" y="118" width="140" height="60" rx="6"></rect>
+              <text class="stereo" x="790" y="135">«outside»</text>
+              <text class="name" x="790" y="157">Spine</text>
             </g>
-            <g data-hrv="140" class="assoc">
-              <line data-hrv="141" x1="130" y1="148" x2="190" y2="148"></line>
-              <text data-hrv="142" x="160" y="138">drags ▸</text>
+            <g class="assoc">
+              <line x1="130" y1="148" x2="190" y2="148"></line>
+              <text x="160" y="138">drags ▸</text>
             </g>
-            <g data-hrv="143" class="assoc">
-              <text data-hrv="144" x="300" y="60">goes poof on ▸</text>
+            <g class="assoc">
+              <text x="300" y="60">goes poof on ▸</text>
             </g>
-            <g data-hrv="145" class="event">
-              <line data-hrv="146" x1="300" y1="148" x2="498" y2="50"></line>
-              <text data-hrv="147" x="425" y="90">token.deleted</text>
+            <g class="event">
+              <line x1="300" y1="148" x2="498" y2="50"></line>
+              <text x="425" y="90">token.deleted</text>
             </g>
-            <g data-hrv="148" class="event">
-              <line data-hrv="149" x1="300" y1="148" x2="498" y2="115"></line>
-              <text data-hrv="150" x="425" y="131">token.destroyed</text>
+            <g class="event">
+              <line x1="300" y1="148" x2="498" y2="115"></line>
+              <text x="425" y="131">token.destroyed</text>
             </g>
-            <g data-hrv="151" class="event">
-              <line data-hrv="152" x1="300" y1="148" x2="498" y2="180"></line>
-              <text data-hrv="153" x="425" y="172">token.exiled</text>
+            <g class="event">
+              <line x1="300" y1="148" x2="498" y2="180"></line>
+              <text x="425" y="172">token.exiled</text>
             </g>
-            <g data-hrv="154" class="event">
-              <line data-hrv="155" x1="300" y1="148" x2="498" y2="245"></line>
-              <text data-hrv="156" x="425" y="213">token.to_shuffler</text>
+            <g class="event">
+              <line x1="300" y1="148" x2="498" y2="245"></line>
+              <text x="425" y="213">token.to_shuffler</text>
             </g>
-            <g data-hrv="157" class="event">
-              <path data-hrv="158" d="M240,180 Q540,460 790,183"></path>
-              <text data-hrv="159" class="stereo" x="560" y="340">«DOMAIN EVENT»</text>
-              <text data-hrv="160" x="560" y="357">each one</text>
+            <g class="event">
+              <path d="M240,180 Q540,460 790,183"></path>
+              <text class="stereo" x="560" y="340">«DOMAIN EVENT»</text>
+              <text x="560" y="357">each one</text>
             </g>
           </svg>
-          <figcaption data-hrv="161">
+          <figcaption>
             Key: fill is the archetype (pink moment-interval, yellow role, blue description, green thing). Plain lines are associations; read the verb toward ▸. Orange arrows are events crossing the boundary.
           </figcaption>
         </figure>
       </div>
     </section>
-    <section data-hrv="162" id="story-pile">
-      <h3 data-hrv="163">A player makes a token pile</h3>
-      <div data-hrv="164" class="bp bp-panel">
-        <figure data-hrv="165">
-          <svg data-hrv="166" viewBox="0 0 880 300" role="img" aria-label="A player makes a token pile: Player drags an Image into the token Zone, where a TokenPile is created and placed, inside the Tabletop; the Spine outside">
-            <g data-hrv="167" class="boundary">
-              <rect data-hrv="168" x="8" y="8" width="680" height="284" rx="14"></rect>
-              <text data-hrv="169" class="stereo" x="24" y="28">«BOUNDED CONTEXT»</text>
-              <text data-hrv="170" x="24" y="46">Tabletop</text>
+    <section id="story-pile">
+      <h3>A player makes a token pile</h3>
+      <div class="bp bp-panel">
+        <figure>
+          <svg viewBox="0 0 880 300" role="img" aria-label="A player makes a token pile: Player drags an Image into the token Zone, where a TokenPile is created and placed, inside the Tabletop; the Spine outside">
+            <g class="boundary">
+              <rect x="8" y="8" width="680" height="284" rx="14"></rect>
+              <text class="stereo" x="24" y="28">«BOUNDED CONTEXT»</text>
+              <text x="24" y="46">Tabletop</text>
             </g>
-            <g data-hrv="171" class="concept role">
-              <rect data-hrv="172" x="30" y="64" width="140" height="60" rx="6"></rect>
-              <text data-hrv="173" class="name" x="100" y="94">Player</text>
+            <g class="concept role">
+              <rect x="30" y="64" width="140" height="60" rx="6"></rect>
+              <text class="name" x="100" y="94">Player</text>
             </g>
-            <g data-hrv="174" class="concept desc">
-              <rect data-hrv="175" x="250" y="64" width="140" height="60" rx="6"></rect>
-              <text data-hrv="176" class="name" x="320" y="94">Image</text>
+            <g class="concept desc">
+              <rect x="250" y="64" width="140" height="60" rx="6"></rect>
+              <text class="name" x="320" y="94">Image</text>
             </g>
-            <g data-hrv="177" class="concept ppt">
-              <rect data-hrv="178" x="500" y="64" width="150" height="60" rx="6"></rect>
-              <text data-hrv="179" class="name" x="575" y="94">token<tspan data-hrv="180" class="type">: Zone</tspan></text>
+            <g class="concept ppt">
+              <rect x="500" y="64" width="150" height="60" rx="6"></rect>
+              <text class="name" x="575" y="94">token<tspan class="type">: Zone</tspan></text>
             </g>
-            <g data-hrv="181" class="concept ppt">
-              <rect data-hrv="182" x="235" y="190" width="170" height="60" rx="6"></rect>
-              <text data-hrv="183" class="name" x="320" y="220">TokenPile</text>
+            <g class="concept ppt">
+              <rect x="235" y="190" width="170" height="60" rx="6"></rect>
+              <text class="name" x="320" y="220">TokenPile</text>
             </g>
-            <g data-hrv="184" class="outside">
-              <rect data-hrv="185" x="720" y="190" width="140" height="60" rx="6"></rect>
-              <text data-hrv="186" class="stereo" x="790" y="207">«outside»</text>
-              <text data-hrv="187" class="name" x="790" y="229">Spine</text>
+            <g class="outside">
+              <rect x="720" y="190" width="140" height="60" rx="6"></rect>
+              <text class="stereo" x="790" y="207">«outside»</text>
+              <text class="name" x="790" y="229">Spine</text>
             </g>
-            <g data-hrv="188" class="assoc">
-              <line data-hrv="189" x1="170" y1="94" x2="250" y2="94"></line>
-              <text data-hrv="190" x="210" y="84">drags ▸</text>
+            <g class="assoc">
+              <line x1="170" y1="94" x2="250" y2="94"></line>
+              <text x="210" y="84">drags ▸</text>
             </g>
-            <g data-hrv="191" class="assoc">
-              <line data-hrv="192" x1="390" y1="94" x2="500" y2="94"></line>
-              <text data-hrv="193" x="445" y="84">dragged into ▸</text>
+            <g class="assoc">
+              <line x1="390" y1="94" x2="500" y2="94"></line>
+              <text x="445" y="84">dragged into ▸</text>
             </g>
-            <g data-hrv="194" class="assoc">
-              <line data-hrv="195" x1="395" y1="190" x2="530" y2="126"></line>
-              <text data-hrv="196" x="548" y="170">created and placed in ▸</text>
+            <g class="assoc">
+              <line x1="395" y1="190" x2="530" y2="126"></line>
+              <text x="548" y="170">created and placed in ▸</text>
             </g>
-            <g data-hrv="197" class="event admin">
-              <line data-hrv="198" x1="405" y1="220" x2="718" y2="220"></line>
-              <text data-hrv="199" class="stereo" x="560" y="196">«ADMINISTRATIVE EVENT»</text>
-              <text data-hrv="200" x="560" y="212">token.pile-created</text>
+            <g class="event admin">
+              <line x1="405" y1="220" x2="718" y2="220"></line>
+              <text class="stereo" x="560" y="196">«ADMINISTRATIVE EVENT»</text>
+              <text x="560" y="212">token.pile-created</text>
             </g>
           </svg>
-          <figcaption data-hrv="201">
+          <figcaption>
             Key: fill is the archetype (pink moment-interval, yellow role, blue description, green thing). Plain lines are associations; read the verb toward ▸. A gray arrow is an administrative event crossing the boundary.
           </figcaption>
         </figure>
       </div>
     </section>
-    <p data-hrv="372" class="kicker group">Lifecycle</p>
-    <section data-hrv="373" id="lifecycle">
-      <h3 data-hrv="374">The life of an image-sourced token</h3>
-      <p data-hrv="375" class="legend">
+    <p class="kicker group">Lifecycle</p>
+    <section id="lifecycle">
+      <h3>The life of an image-sourced token</h3>
+      <p class="legend">
         The three stories, put together: an image becomes a pile, the pile generates tokens, a token goes poof.
       </p>
-      <div data-hrv="376" class="bp bp-panel">
-        <figure data-hrv="377">
-          <svg data-hrv="378" viewBox="0 0 880 430" role="img" aria-label="Lifecycle: an Image dragged into the token zone becomes a TokenPile; a drag from the pile makes a Token; a Token moves on the battlefield, then goes poof on a graveyard, exile, library, or pile; a pile can be deleted and its tokens stay">
-            <g data-hrv="379" class="concept desc">
-              <rect data-hrv="380" x="20" y="70" width="140" height="60" rx="6"></rect>
-              <text data-hrv="381" class="name" x="90" y="100">Image</text>
+      <div class="bp bp-panel">
+        <figure>
+          <svg viewBox="0 0 880 430" role="img" aria-label="Lifecycle: an Image dragged into the token zone becomes a TokenPile; a drag from the pile makes a Token; a Token moves on the battlefield, then goes poof on a graveyard, exile, library, or pile; a pile can be deleted and its tokens stay">
+            <g class="concept desc">
+              <rect x="20" y="70" width="140" height="60" rx="6"></rect>
+              <text class="name" x="90" y="100">Image</text>
             </g>
-            <g data-hrv="382" class="concept ppt">
-              <rect data-hrv="383" x="360" y="70" width="170" height="60" rx="6"></rect>
-              <text data-hrv="384" class="name" x="445" y="100">TokenPile</text>
+            <g class="concept ppt">
+              <rect x="360" y="70" width="170" height="60" rx="6"></rect>
+              <text class="name" x="445" y="100">TokenPile</text>
             </g>
-            <g data-hrv="385" class="outside">
-              <rect data-hrv="386" x="700" y="70" width="170" height="60" rx="6"></rect>
-              <text data-hrv="387" class="name" x="780" y="100">pile gone</text>
+            <g class="outside">
+              <rect x="700" y="70" width="170" height="60" rx="6"></rect>
+              <text class="name" x="780" y="100">pile gone</text>
             </g>
-            <g data-hrv="388" class="concept ppt">
-              <rect data-hrv="389" x="360" y="250" width="170" height="60" rx="6"></rect>
-              <text data-hrv="390" class="name" x="445" y="280">Token</text>
+            <g class="concept ppt">
+              <rect x="360" y="250" width="170" height="60" rx="6"></rect>
+              <text class="name" x="445" y="280">Token</text>
             </g>
-            <g data-hrv="391" class="outside">
-              <rect data-hrv="392" x="700" y="250" width="170" height="60" rx="6"></rect>
-              <text data-hrv="393" class="name" x="780" y="280">poof</text>
+            <g class="outside">
+              <rect x="700" y="250" width="170" height="60" rx="6"></rect>
+              <text class="name" x="780" y="280">poof</text>
             </g>
-            <g data-hrv="394" class="event admin">
-              <line data-hrv="395" x1="160" y1="100" x2="358" y2="100"></line>
-              <text data-hrv="396" x="260" y="88">token.pile-created</text>
+            <g class="event admin">
+              <line x1="160" y1="100" x2="358" y2="100"></line>
+              <text x="260" y="88">token.pile-created</text>
             </g>
-            <g data-hrv="397" class="assoc">
-              <text data-hrv="398" x="260" y="124">dragged into the token zone</text>
+            <g class="assoc">
+              <text x="260" y="124">dragged into the token zone</text>
             </g>
-            <g data-hrv="399" class="event admin">
-              <line data-hrv="400" x1="530" y1="100" x2="698" y2="100"></line>
-              <text data-hrv="401" x="615" y="88">token.pile-deleted</text>
+            <g class="event admin">
+              <line x1="530" y1="100" x2="698" y2="100"></line>
+              <text x="615" y="88">token.pile-deleted</text>
             </g>
-            <g data-hrv="402" class="assoc">
-              <text data-hrv="403" x="615" y="124">delete, in its menu</text>
+            <g class="assoc">
+              <text x="615" y="124">delete, in its menu</text>
             </g>
-            <g data-hrv="404" class="assoc">
-              <text data-hrv="405" x="780" y="152">its tokens stay</text>
+            <g class="assoc">
+              <text x="780" y="152">its tokens stay</text>
             </g>
-            <g data-hrv="406" class="event">
-              <line data-hrv="407" x1="445" y1="130" x2="445" y2="248"></line>
-              <text data-hrv="408" x="515" y="185">token.created</text>
+            <g class="event">
+              <line x1="445" y1="130" x2="445" y2="248"></line>
+              <text x="515" y="185">token.created</text>
             </g>
-            <g data-hrv="409" class="assoc">
-              <text data-hrv="410" x="515" y="208">a drag from the pile</text>
+            <g class="assoc">
+              <text x="515" y="208">a drag from the pile</text>
             </g>
-            <g data-hrv="411" class="event physical">
-              <path data-hrv="412" d="M360,265 C280,235 280,325 360,295"></path>
-              <text data-hrv="413" x="250" y="284">token.moved</text>
+            <g class="event physical">
+              <path d="M360,265 C280,235 280,325 360,295"></path>
+              <text x="250" y="284">token.moved</text>
             </g>
-            <g data-hrv="414" class="assoc">
-              <text data-hrv="415" x="250" y="330">on the battlefield</text>
+            <g class="assoc">
+              <text x="250" y="330">on the battlefield</text>
             </g>
-            <g data-hrv="416" class="event">
-              <line data-hrv="417" x1="530" y1="280" x2="698" y2="280"></line>
+            <g class="event">
+              <line x1="530" y1="280" x2="698" y2="280"></line>
             </g>
-            <g data-hrv="428" class="assoc">
-              <text data-hrv="429" x="615" y="268">goes poof ▸</text>
+            <g class="assoc">
+              <text x="615" y="268">goes poof ▸</text>
             </g>
-            <g data-hrv="419" class="event">
-              <text data-hrv="420" x="660" y="338">token.destroyed · graveyard</text>
+            <g class="event">
+              <text x="660" y="338">token.destroyed · graveyard</text>
             </g>
-            <g data-hrv="421" class="event">
-              <text data-hrv="422" x="660" y="358">token.exiled · exile</text>
+            <g class="event">
+              <text x="660" y="358">token.exiled · exile</text>
             </g>
-            <g data-hrv="423" class="event">
-              <text data-hrv="424" x="660" y="378">token.to_shuffler · any library</text>
+            <g class="event">
+              <text x="660" y="378">token.to_shuffler · any library</text>
             </g>
-            <g data-hrv="425" class="event">
-              <text data-hrv="426" x="660" y="398">token.deleted · the token zone</text>
+            <g class="event">
+              <text x="660" y="398">token.deleted · the token zone</text>
             </g>
-            <g data-hrv="431" class="event">
-              <path data-hrv="432" d="M420,310 C400,380 490,380 470,310"></path>
-              <text data-hrv="433" x="445" y="396">state change</text>
+            <g class="event">
+              <path d="M420,310 C400,380 490,380 470,310"></path>
+              <text x="445" y="396">state change</text>
             </g>
-            <g data-hrv="434" class="assoc">
-              <text data-hrv="435" x="445" y="414">tap, face down or up (not yet)</text>
+            <g class="assoc">
+              <text x="445" y="414">tap, face down or up (not yet)</text>
             </g>
           </svg>
-          <figcaption data-hrv="427">
+          <figcaption>
             Key: boxes are what exists; dashed means it's gone. Arrows are the events that move it along, and every one goes to the Spine: orange a domain event, gray an administrative one, thin gray a physical one. Italics are what the player does.
           </figcaption>
         </figure>
       </div>
-      <p data-hrv="430" class="question">
-        <s>Is this the whole life? I left out tap, counters, and face down, since they don't change where the token is. The token zone's poof waits on the question in the zones table.</s>
-      </p>
     </section>
-    <p data-hrv="277" class="kicker group">Side by side</p>
-    <section data-hrv="278" id="side-things">
-      <h3 data-hrv="279">Tokens and cards</h3>
-      <p data-hrv="280" class="legend">
-        They're similar, and every difference is important. Cells come from Agreed, on this page or the <a data-hrv="281" href="MODEL.html">cards page</a>, from your answers here, and, where marked, from the prototype.
+    <p class="kicker group">Side by side</p>
+    <section id="side-things">
+      <h3>Tokens and cards</h3>
+      <p class="legend">
+        They're similar, and every difference is important. Cells come from Agreed, on this page or the <a href="MODEL.html">cards page</a>, from your answers here, and, where marked, from the prototype.
       </p>
-      <table data-hrv="282" class="side">
+      <table class="side">
         <thead>
           <tr>
-            <th data-hrv="283"></th>
-            <th data-hrv="284">Card</th>
-            <th data-hrv="285">Token</th>
+            <th></th>
+            <th>Card</th>
+            <th>Token</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th data-hrv="288">Comes from</th>
-            <td data-hrv="289">
+            <th>Comes from</th>
+            <td>
               card.played from the Spine lands it on the Stack. card.discarded lands it in the graveyard.
             </td>
-            <td data-hrv="290">A drag from a TokenPile: token.created.</td>
+            <td>A drag from a TokenPile: token.created.</td>
           </tr>
           <tr>
-            <th data-hrv="293">Identity</th>
-            <td data-hrv="294">
+            <th>Identity</th>
+            <td>
               Its instance id, its card definition id, its name, its front and back images, its owner, and whether it's a commander.
             </td>
-            <td data-hrv="295">
-              The image it displays, and an instance id, generated when it's created.
+            <td>The image it displays, and an instance id, generated when it's created.</td>
+          </tr>
+          <tr>
+            <th>State</th>
+            <td>Which face is up, face down or not, tapped or not.</td>
+            <td>
+              Same. <a href="https://scryfall.com/card/who/946/cyber-conversion">Here's a reference to show that tokens can be turned face down</a>
             </td>
           </tr>
           <tr>
-            <th data-hrv="436">State</th>
-            <td data-hrv="437">Which face is up, face down or not, tapped or not.</td>
-            <td data-hrv="438">
-              Same. <a data-hrv="442" href="https://scryfall.com/card/who/946/cyber-conversion">Here's a reference to show that tokens can be turned face down</a>
-            </td>
+            <th>Owner</th>
+            <td>Every card has one. Only its owner's library zone takes it back.</td>
+            <td>None.</td>
           </tr>
           <tr>
-            <th data-hrv="298">Owner</th>
-            <td data-hrv="299">Every card has one. Only its owner's library zone takes it back.</td>
-            <td data-hrv="300">None.</td>
+            <th>Any player can</th>
+            <td>Move, tap, turn face down or face up, transform, peek at it face down.</td>
+            <td>same</td>
           </tr>
           <tr>
-            <th data-hrv="303">Any player can</th>
-            <td data-hrv="304">
-              Move, tap, turn face down or face up, transform, peek at it face down.
-            </td>
-            <td data-hrv="305">same</td>
-          </tr>
-          <tr>
-            <th data-hrv="308">Carries</th>
-            <td data-hrv="309">
+            <th>Carries</th>
+            <td>
               Counters and notes. They fall off when it goes to the graveyard, exile, the command zone, or the library. A system note, when its return failed.
             </td>
-            <td data-hrv="310">
-              Counters and notes. They fall off when it goes poof, the same as off a card.
-            </td>
+            <td>Counters and notes. They fall off when it goes poof, the same as off a card.</td>
           </tr>
           <tr>
-            <th data-hrv="313">Leaves the table</th>
-            <td data-hrv="314">
+            <th>Leaves the table</th>
+            <td>
               Onto its owner's library zone. It's a departing card until card.arrived confirms, then it's gone.
             </td>
-            <td data-hrv="315">Poof, on a graveyard, an exile, any library zone, or a token zone</td>
+            <td>Poof, on a graveyard, an exile, any library zone, or a token zone</td>
           </tr>
           <tr>
-            <th data-hrv="318">Events</th>
-            <td data-hrv="319">
+            <th>Events</th>
+            <td>
               Arrival: card.played, card.played-face-down, and card.discarded<br>Departure: card.returned<br>State change (not yet): a move between zones, a tap, turning face down or up, a transform. Move within zones as a physical event
             </td>
-            <td data-hrv="320">
+            <td>
               Arrival: token.created<br>Departure: token.destroyed, token.exiled, token.to_shuffler, token.deleted<br>State change: same as cards<br><br>Not yet: all
             </td>
           </tr>
         </tbody>
       </table>
-      <p data-hrv="363" class="question">
-        <s>Counters and notes could fall off a token that goes poof, the same as off a card, for consistency. Does that replace the Agreed "The counters and notes on a token go with it when it goes poof"?</s>
-      </p>
-      <p data-hrv="364" class="question">
-        <s>A card has an instance id. Does a token have one too, so its events can say which token?</s>
-      </p>
-      <p data-hrv="439" class="question">
+      <p class="question">
         With the instance id, the Agreed "An image-sourced token knows what image it displays, and right now that's all you can know about it" is no longer whole. Will you reword it?
       </p>
-      <p data-hrv="440" class="question">
+      <p class="question">
         A token's "Any player can" says same, which takes in transform. Earlier you said only a card transforms. Same except transform?
       </p>
     </section>
-    <section data-hrv="325" id="side-zones">
-      <h3 data-hrv="326">Each zone, with a card and with a token</h3>
-      <p data-hrv="327" class="legend">
+    <section id="side-zones">
+      <h3>Each zone, with a card and with a token</h3>
+      <p class="legend">
         Cards and tokens are on the Battlefield unless they're in a zone they interact with. The hand is not a zone on the Tabletop, and never will be.
       </p>
-      <table data-hrv="328" class="side">
+      <table class="side">
         <thead>
           <tr>
-            <th data-hrv="329">Zone</th>
-            <th data-hrv="330">Card</th>
-            <th data-hrv="331">Token</th>
+            <th>Zone</th>
+            <th>Card</th>
+            <th>Token</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th data-hrv="332">Battlefield</th>
-            <td data-hrv="333">Cards live and move around here.</td>
-            <td data-hrv="334">Same. A new token lands wherever it was dragged to.</td>
+            <th>Battlefield</th>
+            <td>Cards live and move around here.</td>
+            <td>Same. A new token lands wherever it was dragged to.</td>
           </tr>
           <tr>
-            <th data-hrv="335">Stack</th>
-            <td data-hrv="336">lands here. No interaction</td>
-            <td data-hrv="337">No interaction</td>
+            <th>Stack</th>
+            <td>lands here. No interaction</td>
+            <td>No interaction</td>
           </tr>
           <tr>
-            <th data-hrv="338">Library zone</th>
-            <td data-hrv="339">
+            <th>Library zone</th>
+            <td>
               One per player. Owner's library: Only the owner's takes a card back: card.returned, an animation, card disappears. Counters and notes fall off.
             </td>
-            <td data-hrv="340">Every library zone poofs it: token.to_shuffler.</td>
+            <td>Every library zone poofs it: token.to_shuffler.</td>
           </tr>
           <tr>
-            <th data-hrv="341">Graveyard</th>
-            <td data-hrv="342">
+            <th>Graveyard</th>
+            <td>
               card.discarded lands a card here. A move in is a domain event. Counters and notes fall off.
             </td>
-            <td data-hrv="343">Poof: token.destroyed.</td>
+            <td>Poof: token.destroyed.</td>
           </tr>
           <tr>
-            <th data-hrv="344">Exile</th>
-            <td data-hrv="345">
+            <th>Exile</th>
+            <td>
               A move in is a domain event. The contracts have no event for it yet. Counters and notes fall off.
             </td>
-            <td data-hrv="346">Poof: token.exiled.</td>
+            <td>Poof: token.exiled.</td>
           </tr>
           <tr>
-            <th data-hrv="347">Command zone</th>
-            <td data-hrv="348">
+            <th>Command zone</th>
+            <td>
               A commander begins the game here, and can go from here to the library zone. A commander dragged into its command zone snaps into place, and its counters and notes fall off. Other cards: no interaction.
             </td>
-            <td data-hrv="349">No interaction</td>
+            <td>No interaction</td>
           </tr>
           <tr>
-            <th data-hrv="353">Token zone</th>
-            <td data-hrv="354">No interaction</td>
-            <td data-hrv="355">
+            <th>Token zone</th>
+            <td>No interaction</td>
+            <td>
               Poof: token.deleted. It's returning to its token pile, conceptually. An image dragged in makes a TokenPile; all token piles are here. A drag from a pile that ends here is physical.
             </td>
           </tr>
         </tbody>
       </table>
-      <p data-hrv="365" class="question">
-        <s>A token dropped in the token zone poofs. Is that token.deleted, like a drop on its pile? Then the Agreed "Only the graveyard, exile, the library, and a TokenPile interact with tokens" needs the token zone in it: will you reword it?</s>
-      </p>
-      <p data-hrv="366" class="question">
-        <s>On exile you wrote "and tokens fall off". I read it as counters and notes falling off, as in the Carries row, and wrote that in graveyard, library, and command zone too. Right?</s>
-      </p>
-      <p data-hrv="361" class="current">
-        <span data-hrv="362" class="kicker">Current state</span>The prototype has no hand zone, no token zone, and no tokens. Of all a player does to a card, only card.returned reaches the Spine.
+      <p class="current">
+        <span class="kicker">Current state</span>The prototype has no hand zone, no token zone, and no tokens. Of all a player does to a card, only card.returned reaches the Spine.
       </p>
     </section>
-    <p data-hrv="202" class="kicker group">Sentences</p>
-    <section data-hrv="203" id="this-session">
-      <h3 data-hrv="204">This session</h3>
-      <p data-hrv="205" class="legend">
+    <p class="kicker group">Sentences</p>
+    <section id="this-session">
+      <h3>This session</h3>
+      <p class="legend">
         Proposed. When you've looked at this list, check "Looks good" at the end of it. Then anything you left untouched moves to Agreed next turn. With no check, nothing moves.
       </p>
-      <ul data-hrv="206" class="sentences proposed"></ul>
+      <ul class="sentences proposed"></ul>
       <label class="looksgood" data-no-revise><input type="checkbox"> Looks good</label>
     </section>
-    <section data-hrv="207" id="agreed">
-      <h3 data-hrv="208">Agreed</h3>
-      <p data-hrv="209" class="legend">The model.</p>
-      <h4 data-hrv="263" id="agreed-what">What a token is</h4>
-      <ul data-hrv="264" class="sentences agreed">
-        <li data-hrv="215">Tokens aren't cards, but they do represent something in play.</li>
-        <li data-hrv="216">
+    <section id="agreed">
+      <h3>Agreed</h3>
+      <p class="legend">The model.</p>
+      <h4 id="agreed-what">What a token is</h4>
+      <ul class="sentences agreed">
+        <li>Tokens aren't cards, but they do represent something in play.</li>
+        <li>
           A token looks like the image. It behaves like a card, until it moves off the battlefield.
         </li>
-        <li data-hrv="239">
+        <li>
           These are image-sourced tokens, because they were created from an image. Later there will be deck-sourced tokens and copy tokens.
         </li>
-        <li data-hrv="240">
+        <li>
           Copies of cards become token copies, which are tokens (but not yet, copying is a different domain slice)
         </li>
-        <li data-hrv="241">
+        <li>
           An image-sourced token knows what image it displays, and right now that's all you can know about it. An AI interpreter will have to look at the image or infer from context.
         </li>
-        <li data-hrv="244">
+        <li>
           A token has no owner; it has a controller (which we don't track). It was created by a player, but that doesn't have game significance.
         </li>
-        <li data-hrv="245">
-          A token is just an image. We don't know what the image represents, currently.
-        </li>
-        <li data-hrv="246">
+        <li>A token is just an image. We don't know what the image represents, currently.</li>
+        <li>
           Currently a token comes from no deck: no Shuffler knows it. Archidekt supports adding tokens to decks, so someday token piles will come with the deck definition on table join
         </li>
       </ul>
-      <h4 data-hrv="265" id="agreed-piles">Token piles, and making a token</h4>
-      <ul data-hrv="266" class="sentences agreed">
-        <li data-hrv="211">
+      <h4 id="agreed-piles">Token piles, and making a token</h4>
+      <ul class="sentences agreed">
+        <li>
           A player creates a token by dragging from a token pile to the battlefield, really anywhere outside the token zone. The pile doesn't go anywhere; instead a token is generated.
         </li>
-        <li data-hrv="212">The pile is infinite.</li>
-        <li data-hrv="213">
+        <li>The pile is infinite.</li>
+        <li>
           A player can create a token pile from an image. It looks just like the token image, with a border around it or something.
         </li>
-        <li data-hrv="214">People can have any number of token piles.</li>
-        <li data-hrv="223">Any player can drag from any token pile.</li>
-        <li data-hrv="224">
+        <li>People can have any number of token piles.</li>
+        <li>Any player can drag from any token pile.</li>
+        <li>
           There's a token zone outside each playmat: it's normal to have one for each player, like everybody has their token storage. It grows as they add token piles.
         </li>
-        <li data-hrv="230">
+        <li>
           A token pile is a TokenPile, its own custom object, not a zone. It is created and placed in the token zone when a player drags an image into the token zone.
         </li>
-        <li data-hrv="225">
-          For now, a token pile stays in its token zone: a player doesn't move it.
-        </li>
-        <li data-hrv="226">A token pile goes away with a delete option in its menu.</li>
-        <li data-hrv="232">
-          When a token pile is deleted, the tokens it generated stay on the table.
-        </li>
-        <li data-hrv="242">
+        <li>For now, a token pile stays in its token zone: a player doesn't move it.</li>
+        <li>A token pile goes away with a delete option in its menu.</li>
+        <li>When a token pile is deleted, the tokens it generated stay on the table.</li>
+        <li>
           Five Soldiers is five drags, or else a counter on a token representing a quantity. Later: an option to create 100 of a token (or any number you type in)
         </li>
       </ul>
-      <h4 data-hrv="267" id="agreed-where">Where a token goes</h4>
-      <ul data-hrv="268" class="sentences agreed">
-        <li data-hrv="229">
+      <h4 id="agreed-where">Where a token goes</h4>
+      <ul class="sentences agreed">
+        <li>
           The playmat represents the battlefield, but players drag cards all over the table, including onto the Stack while it's in the middle, which doesn't do anything, and they're still on the battlefield. So while the playmat is canonically the battlefield, the battlefield overflows into all space on the table that is not an interactive zone.
         </li>
-        <li data-hrv="234">
+        <li>
           Only the graveyard, exile, the library, and the token zone interact with tokens. A token dropped anywhere else stays. All token piles are in the token zone.
         </li>
-        <li data-hrv="217">
+        <li>
           A token dragged into the graveyard, exile, any library zone, or the token zone goes poof: it disappears, with a poof animation.
         </li>
-        <li data-hrv="220">
-          Counters and notes fall off a token that goes poof, the same as off a card.
-        </li>
+        <li>Counters and notes fall off a token that goes poof, the same as off a card.</li>
       </ul>
-      <h4 data-hrv="269" id="agreed-events">What the Spine hears</h4>
-      <ul data-hrv="270" class="sentences agreed">
-        <li data-hrv="235">
+      <h4 id="agreed-events">What the Spine hears</h4>
+      <ul class="sentences agreed">
+        <li>
           Dragging to the library takes a thing back to the Shuffler's dominion, and we don't know whether the intention was the hand, the top of the library, or the bottom. So dragging a token to the library is token.to_shuffler, a domain event that includes the from zone.
         </li>
-        <li data-hrv="238">
+        <li>
           A drag from a pile that ends on a graveyard, exile, a library, or the token zone is a physical event, not a domain event: it doesn't make sense game-wise.
         </li>
-        <li data-hrv="247">
+        <li>
           The Tabletop sends token.created to the Spine, a domain event that names the player who made the token.
         </li>
-        <li data-hrv="243">
+        <li>
           token.created carries the image the token displays, since that's what defines the image-sourced token.
         </li>
-        <li data-hrv="228">
+        <li>
           The Tabletop sends token.pile-created to the Spine, an administrative event, since a pile is table bookkeeping and not gameplay.
         </li>
       </ul>
     </section>
-    <section data-hrv="248" id="open">
-      <h3 data-hrv="249">Leaving open</h3>
-      <p data-hrv="250" class="legend">
-        Questions for other sessions, including other slices.
-      </p>
-      <ul data-hrv="251" class="sentences open">
-        <li data-hrv="367">
+    <section id="open">
+      <h3>Leaving open</h3>
+      <p class="legend">Questions for other sessions, including other slices.</p>
+      <ul class="sentences open">
+        <li>
           "Turn over" isn't a domain term. It could mean turn face down or up, or transform, and those are different; only a card transforms. The cards page's Agreed sentences say "turn over". Settle it when we model cards.
         </li>
-        <li data-hrv="252">
+        <li>
           card.discarded is for directly to the graveyard from the hand, and even that isn't technically true: a card could be milled. That's for the cards board.
         </li>
-        <li data-hrv="253">
+        <li>
           A way to move a token pile, later: a move option in its menu, or a click on the border, or a move marker that appears in the corner on hover.
         </li>
-        <li data-hrv="254">
-          The contracts have no event for a move into exile yet, for a card or a token.
-        </li>
-        <li data-hrv="255">
+        <li>The contracts have no event for a move into exile yet, for a card or a token.</li>
+        <li>
           Someday the deck-sourced tokens that come with the deck definition on table join automatically create piles.
         </li>
-        <li data-hrv="256">We just haven't modeled counters and a player's notes yet.</li>
-        <li data-hrv="258">How to handle copying cards: that can be different functionality.</li>
-        <li data-hrv="259">
+        <li>We just haven't modeled counters and a player's notes yet.</li>
+        <li>How to handle copying cards: that can be different functionality.</li>
+        <li>
           [card|token].to_shuffler is only half an event; we know where it moved from. With a card, Shuffler finds out where it moves to, completing the domain event. A token never gets to the Shuffler, so the other half doesn't happen.
         </li>
-        <li data-hrv="260">
+        <li>
           This decision affects cards too: their event when dropped on the owner's library will be card.to_shuffler. The cards board and the contracts still say card.returned.
         </li>
-        <li data-hrv="261">
+        <li>
           Where a TokenPile is placed in the token zone matters, since a player can't yet move it. That's a design question.
         </li>
-        <li data-hrv="262">Multi-token creation waits until a player asks for it.</li>
+        <li>Multi-token creation waits until a player asks for it.</li>
       </ul>
     </section>
   </body>
