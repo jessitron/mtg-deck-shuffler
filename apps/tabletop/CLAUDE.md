@@ -23,6 +23,22 @@ yourself, and never settle for a symptomatic fix here when the real fix is elsew
 **This code is a prototype.** It is evidence of how the Tabletop behaves today and what words it
 uses, not the implementation to preserve.
 
+## Evidence for the domain model
+
+The model lives in `domain/` (start at `domain/index.html`); Jess decides what's true there.
+Everything else is evidence, and it carries different weight:
+
+- **Contracts** (`../../contracts/`) are strong evidence for language. Jess wrote them on
+  purpose; use their words where they fit.
+- **The prototype's behavior** is strong evidence of how the Tabletop works today. Grep before
+  you claim what it does or doesn't do.
+- **The prototype's names** are weak evidence. Code names were picked in passing; don't carry
+  them into the model unasked.
+- **Older docs** (`SEAMAP.md`, `DESIGN.md`, `notes/`, the fleet domain map) hold a model that
+  was cleared out on purpose. They're weak evidence; when they disagree with `domain/`, `domain/` wins.
+
+When two sources disagree, that's a question for Jess, not a call to make yourself.
+
 Vite + React + tldraw synced canvas with an Express/ws sync server. `/t/:tableSlug` is a shared
 board.
 
