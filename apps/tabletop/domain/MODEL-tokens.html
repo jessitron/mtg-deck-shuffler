@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="263" lang="en">
+<html data-hrv-next="271" lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -292,7 +292,29 @@
     <section data-hrv="207" id="agreed">
       <h3 data-hrv="208">Agreed</h3>
       <p data-hrv="209" class="legend">The model.</p>
-      <ul data-hrv="210" class="sentences agreed">
+      <h4 data-hrv="263" id="agreed-what">What a token is</h4>
+      <ul data-hrv="264" class="sentences agreed">
+        <li data-hrv="215">Tokens aren't cards, but they do represent something in play.</li>
+        <li data-hrv="216">
+          A token looks like the image. It can tap, and it can carry counters and notes. It can technically be turned face down, although that is a bizarre scenario.
+        </li>
+        <li data-hrv="239">
+          These are image-sourced tokens, because they were created from an image. Later there will be deck-sourced tokens and copy tokens.
+        </li>
+        <li data-hrv="240">Copies of cards do become tokens, with the same poofing.</li>
+        <li data-hrv="241">
+          An image-sourced token knows what image it displays, and right now that's all you can know about it. An AI interpreter will have to look at the image or infer from context.
+        </li>
+        <li data-hrv="244">A token has no owner; there's no point in one.</li>
+        <li data-hrv="245">
+          A token is just an image. We don't know what the image represents, currently.
+        </li>
+        <li data-hrv="246">
+          Currently a token comes from no deck: no Shuffler knows it, and it doesn't arrive through card.played. Archidekt supports adding tokens to decks, so someday tokens will come with the deck definition on table join
+        </li>
+      </ul>
+      <h4 data-hrv="265" id="agreed-piles">Token piles, and making a token</h4>
+      <ul data-hrv="266" class="sentences agreed">
         <li data-hrv="211">
           A player creates a token by dragging from a token pile to the battlefield, really anywhere outside the pile. The pile doesn't go anywhere; instead a token is generated.
         </li>
@@ -303,9 +325,40 @@
         <li data-hrv="214">
           People can have any number of token piles. Players can share them, or not.
         </li>
-        <li data-hrv="215">Tokens aren't cards, but they do represent something in play.</li>
-        <li data-hrv="216">
-          A token looks like the image. It can tap, and it can carry counters and notes. It can technically be turned face down, although that is a bizarre scenario.
+        <li data-hrv="223">
+          Any player can drag from any token pile. Sharing one is the players' choice, and the table doesn't enforce it.
+        </li>
+        <li data-hrv="224">
+          There's a token zone outside each playmat: it's normal to have one for each player, like everybody has their token storage. We don't need to care about ownership. It could grow as they add token piles.
+        </li>
+        <li data-hrv="221">
+          A player drags an image into the token zone, and it creates a token pile.
+        </li>
+        <li data-hrv="230">
+          A token pile is a TokenPile, its own custom object, not a zone. It is created and placed in the token zone when a player drags an image into the token zone.
+        </li>
+        <li data-hrv="225">
+          For now, a token pile stays in its token zone: a player doesn't move it.
+        </li>
+        <li data-hrv="226">A token pile goes away with a delete option in its menu.</li>
+        <li data-hrv="232">
+          When a token pile is deleted, the tokens it generated stay on the table.
+        </li>
+        <li data-hrv="233">A token can't make a pile. An image can make a pile.</li>
+        <li data-hrv="242">
+          Five Soldiers is five drags, or else a counter on a token representing a quantity. It's possible to create 100 of a token, which can be fun.
+        </li>
+      </ul>
+      <h4 data-hrv="267" id="agreed-where">Where a token goes</h4>
+      <ul data-hrv="268" class="sentences agreed">
+        <li data-hrv="229">
+          The playmat represents the battlefield, but players drag cards all over the table, including onto the Stack while it's in the middle, which doesn't do anything, and they're still on the battlefield. So while the playmat is canonically the battlefield, the battlefield overflows into all space on the table that is not an interactive zone.
+        </li>
+        <li data-hrv="234">
+          Only the graveyard, exile, the library, and a TokenPile interact with tokens. A token dropped anywhere else stays.
+        </li>
+        <li data-hrv="237">
+          A token in a zone that doesn't interact with tokens is still on the battlefield.
         </li>
         <li data-hrv="217">
           A token dragged into the graveyard or exile, or back to a token pile, goes poof: it disappears, with a poof animation.
@@ -314,79 +367,36 @@
           A token dragged onto the library disappears (poof). It can't be put into your hand.
         </li>
         <li data-hrv="219">Every library zone poofs a token.</li>
-        <li data-hrv="220">The counters and notes on a token go with it when it goes poof.</li>
-        <li data-hrv="221">
-          A player drags an image into the token zone, and it creates a token pile.
+        <li data-hrv="236">
+          Library, hand, any destination other than the battlefield is poof for a token.
         </li>
+        <li data-hrv="220">The counters and notes on a token go with it when it goes poof.</li>
+      </ul>
+      <h4 data-hrv="269" id="agreed-events">What the Spine hears</h4>
+      <ul data-hrv="270" class="sentences agreed">
         <li data-hrv="222">
           Whenever a token changes zones, a domain event goes to the Spine, just like a card. Generally, a token makes events just like a card.
         </li>
-        <li data-hrv="223">
-          Any player can drag from any token pile. Sharing one is the players' choice, and the table doesn't enforce it.
-        </li>
-        <li data-hrv="224">
-          There's a token zone outside each playmat: it's normal to have one for each player, like everybody has their token storage. We don't need to care about ownership. It could grow as they add token piles.
-        </li>
-        <li data-hrv="225">
-          For now, a token pile stays in its token zone: a player doesn't move it.
-        </li>
-        <li data-hrv="226">A token pile goes away with a delete option in its menu.</li>
         <li data-hrv="227">
           A token moving into the graveyard from the battlefield is token.destroyed, probably. Into exile is token.exiled, the drag to the library is token.to_shuffler, and back to a pile is token.deleted, all domain events. Anything else is just token.moved (physical).
-        </li>
-        <li data-hrv="228">
-          The Tabletop sends token.pile-created to the Spine, an administrative event, since a pile is table bookkeeping and not gameplay.
-        </li>
-        <li data-hrv="229">
-          The playmat represents the battlefield, but players drag cards all over the table, including onto the Stack while it's in the middle, which doesn't do anything, and they're still on the battlefield. So while the playmat is canonically the battlefield, the battlefield overflows into all space on the table that is not an interactive zone.
-        </li>
-        <li data-hrv="230">
-          A token pile is a TokenPile, its own custom object, not a zone. It is created and placed in the token zone when a player drags an image into the token zone.
-        </li>
-        <li data-hrv="231">
-          Deleting a token pile sends token.pile-deleted to the Spine, an administrative event like token.pile-created.
-        </li>
-        <li data-hrv="232">
-          When a token pile is deleted, the tokens it generated stay on the table.
-        </li>
-        <li data-hrv="233">A token can't make a pile. An image can make a pile.</li>
-        <li data-hrv="234">
-          Only the graveyard, exile, the library, and a TokenPile interact with tokens. A token dropped anywhere else stays.
         </li>
         <li data-hrv="235">
           Dragging to the library takes a thing back to the Shuffler's dominion, and we don't know whether the intention was the hand, the top of the library, or the bottom. So dragging a token to the library is token.to_shuffler, a domain event that includes the from zone.
         </li>
-        <li data-hrv="236">
-          Library, hand, any destination other than the battlefield is poof for a token.
-        </li>
-        <li data-hrv="237">
-          A token in a zone that doesn't interact with tokens is still on the battlefield.
-        </li>
         <li data-hrv="238">
           A drag from a pile that ends on a graveyard, exile, a library, or another pile is a physical event, not a domain event: it doesn't make sense game-wise.
         </li>
-        <li data-hrv="239">
-          These are image-sourced tokens, because they were created from an image. Later there will be deck-sourced tokens and copy tokens.
-        </li>
-        <li data-hrv="240">Copies of cards do become tokens, with the same poofing.</li>
-        <li data-hrv="241">
-          An image-sourced token knows what image it displays, and right now that's all you can know about it. An AI interpreter will have to look at the image or infer from context.
-        </li>
-        <li data-hrv="242">
-          Five Soldiers is five drags, or else a counter on a token representing a quantity. It's possible to create 100 of a token, which can be fun.
+        <li data-hrv="247">
+          The Tabletop sends token.created to the Spine, a domain event that names the player who made the token.
         </li>
         <li data-hrv="243">
           token.created carries the image the token displays, since that's what defines the image-sourced token.
         </li>
-        <li data-hrv="244">A token has no owner; there's no point in one.</li>
-        <li data-hrv="245">
-          A token is just an image. We don't know what the image represents, currently.
+        <li data-hrv="228">
+          The Tabletop sends token.pile-created to the Spine, an administrative event, since a pile is table bookkeeping and not gameplay.
         </li>
-        <li data-hrv="246">
-          Currently a token comes from no deck: no Shuffler knows it, and it doesn't arrive through card.played. Archidekt supports adding tokens to decks, so someday tokens will come with the deck definition on table join
-        </li>
-        <li data-hrv="247">
-          The Tabletop sends token.created to the Spine, a domain event that names the player who made the token.
+        <li data-hrv="231">
+          Deleting a token pile sends token.pile-deleted to the Spine, an administrative event like token.pile-created.
         </li>
       </ul>
     </section>
