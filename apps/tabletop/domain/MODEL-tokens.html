@@ -378,6 +378,7 @@
         </figure>
       </div>
       <p data-hrv="430" class="question">
+        <!-- @AI: there are other things it can do on the battlefield, all the state-change events that don't exist yet -->
         Is this the whole life? I left out tap, counters, and face down, since they don't change where the token is. The token zone's poof waits on the question in the zones table.
       </p>
     </section>
@@ -406,7 +407,8 @@
           <tr>
             <th data-hrv="293">Knows</th>
             <td data-hrv="294">
-              In the prototype: its instance id, its card definition id, its name, its front and back images, its owner, and whether it's a commander. On the table: which face is up, face down or not, tapped or not.
+              <!-- @AI: break these two out. The token has the same state -->
+              Identity: its instance id, its card definition id, its name, its front and back images, its owner, and whether it's a commander. State: which face is up, face down or not, tapped or not.
             </td>
             <td data-hrv="295">The image it displays, and nothing else.</td>
           </tr>
@@ -416,13 +418,11 @@
             <td data-hrv="300">None.</td>
           </tr>
           <tr>
-            <th data-hrv="303">A player can</th>
+            <th data-hrv="303">Any player can</th>
             <td data-hrv="304">
-              Move, tap, turn face down or face up, transform, peek at it face down. Any player can.
+              Move, tap, turn face down or face up, transform, peek at it face down.
             </td>
-            <td data-hrv="305">
-              Move, tap, turn face down (bizarre). Any player can. Only a card transforms.
-            </td>
+            <td data-hrv="305">same</td>
           </tr>
           <tr>
             <th data-hrv="308">Carries</th>
@@ -434,25 +434,27 @@
           <tr>
             <th data-hrv="313">Leaves the table</th>
             <td data-hrv="314">
-              Onto its owner's library zone. It's a departing card until card.arrived comes back.
+              Onto its owner's library zone. It's a departing card until card.arrived confirms, then it's gone.
             </td>
-            <td data-hrv="315">Poof, on a graveyard, an exile, any library zone, or a TokenPile.</td>
+            <td data-hrv="315">Poof, on a graveyard, an exile, any library zone, or a token zone</td>
           </tr>
           <tr>
             <th data-hrv="318">Events</th>
             <td data-hrv="319">
-              Today: card.played, card.played-face-down, and card.discarded arrive from the Spine; card.returned goes to it. Not yet: a move between zones, a tap, turning face down or up, a transform.
+              Arrival: card.played, card.played-face-down, and card.discarded<br>Departure: card.returned<br>State change (not yet): a move between zones, a tap, turning face down or up, a transform. Move within zones as a physical event
             </td>
             <td data-hrv="320">
-              Just like a card, except token.created and token.destroyed. token.exiled, token.to_shuffler, token.deleted; token.moved is physical. Not yet: all of them.
+              Arrival: token.created<br>Departure: token.destroyed, token.exiled, token.to_shuffler, token.deleted<br>State change: same as cards<br><br>Not yet: all
             </td>
           </tr>
         </tbody>
       </table>
       <p data-hrv="363" class="question">
+        <!-- @AI: yes -->
         Counters and notes could fall off a token that goes poof, the same as off a card, for consistency. Does that replace the Agreed "The counters and notes on a token go with it when it goes poof"?
       </p>
       <p data-hrv="364" class="question">
+        <!-- @AI: that's a good question. yeah, it should get one, that's a good point. we should generate it on create. -->
         A card has an instance id. Does a token have one too, so its events can say which token?
       </p>
       <p data-hrv="323" class="question">
@@ -536,9 +538,11 @@
         <s>A card dropped in a token zone or on a TokenPile: does anything happen, or does it stay, still on the battlefield?</s>
       </p>
       <p data-hrv="365" class="question">
+        <!-- @AI: yeah, this is a change: it poofs when dropped in the token zone. All token piles are in the token zone. -->
         A token dropped in the token zone poofs. Is that token.deleted, like a drop on its pile? Then the Agreed "Only the graveyard, exile, the library, and a TokenPile interact with tokens" needs the token zone in it: will you reword it?
       </p>
       <p data-hrv="366" class="question">
+        <!-- @AI: correct, it's counters and notes, you're right -->
         On exile you wrote "and tokens fall off". I read it as counters and notes falling off, as in the Carries row, and wrote that in graveyard, library, and command zone too. Right?
       </p>
       <p data-hrv="361" class="current">
@@ -575,28 +579,25 @@
           A token is just an image. We don't know what the image represents, currently.
         </li>
         <li data-hrv="246">
-          Currently a token comes from no deck: no Shuffler knows it, and it doesn't arrive through card.played. Archidekt supports adding tokens to decks, so someday tokens will come with the deck definition on table join
+          Currently a token comes from no deck: no Shuffler knows it. Archidekt supports adding tokens to decks, so someday token piles will come with the deck definition on table join
         </li>
       </ul>
       <h4 data-hrv="265" id="agreed-piles">Token piles, and making a token</h4>
       <ul data-hrv="266" class="sentences agreed">
         <li data-hrv="211">
-          A player creates a token by dragging from a token pile to the battlefield, really anywhere outside the pile. The pile doesn't go anywhere; instead a token is generated.
+          A player creates a token by dragging from a token pile to the battlefield, really anywhere outside the token zone. The pile doesn't go anywhere; instead a token is generated.
         </li>
         <li data-hrv="212">The pile is infinite.</li>
         <li data-hrv="213">
           A player can create a token pile from an image. It looks just like the token image, with a border around it or something.
         </li>
-        <li data-hrv="214">
-          People can have any number of token piles. Players can share them, or not.
-        </li>
-        <li data-hrv="223">
-          Any player can drag from any token pile. Sharing one is the players' choice, and the table doesn't enforce it.
-        </li>
+        <li data-hrv="214">People can have any number of token piles.</li>
+        <li data-hrv="223">Any player can drag from any token pile.</li>
         <li data-hrv="224">
-          There's a token zone outside each playmat: it's normal to have one for each player, like everybody has their token storage. We don't need to care about ownership. It could grow as they add token piles.
+          There's a token zone outside each playmat: it's normal to have one for each player, like everybody has their token storage. It grows as they add token piles.
         </li>
         <li data-hrv="221">
+          <!-- @AI: please dedup -->
           A player drags an image into the token zone, and it creates a token pile.
         </li>
         <li data-hrv="230">
@@ -609,9 +610,12 @@
         <li data-hrv="232">
           When a token pile is deleted, the tokens it generated stay on the table.
         </li>
-        <li data-hrv="233">A token can't make a pile. An image can make a pile.</li>
+        <li data-hrv="233">
+          <!-- @AI: dup -->
+          A token can't make a pile. An image can make a pile.
+        </li>
         <li data-hrv="242">
-          Five Soldiers is five drags, or else a counter on a token representing a quantity. It's possible to create 100 of a token, which can be fun.
+          Five Soldiers is five drags, or else a counter on a token representing a quantity. Later: an option to create 100 of a token (or any number you type in)
         </li>
       </ul>
       <h4 data-hrv="267" id="agreed-where">Where a token goes</h4>
@@ -620,6 +624,7 @@
           The playmat represents the battlefield, but players drag cards all over the table, including onto the Stack while it's in the middle, which doesn't do anything, and they're still on the battlefield. So while the playmat is canonically the battlefield, the battlefield overflows into all space on the table that is not an interactive zone.
         </li>
         <li data-hrv="234">
+          <!-- @AI: dedup this section please -->
           Only the graveyard, exile, the library, and a TokenPile interact with tokens. A token dropped anywhere else stays.
         </li>
         <li data-hrv="237">
@@ -640,6 +645,7 @@
       <h4 data-hrv="269" id="agreed-events">What the Spine hears</h4>
       <ul data-hrv="270" class="sentences agreed">
         <li data-hrv="222">
+          <!-- @AI: i think this is redundant with our nice chart. The less text we need on this page, the better. then it can't get out of sync -->
           Whenever a token changes zones, a domain event goes to the Spine, just like a card. Generally, a token makes events just like a card.
         </li>
         <li data-hrv="227">
@@ -687,15 +693,12 @@
           Someday the deck-sourced tokens that come with the deck definition on table join automatically create piles.
         </li>
         <li data-hrv="256">We just haven't modeled counters and a player's notes yet.</li>
-        <li data-hrv="257">
-          Where a player gets the image to drag, and what an image dropped elsewhere on the table is.
-        </li>
         <li data-hrv="258">How to handle copying cards: that can be different functionality.</li>
         <li data-hrv="259">
           [card|token].to_shuffler is only half an event; we know where it moved from. With a card, Shuffler finds out where it moves to, completing the domain event. A token never gets to the Shuffler, so the other half doesn't happen.
         </li>
         <li data-hrv="260">
-          This decision affects cards too: their event will be card.to_shuffler. The cards board and the contracts still say card.returned.
+          This decision affects cards too: their event when dropped on the owner's library will be card.to_shuffler. The cards board and the contracts still say card.returned.
         </li>
         <li data-hrv="261">
           Where a TokenPile is placed in the token zone matters, since a player can't yet move it. That's a design question.
