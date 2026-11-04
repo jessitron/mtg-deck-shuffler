@@ -39,6 +39,10 @@ Everything else is evidence, and it carries different weight:
 
 When two sources disagree, that's a question for Jess, not a call to make yourself.
 
+## Code
+
+(aka "the prototype" -- it's functioning and useful but cannot scale)
+
 Vite + React + tldraw synced canvas with an Express/ws sync server. `/t/:tableSlug` is a shared
 board.
 
