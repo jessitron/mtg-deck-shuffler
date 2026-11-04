@@ -291,7 +291,10 @@
     </section>
     <p data-hrv="277" class="kicker group">Side by side</p>
     <section data-hrv="278" id="side-things">
-      <h3 data-hrv="279">Tokens, cards, counters, notes</h3>
+      <h3 data-hrv="279">
+        <!-- @AI: I only wanted to compare tokens and cards. They're similar and every difference is imporant. -->
+        Tokens, cards, counters, notes
+      </h3>
       <p data-hrv="280" class="legend">
         Each cell comes from Agreed, on this page or the <a data-hrv="281" href="MODEL.html">cards page</a>. A ? isn't modeled yet.
       </p>
@@ -317,7 +320,10 @@
           </tr>
           <tr>
             <th data-hrv="293">Knows</th>
-            <td data-hrv="294" class="unknown">?</td>
+            <td data-hrv="294" class="unknown">
+              <!-- @AI: check the code in the prototype. I think there's a card instance ID on it. -->
+              ?
+            </td>
             <td data-hrv="295">The image it displays, and nothing else.</td>
             <td data-hrv="296" class="unknown">?</td>
             <td data-hrv="297" class="unknown">?</td>
@@ -331,15 +337,25 @@
           </tr>
           <tr>
             <th data-hrv="303">A player can</th>
-            <td data-hrv="304">Move, tap, turn over, peek at it face down. Any player can.</td>
+            <td data-hrv="304">
+              <!-- @AI: "turn over" is not a domain term. I think you mean turn face down/turn face up. Make an open issue for when we model cards.
+There is also "transform" which only cards can do. That's why we don't say "turn over" because it could be either and they're different -->
+              Move, tap, turn over, peek at it face down. Any player can.
+            </td>
             <td data-hrv="305">Move, tap, turn face down (bizarre). Any player can.</td>
             <td data-hrv="306" class="unknown">?</td>
             <td data-hrv="307">Remove a system note.</td>
           </tr>
           <tr>
             <th data-hrv="308">Carries</th>
-            <td data-hrv="309">A system note, when its return failed. Counters and notes: ?</td>
-            <td data-hrv="310">Counters and notes. They go with it when it goes poof.</td>
+            <td data-hrv="309">
+              <!-- @AI: yes they carry counters and notes. They fall off when it goes to the graveyard or exile or command zone or library -->
+              A system note, when its return failed. Counters and notes: ?
+            </td>
+            <td data-hrv="310">
+              <!-- @AI: note: the counters and notes could fall off the same way as cards, this is more consistent -->
+              Counters and notes. They go with it when it goes poof.
+            </td>
             <td data-hrv="311">—</td>
             <td data-hrv="312">—</td>
           </tr>
@@ -355,9 +371,13 @@
           <tr>
             <th data-hrv="318">Events</th>
             <td data-hrv="319">
+              <!-- @AI: again, if turn-over is a word, then we need to record it; but it is not specific enough. turn face-down/up is different from transform
+
+Mark currently created events vs aspirational -->
               A move between zones, a tap, a turn-over. card.played, card.discarded, card.returned.
             </td>
             <td data-hrv="320">
+              <!-- @AI: yes, just like a card except for created/destroyed. -->
               Just like a card. token.created, token.destroyed, token.exiled, token.to_shuffler, token.deleted; token.moved is physical.
             </td>
             <td data-hrv="321" class="unknown">?</td>
@@ -366,16 +386,18 @@
         </tbody>
       </table>
       <p data-hrv="323" class="question">
+        <!-- @AI: dude the prototype exists for you to look at -->
         What does a card know? The cards page doesn't say. The prototype keeps its name, both faces, its owner, and whether it's a commander.
       </p>
       <p data-hrv="324" class="question">
+        <!-- @AI: no delete those columns -->
         Counters and notes aren't modeled yet, so their columns are mostly ?. Fill any cell you know, or tell me to drop the two columns until they have their own page.
       </p>
     </section>
     <section data-hrv="325" id="side-zones">
       <h3 data-hrv="326">Each zone, with a card and with a token</h3>
       <p data-hrv="327" class="legend">
-        Only the graveyard, exile, the library, and a TokenPile interact with tokens. Each cell comes from Agreed; a ? isn't modeled yet.
+        Cards and tokens are on the Battlefield unless they're in a zone they interact with
       </p>
       <table data-hrv="328" class="side">
         <thead>
@@ -388,22 +410,21 @@
         <tbody>
           <tr>
             <th data-hrv="332">Battlefield</th>
-            <td data-hrv="333">
-              The playmat, and all table space that isn't an interactive zone. A card sits here until a player moves it.
+            <td data-hrv="333">Cards live and move around here.</td>
+            <td data-hrv="334">
+              <!-- @AI: it lands wherever it was dragged to, which is necessarily the battlefield yeah. -->
+              same
             </td>
-            <td data-hrv="334">A token made from a pile lands here, and stays.</td>
           </tr>
           <tr>
             <th data-hrv="335">Stack</th>
-            <td data-hrv="336">
-              card.played lands a card here. Dragging one onto it does nothing; the card is still on the battlefield.
-            </td>
-            <td data-hrv="337">Doesn't interact. Still on the battlefield.</td>
+            <td data-hrv="336">lands here. No interaction</td>
+            <td data-hrv="337">No interaction</td>
           </tr>
           <tr>
             <th data-hrv="338">Library zone</th>
             <td data-hrv="339">
-              One per player. Only the owner's takes a card back: card.returned.
+              One per player. Owner's library: Only the owner's takes a card back: card.returned, an animation, card disappears.
             </td>
             <td data-hrv="340">Every library zone poofs it: token.to_shuffler.</td>
           </tr>
@@ -415,6 +436,7 @@
           <tr>
             <th data-hrv="344">Exile</th>
             <td data-hrv="345">
+              <!-- @AI: and tokens fall off -->
               A move in is a domain event. The contracts have no event for it yet.
             </td>
             <td data-hrv="346">Poof: token.exiled.</td>
@@ -422,22 +444,31 @@
           <tr>
             <th data-hrv="347">Command zone</th>
             <td data-hrv="348">
+              <!-- @AI: a commander dragged into its command zone snaps into place. other cards don't interact -->
               A commander begins the game here, and can go from here to the library zone.
             </td>
             <td data-hrv="349">Doesn't interact. Still on the battlefield.</td>
           </tr>
           <tr>
-            <th data-hrv="350">Hand</th>
+            <th data-hrv="350">
+              <!-- @AI: not a zone on the tabletop. never will be -->
+              Hand
+            </th>
             <td data-hrv="351" class="unknown">?</td>
             <td data-hrv="352">Can't go there.</td>
           </tr>
           <tr>
             <th data-hrv="353">Token zone</th>
             <td data-hrv="354" class="unknown">?</td>
-            <td data-hrv="355">Doesn't interact. An image dragged in makes a TokenPile.</td>
+            <td data-hrv="355">
+              <!-- @AI: it can poof here; it's returning to its token pile, conceptually -->
+              Doesn't interact. An image dragged in makes a TokenPile.
+            </td>
           </tr>
           <tr>
-            <th data-hrv="356">TokenPile <span data-hrv="357" class="legend">(not a zone)</span></th>
+            <th data-hrv="356">
+              TokenPile <span data-hrv="357" class="legend"><!-- @AI: it'll be in the token zone -->(not a zone)</span>
+            </th>
             <td data-hrv="358" class="unknown">?</td>
             <td data-hrv="359">
               Poof: token.deleted. A drag from a pile that ends on one is physical.
@@ -446,6 +477,7 @@
         </tbody>
       </table>
       <p data-hrv="360" class="question">
+        <!-- @AI: nothing happens -->
         A card dropped in a token zone or on a TokenPile: does anything happen, or does it stay, still on the battlefield?
       </p>
       <p data-hrv="361" class="current">
