@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="368" lang="en">
+<html data-hrv-next="431" lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -58,6 +58,12 @@
               <a data-hrv="36" href="#story-pile">A player makes a token pile</a>
             </li>
           </ol>
+          <p data-hrv="368" class="kicker">Lifecycle</p>
+          <ul data-hrv="369">
+            <li data-hrv="370">
+              <a data-hrv="371" href="#lifecycle">The life of an image-sourced token</a>
+            </li>
+          </ul>
           <p data-hrv="271" class="kicker">Side by side</p>
           <ul data-hrv="272">
             <li data-hrv="273"><a data-hrv="274" href="#side-things">Tokens and cards</a></li>
@@ -286,6 +292,94 @@
           </figcaption>
         </figure>
       </div>
+    </section>
+    <p data-hrv="372" class="kicker group">Lifecycle</p>
+    <section data-hrv="373" id="lifecycle">
+      <h3 data-hrv="374">The life of an image-sourced token</h3>
+      <p data-hrv="375" class="legend">
+        The three stories, put together: an image becomes a pile, the pile generates tokens, a token goes poof.
+      </p>
+      <div data-hrv="376" class="bp bp-panel">
+        <figure data-hrv="377">
+          <svg data-hrv="378" viewBox="0 0 880 420" role="img" aria-label="Lifecycle: an Image dragged into the token zone becomes a TokenPile; a drag from the pile makes a Token; a Token moves on the battlefield, then goes poof on a graveyard, exile, library, or pile; a pile can be deleted and its tokens stay">
+            <g data-hrv="379" class="concept desc">
+              <rect data-hrv="380" x="20" y="70" width="140" height="60" rx="6"></rect>
+              <text data-hrv="381" class="name" x="90" y="100">Image</text>
+            </g>
+            <g data-hrv="382" class="concept ppt">
+              <rect data-hrv="383" x="360" y="70" width="170" height="60" rx="6"></rect>
+              <text data-hrv="384" class="name" x="445" y="100">TokenPile</text>
+            </g>
+            <g data-hrv="385" class="outside">
+              <rect data-hrv="386" x="700" y="70" width="170" height="60" rx="6"></rect>
+              <text data-hrv="387" class="name" x="780" y="100">pile gone</text>
+            </g>
+            <g data-hrv="388" class="concept ppt">
+              <rect data-hrv="389" x="360" y="250" width="170" height="60" rx="6"></rect>
+              <text data-hrv="390" class="name" x="445" y="280">Token</text>
+            </g>
+            <g data-hrv="391" class="outside">
+              <rect data-hrv="392" x="700" y="250" width="170" height="60" rx="6"></rect>
+              <text data-hrv="393" class="name" x="780" y="280">poof</text>
+            </g>
+            <g data-hrv="394" class="event admin">
+              <line data-hrv="395" x1="160" y1="100" x2="358" y2="100"></line>
+              <text data-hrv="396" x="260" y="88">token.pile-created</text>
+            </g>
+            <g data-hrv="397" class="assoc">
+              <text data-hrv="398" x="260" y="124">dragged into the token zone</text>
+            </g>
+            <g data-hrv="399" class="event admin">
+              <line data-hrv="400" x1="530" y1="100" x2="698" y2="100"></line>
+              <text data-hrv="401" x="615" y="88">token.pile-deleted</text>
+            </g>
+            <g data-hrv="402" class="assoc">
+              <text data-hrv="403" x="615" y="124">delete, in its menu</text>
+            </g>
+            <g data-hrv="404" class="assoc">
+              <text data-hrv="405" x="780" y="152">its tokens stay</text>
+            </g>
+            <g data-hrv="406" class="event">
+              <line data-hrv="407" x1="445" y1="130" x2="445" y2="248"></line>
+              <text data-hrv="408" x="515" y="185">token.created</text>
+            </g>
+            <g data-hrv="409" class="assoc">
+              <text data-hrv="410" x="515" y="208">a drag from the pile</text>
+            </g>
+            <g data-hrv="411" class="event physical">
+              <path data-hrv="412" d="M360,265 C280,235 280,325 360,295"></path>
+              <text data-hrv="413" x="250" y="284">token.moved</text>
+            </g>
+            <g data-hrv="414" class="assoc">
+              <text data-hrv="415" x="250" y="330">on the battlefield</text>
+            </g>
+            <g data-hrv="416" class="event">
+              <line data-hrv="417" x1="530" y1="280" x2="698" y2="280"></line>
+            </g>
+            <g data-hrv="428" class="assoc">
+              <text data-hrv="429" x="615" y="268">goes poof ▸</text>
+            </g>
+            <g data-hrv="419" class="event">
+              <text data-hrv="420" x="615" y="338">token.destroyed · graveyard</text>
+            </g>
+            <g data-hrv="421" class="event">
+              <text data-hrv="422" x="615" y="358">token.exiled · exile</text>
+            </g>
+            <g data-hrv="423" class="event">
+              <text data-hrv="424" x="615" y="378">token.to_shuffler · any library</text>
+            </g>
+            <g data-hrv="425" class="event">
+              <text data-hrv="426" x="615" y="398">token.deleted · a TokenPile</text>
+            </g>
+          </svg>
+          <figcaption data-hrv="427">
+            Key: boxes are what exists; dashed means it's gone. Arrows are the events that move it along, and every one goes to the Spine: orange a domain event, gray an administrative one, thin gray a physical one. Italics are what the player does.
+          </figcaption>
+        </figure>
+      </div>
+      <p data-hrv="430" class="question">
+        Is this the whole life? I left out tap, counters, and face down, since they don't change where the token is. The token zone's poof waits on the question in the zones table.
+      </p>
     </section>
     <p data-hrv="277" class="kicker group">Side by side</p>
     <section data-hrv="278" id="side-things">
