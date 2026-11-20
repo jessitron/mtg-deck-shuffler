@@ -1,0 +1,8 @@
+<section class="card" id="card-bookkeeper">
+  <h2>Library search on an old save says "too old", not 500</h2>
+  <p><strong>Why:</strong> Games and preps saved in an old format can't load. The game and prep pages answer 410, "Too Old to Load", but the library search modals answered a generic 500 and logged an error in Honeycomb. The owner that guards library search flagged the gap in an October review.</p>
+  <p><strong>What changed:</strong> Both modals answer 410 with the pages' "older, incompatible format" message; Honeycomb sees a span attribute, no error. Players see no change. The yak said 404; the agent chose 410 to match the pages.</p>
+  <p><strong>How we know:</strong> A new Playwright test ages a game and a prep in the database and gets 410 from both modals.</p>
+  <p><strong>Needs you:</strong> Nothing, unless you meant 404.</p>
+  <p class="record"><a href="../bookkeeper.html">the record</a> · merge <code>4cf78292</code></p>
+</section>
