@@ -110,7 +110,7 @@ Numbers in `DESIGN.md`.
 npm install        # from the repo root (npm workspaces)
 ./run              # dev server on PORT (default 5180); does NOT source .be
 npx vitest run     # unit tests (Vitest here; the Shuffler stays Jest)
-./verify.sh        # build + real server on 5183 + Playwright (two-context sync, card arrival)
+./verify.sh        # build + real server on a free port + Playwright (two-context sync, card arrival)
 ```
 
 Telemetry from the first commit: server spans via `src/server/tracing.ts`
