@@ -4,5 +4,6 @@
   <p><strong>What changed:</strong> Every game span in the Shuffler that stamps <code>table.name</code> now stamps <code>seat.id</code> too: card moves, the game page, the game section refresh, and the modals. Spans that send a card to the Spine gain <code>player.name</code>. Solo games have no seat and stamp none. Nothing changes on screen.</p>
   <p><strong>How we know:</strong> Two new unit tests (seat.id stamped; absent for solo) failed, then passed; Jest and Playwright suites green.</p>
   <p><strong>Needs you:</strong> Nothing.</p>
+  <figure><a href="https://ui.honeycomb.io/modernity/environments/local/datasets/mtg-deck-shuffler/result/z2Z4kZqadNC"><img src="https://ui.honeycomb.io/img/GP830B5bpurGVyT6AGTY7HP3fdYw2qLMF9hW5TT4InA" alt="Shuffler spans carrying seat.id, by span name, in local" style="max-width:100%"></a><figcaption>Shuffler spans carrying seat.id, by span name, in local. Click for the query in Honeycomb.</figcaption></figure>
   <p class="record"><a href="../waymarker.html">the record</a> · merge <code>22a66e22</code></p>
 </section>
