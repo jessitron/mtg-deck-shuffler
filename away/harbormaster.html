@@ -8,12 +8,14 @@
 <h1>Harbormaster: Tabletop <code>verify.sh</code> vs. a running fleet</h1>
 
 <section id="status" class="status">
-  <p class="status-value">working</p>
-  <p class="status-why">Moving the fake Spine off port 4600.</p>
+  <p class="status-value">merged-ready</p>
+  <p class="status-why">Fix in, proved against an occupied port 4600, all suites green.</p>
 </section>
 
 <section id="story" class="story">
-  <p><strong>Why:</strong> Jess filed this yak on 2026-11-01: the Tabletop's browser tests (<code>apps/tabletop/verify.sh</code>) could not run while the whole fleet was up under <code>./run</code>. The tests start a fake Spine on port 4600, the real Spine already holds 4600, and every spec failed.</p>
+  <p><strong>Why:</strong> Jess filed this yak on 2026-11-01: the Tabletop's browser tests (<code>apps/tabletop/verify.sh</code>) could not run while the whole fleet was up under <code>./run</code>. The tests start a fake Spine on port 4600 (added with the library-portal swallow, which needs the Spine to answer "got it"). The real Spine from <code>./run</code> already holds 4600, so the fake one failed to start and every spec failed. To run the browser tests, she had to stop the fleet she was using.</p>
+  <p><strong>What:</strong> <code>verify.sh</code> now sets <code>SPINE_URL</code> to port 4683. The Tabletop server it starts and the fake Spine both read that one setting, so the port is named in one place. The Tabletop server's own port was already fine: <code>./run</code> uses 5180, <code>verify.sh</code> uses 5183.</p>
+  <p><strong>So what:</strong> Jess can leave <code>./run</code> up and run <code>./verify.sh</code> beside it. A second fix came along: when a real Spine was up, the test server would have talked to it, sending test card events into the Spine she plays on. Now it only talks to the fake.</p>
 </section>
 
 <section id="needs-jess" class="needs-jess">
@@ -21,11 +23,25 @@
 </section>
 
 <section id="guesses" class="guesses">
-  <p>None yet.</p>
+  <div id="guess-port-from-spine-url" class="guess">
+    <p><strong>Guess:</strong> The fake Spine finds its port by reading <code>SPINE_URL</code>, the same setting the Tabletop server reads, instead of a separate variable such as <code>FAKE_SPINE_PORT</code>.</p>
+    <p><strong>Why:</strong> One setting means the server and the fake can't point at different ports, and the port number lives in <code>verify.sh</code> alone. With <code>SPINE_URL</code> unset, the fake falls back to 4600, the server's own default, so running Playwright by hand behaves as before.</p>
+    <p><strong>If wrong:</strong> add a dedicated variable in <code>apps/tabletop/verify.sh</code> and read it in <code>apps/tabletop/test/verification/support/fakeSpine.ts</code>.</p>
+  </div>
+  <div id="guess-port-4683" class="guess">
+    <p><strong>Guess:</strong> Port 4683, fixed.</p>
+    <p><strong>Why:</strong> It was the starting suggestion, sits near the Spine's 4600, and nothing in the fleet uses it.</p>
+    <p><strong>If wrong:</strong> change the one line in <code>apps/tabletop/verify.sh</code>.</p>
+  </div>
 </section>
 
 <section id="result" class="result">
-  <p>Not yet.</p>
+  <ul>
+    <li><code>5175e548</code> away: Harbormaster page, working on verify.sh port clash</li>
+    <li><code>170bd51b</code> Tabletop verify.sh: fake Spine on 4683 via SPINE_URL, clear of ./run's Spine</li>
+  </ul>
+  <p>Proof: with my own throwaway listener holding port 4600, <code>verify.sh</code> before the fix failed with <code>EADDRINUSE :::4600</code>; after, all 74 Playwright specs passed, the library-portal spec among them (it needs the fake Spine's answer). Listener stopped afterward.</p>
+  <p>Suites: root <code>npm test</code> (Shuffler Jest) 459 passed; Tabletop <code>npx vitest run</code> 254 passed; <code>apps/tabletop/verify.sh</code> 74 passed.</p>
 </section>
 
 <section id="diff" class="diff">
@@ -33,11 +49,17 @@
 </section>
 
 <section id="gotchas" class="gotchas">
-  <ul></ul>
+  <ul>
+    <li>The worktree had no <code>node_modules</code>; <code>npm ci</code> from the worktree root came first. A line in the away-mode brief would save the surprise.</li>
+    <li>A worktree-isolated agent's Bash refuses compound commands it can't vet (a <code>cd</code> plus a heredoc Python edit); the Edit tool works.</li>
+    <li><code>verify.sh</code>'s fixed ports (5183, 4683) still collide when two worktrees run it at once, as parallel away-mode agents may. Filed as a yak.</li>
+  </ul>
 </section>
 
 <section id="new-yaks" class="new-yaks">
-  <ul></ul>
+  <ul>
+    <li><code>tabletop-verifysh-collides-with-itself-across-parallel-worktrees-ff8d</code>: Tabletop verify.sh collides with itself across parallel worktrees</li>
+  </ul>
 </section>
 </body>
 </html>
