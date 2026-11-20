@@ -8,12 +8,14 @@
 <h1>Lamplighter: the debug Copy JSON failure reaches Honeycomb</h1>
 
 <section id="status" class="status">
-  <p class="status-value">working</p>
-  <p class="status-why">Wrapping the copy in a browser span.</p>
+  <p class="status-value">merged-ready</p>
+  <p class="status-why">The debug Copy JSON button now reports to Honeycomb; the yak is done and all suites pass.</p>
 </section>
 
 <section id="story" class="story">
   <p><strong>Why:</strong> Jess wants every interesting thing in the Shuffler to leave a trace in Honeycomb, and messages printed to the browser console never get there. Two <code>console.*</code> calls were left in the Shuffler's browser code, filed as yak <code>shuffler-logs-not-console</code>. Jess chose option (a): leave the "tracing is off" warning on the console, since with tracing off there is nowhere else to send it, and send the debug "Copy JSON" button's failure to Honeycomb.</p>
+  <p><strong>What:</strong> The "Copy JSON" button lives in the developer-mode State window on <code>/game</code>, which shows the saved game as JSON. Its copy now runs inside a browser span named <code>copy debug state to clipboard</code>, carrying the length of the copied text. When the copy fails, the span is marked as an error with the exception's type and message, and the <code>console.error</code> is gone; the "Failed to copy" alert stays. A new browser test fakes a clipboard that refuses, catches the browser's trace upload before it leaves the machine, and checks the span. The "tracing is off" warning in <code>html-layout.ts</code> stays on the console, as chosen. While running the full suite, one browser test failed on <code>main</code> as well: the solo "Play Face Down" test clicked a modal button before htmx had wired it up. A helper agent fixed the test so it waits for htmx first; that fix rides on this branch.</p>
+  <p><strong>So what:</strong> No player sees a difference. For Jess debugging a game, a failed copy of the game state now shows up in Honeycomb next to the rest of that browser tab's trace, instead of vanishing into a console nobody had open. The Shuffler's browser code has no stray <code>console.*</code> left except the one that has nowhere else to go. The browser-test suite is steadier.</p>
 </section>
 
 <section id="needs-jess" class="needs-jess">
@@ -21,11 +23,35 @@
 </section>
 
 <section id="guesses" class="guesses">
-  <p>None yet.</p>
+  <div id="guess-drop-console-error" class="guess">
+    <p><strong>Guess:</strong> drop the <code>console.error</code> once the span records the failure, and keep the alert.</p>
+    <p><strong>Why:</strong> the span holds the same message, and the alert is what tells the person at the keyboard.</p>
+    <p><strong>If wrong:</strong> add the console line back in the <code>.catch</code> of <code>copyDebugJson</code> in <code>apps/shuffler/src/view/debug/state-copy.ts</code>.</p>
+  </div>
+  <div id="guess-test-skips-without-key" class="guess">
+    <p><strong>Guess:</strong> the new test catches the trace upload with Playwright and skips when the run has no browser Honeycomb key.</p>
+    <p><strong>Why:</strong> with no key, the browser sends no traces, so there is nothing to catch. Catching the upload keeps test spans out of Honeycomb.</p>
+    <p><strong>If wrong:</strong> change the skip in <code>apps/shuffler/test/verification/verify-debug-copy-span.spec.ts</code>.</p>
+  </div>
 </section>
 
 <section id="result" class="result">
-  <p>Not yet.</p>
+  <ul>
+    <li><code>e5ac2623</code> away: Lamplighter page, working on the debug copy span</li>
+    <li><code>d836112b</code> Shuffler: debug Copy JSON runs in a browser span, so a failed copy reaches Honeycomb</li>
+    <li><code>a096bd90</code> fleet-is-observable: Shuffler browser spans via Hny.inSpanAsync, and how a spec catches them</li>
+    <li><code>b3c2d219</code> Shuffler: table-mode spec waits for htmx to wire up modal buttons before clicking</li>
+    <li>(plus this page's final update)</li>
+  </ul>
+  <p>Tests: the new spec failed first (no span in the export), then passed. <code>npm test</code> from the root: 461 passed. <code>apps/shuffler/verify.sh</code>: 90 passed, 3 skipped.</p>
+  <p><strong>For the coordinator to check in Honeycomb</strong> (environment <code>local</code>, after merging):</p>
+  <ol>
+    <li>From the repo root: <code>./run</code>. It sources <code>.be</code>, so browser tracing is on.</li>
+    <li>In Chrome, open <code>http://localhost:3344/dontdie</code> to turn on developer mode, then start any precon game.</li>
+    <li>On <code>/game</code>, open the menu (top corner toggle), click <strong>State</strong>, then <strong>Copy JSON</strong>. That makes a success span.</li>
+    <li>For a failure span: in DevTools console run <code>navigator.clipboard.writeText = () =&gt; Promise.reject(new Error("pretend failure"))</code>, then click <strong>Copy JSON</strong> again and dismiss the alert.</li>
+    <li>Within a minute, query dataset <code>mtg-deck-shuffler-web</code> for <code>name = "copy debug state to clipboard"</code>. Expect <code>app.text.length</code> on both spans; on the failure span expect <code>error = true</code>, <code>exception.message = "pretend failure"</code>, <code>exception.type = "Error"</code>, and error status.</li>
+  </ol>
 </section>
 
 <section id="diff" class="diff">
@@ -33,7 +59,11 @@
 </section>
 
 <section id="gotchas" class="gotchas">
-  <ul></ul>
+  <ul>
+    <li><code>Hny.inSpanAsync</code> sets error status and records the exception, but does not put <code>error</code>/<code>exception.*</code> attributes on the span, which the fleet's standing decision requires. The owner consult caught it. A Shuffler browser helper that does all of it, like the Tabletop's <code>inSpan</code>, would save the next agent.</li>
+    <li>The worktree guard refuses a bash command that chains several git commands with other steps; split them into separate calls.</li>
+    <li><code>verify-table-mode</code> failed on <code>main</code> before this branch: htmx wires a swapped-in modal's buttons about 20ms after they become visible, and a Playwright click in that gap does nothing. <code>apps/shuffler/test/verification/htmxReady.ts</code> now waits for it; other specs that click fresh modal buttons may want it too.</li>
+  </ul>
 </section>
 
 <section id="new-yaks" class="new-yaks">
