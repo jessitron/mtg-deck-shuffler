@@ -1,0 +1,8 @@
+<section class="card" id="card-gatekeeper">
+  <h2>A bad card source on a return gets a 400, not a Spine 502</h2>
+  <p><strong>Why:</strong> Dropping a card onto your library tells the Tabletop where the card came from: Scryfall or Archidekt custom. An unknown source went on to the Spine, which rejected it, and the Tabletop answered 502, "the Spine did not confirm", blaming the Spine for a bad request. It was a follow-up left from the Archidekt custom-cards work.</p>
+  <p><strong>What changed:</strong> The Tabletop answers 400, naming the allowed sources, and sends nothing to the Spine. A missing source means Scryfall, as before. Players see no change; the browser never sends a bad source. A 502 from this call means the Spine failed.</p>
+  <p><strong>How we know:</strong> A new Tabletop test sends an unknown source and gets a 400, with no call to the fake Spine.</p>
+  <p><strong>Needs you:</strong> Nothing.</p>
+  <p class="record"><a href="../gatekeeper.html">the record</a> · merge <code>7444d0e3</code></p>
+</section>
