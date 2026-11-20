@@ -50,8 +50,8 @@ export async function applyGameCommand(
     throw error;
   }
 
-  // Stamp table/player onto the request span for every mutation route (solo games omit them)
-  setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName });
+  // Stamp table/player/seat onto the request span for every mutation route (solo games omit them)
+  setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
 
   if (expectedVersion !== undefined) {
     const currentVersion = game.getStateVersion();

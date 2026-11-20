@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Waymarker: seat.id on every game span in the Shuffler</title></head>
+<body>
+<h1>Waymarker: seat.id on every game span in the Shuffler</h1>
+
+<section id="status" class="status">
+  <p class="status-value">working</p>
+  <p class="status-why">Code and unit test in; Playwright suite running.</p>
+</section>
+
+<section id="story" class="story">
+  <p><strong>Why:</strong> In October, Jess filed a TODO (now yak <code>seat-id-on-every-span</code>): "The Shuffler should stamp <code>seat.id</code> on every game-scoped Honeycomb span next to <code>game.game_id</code>, so one seat can be followed across ships." A seat is one player's place at a table; the Tabletop already stamps <code>seat.id</code> on its spans for joins, played cards, and returned cards. The Shuffler stamped it once, on the request that joined the table, so in Honeycomb a seat's trail stopped at the Shuffler's door: draws, plays, and modal opens carried the game id but not the seat.</p>
+  <p><strong>What:</strong> The Shuffler's shared span helper (<code>setCommonSpanAttributes</code> in <code>apps/shuffler/src/tracing_util.ts</code>) now takes a <code>seatId</code> and writes it as <code>seat.id</code>, the same name the Tabletop uses. Every place that already stamped table and player name on a game's span now passes the seat too: every card-moving action (through <code>apply-game-command.ts</code>), the game page, the game section refresh, and the library, table, card, history, and debug modals. The three "send this card to the Spine" helpers also gained the player name, which the yak asked for "where known". The unit test now checks the attribute mapping as a plain function, with no stand-in for the tracing library.</p>
+  <p><strong>So what:</strong> Nothing changes for a player. For someone reading Honeycomb, <code>WHERE seat.id = &lt;id&gt;</code> now finds that seat's Shuffler requests as well as its Tabletop ones, so one player's session can be followed across both ships. Solo games have no seat and stamp nothing, as before.</p>
+</section>
+
+<section id="needs-jess" class="needs-jess">
+  <p>Nothing.</p>
+</section>
+
+<section id="guesses" class="guesses">
+  <div id="guess-field-not-new-helper" class="guess">
+    <p><strong>Guess:</strong> I added a <code>seatId</code> field to the existing helper and passed it at each call site, rather than a new <code>setGameSpanAttributes(game)</code> helper.</p>
+    <p><strong>Why:</strong> Adding a field keeps the helper's shape, so the observability owner needn't weigh in; the call sites stay one line each.</p>
+    <p><strong>If wrong:</strong> add the game-taking helper to <code>apps/shuffler/src/tracing_util.ts</code> and replace the twelve <code>{ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId }</code> calls in <code>apps/shuffler/src/app.ts</code> and <code>apps/shuffler/src/apply-game-command.ts</code>.</p>
+  </div>
+  <div id="guess-prep-spans-out" class="guess">
+    <p><strong>Guess:</strong> Prep-page spans (<code>/prepare</code>, the prep modals) don't get <code>seat.id</code>.</p>
+    <p><strong>Why:</strong> The yak says game-scoped. A prep has no seat until the game joins a table.</p>
+    <p><strong>If wrong:</strong> pass <code>prep.seatId</code> in the prep routes of <code>apps/shuffler/src/app.ts</code>.</p>
+  </div>
+  <div id="guess-sse-span-keeps-sender-seat" class="guess">
+    <p><strong>Guess:</strong> The incoming Spine event span (<code>sse subscription: card.returned</code>) keeps <code>seat.id</code> as the event's seat, not this game's seat.</p>
+    <p><strong>Why:</strong> It already set <code>seat.id</code> from the event, and that span decides whether the event is for this seat; overwriting would hide that.</p>
+    <p><strong>If wrong:</strong> edit <code>apps/shuffler/src/table-sync/cardReturnedDispatch.ts</code>.</p>
+  </div>
+</section>
+
+<section id="result" class="result">
+  <p>Pending.</p>
+</section>
+
+<section id="diff" class="diff">
+  <!-- coordinator: diff -->
+</section>
+
+<section id="gotchas" class="gotchas">
+  <ul><li>None yet.</li></ul>
+</section>
+
+<section id="new-yaks" class="new-yaks">
+  <ul><li>None.</li></ul>
+</section>
+</body>
+</html>

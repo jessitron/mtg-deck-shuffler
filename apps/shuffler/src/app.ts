@@ -131,19 +131,19 @@ export function createApp(
   }
 
   async function sendCardBeforeMutate(game: GameState, card: GameCard, sessionId?: string, faceDown = false): Promise<void> {
-    setCommonSpanAttributes({ tableName: game.tableName });
+    setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
     trace.getActiveSpan()?.setAttributes({ "card.instance_id": card.cardInstanceId ?? "missing", "card.face_down": faceDown });
     await sendCardPlayedToSpineBestEffort(spineEventsPort, game, card, sessionId, faceDown);
   }
 
   async function sendCardReturnedBeforeMutate(game: GameState, card: GameCard, sessionId?: string): Promise<void> {
-    setCommonSpanAttributes({ tableName: game.tableName });
+    setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
     trace.getActiveSpan()?.setAttributes({ "card.instance_id": card.cardInstanceId ?? "missing" });
     await sendCardReturnedToSpineBestEffort(spineEventsPort, game, card, sessionId);
   }
 
   async function sendCardDiscardedBeforeMutate(game: GameState, card: GameCard, sessionId?: string): Promise<void> {
-    setCommonSpanAttributes({ tableName: game.tableName });
+    setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
     trace.getActiveSpan()?.setAttributes({ "card.instance_id": card.cardInstanceId ?? "missing" });
     await sendCardDiscardedToSpineBestEffort(spineEventsPort, game, card, sessionId);
   }
@@ -599,7 +599,7 @@ export function createApp(
       }
 
       const game = await GameState.fromPersistedGameState(persistedGame, cardRepository);
-      setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName });
+      setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
 
       // Only show active games; prep/review happens at /prepare/:prepId
       if (game.gameStatus() !== "Active") {
@@ -736,7 +736,7 @@ export function createApp(
       }
 
       const game = await GameState.fromPersistedGameState(persistedGame, cardRepository);
-      setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName });
+      setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
       const expectedVersion = game.getStateVersion();
       const libraryCards = game.listLibrary();
 
@@ -792,7 +792,7 @@ export function createApp(
       }
 
       const game = await GameState.fromPersistedGameState(persistedGame, cardRepository);
-      setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName });
+      setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
       const modalHtml = formatTableModalHtmlFragment(game);
       res.send(modalHtml);
     } catch (error) {
@@ -816,7 +816,7 @@ export function createApp(
       }
 
       const game = await GameState.fromPersistedGameState(persistedGame, cardRepository);
-      setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName });
+      setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
 
       const expectedVersionStr = req.query["expected-version"];
       if (expectedVersionStr) {
@@ -1207,7 +1207,7 @@ export function createApp(
         return;
       }
       const game = await GameState.fromPersistedGameState(persistedGame, cardRepository);
-      setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName });
+      setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
       const modalHtml = formatHistoryModalHtmlFragment(game);
       res.send(modalHtml);
     } catch (error) {
@@ -1226,7 +1226,7 @@ export function createApp(
         res.status(404).send(`<div>Game ${gameId} not found</div>`);
         return;
       }
-      setCommonSpanAttributes({ tableName: persistedGame.tableName, playerName: persistedGame.playerName });
+      setCommonSpanAttributes({ tableName: persistedGame.tableName, playerName: persistedGame.playerName, seatId: persistedGame.seatId });
       const modalHtml = formatDebugStateModalHtmlFragment(persistedGame);
       res.send(modalHtml);
     } catch (error) {
@@ -1250,7 +1250,7 @@ export function createApp(
         ensureGameSpineSubscription(gameId, persistedGame.spineTableId, persistedGame.seatId, persistedGame.events, { persistStatePort, cardRepository }, spineEventsPort);
       }
       const game = await GameState.fromPersistedGameState(persistedGame, cardRepository);
-      setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName });
+      setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
       const html = formatActiveGameHtmlSection(game);
       res.send(html);
     } catch (error) {
