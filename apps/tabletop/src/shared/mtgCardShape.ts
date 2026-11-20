@@ -1,6 +1,6 @@
 import { createShapeId, createShapePropsMigrationIds, createShapePropsMigrationSequence, RecordProps, TLShape, TLShapeId } from "@tldraw/tlschema";
 import { T } from "@tldraw/validate";
-import type { CardSource } from "./cardSource.js";
+import { CARD_SOURCES, type CardSource } from "./cardSource.js";
 
 export interface MtgCardShapeProps {
   w: number;
@@ -39,7 +39,7 @@ export const mtgCardShapeProps: RecordProps<MtgCardShape> = {
   h: T.nonZeroNumber,
   instanceId: T.string,
   cardDefinitionId: T.string,
-  cardSource: T.literalEnum("scryfall", "archidekt-custom"),
+  cardSource: T.literalEnum(...CARD_SOURCES),
   cardName: T.string,
   frontImageUrl: T.string,
   backImageUrl: T.string.nullable(),

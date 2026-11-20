@@ -1,5 +1,20 @@
 import { describe, it, expect } from "vitest";
-import { cardSourceOf, cardSpanAttributes } from "../src/shared/cardSource";
+import { cardSourceOf, cardSpanAttributes, isCardSource } from "../src/shared/cardSource";
+
+describe("isCardSource", () => {
+  it("accepts each source in the contract's enum", () => {
+    expect(isCardSource("scryfall")).toBe(true);
+    expect(isCardSource("archidekt-custom")).toBe(true);
+  });
+
+  it("rejects anything else", () => {
+    expect(isCardSource("mtgjson")).toBe(false);
+    expect(isCardSource("")).toBe(false);
+    expect(isCardSource(undefined)).toBe(false);
+    expect(isCardSource(null)).toBe(false);
+    expect(isCardSource(7)).toBe(false);
+  });
+});
 
 describe("cardSourceOf", () => {
   it("defaults to scryfall when absent", () => {

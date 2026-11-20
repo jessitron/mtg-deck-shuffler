@@ -158,6 +158,23 @@ describe("POST /api/tables/:tableName/cards/return", () => {
     expect(response.status).toBe(400);
   });
 
+  it("returns 400 for a cardSource outside the enum, without calling the Spine", async () => {
+    fakeSpine = createFakeSpineServer();
+    const spinePort = await fakeSpine.listen();
+    process.env.SPINE_URL = `http://localhost:${spinePort}`;
+
+    seedRoom("Portal Test Bad Source", "seat-bad-source", "Jess");
+    const response = await postReturn("Portal Test Bad Source", {
+      seatId: "seat-bad-source",
+      cardDefinitionId: "11111111-1111-4111-8111-111111111111",
+      cardSource: "mtgjson",
+      gameCardIndex: 3,
+    });
+
+    expect(response.status).toBe(400);
+    expect(fakeSpine.receivedRequests).toHaveLength(0);
+  });
+
   it("returns 404 for a seat that hasn't joined this table", async () => {
     seedRoom("Portal Test D", "seat-d", "Jess");
     const response = await postReturn("Portal Test D", {

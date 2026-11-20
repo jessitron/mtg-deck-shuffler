@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Gatekeeper: cards/return checks cardSource</title></head>
+<body>
+<h1>Gatekeeper: the Tabletop's card-return endpoint checks <code>cardSource</code></h1>
+
+<section id="status" class="status">
+<h2>Status</h2>
+<p class="status-value">merged-ready</p>
+<p class="status-why">The endpoint answers 400 on a bad <code>cardSource</code>; Tabletop and Shuffler suites are green.</p>
+</section>
+
+<section id="story" class="story">
+<h2>Story</h2>
+<p><strong>Why:</strong> On 2026-10-06, when the Archidekt custom-cards work finished, its plan was dropped and three follow-ups went into the inbox. One was this: the Tabletop's <code>POST /api/tables/:tableName/cards/return</code> (the call a browser makes when a player drops a card onto their library) passed whatever <code>cardSource</code> it got on to the Spine. A value outside the contract's enum (<code>scryfall</code>, <code>archidekt-custom</code>) got rejected by the Spine, and the Tabletop answered 502, "the Spine did not confirm". That blames the Spine for a bad request.</p>
+<p><strong>What:</strong> The endpoint now checks <code>cardSource</code> against the enum after it checks the required fields, before it looks up the table. A bad value gets a 400 that names the allowed values, and nothing goes to the Spine. A missing value still means <code>scryfall</code>, because a browser tab loaded before the field existed doesn't send it; today's client (<code>src/client/shapes/cardSwallow.ts</code>) always sends one. The list of sources now lives in one place, <code>CARD_SOURCES</code> in <code>apps/tabletop/src/shared/cardSource.ts</code>, and the card shape's validator reads it too.</p>
+<p><strong>So what:</strong> Players see no change; the browser never sent a bad value. For someone working on the Tabletop, a 502 from this endpoint now means the Spine failed, and a malformed request shows up as a 400 in the Tabletop's own traces instead of as a Spine rejection.</p>
+</section>
+
+<section id="needs-jess" class="needs-jess">
+<h2>Needs Jess</h2>
+<p>Nothing.</p>
+</section>
+
+<section id="guesses" class="guesses">
+<h2>Guesses</h2>
+<div id="guess-null-means-scryfall" class="guess">
+  <p><strong>Guess:</strong> <code>cardSource: null</code> is treated like an absent field and becomes <code>scryfall</code>, not a 400.</p>
+  <p><strong>Why:</strong> <code>cardSourceOf</code> in <code>apps/tabletop/src/shared/cardSource.ts</code> already reads null as scryfall, so the endpoint agrees with the rest of the ship. No caller sends null.</p>
+  <p><strong>If wrong:</strong> in <code>apps/tabletop/src/server/cardReturned.ts</code>, replace <code>body.cardSource ?? "scryfall"</code> with a check that only <code>undefined</code> defaults.</p>
+</div>
+</section>
+
+<section id="result" class="result">
+<h2>Result</h2>
+<ul>
+<li><code>ff07a5a8</code> Tabletop cards/return answers 400 on a cardSource outside the enum</li>
+<li><code>e14faad0</code> away: gatekeeper page, working</li>
+</ul>
+<p>Tests: Tabletop <code>npx vitest run</code>, 257 passed in 29 files (new: a bad-source 400 that reaches no Spine, and <code>isCardSource</code> cases). Root <code>npm test</code> (Shuffler Jest), 459 passed in 59 suites. Server typecheck clean.</p>
+<p>For a user: no visible change. The new test failed first with a 200 against the fake Spine, which accepts anything; the real Spine is what turned it into a 502.</p>
+</section>
+
+<section id="diff" class="diff">
+<h2>Diff</h2>
+<!-- coordinator: diff -->
+</section>
+
+<section id="gotchas" class="gotchas">
+<h2>Gotchas</h2>
+<ul><li>The worktree has no <code>node_modules</code>, but <code>npx vitest</code> still works because Node resolves up into the main checkout's <code>node_modules</code>. It saved an install here; it would hide a dependency change made in the worktree.</li></ul>
+</section>
+
+<section id="new-yaks" class="new-yaks">
+<h2>New yaks</h2>
+<ul><li>None.</li></ul>
+</section>
+</body>
+</html>
