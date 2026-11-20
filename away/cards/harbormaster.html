@@ -1,0 +1,8 @@
+<section class="card" id="card-harbormaster">
+  <h2>Tabletop browser tests run while the fleet is up</h2>
+  <p><strong>Why:</strong> You filed this on Nov 1. The Tabletop's Playwright run starts a fake Spine on 4600, where <code>./run</code> keeps the real one, so with the fleet up every spec failed and you had to stop the fleet to test.</p>
+  <p><strong>What changed:</strong> The Tabletop's Playwright script puts its fake Spine on port 4683, clear of the real one. Leave <code>./run</code> up and test beside it. Bonus: test card events no longer reach the local Spine that <code>./run</code> started.</p>
+  <p><strong>How we know:</strong> With 4600 held, the old script failed on the port; the new one passed all 74 specs.</p>
+  <p><strong>Needs you:</strong> Nothing.</p>
+  <p class="record"><a href="../harbormaster.html">the record</a> · merge <code>eb33b652</code></p>
+</section>
