@@ -1,6 +1,7 @@
 
 import { test, expect } from '@playwright/test';
 import { seedPrep, startGame } from './seedGame.js';
+import { expectHtmxProcessed } from './htmxReady.js';
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:3001';
 
@@ -65,6 +66,7 @@ test.describe('Table mode', () => {
     const playButton = page.locator('.card-modal-overlay').getByRole('button', { name: 'Play', exact: true });
     await expect(playButton).toBeVisible({ timeout: 5000 });
     await expect(playButton).toHaveClass(/table-play-button/);
+    await expectHtmxProcessed(playButton);
     await playButton.click();
 
     // The play succeeds locally regardless — no blocking modal, hand shrinks,
@@ -84,6 +86,7 @@ test.describe('Table mode', () => {
     const faceDownButton = page.locator('.card-modal-overlay button:has-text("Play Face Down")');
     await expect(faceDownButton).toBeVisible({ timeout: 5000 });
     await expect(faceDownButton).toHaveClass(/table-face-down-button/);
+    await expectHtmxProcessed(faceDownButton);
     await faceDownButton.click();
 
     // Same as a plain "Play": succeeds locally regardless of the Spine, hand shrinks,
@@ -101,6 +104,7 @@ test.describe('Table mode', () => {
     const faceDownButton = page.locator('.card-modal-overlay button:has-text("Play Face Down")');
     await expect(faceDownButton).toBeVisible({ timeout: 5000 });
     await expect(faceDownButton).toHaveClass(/play-face-down-button/);
+    await expectHtmxProcessed(faceDownButton);
 
     // The modal closes itself right after the POST completes (hx-on::after-request), so
     // the button's own text/disabled feedback is a race we can't assert reliably here —

@@ -56,7 +56,15 @@ export function formatDebugStateModalHtmlFragment(persistedGameState: PersistedG
           function copyDebugJson(button) {
             const jsonElement = button.nextElementSibling.nextElementSibling;
             const text = jsonElement.textContent;
-            navigator.clipboard.writeText(text).then(function() {
+            window.Hny.inSpanAsync("mtg-deck-shuffler-web", "copy debug state to clipboard", async function(span) {
+              span.setAttribute("app.text.length", text.length);
+              try {
+                await navigator.clipboard.writeText(text);
+              } catch (err) {
+                span.setAttributes({ error: true, "exception.type": err.name, "exception.message": err.message });
+                throw err;
+              }
+            }).then(function() {
               const originalText = button.textContent;
               button.textContent = 'Copied!';
               button.style.backgroundColor = '#28a745';
@@ -64,8 +72,7 @@ export function formatDebugStateModalHtmlFragment(persistedGameState: PersistedG
                 button.textContent = originalText;
                 button.style.backgroundColor = '#007acc';
               }, 2000);
-            }).catch(function(err) {
-              console.error('Failed to copy text: ', err);
+            }).catch(function() {
               alert('Failed to copy to clipboard');
             });
           }

@@ -66,7 +66,7 @@ Honeycomb shows you why."
 | Ship | Wiring |
 |---|---|
 | Shuffler server | `apps/shuffler/src/tracing.ts` (NodeSDK, ESM `register(...hook.mjs)` + `node --import`; `fs` off; Express middleware spans off; `ignoreIncomingRequestHook` via `game-events-route-filter.ts`; `ParentBasedSampler` over `telemetry-sampler.ts`; `logRecordProcessors`; `installShutdownHandlers` from `shutdownHooks.ts`). Log: `src/log.ts`. Helpers in `src/tracing_util.ts`: `setCommonSpanAttributes` (`CommonAttributes`), `stampRouteParamsOnSpan`, `markCurrentSpanAsError`. All game-mutation routes go through `apply-game-command.ts`, which stamps errors and `table.name`/`player.name`. |
-| Shuffler browser | One bootstrap: `formatHtmlHead()` in `src/view/common/html-layout.ts` (EJS pages via `views/partials/head.ejs`). Vendored `public/hny.js` (auto-instruments fetch, XHR, document load, clicks). Service `mtg-deck-shuffler-web`. |
+| Shuffler browser | One bootstrap: `formatHtmlHead()` in `src/view/common/html-layout.ts` (EJS pages via `views/partials/head.ejs`). Vendored `public/hny.js` (auto-instruments fetch, XHR, document load, clicks). Service `mtg-deck-shuffler-web`. Manual span: `window.Hny.inSpanAsync(...)` (sets status ERROR + `recordException`; the caller stamps the three attributes, as in `src/view/debug/state-copy.ts`). |
 | Tabletop server | `apps/tabletop/src/server/tracing.ts` (same shape as the Shuffler: ESM hook, middleware spans off, own `telemetry-sampler.ts`, logs, shutdown hook). Log: `src/server/log.ts`. Manual spans in `seatJoined.ts`, `cardArrival.ts`, `server.ts` (`ws connect`), `spineEventDispatch.ts`. |
 | Tabletop browser | `src/client/observability/index.ts` — the fleet's one wrapper: `initTracing()` (config from `/otel-config.json`; registers fetch/XHR instrumentation with `ignoreUrls` from `buildExportDestinationIgnoreUrls`), `inSpan()`, `setGlobalAttrs()`, `currentTraceparent()` (for the WebSocket URI only), `logError()`. Collector: `k8s/collector.yaml`; locally `otel-collector-local.yaml` or `ALLOW_BROWSER_DIRECT_HONEYCOMB=true`. Store-diff spans: `usePhysicsAnnouncements.ts`, `useCardArrivalSpans.ts`, `useReconnectSpans.ts`. |
 | Spine | `services/spine/config/telemetry.rb` (Rack + Net::HTTP instrumentation, inline `KeepItDownSampler`). `app.rb` mounts Rack middleware explicitly and stamps attributes via `current_span` / `mark_span_failed`. No logs pipeline (`OTEL_LOGS_EXPORTER: none`). Admin page vendors `public/hny.js`, service `mtg-spine-admin`. |
@@ -214,6 +214,8 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
 - Pure, unit-tested pieces: `telemetry-sampler.test.ts` (both Node ships),
   `game-events-route-filter.test.ts`, `observability.test.ts` (ignore-URL shapes), the two
   `html-layout-*` tests (eval the real bootstrap string), each ship's `log.ts` test.
+- Shuffler browser span assertions: `page.route('**/v1/traces', ...)` catches the OTLP JSON
+  export and fulfils it (model: `verify-debug-copy-span.spec.ts`; skips with no browser key).
 - Spine span assertions: mix in `CapturesSpans` (`services/spine/test/test_helper.rb`), read
   `finished_spans`. Don't stand up a second exporter.
 - Live proof: run the fleet with `.be` sourced, then query env `local` through
