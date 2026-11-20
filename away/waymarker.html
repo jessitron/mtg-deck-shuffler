@@ -5,8 +5,8 @@
 <h1>Waymarker: seat.id on every game span in the Shuffler</h1>
 
 <section id="status" class="status">
-  <p class="status-value">working</p>
-  <p class="status-why">Code and unit test in; Playwright suite running.</p>
+  <p class="status-value">merged-ready</p>
+  <p class="status-why">Code and unit test in; Jest and Playwright suites green.</p>
 </section>
 
 <section id="story" class="story">
@@ -38,7 +38,20 @@
 </section>
 
 <section id="result" class="result">
-  <p>Pending.</p>
+  <p>Commit <code>0cd2a167</code> "Stamp seat.id on every game-scoped Shuffler span", plus a small commit for this page's final status.</p>
+  <ul>
+    <li><code>npm test</code> from the root (the Shuffler's Jest suite): 59 suites, 461 tests passed. The two new <code>seat.id</code> cases in <code>apps/shuffler/test/tracing_util.test.ts</code> failed first, then passed.</li>
+    <li><code>apps/shuffler/verify.sh</code> (Playwright): 89 passed, 3 skipped (the three-ship specs, skipped as on earlier runs), 0 failed.</li>
+  </ul>
+  <p><strong>For the coordinator to check in Honeycomb</strong> (team <code>modernity</code>, environment <code>local</code>, dataset <code>mtg-deck-shuffler</code>):</p>
+  <ol>
+    <li>From the repo root on main: <code>./run</code> (starts Spine, Shuffler on :3344, Tabletop).</li>
+    <li>Open <code>http://localhost:3344</code>, choose any precon deck, and on the prepare page fill in a table name and a player name. Start the game.</li>
+    <li>On the game page: click Draw, play a card, open the library modal.</li>
+    <li>Query: <code>WHERE seat.id exists</code>, <code>GROUP BY name, seat.id</code>, last 30 minutes. Before this change only the <code>POST /start-game</code> request span carried <code>seat.id</code>. Now the <code>GET /game/:gameId</code>, <code>POST /draw/:gameId</code>, <code>POST /play-card/...</code>, <code>GET /library-modal/:gameId</code> and <code>GET /game-section/:gameId</code> spans carry the same <code>seat.id</code> value.</li>
+    <li>Cross-ship: take that <code>seat.id</code> value and query the Tabletop's dataset with <code>WHERE seat.id = &lt;value&gt;</code>; its card-arrival spans carry the same id.</li>
+  </ol>
+  <p>For a user: nothing visible changes.</p>
 </section>
 
 <section id="diff" class="diff">
@@ -46,7 +59,7 @@
 </section>
 
 <section id="gotchas" class="gotchas">
-  <ul><li>None yet.</li></ul>
+  <ul><li>The old <code>tracing_util.test.ts</code> used <code>jest.spyOn</code> on the tracing library, a mock. Exporting the pure mapping function made the test simple and mock-free; other span helpers could follow that pattern.</li></ul>
 </section>
 
 <section id="new-yaks" class="new-yaks">
