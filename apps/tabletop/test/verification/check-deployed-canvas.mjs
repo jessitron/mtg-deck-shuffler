@@ -5,7 +5,7 @@
  * tldraw >= 4 decides "production" from the URL alone — any HTTPS non-loopback
  * hostname — and 5 seconds after load it replaces an unlicensed production
  * editor with a hidden <div data-testid="tl-license-expired">. A blank page.
- * localhost is always "development", so verify.sh (port 5183, http, loopback)
+ * localhost is always "development", so verify.sh (http, loopback)
  * is STRUCTURALLY BLIND to this whole failure mode. The only place it can be
  * observed is the deployed host, so this check takes a URL and is run by
  * deploy.sh after the rollout.

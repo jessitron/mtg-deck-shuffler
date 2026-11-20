@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Run Tabletop verification tests with server lifecycle management, mirroring
-# apps/shuffler/verify.sh: build, start on port 5183, run Playwright, shut down.
+# apps/shuffler/verify.sh: build, start a server on a free port, run Playwright, shut down.
 
 set -e
 
@@ -9,6 +9,12 @@ set -e
 # clock in bash on macOS, and millis is what OTel reads a bare number as.
 now_ms() {
     node -e 'console.log(Date.now())'
+}
+
+# A port the OS says is free right now. Parallel worktrees each run verify.sh,
+# so fixed ports would collide; VERIFY_PORT / VERIFY_SPINE_PORT override.
+free_port() {
+    node -e 'const s=require("net").createServer().listen(0,()=>{console.log(s.address().port);s.close()})'
 }
 
 # Phase boundaries for the harness spans. The reporter turns these into
@@ -43,13 +49,16 @@ fi
 # The fake Spine (test/verification/support/fakeSpine.ts) listens wherever SPINE_URL
 # points, and so does this server. Not 4600: the fleet's ./run puts a real Spine there,
 # and this server must neither collide with it nor send test events into it.
-export SPINE_URL="http://localhost:4683"
+VERIFY_PORT="${VERIFY_PORT:-$(free_port)}"
+VERIFY_SPINE_PORT="${VERIFY_SPINE_PORT:-$(free_port)}"
+export SPINE_URL="http://localhost:$VERIFY_SPINE_PORT"
+export TABLETOP_BASE_URL="http://localhost:$VERIFY_PORT"
 
-echo -e "${YELLOW}Starting tabletop server on port 5183...${NC}"
+echo -e "${YELLOW}Starting tabletop server on port $VERIFY_PORT (fake Spine on $VERIFY_SPINE_PORT)...${NC}"
 # Verification specs seed cards via the test-only /test/tables/:tableSlug/cards route
 # (helpers.ts, and several specs directly) — never mounted without this.
 VERIFY_SERVER_START_MS=$(now_ms)
-PORT=5183 ENABLE_TEST_SEED_ROUTE=true node --import ./dist/server/tracing.js dist/server/server.js &
+PORT=$VERIFY_PORT ENABLE_TEST_SEED_ROUTE=true node --import ./dist/server/tracing.js dist/server/server.js &
 SERVER_PID=$!
 
 cleanup() {
@@ -63,7 +72,7 @@ trap cleanup EXIT INT TERM
 
 echo -e "${YELLOW}Waiting for server to be ready...${NC}"
 for i in {1..20}; do
-    if curl -s http://localhost:5183/health > /dev/null 2>&1; then
+    if curl -s "$TABLETOP_BASE_URL/health" > /dev/null 2>&1; then
         VERIFY_SERVER_READY_MS=$(now_ms)
         echo -e "${GREEN}Server is ready!${NC}"
         break
