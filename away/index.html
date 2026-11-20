@@ -15,7 +15,7 @@
 <body>
 <h1>Away mode</h1>
 <h2>Round 1</h2>
-<p>You said "do an away mode run," and picked six tasks: four ran, one was already done, and one waits on you below. All four landed, plus a follow-up the run turned up, so five landed in all.</p>
+<p>You said "do an away mode run," and picked six tasks: four ran, one was already done, and one waits on you below. All four landed, along with a follow-up the run turned up; the first card below covers that task and its follow-up.</p>
 
 <section class="card" id="card-verify-ports">
   <h2>Tabletop browser tests run beside the fleet, and beside each other</h2>
@@ -40,7 +40,7 @@
   <p><strong>Why:</strong> Games and preps saved in an old format can't load. The game and prep pages answer 410, "Too Old to Load", but the library search modals answered a generic 500 and logged an error in Honeycomb. The owner that guards library search flagged the gap in an October review.</p>
   <p><strong>What changed:</strong> Both modals answer 410 with the pages' "older, incompatible format" message; Honeycomb sees a span attribute, no error. Players see no change. The yak said 404; the agent chose 410 to match the pages.</p>
   <p><strong>How we know:</strong> A new Playwright test ages a game and a prep in the database and gets 410 from both modals.</p>
-  <p><strong>Needs you:</strong> Nothing, unless you meant 404.</p>
+  <p><strong>Needs you:</strong> Nothing. A 404 would change no screen; it would differ in the status code and in Honeycomb.</p>
   <p class="record"><a href="bookkeeper.html">the record</a> · merge <code>4cf78292</code></p>
 </section>
 
@@ -63,21 +63,21 @@
 <div id="ask-honeycomb-mcp" class="ask">
   <h3>Let Claude into Honeycomb so it can see seat.id on real traces</h3>
   <p><strong>How it got here:</strong> The seat.id card above says Shuffler spans now carry <code>seat.id</code>, the attribute that lets you follow one seat across the Shuffler, Tabletop, and Spine. Unit tests and the Playwright suite say so. The coordinator wanted to see it in Honeycomb too, but the <code>honeycomb-modernity</code> MCP server (the connection that lets Claude query your Honeycomb team) isn't authorized in this Claude session, so it couldn't look.</p>
-  <p><strong>I recommend:</strong> In Claude Code, run <code>/mcp</code>, pick <code>honeycomb-modernity</code>, and sign in (a minute). Then tell the coordinator. It will start the fleet on your machine, play a few moves at a table, and query the <code>local</code> environment for Shuffler spans with <code>seat.id</code>.</p>
+  <p><strong>I recommend:</strong> In Claude Code, run <code>/mcp</code>, pick <code>honeycomb-modernity</code>, and sign in (a minute). Then tell this Claude session (the one that ran the away mode). It will start the fleet on your machine, play a few moves at a table, and query the <code>local</code> environment for Shuffler spans with <code>seat.id</code>.</p>
   <p><strong>If you do nothing:</strong> The tests say it works, but no one has seen it in Honeycomb.</p>
 </div>
 
 <div id="ask-shuffler-console" class="ask">
   <h3>Two console messages left in the Shuffler's browser code</h3>
   <p><strong>How it got here:</strong> A yak asks to move the Shuffler's last two <code>console</code> calls onto telemetry. Both run in the player's browser, inside scripts the server writes into the page, and the Shuffler's logger runs on the server alone, so the run held the yak for you. One is a warning, "Honeycomb browser tracing disabled", printed when the page has no Honeycomb key; it fires when there is no tracing to send it to. The other is an error, "Failed to copy text", printed when the Copy button in the debug game-state modal can't write to the clipboard.</p>
-  <p><strong>The choice:</strong> For the copy error, (a) wrap the copy in a browser span, the way the game page's "copy card to clipboard" does with <code>Hny.inSpanAsync</code>: when the copy fails, that span records the exception and shows as an error in Honeycomb. Or (b) wait until the Shuffler can send logs from the browser, which is the fleet-is-observable owner's ground and a bigger job.</p>
-  <p><strong>I recommend:</strong> Leave the warning as <code>console</code>, since a page with tracing off has nowhere else to send it. Take (a) for the copy error: it uses what every page already loads, and the debug modal needs nothing more. Then close the yak. Say "go" and an agent will do it.</p>
+  <p><strong>The choice:</strong> For the copy error, (a) wrap the copy in a browser span, the way the game page's "copy card to clipboard" does with <code>Hny.inSpanAsync</code>: when the copy fails, that span records the exception and shows as an error in Honeycomb; an agent makes the change, keeps the warning as <code>console</code>, and closes the yak. Or (b) wait until the Shuffler can send logs from the browser, which is the fleet-is-observable owner's ground and a bigger job: nothing changes now, the yak stays open until the browser can send logs. Reply "a" or "b" to this Claude session.</p>
+  <p><strong>I recommend:</strong> (a). Leave the warning as <code>console</code>, since a page with tracing off has nowhere else to send it. For the copy error, (a) uses what every page already loads, and the debug modal needs nothing more.</p>
   <p><strong>If you do nothing:</strong> The yak stays open. Nothing breaks.</p>
 </div>
 
 <h2>New yaks</h2>
 <ul>
-  <li>Let the Shuffler's Jest tests load the app, so a test can hit a route with fakes instead of needing a browser test. <code>shuffler-app-loads-under-jest</code></li>
+  <li>Let the Shuffler's Jest tests load the app, so a test can hit a route with fakes instead of needing a browser test. Needs nothing from you now. <code>shuffler-app-loads-under-jest</code></li>
 </ul>
 
 <h2>For the record</h2>
