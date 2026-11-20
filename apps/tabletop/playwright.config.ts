@@ -2,9 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./test/verification",
-  // A minimal fake Spine on the default SPINE_URL port (4600): verify.sh's server has no
-  // real Spine to talk to, and the library-portal swallow (ticket 12) needs a 2xx to
-  // complete its send-then-commit flow.
+  // A minimal fake Spine on SPINE_URL's port, which verify.sh sets for its server too:
+  // that server has no real Spine to talk to, and the library-portal swallow needs a 2xx
+  // to complete its send-then-commit flow.
   globalSetup: "./test/verification/support/globalSetup.ts",
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
