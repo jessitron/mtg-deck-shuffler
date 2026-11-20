@@ -1,0 +1,8 @@
+<section class="card" id="card-waymarker">
+  <h2>Shuffler spans carry seat.id, so you can follow one seat across ships</h2>
+  <p><strong>Why:</strong> You filed this in October. The Shuffler set <code>seat.id</code> once, on the join request; its other game spans had only <code>game.game_id</code>, so a seat's trail in Honeycomb stopped at the Shuffler.</p>
+  <p><strong>What changed:</strong> Every game span in the Shuffler that stamps <code>table.name</code> now stamps <code>seat.id</code> too: card moves, the game page, the game section refresh, and the modals. Spans that send a card to the Spine gain <code>player.name</code>. Solo games have no seat and stamp none. Nothing changes on screen.</p>
+  <p><strong>How we know:</strong> Two new unit tests (seat.id stamped; absent for solo) failed, then passed; Jest and Playwright suites green.</p>
+  <p><strong>Needs you:</strong> Nothing.</p>
+  <p class="record"><a href="../waymarker.html">the record</a> · merge <code>22a66e22</code></p>
+</section>
