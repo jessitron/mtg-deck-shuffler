@@ -70,16 +70,12 @@
 
 <h2>What needs you</h2>
 
-<div id="ask-chrome" class="ask">
-  <h3>Connect Chrome so Claude can see the Copy JSON span in Honeycomb</h3>
-  <p><strong>How it got here:</strong> The Copy JSON card above adds a browser span. Browser spans only come from a real browser, and the test runs don't send them, so seeing it in Honeycomb takes a click in Chrome. The Claude extension wasn't connected.</p>
-  <p><strong>I recommend:</strong> Connect the Claude in Chrome extension and tell this Claude session. It will click Copy JSON once as normal and once with a forced failure, then query the <code>local</code> environment.</p>
-  <p><strong>If you do nothing:</strong> A Playwright test shows the span; no one has seen it in Honeycomb.</p>
-</div>
+<p>Nothing.</p>
 
 <h2>Answered</h2>
 <ul>
   <li>Honeycomb: you connected it. Shuffler spans for the game page, game section, card modal, and card moves carry <code>seat.id</code> in <code>local</code>.</li>
+  <li>Chrome: you connected it. Copy JSON makes a <code>copy debug state to clipboard</code> span in <code>local</code>; a forced clipboard failure makes one with <code>error=true</code> and the exception message.</li>
   <li>Console messages: you chose (a). It's done; see the Copy JSON card.</li>
 </ul>
 
