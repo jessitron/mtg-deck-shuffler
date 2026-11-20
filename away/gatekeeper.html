@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Gatekeeper: cards/return checks cardSource</title></head>
+<body>
+<h1>Gatekeeper: the Tabletop's card-return endpoint checks <code>cardSource</code></h1>
+
+<section id="status" class="status">
+<h2>Status</h2>
+<p class="status-value">working</p>
+<p class="status-why">Writing the failing test.</p>
+</section>
+
+<section id="story" class="story">
+<h2>Story</h2>
+<p><strong>Why:</strong> On 2026-10-06, when the Archidekt custom-cards work finished, its plan was dropped and three follow-ups went into the inbox. One was this: the Tabletop's <code>POST /api/tables/:tableName/cards/return</code> (the call a browser makes when a player drops a card onto their library) passed whatever <code>cardSource</code> it got on to the Spine. A value outside the contract's enum (<code>scryfall</code>, <code>archidekt-custom</code>) got rejected by the Spine, and the Tabletop answered 502, "the Spine did not confirm". That blames the Spine for a bad request.</p>
+</section>
+
+<section id="needs-jess" class="needs-jess">
+<h2>Needs Jess</h2>
+<p>Nothing.</p>
+</section>
+
+<section id="guesses" class="guesses">
+<h2>Guesses</h2>
+<p>None yet.</p>
+</section>
+
+<section id="result" class="result">
+<h2>Result</h2>
+<p>Not yet.</p>
+</section>
+
+<section id="diff" class="diff">
+<h2>Diff</h2>
+<!-- coordinator: diff -->
+</section>
+
+<section id="gotchas" class="gotchas">
+<h2>Gotchas</h2>
+<ul></ul>
+</section>
+
+<section id="new-yaks" class="new-yaks">
+<h2>New yaks</h2>
+<ul></ul>
+</section>
+</body>
+</html>
