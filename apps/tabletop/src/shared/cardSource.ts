@@ -1,5 +1,10 @@
 /** Where a card definition comes from. Absent on the wire means "scryfall". */
-export type CardSource = "scryfall" | "archidekt-custom";
+export const CARD_SOURCES = ["scryfall", "archidekt-custom"] as const;
+export type CardSource = (typeof CARD_SOURCES)[number];
+
+export function isCardSource(value: unknown): value is CardSource {
+  return (CARD_SOURCES as readonly unknown[]).includes(value);
+}
 
 export function cardSourceOf(card: { cardSource?: CardSource | null }): CardSource {
   return card.cardSource ?? "scryfall";
