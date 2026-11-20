@@ -1,8 +1,8 @@
-<section class="card" id="card-harbormaster">
-  <h2>Tabletop browser tests run while the fleet is up</h2>
-  <p><strong>Why:</strong> You filed this on Nov 1. The Tabletop's Playwright run starts a fake Spine on 4600, where <code>./run</code> keeps the real one, so with the fleet up every spec failed and you had to stop the fleet to test.</p>
-  <p><strong>What changed:</strong> The Tabletop's Playwright script puts its fake Spine on port 4683, clear of the real one. Leave <code>./run</code> up and test beside it. Bonus: test card events no longer reach the local Spine that <code>./run</code> started.</p>
-  <p><strong>How we know:</strong> With 4600 held, the old script failed on the port; the new one passed all 74 specs.</p>
+<section class="card" id="card-verify-ports">
+  <h2>Tabletop browser tests run beside the fleet, and beside each other</h2>
+  <p><strong>Why:</strong> You filed it Nov 1: the Tabletop's <code>verify.sh</code> put a fake Spine on 4600, where <code>./run</code> keeps the real one, so with the fleet up every spec failed. The first fix used fixed ports; that agent saw parallel worktrees would still collide, and filed the follow-up.</p>
+  <p><strong>What changed:</strong> Each <code>verify.sh</code> run asks the OS for two free ports, Tabletop server and fake Spine, and prints them at startup. Leave <code>./run</code> up; worktrees can test side by side. <code>VERIFY_PORT</code> and <code>VERIFY_SPINE_PORT</code> pin them. Test card events stay out of your local Spine.</p>
+  <p><strong>How we know:</strong> With 4600 held, 74 of 74 specs passed; two worktrees ran it at the same time, each 74 of 74.</p>
   <p><strong>Needs you:</strong> Nothing.</p>
-  <p class="record"><a href="../harbormaster.html">the record</a> · merge <code>eb33b652</code></p>
+  <p class="record"><a href="../harbormaster.html">the record</a>, <a href="../ferryman.html">and its follow-up</a> · merges <code>eb33b652</code>, <code>bca06bd3</code></p>
 </section>
