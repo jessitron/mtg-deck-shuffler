@@ -53,6 +53,16 @@
   <p class="record"><a href="gatekeeper.html">the record</a> · merge <code>7444d0e3</code></p>
 </section>
 
+<section class="card" id="card-lamplighter">
+  <h2>A failed debug Copy JSON now shows up in Honeycomb</h2>
+  <p><strong>Why:</strong> Two Shuffler browser messages went to the console, where Honeycomb never sees them. You chose (a).</p>
+  <p><strong>What changed:</strong> The State window's Copy JSON runs in a browser span, <code>copy debug state to clipboard</code> (service <code>mtg-deck-shuffler-web</code>), carrying the text length. A failed copy marks it as an error with the exception's type and message; the "Failed to copy" alert stays. The tracing-off warning stays on the console. The yak is done.</p>
+  <p><strong>How we know:</strong> A new Playwright test fakes a refusing clipboard and catches the span; it failed first, then passed.</p>
+  <p><strong>Needs you:</strong> Nothing.</p>
+  <p>Also: the Play Face Down test in the table-mode spec, failing on main, clicked before htmx wired the button; it waits for htmx now.</p>
+  <p class="record"><a href="lamplighter.html">the record</a> · merge <code>17a716fe</code></p>
+</section>
+
 <h2>Didn't run</h2>
 <ul>
   <li>Fix errors in the two-faced-cards owner docs: an earlier cleanup had fixed them, so the yak was closed.</li>
@@ -60,20 +70,18 @@
 
 <h2>What needs you</h2>
 
-<div id="ask-honeycomb-mcp" class="ask">
-  <h3>Let Claude into Honeycomb so it can see seat.id on real traces</h3>
-  <p><strong>How it got here:</strong> The seat.id card above says Shuffler spans now carry <code>seat.id</code>, the attribute that lets you follow one seat across the Shuffler, Tabletop, and Spine. Unit tests and the Playwright suite say so. The coordinator wanted to see it in Honeycomb too, but the <code>honeycomb-modernity</code> MCP server (the connection that lets Claude query your Honeycomb team) isn't authorized in this Claude session, so it couldn't look.</p>
-  <p><strong>I recommend:</strong> In Claude Code, run <code>/mcp</code>, pick <code>honeycomb-modernity</code>, and sign in (a minute). Then tell this Claude session (the one that ran the away mode). It will start the fleet on your machine, play a few moves at a table, and query the <code>local</code> environment for Shuffler spans with <code>seat.id</code>.</p>
-  <p><strong>If you do nothing:</strong> The tests say it works, but no one has seen it in Honeycomb.</p>
+<div id="ask-chrome" class="ask">
+  <h3>Connect Chrome so Claude can see the Copy JSON span in Honeycomb</h3>
+  <p><strong>How it got here:</strong> The Copy JSON card above adds a browser span. Browser spans only come from a real browser, and the test runs don't send them, so seeing it in Honeycomb takes a click in Chrome. The Claude extension wasn't connected.</p>
+  <p><strong>I recommend:</strong> Connect the Claude in Chrome extension and tell this Claude session. It will click Copy JSON once as normal and once with a forced failure, then query the <code>local</code> environment.</p>
+  <p><strong>If you do nothing:</strong> A Playwright test shows the span; no one has seen it in Honeycomb.</p>
 </div>
 
-<div id="ask-shuffler-console" class="ask">
-  <h3>Two console messages left in the Shuffler's browser code</h3>
-  <p><strong>How it got here:</strong> A yak asks to move the Shuffler's last two <code>console</code> calls onto telemetry. Both run in the player's browser, inside scripts the server writes into the page, and the Shuffler's logger runs on the server alone, so the run held the yak for you. One is a warning, "Honeycomb browser tracing disabled", printed when the page has no Honeycomb key; it fires when there is no tracing to send it to. The other is an error, "Failed to copy text", printed when the Copy button in the debug game-state modal can't write to the clipboard.</p>
-  <p><strong>The choice:</strong> For the copy error, (a) wrap the copy in a browser span, the way the game page's "copy card to clipboard" does with <code>Hny.inSpanAsync</code>: when the copy fails, that span records the exception and shows as an error in Honeycomb; an agent makes the change, keeps the warning as <code>console</code>, and closes the yak. Or (b) wait until the Shuffler can send logs from the browser, which is the fleet-is-observable owner's ground and a bigger job: nothing changes now, the yak stays open until the browser can send logs. Reply "a" or "b" to this Claude session.</p>
-  <p><strong>I recommend:</strong> (a). Leave the warning as <code>console</code>, since a page with tracing off has nowhere else to send it. For the copy error, (a) uses what every page already loads, and the debug modal needs nothing more.</p>
-  <p><strong>If you do nothing:</strong> The yak stays open. Nothing breaks.</p>
-</div>
+<h2>Answered</h2>
+<ul>
+  <li>Honeycomb: you connected it. Shuffler spans for the game page, game section, card modal, and card moves carry <code>seat.id</code> in <code>local</code>.</li>
+  <li>Console messages: you chose (a). It's done; see the Copy JSON card.</li>
+</ul>
 
 <h2>New yaks</h2>
 <ul>
@@ -81,6 +89,6 @@
 </ul>
 
 <h2>For the record</h2>
-<p><a href="gatekeeper.html">Gatekeeper</a> · <a href="bookkeeper.html">Bookkeeper</a> · <a href="harbormaster.html">Harbormaster</a> · <a href="ferryman.html">Ferryman</a> · <a href="waymarker.html">Waymarker</a>: where the guesses and gotchas live. Nothing here needs you.</p>
+<p><a href="gatekeeper.html">Gatekeeper</a> · <a href="bookkeeper.html">Bookkeeper</a> · <a href="harbormaster.html">Harbormaster</a> · <a href="ferryman.html">Ferryman</a> · <a href="waymarker.html">Waymarker</a> · <a href="lamplighter.html">Lamplighter</a>: where the guesses and gotchas live. Nothing here needs you.</p>
 </body>
 </html>
