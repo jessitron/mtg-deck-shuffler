@@ -46,6 +46,10 @@ MTG deck shuffler web app for remote Magic play. Loads precon Commander Decks fr
 
 - Use generators in `test/generators.ts` for Deck objects. For PersistedGameState, instantiate GameState with generated Deck and call methods.
 - (Fleet-wide rule, repeated here because it matters: no mocks, only fakes.)
+- **Jest can't import `src/app.ts`** (TS1343 on `import.meta`), so a test that hits a route
+  has to be a Playwright spec under `verify.sh`.
+- To test a span helper, export the pure function that maps inputs to attributes and test
+  that; don't `jest.spyOn` the tracing library.
 
 ## UI Style
 
