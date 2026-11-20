@@ -7,6 +7,7 @@ const SPAN_ATTRIBUTE_SESSION_ID = "session.id";
 const SPAN_ATTRIBUTE_DEV_MODE = "app.dev_mode";
 const SPAN_ATTRIBUTE_TABLE_NAME = "table.name";
 const SPAN_ATTRIBUTE_PLAYER_NAME = "player.name";
+const SPAN_ATTRIBUTE_SEAT_ID = "seat.id";
 
 export type CommonAttributes = Partial<{
   archidektDeckId: string; // TODO: should be sourceUrl from DeckProvenance
@@ -16,12 +17,13 @@ export type CommonAttributes = Partial<{
   devMode: boolean;
   tableName: string;
   playerName: string;
+  seatId: string;
 }>;
 
-function commonAttributesToSpanAttributes(attributes: CommonAttributes): Attributes {
+export function commonAttributesToSpanAttributes(attributes: CommonAttributes): Attributes {
   // these won't all be populated, and that's fine (undefined values are ignored;
   // a real `false` for devMode still gets stamped, so dev_mode=false is filterable.
-  // tableName/playerName are absent for solo games, so they simply don't get stamped)
+  // tableName/playerName/seatId are absent for solo games, so they simply don't get stamped)
   // tableName is lowercased here, at the point of stamping — the same table typed with
   // different casing must produce one span-attribute value, not fragment in Honeycomb.
   // The user-facing casing (GameState, persisted prep, page display) is untouched.
@@ -33,6 +35,7 @@ function commonAttributesToSpanAttributes(attributes: CommonAttributes): Attribu
     [SPAN_ATTRIBUTE_DEV_MODE]: attributes.devMode,
     [SPAN_ATTRIBUTE_TABLE_NAME]: attributes.tableName?.toLowerCase(),
     [SPAN_ATTRIBUTE_PLAYER_NAME]: attributes.playerName,
+    [SPAN_ATTRIBUTE_SEAT_ID]: attributes.seatId,
   };
 }
 
