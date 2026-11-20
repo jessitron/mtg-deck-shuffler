@@ -40,6 +40,11 @@ if [ -f .env ]; then
     source .env
 fi
 
+# The fake Spine (test/verification/support/fakeSpine.ts) listens wherever SPINE_URL
+# points, and so does this server. Not 4600: the fleet's ./run puts a real Spine there,
+# and this server must neither collide with it nor send test events into it.
+export SPINE_URL="http://localhost:4683"
+
 echo -e "${YELLOW}Starting tabletop server on port 5183...${NC}"
 # Verification specs seed cards via the test-only /test/tables/:tableSlug/cards route
 # (helpers.ts, and several specs directly) — never mounted without this.
