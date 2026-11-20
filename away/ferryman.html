@@ -8,12 +8,14 @@
 <h1>Ferryman: Tabletop <code>verify.sh</code> in parallel worktrees</h1>
 
 <section id="status" class="status">
-  <p class="status-value">working</p>
-  <p class="status-why">Replacing the fixed ports in <code>apps/tabletop/verify.sh</code> with free ones per run.</p>
+  <p class="status-value">merged-ready</p>
+  <p class="status-why">Free ports per run; two <code>verify.sh</code> runs from two worktrees passed side by side; all suites green.</p>
 </section>
 
 <section id="story" class="story">
   <p><strong>Why:</strong> Earlier in this away-mode run, the Harbormaster agent fixed the Tabletop's browser tests (<code>apps/tabletop/verify.sh</code>) so they run beside the fleet's <code>./run</code>: it moved the tests' fake Spine off 4600 to a fixed port, 4683. While doing it, Harbormaster saw the next clash and filed this yak: the test server on 5183 and the fake Spine on 4683 are still fixed, so two worktrees running <code>verify.sh</code> at once fight over both ports, and one run's tests can hit the other run's server. Parallel agent worktrees are how this repo works, so that clash is a matter of time.</p>
+  <p><strong>What:</strong> <code>verify.sh</code> now asks the operating system for two free ports at the start of each run, one for its Tabletop server and one for the fake Spine. It hands them on through <code>TABLETOP_BASE_URL</code> (where Playwright points the browser) and <code>SPINE_URL</code> (where the server sends and the fake Spine listens), so each port is chosen in one place. <code>VERIFY_PORT</code> and <code>VERIFY_SPINE_PORT</code> pin them when someone wants a fixed port. One spec, the fleet-palette check, had its own hard-coded 5183; it now follows Playwright's address like the rest.</p>
+  <p><strong>So what:</strong> any number of worktrees can run the Tabletop's browser tests at once, beside the fleet's <code>./run</code>, without stepping on each other or testing each other's servers. The startup line prints the ports it chose. The Shuffler's <code>verify.sh</code> did not need this: it already picks random ports per run.</p>
 </section>
 
 <section id="needs-jess" class="needs-jess">
@@ -21,11 +23,25 @@
 </section>
 
 <section id="guesses" class="guesses">
-  <p>None yet.</p>
+  <div id="guess-os-free-port" class="guess">
+    <p><strong>Guess:</strong> Ask the OS for a free port (listen on port 0 in a one-line Node script, read the port, close), with <code>VERIFY_PORT</code> / <code>VERIFY_SPINE_PORT</code> as overrides.</p>
+    <p><strong>Why:</strong> It avoids taken ports, where the Shuffler's random-number approach only makes a clash unlikely. A tiny race remains between closing the probe and the server binding; in practice the OS doesn't hand the same port out again that fast.</p>
+    <p><strong>If wrong:</strong> change <code>free_port</code> in <code>apps/tabletop/verify.sh</code>.</p>
+  </div>
+  <div id="guess-fleet-tokens-baseurl" class="guess">
+    <p><strong>Guess:</strong> <code>verify-fleet-tokens.spec.ts</code> drops its own <code>BASE_URL</code> variable and uses Playwright's <code>baseURL</code>.</p>
+    <p><strong>Why:</strong> Nothing in the repo set <code>BASE_URL</code> for the Tabletop; it only defaulted to 5183, which would have pointed this one spec at another run's server, or none.</p>
+    <p><strong>If wrong:</strong> restore the variable in <code>apps/tabletop/test/verification/verify-fleet-tokens.spec.ts</code>, defaulting to <code>TABLETOP_BASE_URL</code>.</p>
+  </div>
 </section>
 
 <section id="result" class="result">
-  <p>In progress.</p>
+  <ul>
+    <li><code>8d5c9665</code> away: Ferryman page, working on parallel verify.sh ports</li>
+    <li><code>66956d12</code> Tabletop verify.sh: free ports per run, so parallel worktrees don't collide</li>
+  </ul>
+  <p>Proof: a throwaway second worktree (<code>/tmp/ferryman/twin</code>, removed afterward) and this one ran <code>apps/tabletop/verify.sh</code> at the same moment. They chose ports 59445/59446 and 59449/59450; both passed 74 of 74.</p>
+  <p>Suites: root <code>npm test</code> (Shuffler Jest) 459 passed; Tabletop <code>npx vitest run</code> 257 passed; <code>apps/tabletop/verify.sh</code> 74 passed.</p>
 </section>
 
 <section id="diff" class="diff">
@@ -33,7 +49,10 @@
 </section>
 
 <section id="gotchas" class="gotchas">
-  <ul></ul>
+  <ul>
+    <li>A second worktree for the parallel proof needs its own <code>npm ci</code> (about a minute) before <code>verify.sh</code> will run there.</li>
+    <li>The worktree-isolated Bash refuses a command that runs <code>npm ci</code> in the background and git in the same line; split them.</li>
+  </ul>
 </section>
 
 <section id="new-yaks" class="new-yaks">
