@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbormaster: Tabletop verify.sh vs. a running fleet</title>
+</head>
+<body>
+<h1>Harbormaster: Tabletop <code>verify.sh</code> vs. a running fleet</h1>
+
+<section id="status" class="status">
+  <p class="status-value">working</p>
+  <p class="status-why">Moving the fake Spine off port 4600.</p>
+</section>
+
+<section id="story" class="story">
+  <p><strong>Why:</strong> Jess filed this yak on 2026-11-01: the Tabletop's browser tests (<code>apps/tabletop/verify.sh</code>) could not run while the whole fleet was up under <code>./run</code>. The tests start a fake Spine on port 4600, the real Spine already holds 4600, and every spec failed.</p>
+</section>
+
+<section id="needs-jess" class="needs-jess">
+  <p>Nothing.</p>
+</section>
+
+<section id="guesses" class="guesses">
+  <p>None yet.</p>
+</section>
+
+<section id="result" class="result">
+  <p>Not yet.</p>
+</section>
+
+<section id="diff" class="diff">
+  <!-- coordinator: diff -->
+</section>
+
+<section id="gotchas" class="gotchas">
+  <ul></ul>
+</section>
+
+<section id="new-yaks" class="new-yaks">
+  <ul></ul>
+</section>
+</body>
+</html>
