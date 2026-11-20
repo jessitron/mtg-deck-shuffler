@@ -1,0 +1,9 @@
+<section class="card" id="card-lamplighter">
+  <h2>A failed debug Copy JSON now shows up in Honeycomb</h2>
+  <p><strong>Why:</strong> Two Shuffler browser messages went to the console, where Honeycomb never sees them. You chose (a).</p>
+  <p><strong>What changed:</strong> The State window's Copy JSON runs in a browser span, <code>copy debug state to clipboard</code> (service <code>mtg-deck-shuffler-web</code>), carrying the text length. A failed copy marks it as an error with the exception's type and message; the "Failed to copy" alert stays. The tracing-off warning stays on the console. The yak is done.</p>
+  <p><strong>How we know:</strong> A new Playwright test fakes a refusing clipboard and catches the span; it failed first, then passed.</p>
+  <p><strong>Needs you:</strong> Nothing.</p>
+  <p>Also: the Play Face Down test in the table-mode spec, failing on main, clicked before htmx wired the button; it waits for htmx now.</p>
+  <p class="record"><a href="../lamplighter.html">the record</a> · merge <code>17a716fe</code></p>
+</section>
