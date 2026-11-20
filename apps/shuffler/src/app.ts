@@ -767,6 +767,11 @@ export function createApp(
         expectedVersion
       });
     } catch (error) {
+      if (error instanceof IncompatibleStateVersionError) {
+        trace.getActiveSpan()?.setAttributes({ "game.game_id": gameId, "game.version.error": error.message });
+        res.status(410).send(`<div>${error.message}</div>`);
+        return;
+      }
       const errorMessage = error instanceof Error ? error.message : String(error);
       markCurrentSpanAsError(errorMessage, { "error.message": errorMessage, "error.type": error instanceof Error ? error.name : typeof error, "game.game_id": gameId });
       log.error("library modal load failed", { "game.game_id": gameId }, error);
@@ -1113,6 +1118,11 @@ export function createApp(
         expectedVersion: undefined
       });
     } catch (error) {
+      if (error instanceof IncompatiblePrepVersionError) {
+        trace.getActiveSpan()?.setAttributes({ "prep.id": prepId, "prep.version.error": error.message });
+        res.status(410).send(`<div>${error.message}</div>`);
+        return;
+      }
       const errorMessage = error instanceof Error ? error.message : String(error);
       markCurrentSpanAsError(errorMessage, { "error.message": errorMessage, "error.type": error instanceof Error ? error.name : typeof error, "prep.id": prepId });
       log.error("prep library modal load failed", { "prep.id": prepId }, error);

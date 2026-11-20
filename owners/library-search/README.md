@@ -98,8 +98,10 @@ within each group for free.
 8. **The prep stack is clickable; the game stack isn't.** `formatLibraryStack()` is shared,
    and on the game page the stack takes draw/drag gestures. Make prep-only changes in
    `playmat-prepare.ejs`, not in `formatLibraryStack()`.
-9. **Stale persisted versions** reach the routes as the generic 500 "Error loading
-   library", not a 404. Version-12 games are migrated on load, so they still open.
+9. **Stale persisted versions** answer 410 Gone with the "older, incompatible format"
+   message, like the game and prep pages; they are not span errors. Version-12 games are
+   migrated on load, so they still open. `verify-library-modal-old-version.spec.ts` covers
+   both routes.
 
 ## How tests observe it (`apps/shuffler/test/`)
 

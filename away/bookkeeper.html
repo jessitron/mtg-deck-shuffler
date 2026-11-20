@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Bookkeeper: library modals on an old-format game or prep</title></head>
+<body>
+<h1>Bookkeeper: library modals on an old-format game or prep</h1>
+
+<section id="status" class="status">
+  <p class="status-value">merged-ready</p>
+  <p class="status-why">Fix and spec in; fleet unit suite and Shuffler Playwright suite green.</p>
+</section>
+
+<section id="story" class="story">
+  <p><strong>Why:</strong> When the Shuffler's save format changes, games and preps saved in the old format can't be loaded. The game page and prep page already answer that with a "Too Old to Load" response (HTTP 410 Gone). The two library search modals (the "search your library" list, on a game and on a prep) were missed: they answered a generic 500 server error, logged an error, and marked the request as a failure in Honeycomb. The library-search owner wrote that gap into its watch points during an owner review in October, and it became this yak.</p>
+  <p><strong>What:</strong> Both modal routes in <code>apps/shuffler/src/app.ts</code> now catch the "incompatible version" errors and answer 410 with the same "older, incompatible format" message the pages use, recording the reason as a span attribute instead of an error. A new Playwright spec starts a real game, ages its saved version in the server's database, and checks both modals. To let the spec find that database, <code>apps/shuffler/verify.sh</code> now passes its path to Playwright.</p>
+  <p><strong>So what:</strong> A player sees no difference: the browser drops both a 500 and a 410 for this modal. Someone reading Honeycomb no longer sees an old save as a server failure. The yak asked for a 404; I used 410 to match how the rest of the app answers the same situation (see the guess below).</p>
+</section>
+
+<section id="needs-jess" class="needs-jess">
+  <p>Nothing.</p>
+</section>
+
+<section id="guesses" class="guesses">
+  <div id="guess-410-not-404" class="guess">
+    <p><strong>Guess:</strong> The modals answer 410 Gone, not the 404 the yak names.</p>
+    <p><strong>Why:</strong> Every other place that loads an old game or prep answers 410 with "older, incompatible format" (<code>renderCommandOutcome</code>, <code>/prepare</code>, <code>/start-game</code>). The yak calls it "the incompatible-version 404", which reads like a name for that existing answer. htmx swaps neither status into the page, so players see no difference.</p>
+    <p><strong>If wrong:</strong> change the two <code>res.status(410)</code> lines in the <code>/library-modal</code> and <code>/prep-library-modal</code> catch blocks in <code>apps/shuffler/src/app.ts</code>, and the two expectations in <code>apps/shuffler/test/verification/verify-library-modal-old-version.spec.ts</code>.</p>
+  </div>
+  <div id="guess-playwright-not-jest" class="guess">
+    <p><strong>Guess:</strong> The test is a Playwright spec that edits the verify run's SQLite file, not a Jest test with in-memory fakes.</p>
+    <p><strong>Why:</strong> Jest can't import <code>app.ts</code> (it uses <code>import.meta</code>, and the Shuffler's Jest compiles to CommonJS), so no Jest test can drive a route. No route will save an old-format game, so the spec rewrites the stored version itself. That needed <code>VERIFY_DB_PATH</code> passed to Playwright in <code>apps/shuffler/verify.sh</code>.</p>
+    <p><strong>If wrong:</strong> once yak <code>shuffler-app-loads-under-jest</code> is done, replace the spec with a Jest test using <code>InMemoryPersistStateAdapter</code> and <code>InMemoryPersistPrepAdapter</code>, and drop the <code>VERIFY_DB_PATH</code> line from <code>verify.sh</code>.</p>
+  </div>
+</section>
+
+<section id="result" class="result">
+  <p>Commit: "Library modals answer 410 for an old-format game or prep" (hash in the branch log; the page rides in the same commit).</p>
+  <ul>
+    <li><code>npm test</code> from the root: 59 suites, 459 tests passed.</li>
+    <li><code>apps/shuffler/verify.sh</code> (Playwright): 89 passed, 3 skipped, 0 failed. The new spec failed first with 500, then passed.</li>
+    <li>Owner <code>owners/library-search/README.md</code> watch point 9 now says 410 and names the spec.</li>
+  </ul>
+  <p>For a user: no visible change. For telemetry: an old save opening the library modal is a span attribute (<code>game.version.error</code> or <code>prep.version.error</code>), not an error span and error log.</p>
+</section>
+
+<section id="diff" class="diff">
+  <!-- coordinator: diff -->
+</section>
+
+<section id="gotchas" class="gotchas">
+  <ul>
+    <li>Jest in the Shuffler can't import <code>src/app.ts</code> (TS1343 on <code>import.meta</code>), so route tests have to be Playwright. A line in <code>apps/shuffler/CLAUDE.md</code> Testing would have saved a round trip; yak <code>shuffler-app-loads-under-jest</code> would remove the limit.</li>
+    <li>The worktree guard refuses a Bash call that chains <code>mkdir</code>, a heredoc and <code>git commit</code>; split them, and create <code>/tmp/bookkeeper</code> in its own call.</li>
+  </ul>
+</section>
+
+<section id="new-yaks" class="new-yaks">
+  <ul>
+    <li><code>shuffler-app-loads-under-jest</code>: Jest can load the Shuffler app for route tests</li>
+  </ul>
+</section>
+</body>
+</html>
