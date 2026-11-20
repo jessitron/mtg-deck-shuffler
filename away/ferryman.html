@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ferryman: Tabletop verify.sh in parallel worktrees</title>
+</head>
+<body>
+<h1>Ferryman: Tabletop <code>verify.sh</code> in parallel worktrees</h1>
+
+<section id="status" class="status">
+  <p class="status-value">working</p>
+  <p class="status-why">Replacing the fixed ports in <code>apps/tabletop/verify.sh</code> with free ones per run.</p>
+</section>
+
+<section id="story" class="story">
+  <p><strong>Why:</strong> Earlier in this away-mode run, the Harbormaster agent fixed the Tabletop's browser tests (<code>apps/tabletop/verify.sh</code>) so they run beside the fleet's <code>./run</code>: it moved the tests' fake Spine off 4600 to a fixed port, 4683. While doing it, Harbormaster saw the next clash and filed this yak: the test server on 5183 and the fake Spine on 4683 are still fixed, so two worktrees running <code>verify.sh</code> at once fight over both ports, and one run's tests can hit the other run's server. Parallel agent worktrees are how this repo works, so that clash is a matter of time.</p>
+</section>
+
+<section id="needs-jess" class="needs-jess">
+  <p>Nothing.</p>
+</section>
+
+<section id="guesses" class="guesses">
+  <p>None yet.</p>
+</section>
+
+<section id="result" class="result">
+  <p>In progress.</p>
+</section>
+
+<section id="diff" class="diff">
+  <!-- coordinator: diff -->
+</section>
+
+<section id="gotchas" class="gotchas">
+  <ul></ul>
+</section>
+
+<section id="new-yaks" class="new-yaks">
+  <ul></ul>
+</section>
+</body>
+</html>
