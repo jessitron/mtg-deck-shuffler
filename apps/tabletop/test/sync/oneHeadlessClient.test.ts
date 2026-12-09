@@ -1,38 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { TLRecord } from "@tldraw/tlschema";
-import { ZERO_INDEX_KEY, getIndexAbove } from "@tldraw/utils";
 import { tldrawSyncTable } from "../../src/server/syncTable";
 import { tableSchema } from "../../src/server/tableSchema";
-import { mtgCardShape } from "../../src/server/tableFurniture";
 import { cardShapeId } from "../../src/shared/mtgCardShape";
+import { card } from "./cards";
 import { linkClientToTable, type Frame } from "./clientLink";
 import { startHeadlessClient, type HeadlessClient } from "./headlessClient";
 import { startSimulatedTime, type Batching, type SimulatedTime } from "./simulatedTime";
 
 const byId = (records: TLRecord[]) => Object.fromEntries(records.map((r) => [r.id, r]));
-
-const card = (pageId: string, x: number) =>
-  mtgCardShape({
-    id: cardShapeId("instance-1"),
-    pageId,
-    x,
-    y: 200,
-    w: 63,
-    h: 88,
-    index: getIndexAbove(ZERO_INDEX_KEY),
-    instanceId: "instance-1",
-    cardDefinitionId: "def-1",
-    cardSource: "scryfall",
-    cardName: "Lightning Bolt",
-    frontImageUrl: "https://example.test/bolt.jpg",
-    backImageUrl: null,
-    face: "front",
-    faceDown: false,
-    sleeveColor: null,
-    cardBackImageUrl: null,
-    owner: "seat-0000001",
-    isCommander: false,
-  });
 
 describe.each<Batching>(["browser", "test"])("one headless client, %s batching", (batching) => {
   let time: SimulatedTime;
