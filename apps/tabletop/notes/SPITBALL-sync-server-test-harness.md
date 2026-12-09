@@ -7,13 +7,13 @@ Status: ideas, not a plan. Iterate here.
 The server touches tldraw sync at five points (`src/server/rooms.ts`, `server.ts`, and the
 `updateStore` callers):
 
-| Use | Where |
-|---|---|
-| `new TLSocketRoom({ schema, onSessionRemoved })` | `rooms.ts` |
-| `room.handleSocketConnect({ sessionId, socket })` | `server.ts` ws upgrade |
+| Use                                               | Where                                                        |
+| ------------------------------------------------- | ------------------------------------------------------------ |
+| `new TLSocketRoom({ schema, onSessionRemoved })`  | `rooms.ts`                                                   |
+| `room.handleSocketConnect({ sessionId, socket })` | `server.ts` ws upgrade                                       |
 | `room.updateStore(fn)` — server-originated writes | `cardArrival`, `cardRemoval`, `seatJoined`, `tableFurniture` |
-| `room.getCurrentSnapshot()` — server-side reads | `hasInstance`, `stackCardCount`, `tableFurniture` |
-| `room.getNumActiveSessions()` | `server.ts` span attribute |
+| `room.getCurrentSnapshot()` — server-side reads   | `hasInstance`, `stackCardCount`, `tableFurniture`            |
+| `room.getNumActiveSessions()`                     | `server.ts` span attribute                                   |
 
 The client stays `useSync` from `@tldraw/sync` for phase one. So the thing under test has two faces:
 
@@ -92,7 +92,7 @@ can happen at a table:
 fast-check shrinks a failing 400-step run down to the 6 steps that matter. That shrunk trace
 is the gift.
 
-**Bias the generator toward the hard places**: concurrent edits to the *same* shape, a Spine
+**Bias the generator toward the hard places**: concurrent edits to the _same_ shape, a Spine
 write landing mid-drag, reconnect while a push is unacknowledged, a client offline long enough
 to get pruned.
 
@@ -125,7 +125,7 @@ acknowledged must appear in the model (**no lost acknowledged writes**).
 ### O3. Differential testing against tldraw — tldraw is the oracle
 
 Run the same seed against `TLSocketRoom` and against the candidate, and compare what each
-*client observed*, not internals. tldraw's own server becomes the spec we didn't have to
+_client observed_, not internals. tldraw's own server becomes the spec we didn't have to
 write.
 
 Catch: tldraw makes choices (rebase order, which push gets discarded) the candidate might
@@ -161,6 +161,8 @@ The Tabletop's own truths, checked after every step, not only at quiesce:
 - Presence for a removed session is gone after prune; `onSessionRemoved` fires once per session.
 - `stackCardCount` matches a recount from the model.
 
+@AI: this is Spine stuff now? this isn't handled in tldraw at all currently. Why is this in scope?
+
 ### O6. Protocol conformance
 
 While phase one keeps tldraw's client, the candidate must speak the wire protocol. Enumerate the
@@ -175,15 +177,15 @@ patch, ping / pong, incompatibility rejects for schema too old / too new, presen
 A harness that never fails proves nothing. Keep a gallery of deliberately broken adapters, and
 require each one to fail with a shrunk trace:
 
-| Evil server | Should be caught by |
-|---|---|
-| Drops every 50th push silently | O1, O2 |
-| Last-writer-wins by *client* timestamp | O3, O4 |
-| Never rebases, commits stale pushes | O1, O5 echo regression |
-| Broadcasts a patch back to its own sender | O5 echo regression |
-| Applies server writes without notifying clients | O1 |
-| Forgets presence on reconnect | O5 presence |
-| Resends full snapshot on reconnect, resetting positions | O5 jump-to-entry |
+| Evil server                                             | Should be caught by    |
+| ------------------------------------------------------- | ---------------------- |
+| Drops every 50th push silently                          | O1, O2                 |
+| Last-writer-wins by _client_ timestamp                  | O3, O4                 |
+| Never rebases, commits stale pushes                     | O1, O5 echo regression |
+| Broadcasts a patch back to its own sender               | O5 echo regression     |
+| Applies server writes without notifying clients         | O1                     |
+| Forgets presence on reconnect                           | O5 presence            |
+| Resends full snapshot on reconnect, resetting positions | O5 jump-to-entry       |
 
 This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.
 
@@ -226,7 +228,15 @@ tools we read prod with.
 
 1. Phase one keeps tldraw's client and replaces only the server — or is the wire protocol up
    for grabs too? (If it's ours, O6 goes away and O3 gets harder.)
+
+@AI: the wire protocol becomes up for grabs once we can test with the current one.
+
 2. Is persistence in scope? Today a restart forgets every table. `ServerRestart` faults only
    matter if it isn't.
+
+@AI: clearly persistence cannot be in scope. That too becomes possible later.
+
 3. Is "converge to what tldraw would have done" the spec, or only "converge to something
    legal"? That picks strict vs loose for O3.
+
+@AI: to start with, 'converge to what tldraw would have done.' If we see differences later, that'll be information. If we see variations in what tldraw does sometimes, that'll be interesting too.
