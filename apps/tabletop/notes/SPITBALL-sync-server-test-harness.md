@@ -46,12 +46,12 @@ flowchart LR
   App["Tabletop server code<br/>(cardArrival, seatJoined...)"] --> D
 ```
 
-**Idea 0: name the port first.** Write a `SyncRoom` interface that holds exactly the five
-uses above, and make `TLSocketRoom` its first adapter. The harness targets the port. Then the
+**Idea 0: name the port first.** Write a `SyncTable` interface that holds exactly the five
+uses above, and make `TLSocketRoom` its first adapter. `SyncTable`, not `SyncTable`: we're
+heading toward modeling tables, and "room" is tldraw's word, so it stays inside the adapter.
+Not `SharedTable` either; that's a domain term, and this port is generic. The harness targets the port. Then the
 replacement is "a second adapter that passes the same harness." That's the DDD Tier III shape,
 and it gives the harness one thing to aim at.
-
-@AI: definitely. For our own satisfaction, can we call it a SharedTable? ... no, that's a domain term and this is a generic interface. Let's call it a SyncTable instead of SyncRoom, since our goal is to get to modeling tables instead of rooms. wdyt?
 
 ## Do we need a full distributed system to test this?
 
@@ -80,7 +80,7 @@ flowchart TB
       A3["Client C (old schema)"]
       SP["Server writer<br/>(updateStore calls)"]
     end
-    SUT["Server under test<br/>(SyncRoom adapter)"]
+    SUT["Server under test<br/>(SyncTable adapter)"]
     A1 & A2 & A3 <--> Net <--> SUT
     SP --> SUT
   end
@@ -212,7 +212,7 @@ This is mutation testing aimed at the harness. If an evil server passes, write t
 
 ```mermaid
 flowchart BT
-  T1["Tier 1 — Port contract<br/>SyncRoom, no network, no clients<br/>updateStore / snapshot semantics"]
+  T1["Tier 1 — Port contract<br/>SyncTable, no network, no clients<br/>updateStore / snapshot semantics"]
   T2["Tier 2 — Deterministic simulation<br/>fake net + fake clock + headless clients<br/>O1–O6, thousands of seeds per run"]
   T3["Tier 3 — Real sockets<br/>the ws upgrade path, a few scenarios"]
   T4["Tier 4 — Playwright<br/>two browsers, drag a card, both see it"]
@@ -247,6 +247,6 @@ tools we read prod with.
 
 1. A first step that needs no candidate: build Tier 2 with tldraw alone, run tldraw against
    itself, and hunt for `cards-jump-to-entry-position` with the time-travel invariant. Is that
-   the step you want next, or do you want the `SyncRoom` port extracted first?
+   the step you want next, or do you want the `SyncTable` port extracted first?
 
-@AI: the SyncRoom port is a no-brainer. Is that the only change to the code? everything else is scaffolding?
+@AI: the SyncTable port is a no-brainer. Is that the only change to the code? everything else is scaffolding?
