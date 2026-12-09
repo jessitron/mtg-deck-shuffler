@@ -162,7 +162,7 @@ export async function handleSeatJoined(req: Request, res: Response): Promise<voi
         });
 
         if (seatCommanders.length > 0) {
-          await entry.room.updateStore((store) => {
+          await entry.syncTable.write((store) => {
             seatCommanders.forEach((commander, slot) => {
               const { instanceId } = commander.card;
               const position = commandZoneCardPosition(playerArea.seatIndex, slot, seatCommanders.length as 1 | 2);

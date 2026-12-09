@@ -28,8 +28,8 @@ import {
 export const FURNITURE_IMAGE_ID_MARKER = "furniture-image-";
 
 export function pageIdOf(entry: RoomEntry): string {
-  const page = entry.room.getCurrentSnapshot().documents.find((d) => (d.state as any).typeName === "page");
-  return page ? (page.state as any).id : "page:page";
+  const page = entry.syncTable.records().find((r) => r.typeName === "page");
+  return page ? page.id : "page:page";
 }
 
 // Per-room monotonically increasing z-order index for injected shapes.
@@ -279,7 +279,7 @@ export async function ensurePlayerArea(
   const labelId = createShapeId(`name-label-${entry.tableName}-${seatId}`);
   const lifeCounterId = createShapeId(`life-counter-${entry.tableName}-${seatId}`);
 
-  await entry.room.updateStore((store) => {
+  await entry.syncTable.write((store) => {
     store.put(
       zoneShape({
         id: matId,
@@ -431,7 +431,7 @@ export async function ensureStackDrawn(entry: RoomEntry, pageId: string): Promis
   if (entry.seats.size === 0) return;
   const bounds = stackBounds();
   const stackId = createShapeId(`region-stack-${entry.tableName}`);
-  await entry.room.updateStore((store) => {
+  await entry.syncTable.write((store) => {
     if (store.get(stackId)) return;
     store.put(
       zoneShape({
@@ -462,7 +462,7 @@ export async function addCommanderDamageCounters(
   const target = entry.seats.get(targetSeatId);
   if (!target) return;
 
-  await entry.room.updateStore((store) => {
+  await entry.syncTable.write((store) => {
     const firstId = createShapeId(`damage-counter-${entry.tableName}-${targetSeatId}-${opponentSeatId}-0`);
     if (store.get(firstId)) return;
 

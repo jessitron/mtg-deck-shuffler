@@ -119,7 +119,7 @@ async function placeArrivedCard(
 
         const shapeId = cardShapeId(card.instanceId);
 
-        await entry.room.updateStore((store) => {
+        await entry.syncTable.write((store) => {
           store.put(
             mtgCardShape({
               id: shapeId,

@@ -1,27 +1,10 @@
-import { TLSocketRoom } from "@tldraw/sync-core";
-import { createTLSchema, defaultShapeSchemas, TLRecord } from "@tldraw/tlschema";
 import { trace } from "@opentelemetry/api";
 import { log } from "./log.js";
 import { tableNameFromSlug } from "../shared/slugify.js";
 import { SpineSubscription } from "./spineSubscriber.js";
 import { stackBounds } from "./cardLayout.js";
-import { mtgCardShapeMigrations, mtgCardShapeProps } from "../shared/mtgCardShape.js";
-import { mtgCounterShapeProps } from "../shared/mtgCounterShape.js";
-import { mtgLifeCounterShapeMigrations, mtgLifeCounterShapeProps } from "../shared/mtgLifeCounterShape.js";
-import { mtgTitleShapeProps } from "../shared/mtgTitleShape.js";
-import { mtgZoneShapeProps } from "../shared/mtgZoneShape.js";
-
-const tableSchema = createTLSchema({
-  shapes: {
-    ...defaultShapeSchemas,
-    "mtg-card": { props: mtgCardShapeProps, migrations: mtgCardShapeMigrations },
-    "mtg-counter": { props: mtgCounterShapeProps },
-    "mtg-life-counter": { props: mtgLifeCounterShapeProps, migrations: mtgLifeCounterShapeMigrations },
-    "mtg-title": { props: mtgTitleShapeProps },
-    "mtg-zone": { props: mtgZoneShapeProps },
-  },
-});
-
+import { SyncTable, tldrawSyncTable } from "./syncTable.js";
+import { tableSchema } from "./tableSchema.js";
 
 export interface PlayerArea {
   /** position in the row of player areas, assigned in join order (JES-140) */
@@ -43,7 +26,7 @@ export interface PlayerArea {
 
 export interface RoomEntry {
   tableName: string; // the slug
-  room: TLSocketRoom<TLRecord>;
+  syncTable: SyncTable;
   /** event ids already ingested — dedup for retried requests (A5) */
   seenEventIds: Set<string>;
   /** seatId -> player area allocation, in join order (JES-140) */
@@ -63,7 +46,7 @@ export interface RoomEntry {
   /**
    * The room's live Spine SSE subscription — opened once, on the first `seat.joined` for
    * this room, and never explicitly closed: it lives exactly as long as the registry entry
-   * itself does, same as `room`/`seats`/`seenEventIds` above — a room is never removed from
+   * itself does, same as `syncTable`/`seats`/`seenEventIds` above — a room is never removed from
    * `registry`, emptied or not (see `onSessionRemoved` below), so there's no earlier moment
    * to close it at. All of it goes away together on process restart, same as today.
    */
@@ -71,9 +54,7 @@ export interface RoomEntry {
 }
 
 function hasInstance(this: RoomEntry, instanceId: string): boolean {
-  return this.room
-    .getCurrentSnapshot()
-    .documents.some((d) => (d.state as any).typeName === "shape" && (d.state as any).props?.instanceId === instanceId);
+  return this.syncTable.records().some((r: any) => r.typeName === "shape" && r.props?.instanceId === instanceId);
 }
 
 /**
@@ -86,8 +67,7 @@ function hasInstance(this: RoomEntry, instanceId: string): boolean {
  */
 function stackCardCount(this: RoomEntry, owner: string): number {
   const stack = stackBounds();
-  return this.room.getCurrentSnapshot().documents.filter((d) => {
-    const state = d.state as any;
+  return this.syncTable.records().filter((state: any) => {
     if (state.typeName !== "shape" || state.type !== "mtg-card" || state.props?.owner !== owner) return false;
     return state.x >= stack.x && state.x <= stack.x + stack.w && state.y >= stack.y && state.y <= stack.y + stack.h;
   }).length;
@@ -105,7 +85,7 @@ export function getOrCreateRoom(tableName: string): RoomEntry {
 
   const entry: RoomEntry = {
     tableName,
-    room: new TLSocketRoom({
+    syncTable: tldrawSyncTable({
       schema: tableSchema,
       // Logs, not span events. tldraw calls this from its throttled
       // pruneSessions timer, long after the span that opened the room has ENDED
@@ -117,7 +97,7 @@ export function getOrCreateRoom(tableName: string): RoomEntry {
       // Span" in production rather than quietly no-op'ing, and the record was
       // lost. A log has no such constraint: it's emitted immediately, and it
       // still carries the trace id, so it lands on the trace anyway.
-      onSessionRemoved(room, args) {
+      onSessionRemoved(args) {
         log.info("room session removed", {
           "table.name": tableNameFromSlug(tableName),
           "table.slug": tableName,
