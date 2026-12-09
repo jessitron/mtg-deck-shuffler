@@ -100,18 +100,14 @@ async function post(tableName: string, body: unknown): Promise<Response> {
 function shapesOf(tableName: string) {
   const entry = getRoomRegistry().get(slugFor(tableName));
   if (!entry) return [];
-  return entry.room
-    .getCurrentSnapshot()
-    .documents.map((d) => d.state as any)
+  return (entry.syncTable.records() as any[])
     .filter((r) => r.typeName === "shape" && r.type === "mtg-card" && r.props?.instanceId);
 }
 
 function furnitureShapesOf(tableName: string) {
   const entry = getRoomRegistry().get(slugFor(tableName));
   if (!entry) return [];
-  return entry.room
-    .getCurrentSnapshot()
-    .documents.map((d) => d.state as any)
+  return (entry.syncTable.records() as any[])
     .filter((r) => r.typeName === "shape" && r.type === "mtg-zone");
 }
 
@@ -212,7 +208,7 @@ describe("card arrival", () => {
     // "Card One" is dragged off the Stack — same as a human moving it to the playmat.
     const entry = getRoomRegistry().get(slugFor("arrival-stack-reflow"))!;
     const cardOne = shapesOf("arrival-stack-reflow").find((s) => s.props.cardName === "Card One")!;
-    await entry.room.updateStore((store) => {
+    await entry.syncTable.write((store) => {
       const record = store.get(cardOne.id) as any;
       store.put({ ...record, x: 5000, y: 5000 });
     });

@@ -81,7 +81,7 @@ export async function applyCardRemoval(tableName: string, body: unknown): Promis
     },
     async (span) => {
       try {
-        await entry.room.updateStore((store) => {
+        await entry.syncTable.write((store) => {
           const card = store.getAll().find((r: any) => r.typeName === "shape" && r.props?.instanceId === instanceId) as any;
           if (!card) return;
 

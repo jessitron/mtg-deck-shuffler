@@ -62,9 +62,7 @@ async function postEvent(tableName: string, body: unknown): Promise<Response> {
 function allShapes(tableName: string) {
   const entry = getRoomRegistry().get(slugFor(tableName));
   if (!entry) return [];
-  return entry.room
-    .getCurrentSnapshot()
-    .documents.map((d) => d.state as any)
+  return (entry.syncTable.records() as any[])
     .filter((r) => r.typeName === "shape");
 }
 

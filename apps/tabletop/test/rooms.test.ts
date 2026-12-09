@@ -63,7 +63,7 @@ describe("room registry", () => {
     const registry = getRoomRegistry();
     const entry = registry.get("friday-night");
     expect(entry).toBeDefined();
-    expect(entry!.room.getNumActiveSessions()).toBe(2);
+    expect(entry!.syncTable.activeSessionCount()).toBe(2);
 
     one.close();
     two.close();
@@ -77,7 +77,7 @@ describe("room registry", () => {
     const registry = getRoomRegistry();
     expect(registry.get("table-a")).toBeDefined();
     expect(registry.get("table-b")).toBeDefined();
-    expect(registry.get("table-a")!.room).not.toBe(registry.get("table-b")!.room);
+    expect(registry.get("table-a")!.syncTable).not.toBe(registry.get("table-b")!.syncTable);
 
     one.close();
     two.close();
@@ -96,7 +96,7 @@ describe("RoomEntry.hasInstance", () => {
 
   it("is true once a card shape with that instanceId is in the room store", async () => {
     const entry = getOrCreateRoom("hasinstance-present");
-    await entry.room.updateStore((store) => {
+    await entry.syncTable.write((store) => {
       store.put(
         mtgCardShape({
           id: createShapeId("hasinstance-card"),
@@ -130,7 +130,7 @@ describe("RoomEntry.hasInstance", () => {
 describe("room lifecycle is recorded from a callback that outlives its span", () => {
   it("emits room lifecycle records from the throttled callback", async () => {
     const only = await connect("closing-time", "session-last");
-    await waitUntil(() => getRoomRegistry().get("closing-time")?.room.getNumActiveSessions() === 1);
+    await waitUntil(() => getRoomRegistry().get("closing-time")?.syncTable.activeSessionCount() === 1);
 
     only.close();
 

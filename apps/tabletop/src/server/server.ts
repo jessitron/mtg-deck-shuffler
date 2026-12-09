@@ -107,9 +107,9 @@ export function startServer(port: number): Promise<http.Server> {
           try {
             const sessionId = url.searchParams.get("sessionId") ?? `anon-${Math.random().toString(36).slice(2)}`;
             const entry = getOrCreateRoom(slug);
-            span.setAttribute("room.sessions_before", entry.room.getNumActiveSessions());
+            span.setAttribute("room.sessions_before", entry.syncTable.activeSessionCount());
             wss.handleUpgrade(request, socket, head, (ws) => {
-              entry.room.handleSocketConnect({ sessionId, socket: ws });
+              entry.syncTable.connect(sessionId, ws);
             });
           } finally {
             span.end();

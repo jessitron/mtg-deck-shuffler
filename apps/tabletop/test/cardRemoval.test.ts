@@ -112,9 +112,7 @@ async function joinSeat(tableName: string, seatId: string, playerName: string): 
 function shapesOf(tableName: string) {
   const entry = getRoomRegistry().get(slugFor(tableName));
   if (!entry) return [];
-  return entry.room
-    .getCurrentSnapshot()
-    .documents.map((d) => d.state as any)
+  return (entry.syncTable.records() as any[])
     .filter((r) => r.typeName === "shape" && r.type === "mtg-card" && r.props?.instanceId);
 }
 
@@ -198,7 +196,7 @@ describe("card removal (ticket 07)", () => {
 
     const entry = getRoomRegistry().get(slugFor("removal-passengers"))!;
     const counterId = `shape:counter-${randomUUID()}`;
-    await entry.room.updateStore((store) => {
+    await entry.syncTable.write((store) => {
       store.put({
         id: counterId,
         typeName: "shape",
@@ -217,7 +215,7 @@ describe("card removal (ticket 07)", () => {
 
     await postRemoval("removal-passengers", cardReturned("removal-passengers", instanceId));
 
-    const counter = entry.room.getCurrentSnapshot().documents.map((d) => d.state as any).find((r) => r.id === counterId);
+    const counter = (entry.syncTable.records() as any[]).find((r) => r.id === counterId);
     expect(counter).toBeDefined();
     expect(counter.parentId).toBe(card.parentId);
     expect(counter.x).toBe(card.x + 5);
