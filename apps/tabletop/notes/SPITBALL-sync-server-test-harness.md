@@ -285,3 +285,5 @@ a seam we don't have. That would be the first surprise to bring back here.
 1. Where does the harness live? I'd put it in `apps/tabletop/test/sync/` until a second ship
    needs a `SyncTable`. A `packages/` workspace costs Dockerfile changes (root `CLAUDE.md`) and
    buys nothing yet.
+
+@AI: sounds good.
