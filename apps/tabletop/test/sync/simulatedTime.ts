@@ -1,0 +1,77 @@
+import { vi } from "vitest";
+
+/**
+ * How tldraw batches outgoing changes.
+ * - `browser`: one push per animation frame, as a real client sends.
+ * - `test`: tldraw's own test mode (NODE_ENV=test), one push per store change.
+ */
+export type Batching = "browser" | "test";
+
+export const FRAME_MS = 16;
+
+export interface SimulatedTime {
+  readonly batching: Batching;
+  now(): number;
+  /** Runs after every frame-sized step of `advance`, e.g. to deliver frames. */
+  afterEachStep(fn: () => void): void;
+  /** Moves the clock forward in FRAME_MS steps. One big jump would starve tldraw's health checks. */
+  advance(ms: number): void;
+  stop(): void;
+}
+
+// tldraw's module-level FpsScheduler remembers its last flush time, so the clock must never
+// rewind within a worker: each run starts where the previous one stopped.
+let resumeAt = Date.UTC(2100, 0, 1);
+
+type RafGlobals = {
+  requestAnimationFrame?: unknown;
+  cancelAnimationFrame?: unknown;
+  __FORCE_RAF_IN_TESTS__?: boolean;
+};
+
+export function startSimulatedTime({ batching = "browser" }: { batching?: Batching } = {}): SimulatedTime {
+  const g = globalThis as RafGlobals;
+  const stubbedRaf = batching === "browser" && g.requestAnimationFrame === undefined;
+  if (batching === "browser") {
+    g.__FORCE_RAF_IN_TESTS__ = true;
+    if (stubbedRaf) {
+      g.requestAnimationFrame = () => 0;
+      g.cancelAnimationFrame = () => {};
+    }
+  }
+  vi.useFakeTimers({
+    now: resumeAt,
+    toFake: [
+      "setTimeout",
+      "clearTimeout",
+      "setInterval",
+      "clearInterval",
+      "Date",
+      ...(batching === "browser" ? (["requestAnimationFrame", "cancelAnimationFrame"] as const) : []),
+    ],
+  });
+
+  const steps: Array<() => void> = [];
+  return {
+    batching,
+    now: () => Date.now(),
+    afterEachStep(fn) {
+      steps.push(fn);
+    },
+    advance(ms) {
+      for (let elapsed = 0; elapsed < ms; elapsed += FRAME_MS) {
+        vi.advanceTimersByTime(Math.min(FRAME_MS, ms - elapsed));
+        for (const step of steps) step();
+      }
+    },
+    stop() {
+      resumeAt = Date.now();
+      vi.useRealTimers();
+      if (stubbedRaf) {
+        delete g.requestAnimationFrame;
+        delete g.cancelAnimationFrame;
+      }
+      delete g.__FORCE_RAF_IN_TESTS__;
+    },
+  };
+}
