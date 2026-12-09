@@ -51,6 +51,8 @@ uses above, and make `TLSocketRoom` its first adapter. The harness targets the p
 replacement is "a second adapter that passes the same harness." That's the DDD Tier III shape,
 and it gives the harness one thing to aim at.
 
+@AI: definitely. For our own satisfaction, can we call it a SharedTable? ... no, that's a domain term and this is a generic interface. Let's call it a SyncTable instead of SyncRoom, since our goal is to get to modeling tables instead of rooms. wdyt?
+
 ## Do we need a full distributed system to test this?
 
 No. One server, N clients, one process. The distribution lives in the network between them,
@@ -95,6 +97,9 @@ can happen at a table:
 
 - Client ops: `CreateShape`, `Drag(shape, path)` (many pointer-move writes — tldraw writes on
   every move, not on drop), `Delete`, `Select`, `PresenceMove`
+
+@AI: I like the idea of writing the property tests in domain terms. As long as these cover all the things that can be sent to the tldraw server? Are we missing anything compared to property tests on the more abstract objects?
+
 - Server ops: `ServerWrite(fn)` — an arbitrary `updateStore` transaction. The sync layer
   doesn't know about cards or seats; it sees a server-originated put or remove.
 - Faults: `Disconnect(client)`, `Reconnect(client)`, `DelayLink(ms)`, `Partition(client)`,
@@ -191,15 +196,15 @@ patch, ping / pong, incompatibility rejects for schema too old / too new, presen
 A harness that never fails proves nothing. Keep a gallery of deliberately broken adapters, and
 require each one to fail with a shrunk trace:
 
-| Evil server                                             | Should be caught by    |
-| ------------------------------------------------------- | ---------------------- |
-| Drops every 50th push silently                          | O1, O2                 |
-| Last-writer-wins by _client_ timestamp                  | O3, O4                 |
-| Never rebases, commits stale pushes                     | O1, O5 echo regression |
-| Broadcasts a patch back to its own sender               | O5 echo regression     |
-| Applies server writes without notifying clients         | O1                     |
-| Keeps presence after a session is pruned                | O5 sessions end clean  |
-| Resends a stale snapshot on reconnect                   | O5 time travel         |
+| Evil server                                     | Should be caught by    |
+| ----------------------------------------------- | ---------------------- |
+| Drops every 50th push silently                  | O1, O2                 |
+| Last-writer-wins by _client_ timestamp          | O3, O4                 |
+| Never rebases, commits stale pushes             | O1, O5 echo regression |
+| Broadcasts a patch back to its own sender       | O5 echo regression     |
+| Applies server writes without notifying clients | O1                     |
+| Keeps presence after a session is pruned        | O5 sessions end clean  |
+| Resends a stale snapshot on reconnect           | O5 time travel         |
 
 This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.
 
@@ -243,3 +248,5 @@ tools we read prod with.
 1. A first step that needs no candidate: build Tier 2 with tldraw alone, run tldraw against
    itself, and hunt for `cards-jump-to-entry-position` with the time-travel invariant. Is that
    the step you want next, or do you want the `SyncRoom` port extracted first?
+
+@AI: the SyncRoom port is a no-brainer. Is that the only change to the code? everything else is scaffolding?
