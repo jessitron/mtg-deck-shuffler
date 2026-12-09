@@ -1,6 +1,7 @@
-# Spitball: a test harness for replacing tldraw's sync server
+# Design: a test harness for replacing tldraw's sync server
 
-Status: ideas, not a plan. Iterate here.
+The steps to build it: `PLAN.md`, next to this file. The harness lives here, in
+`apps/tabletop/test/sync/`, until a second ship needs a `SyncTable`.
 
 The goal: a harness thorough enough to judge any replacement for tldraw's sync server.
 
@@ -279,11 +280,3 @@ One possible exception: determinism. tldraw makes ids with `uniqueId()` and runs
 timers. Vitest's fake timers cover the timers and `Date`; a seeded `Math.random` stands in for
 the ids. If some tldraw internal escapes both, the tldraw-vs-itself check shows it, and we'd need
 a seam we don't have. That would be the first surprise to bring back here.
-
-## Open questions for Jess
-
-1. Where does the harness live? I'd put it in `apps/tabletop/test/sync/` until a second ship
-   needs a `SyncTable`. A `packages/` workspace costs Dockerfile changes (root `CLAUDE.md`) and
-   buys nothing yet.
-
-@AI: sounds good.
