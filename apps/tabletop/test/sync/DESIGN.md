@@ -210,7 +210,8 @@ message types (connect / connect-reply, push / push_result: commit · discard ·
 patch, ping / pong, incompatibility rejects for schema too old / too new, presence) and assert:
 
 - every type gets exercised (coverage counter in the harness report);
-- an old-schema client gets migrated or rejected the way tldraw does it.
+- an old-schema client gets migrated, or gets a clean refusal: it's told to reload, and the
+  table isn't touched. Either passes. Live schema migration comes later.
 
 ## Prove the harness can fail: evil servers
 
@@ -308,8 +309,8 @@ flowchart LR
 - **The port becomes a protocol.** `SyncTable` is a TypeScript interface; across a process
   boundary, `updateStore` and `getCurrentSnapshot` become messages. Write server writes as data
   (put / patch / remove), not as `fn` callbacks, and they cross the boundary unchanged.
-- **Determinism is the candidate's job.** We can't fake another process's clock or random
-  numbers from Node. A candidate has to ship a sim control face: take a seed, advance a clock we
+- **Determinism is a requirement for the new server.** We can't fake another process's clock
+  or random numbers from Node, so a candidate ships a sim control face: take a seed, advance a clock we
   drive, answer "are you idle?" so `Quiesce` knows when to stop. That's how FoundationDB and
   TigerBeetle work: the system is built to be simulated. Without it, runs stop being exact
   replays, and shrinking gets flaky.
@@ -317,10 +318,17 @@ flowchart LR
 - **Seeds per second drop** by orders of magnitude. The nightly job carries more of the load.
 - **The schema lives in TypeScript.** tldraw's server validates every record and runs down
   migrations for clients on older schemas (`TLSyncRoom`, `getMigrationsSince`). Our shape props
-  and migrations (`mtgCardShape` and friends) are TS code. A server in another language has to
-  port them, embed a JS runtime for them, or reject every client that isn't on the current
-  schema. O6's old-schema clients find out which one a candidate picked.
+  and migrations (`mtgCardShape` and friends) are TS code. A server in another language ports
+  them, or refuses every client that isn't on the current schema. Both are fine. Live schema
+  migration comes later.
 - **Evil servers stay TypeScript.** They test the harness, not the language.
+
+### What any replacement must bring
+
+- The tldraw wire protocol (phase one).
+- A sim control face: seed, a clock the harness drives, and an answer to "are you idle?"
+- Record validation against the current schema, ported from our TS shape definitions.
+- For an old-schema client: migrate it, or refuse it cleanly.
 
 What this asks of the plan now: keep server writes and wire ops as plain data from step 2 on,
 and keep the simulator talking to the server through one narrow seam, so it can grow a socket

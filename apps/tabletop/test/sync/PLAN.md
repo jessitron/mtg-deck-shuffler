@@ -67,8 +67,10 @@ Fake clock (Vitest fake timers), seeded `Math.random`. Run the step 3 scenario t
 and compare every frame.
 
 - **Expect:** two identical runs.
-- **Learn:** whether anything in tldraw escapes our control. This is the first likely surprise
-  (`DESIGN.md`, last section). If something escapes, stop and bring it back to Jess.
+- **Learn:** whether anything in tldraw escapes our control. This is the first likely surprise.
+  If something escapes, stop and bring it back to Jess. Also: whatever we had to control here
+  (clock, randomness, idle) is the spec for the sim control face every replacement must ship
+  (`DESIGN.md`, "What any replacement must bring").
 
 ## 5 · Fake network, wire ops, convergence and reference model
 
@@ -109,11 +111,13 @@ The gallery of broken adapters from `DESIGN.md`. Each is a candidate, so this is
 
 ## 9 · Protocol coverage and old schemas (O6)
 
-Count which wire message types each run exercises. Add clients on an older schema version.
+Count which wire message types each run exercises. Add clients on an older schema version. The
+oracle accepts a migration or a clean refusal (told to reload, table untouched); live migration
+is out of scope.
 
 - **Expect:** every message type appears in a normal nightly run.
-- **Learn:** which paths tldraw has that we never reach, and how it migrates or rejects old
-  clients.
+- **Learn:** which paths tldraw has that we never reach. tldraw migrates old clients; a
+  replacement may refuse them instead.
 
 ## 10 · Real sockets and Playwright (Tiers 3, 4)
 
