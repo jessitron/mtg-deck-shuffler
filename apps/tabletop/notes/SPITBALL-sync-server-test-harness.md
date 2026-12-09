@@ -25,14 +25,14 @@ flowchart LR
   end
   subgraph server["Sync server (replaceable)"]
     W["Wire face<br/>tldraw sync protocol over ws"]
-    D["Domain face<br/>updateStore / snapshot / sessions"]
+    D["Server face<br/>updateStore / snapshot / sessions"]
     R[(Room state)]
     W --> R
     D --> R
   end
   C1 <-->|frames| W
   C2 <-->|frames| W
-  Spine[Spine events<br/>cardArrival, seatJoined...] --> D
+  App["Tabletop server code<br/>(cardArrival, seatJoined...)"] --> D
 ```
 
 **Idea 0: name the port first.** Write a `SyncRoom` interface that holds exactly the five
@@ -65,7 +65,7 @@ flowchart TB
       A1["Client A<br/>(TLSyncClient + store)"]
       A2["Client B"]
       A3["Client C (old schema)"]
-      SP["Spine actor<br/>(server-side writes)"]
+      SP["Server writer<br/>(updateStore calls)"]
     end
     SUT["Server under test<br/>(SyncRoom adapter)"]
     A1 & A2 & A3 <--> Net <--> SUT
@@ -84,7 +84,8 @@ can happen at a table:
 
 - Client ops: `CreateShape`, `Drag(shape, path)` (many pointer-move writes — tldraw writes on
   every move, not on drop), `Delete`, `Select`, `PresenceMove`
-- Server ops (the Spine actor): `CardArrives`, `CardRemoved`, `SeatJoins`, `FurnitureLayout`
+- Server ops: `ServerWrite(fn)` — an arbitrary `updateStore` transaction. The sync layer
+  doesn't know about cards or seats; it sees a server-originated put or remove.
 - Faults: `Disconnect(client)`, `Reconnect(client)`, `DelayLink(ms)`, `Partition(client)`,
   `Heal`, `DuplicateFrame`, `ServerRestart` (if we ever persist), `ClockJump`
 - Time: `Advance(ms)`, `Quiesce` (deliver everything, run all timers)
@@ -92,7 +93,7 @@ can happen at a table:
 fast-check shrinks a failing 400-step run down to the 6 steps that matter. That shrunk trace
 is the gift.
 
-**Bias the generator toward the hard places**: concurrent edits to the _same_ shape, a Spine
+**Bias the generator toward the hard places**: concurrent edits to the _same_ shape, a server
 write landing mid-drag, reconnect while a push is unacknowledged, a client offline long enough
 to get pruned.
 
@@ -148,20 +149,22 @@ Change the input in a way that shouldn't change the output:
 
 These need no knowledge of the correct answer. They're the strongest oracles for a new design.
 
-### O5. Domain invariants
+### O5. Sync invariants
 
-The Tabletop's own truths, checked after every step, not only at quiesce:
+Truths about the sync layer, checked after every step, not only at quiesce. No cards, no
+seats — those belong to the Tabletop code above the port (one card per `instanceId` is
+`cardArrival`'s promise, not the sync layer's).
 
-- One card shape per `instanceId` (the `hasInstance` promise).
-- **A card never returns to its Stack entry position unless a `CardArrives` put it there.**
-  That's `cards-jump-to-entry-position` written as an invariant. If the harness reproduces that
-  bug against `TLSocketRoom` — `didReconnect` is the open suspect — the harness has earned its keep
-  before we write a line of the replacement.
-- A client's own write, once it sees it, never flickers back to an older value (no echo regression).
-- Presence for a removed session is gone after prune; `onSessionRemoved` fires once per session.
-- `stackCardCount` matches a recount from the model.
-
-@AI: this is Spine stuff now? this isn't handled in tldraw at all currently. Why is this in scope?
+- **No time travel.** A record never takes on a value it had before, unless some write set that
+  value again. `cards-jump-to-entry-position` is this invariant breaking: positions revert to the
+  arrival write with no new arrival. If the harness reproduces that bug against `TLSocketRoom` —
+  `didReconnect` is the open suspect — the harness has earned its keep before we write a line of
+  the replacement.
+- **No resurrection.** A removed record stays removed unless someone puts it again.
+- **No echo regression.** A client's own write, once it sees it, never flickers back to an older
+  value.
+- **Sessions end clean.** Presence for a removed session is gone after prune; `onSessionRemoved`
+  fires once per session, with the right `numSessionsRemaining`.
 
 ### O6. Protocol conformance
 
@@ -184,8 +187,8 @@ require each one to fail with a shrunk trace:
 | Never rebases, commits stale pushes                     | O1, O5 echo regression |
 | Broadcasts a patch back to its own sender               | O5 echo regression     |
 | Applies server writes without notifying clients         | O1                     |
-| Forgets presence on reconnect                           | O5 presence            |
-| Resends full snapshot on reconnect, resetting positions | O5 jump-to-entry       |
+| Keeps presence after a session is pruned                | O5 sessions end clean  |
+| Resends a stale snapshot on reconnect                   | O5 time travel         |
 
 This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.
 
@@ -215,7 +218,7 @@ workload model:
 
 - A table = 2–4 seats. Most traffic is drag bursts: ~60 writes/s per dragging client for
   1–2 s. Presence moves constantly.
-- Spine arrivals in bursts at turn starts.
+- Server writes in bursts at turn starts (that's when cards arrive).
 - **Reconnect storm**: every client of every table reconnects within seconds of a deploy.
 - **Long tail**: rooms never leave the registry today (`rooms.ts`), so run for hours and
   watch memory per room.
