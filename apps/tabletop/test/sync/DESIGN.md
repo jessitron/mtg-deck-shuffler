@@ -280,3 +280,48 @@ One possible exception: determinism. tldraw makes ids with `uniqueId()` and runs
 timers. Vitest's fake timers cover the timers and `Date`; a seeded `Math.random` stands in for
 the ids. If some tldraw internal escapes both, the tldraw-vs-itself check shows it, and we'd need
 a seam we don't have. That would be the first surprise to bring back here.
+
+## If the replacement is in another language
+
+The clients stay tldraw in the browser, so the harness stays TypeScript, and the oracles don't
+change: they watch what clients see. What changes is everything that assumed the server lives in
+our process.
+
+```mermaid
+flowchart LR
+  subgraph node["Node — the harness"]
+    Sim[Simulator + clients + oracles]
+    Proxy["Fake network<br/>now a ws proxy"]
+    Sim <--> Proxy
+  end
+  subgraph other["Other process — candidate"]
+    Wire[Wire face]
+    Ctl["Sim control face<br/>(test builds only)"]
+    Srv[(Tables)]
+    Wire --> Srv
+    Ctl --> Srv
+  end
+  Proxy <-->|ws frames| Wire
+  Sim -->|advance clock · seed · quiesce?<br/>server write · snapshot| Ctl
+```
+
+- **The port becomes a protocol.** `SyncTable` is a TypeScript interface; across a process
+  boundary, `updateStore` and `getCurrentSnapshot` become messages. Write server writes as data
+  (put / patch / remove), not as `fn` callbacks, and they cross the boundary unchanged.
+- **Determinism is the candidate's job.** We can't fake another process's clock or random
+  numbers from Node. A candidate has to ship a sim control face: take a seed, advance a clock we
+  drive, answer "are you idle?" so `Quiesce` knows when to stop. That's how FoundationDB and
+  TigerBeetle work: the system is built to be simulated. Without it, runs stop being exact
+  replays, and shrinking gets flaky.
+- **The fake network becomes a proxy.** Same queues and faults, sitting between real sockets.
+- **Seeds per second drop** by orders of magnitude. The nightly job carries more of the load.
+- **The schema lives in TypeScript.** tldraw's server validates every record and runs down
+  migrations for clients on older schemas (`TLSyncRoom`, `getMigrationsSince`). Our shape props
+  and migrations (`mtgCardShape` and friends) are TS code. A server in another language has to
+  port them, embed a JS runtime for them, or reject every client that isn't on the current
+  schema. O6's old-schema clients find out which one a candidate picked.
+- **Evil servers stay TypeScript.** They test the harness, not the language.
+
+What this asks of the plan now: keep server writes and wire ops as plain data from step 2 on,
+and keep the simulator talking to the server through one narrow seam, so it can grow a socket
+later.

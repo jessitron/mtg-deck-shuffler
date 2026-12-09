@@ -44,7 +44,8 @@ flowchart TD
 ## 2 · Port contract tests (Tier 1)
 
 Tests against `SyncTable` alone: no clients, no network. `updateStore` then `getCurrentSnapshot`;
-session counts; `onSessionRemoved`.
+session counts; `onSessionRemoved`. Express server writes as data (put / patch / remove), so the
+same tests can run against a server in another process later (`DESIGN.md`, last section).
 
 - **Expect:** the tldraw adapter passes.
 - **Learn:** the semantics we've been relying on without knowing it. Does `updateStore` apply
