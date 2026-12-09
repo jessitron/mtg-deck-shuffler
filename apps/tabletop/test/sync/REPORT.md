@@ -50,7 +50,42 @@ forward, a seeded `Math.random`, and idle detection.
 
 I told step 3 to support both and default to `'browser'`. Say the word if you want otherwise.
 
+## Step 2 landed: the port's contract tests
+
+`test/sync/syncTableContract.ts` takes a factory, so a second adapter runs the same suite.
+Server writes are data now (`serverWrite.ts`: put / patch / remove). tldraw passes. It also
+turned up two production findings.
+
+**1. A late close kills a reconnected session.** When a client reconnects under the same session
+id and the old socket's close arrives after the new connect, tldraw cancels the *new* session.
+About 5 s later the session is removed. `server.ts` takes the session id from the client's query
+string, so this can happen in prod. It's a new lead on the card-jump bug.
+
+**2. Server writes that overlap lose updates.** tldraw runs the transaction against the table as
+it stood when `write()` was called, and commits a microtask later. Two writes not awaited one
+after the other both read the same state; the last put wins. `addCommanderDamageCounters` and
+`ensureStackDrawn` check whether a record exists before they put it, so they're safe only if
+their callers await. Nobody has audited the callers yet.
+
+Smaller semantics, all pinned in tests: a client silent for 20 s gets cancelled; a socket that
+never says hello is dropped after 10 s; `records()` sees a write only after it resolves.
+
+## Step 3 landed: one headless client
+
+`clientLink.ts`, `headlessClient.ts`, `simulatedTime.ts`. A client puts a card, the server moves
+it, the client converges. It passes in both batching modes. A test pins the difference between
+the modes: three changes in one frame make 1 push in `'browser'` mode and 3 in `'test'` mode.
+
+Notes for later steps, now in PLAN.md: the client sends an `append` patch op, which the wire-op
+generators must cover; big pushes are chunked in the browser; batching mode is per run.
+
+### Question: fix the late-close bug now, or let the harness find it?
+
+If the late close is behind card-jump, fixing it now erases the telling sign before step 7 can
+catch it. I'd wait: write it up as a yak, and fix it once the harness shows the shrunk trace.
+The overlapping-writes audit doesn't touch the telling sign, so it can be a yak to work now.
+OK?
+
 ## In flight
 
-- **Step 2:** contract tests for the port.
-- **Step 3:** one headless client over a fake socket, in both batching modes.
+- **Step 4:** determinism, tldraw vs itself.
