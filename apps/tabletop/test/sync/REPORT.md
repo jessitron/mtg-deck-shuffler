@@ -25,9 +25,9 @@ the server.
 
 **What escapes our control** (PLAN.md step 4 says to bring this to you):
 
-1. **`uniqueId()` escapes fake timers.** It keeps a nanoid random pool for the whole process, and
-   it feeds the `connectRequestId` that goes out in every `connect` frame. Two runs of one seed
-   differ. The fix is tldraw's own `mockUniqueId` (an internal export of `@tldraw/utils`).
+1. **`uniqueId()` escapes fake timers.** nanoid draws from `crypto`, not `Math.random`, and the
+   id reaches the wire in every `connect` frame. tldraw's own `mockUniqueId` pins it. Step 4
+   confirmed this is the only escape.
 2. **Under Vitest, tldraw turns off its own batching.** `NODE_ENV=test` makes its frame scheduler
    send every store change as its own push. A browser batches changes to the next animation frame
    and pushes at most 30 times a second. So a test-mode drag sends different frames than a
@@ -86,6 +86,17 @@ catch it. I'd wait: write it up as a yak, and fix it once the harness shows the 
 The overlapping-writes audit doesn't touch the telling sign, so it can be a yak to work now.
 OK?
 
+## Step 4 landed: tldraw replays itself frame for frame
+
+`simulation.ts`: `startSimulation({ seed, batching })` seeds `Math.random` and tldraw's ids, and
+drives the clock. Two clients, drags, a server write mid-game, 12 s of pings: two runs on one seed
+match on every frame, in both batching modes. A different seed differs (so the check isn't
+vacuous). The second run starts 12 s later in clock time and still matches, so no frame carries a
+wall-clock value.
+
+- tldraw called `Math.random` zero times. The seeded RNG is for the simulator's own choices.
+- A run takes about 3 ms: roughly 300 runs a second per worker, before generators and oracles.
+
 ## In flight
 
-- **Step 4:** determinism, tldraw vs itself.
+- **Step 5:** the fake network, wire ops, O1 convergence and O2 reference model.

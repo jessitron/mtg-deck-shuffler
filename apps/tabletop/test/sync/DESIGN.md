@@ -277,10 +277,9 @@ The port, and that's nearly all:
 Everything else is test scaffolding: fake socket and network, simulator, clock, generators,
 oracles, evil servers, headless clients.
 
-One possible exception: determinism. tldraw makes ids with `uniqueId()` and runs throttles on
-timers. Vitest's fake timers cover the timers and `Date`; a seeded `Math.random` stands in for
-the ids. If some tldraw internal escapes both, the tldraw-vs-itself check shows it, and we'd need
-a seam we don't have. That would be the first surprise to bring back here.
+Determinism needed no seam in production code. tldraw draws ids from `crypto` through nanoid, not
+`Math.random`; its own `mockUniqueId` pins them. Vitest fake timers cover the timers and `Date`.
+`test/sync/simulation.ts` owns all of it: one seed, one exact replay.
 
 ## If the replacement is in another language
 
@@ -326,7 +325,8 @@ flowchart LR
 ### What any replacement must bring
 
 - The tldraw wire protocol (phase one).
-- A sim control face: seed, a clock the harness drives, and an answer to "are you idle?"
+- A sim control face: seeded ids, a clock the harness drives that only moves forward, and an
+  answer to "are you idle?" (Batching mode is a control too, but it lives in the clients.)
 - Record validation against the current schema, ported from our TS shape definitions.
 - For an old-schema client: migrate it, or refuse it cleanly.
 

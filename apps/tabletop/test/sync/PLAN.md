@@ -12,7 +12,7 @@ flowchart TD
   S1["1 · Extract the SyncTable port ✓"] --> S2
   S2["2 · Port contract tests (Tier 1) ✓"] --> S3
   S3["3 · One headless client over a fake socket ✓"] --> S4
-  S4["4 · Determinism: tldraw vs itself"] --> S5
+  S4["4 · Determinism: tldraw vs itself ✓"] --> S5
   S5["5 · Fake network + wire ops + O1, O2"] --> S6
   S6["6 · Domain ops through a real Editor"] --> S7
   S7["7 · Sync invariants + metamorphic (O4, O5)"] --> S8
@@ -21,36 +21,25 @@ flowchart TD
   S10["10 · Real sockets + Playwright (Tiers 3, 4)"] --> S11
   S11["11 · Load harness"] --> R(["Ready to judge a replacement"])
 
-  HERE{{"📍 you are here"}} -.-> S4
+  HERE{{"📍 you are here"}} -.-> S5
   S7 -.- JUMP[/"telling sign:<br/>catches the card-jump bug"/]
 
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
   classDef sign fill:#e1bee7,stroke:#6a1b9a,color:#000
-  class HERE,S4 here
-  class D,S1,S2,S3 done
+  class HERE,S5 here
+  class D,S1,S2,S3,S4 done
   class JUMP sign
 ```
-
-## 4 · Determinism: tldraw vs itself
-
-Fake clock (Vitest fake timers), seeded `Math.random`, and tldraw's `mockUniqueId` (ids escape
-the other two). Run the step 3 scenario twice on one seed and compare every frame, in both
-batching modes. `simulatedTime` never rewinds the clock, because tldraw's module-level frame
-scheduler would stall if it did, so frames must carry no wall-clock values for runs to match.
-Batching mode is per run, not per client.
-
-- **Expect:** two identical runs.
-- **Learn:** whether anything in tldraw escapes our control. This is the first likely surprise.
-  If something escapes, stop and bring it back to Jess. Also: whatever we had to control here
-  (clock, randomness, idle) is the spec for the sim control face every replacement must ship
-  (`DESIGN.md`, "What any replacement must bring").
 
 ## 5 · Fake network, wire ops, convergence and reference model
 
 The simulator: a queue per link with delay, drop, reorder, duplicate, partition. `fc.commands`
 over wire ops (`Put`, `Patch`, `Remove`, presence), server writes, faults, time. Oracles O1
 (convergence) and O2 (reference model).
+
+`startSimulation` (`simulation.ts`) is the control face. Idle detection becomes needed here,
+once the network holds frames back.
 
 Patches include tldraw's `append` op, not only `put`. Big pushes go through sync-core's
 `chunk()`, the way the browser's socket adapter sends them. Clients ping, or the server cancels
