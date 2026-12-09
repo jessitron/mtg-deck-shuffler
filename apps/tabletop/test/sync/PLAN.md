@@ -9,7 +9,7 @@ plan.
 ```mermaid
 flowchart TD
   D(["Design ✓"]) --> S1
-  S1["1 · Extract the SyncTable port"] --> S2
+  S1["1 · Extract the SyncTable port ✓"] --> S2
   S2["2 · Port contract tests (Tier 1)"] --> S3
   S3["3 · One headless client over a fake socket"] --> S4
   S4["4 · Determinism: tldraw vs itself"] --> S5
@@ -21,34 +21,25 @@ flowchart TD
   S10["10 · Real sockets + Playwright (Tiers 3, 4)"] --> S11
   S11["11 · Load harness"] --> R(["Ready to judge a replacement"])
 
-  HERE{{"📍 you are here"}} -.-> S1
+  HERE{{"📍 you are here"}} -.-> S2
   S7 -.- JUMP[/"telling sign:<br/>catches the card-jump bug"/]
 
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
   classDef sign fill:#e1bee7,stroke:#6a1b9a,color:#000
-  class HERE,S1 here
-  class D done
+  class HERE,S2 here
+  class D,S1 done
   class JUMP sign
 ```
 
-## 1 · Extract the `SyncTable` port
-
-`SyncTable` interface plus a `TLSocketRoom` adapter in `rooms.ts`. `server.ts`, `cardArrival`,
-`cardRemoval`, `seatJoined`, `tableFurniture` call the port. Export the table schema.
-
-- **Expect:** every existing test and `./verify.sh` stays green. No behavior change.
-- **Learn:** whether the port is five operations, or whether something else reaches into
-  `entry.room`.
-
 ## 2 · Port contract tests (Tier 1)
 
-Tests against `SyncTable` alone: no clients, no network. `updateStore` then `getCurrentSnapshot`;
+Tests against `SyncTable` alone: no clients, no network. `write` then `records`;
 session counts; `onSessionRemoved`. Express server writes as data (put / patch / remove), so the
 same tests can run against a server in another process later (`DESIGN.md`, last section).
 
 - **Expect:** the tldraw adapter passes.
-- **Learn:** the semantics we've been relying on without knowing it. Does `updateStore` apply
+- **Learn:** the semantics we've been relying on without knowing it. Does `write` apply
   before it resolves? What does a throwing transaction leave behind?
 
 ## 3 · One headless client over a fake socket
