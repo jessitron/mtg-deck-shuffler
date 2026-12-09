@@ -1,0 +1,232 @@
+# Spitball: a test harness for replacing tldraw's sync server
+
+Status: ideas, not a plan. Iterate here.
+
+## What we'd be replacing
+
+The server touches tldraw sync at five points (`src/server/rooms.ts`, `server.ts`, and the
+`updateStore` callers):
+
+| Use | Where |
+|---|---|
+| `new TLSocketRoom({ schema, onSessionRemoved })` | `rooms.ts` |
+| `room.handleSocketConnect({ sessionId, socket })` | `server.ts` ws upgrade |
+| `room.updateStore(fn)` — server-originated writes | `cardArrival`, `cardRemoval`, `seatJoined`, `tableFurniture` |
+| `room.getCurrentSnapshot()` — server-side reads | `hasInstance`, `stackCardCount`, `tableFurniture` |
+| `room.getNumActiveSessions()` | `server.ts` span attribute |
+
+The client stays `useSync` from `@tldraw/sync` for phase one. So the thing under test has two faces:
+
+```mermaid
+flowchart LR
+  subgraph clients["Clients (unchanged)"]
+    C1[TLSyncClient]
+    C2[TLSyncClient]
+  end
+  subgraph server["Sync server (replaceable)"]
+    W["Wire face<br/>tldraw sync protocol over ws"]
+    D["Domain face<br/>updateStore / snapshot / sessions"]
+    R[(Room state)]
+    W --> R
+    D --> R
+  end
+  C1 <-->|frames| W
+  C2 <-->|frames| W
+  Spine[Spine events<br/>cardArrival, seatJoined...] --> D
+```
+
+**Idea 0: name the port first.** Write a `SyncRoom` interface that holds exactly the five
+uses above, and make `TLSocketRoom` its first adapter. The harness targets the port. Then the
+replacement is "a second adapter that passes the same harness." That's the DDD Tier III shape,
+and it gives the harness one thing to aim at.
+
+## Do we need a full distributed system to test this?
+
+No. One server, N clients, one process. The distribution lives in the network between them,
+and we can fake the network.
+
+**Deterministic simulation testing** (the FoundationDB / TigerBeetle trick):
+
+- Real `TLSyncClient`s, headless (no React, no DOM — `TLSyncClient` takes a store and a socket).
+- The server under test, in-process.
+- A **fake socket** in between that we control: every frame goes into a queue, and the
+  simulator decides when (or whether) it's delivered.
+- A **fake clock** (tldraw throttles flushes and prunes sessions on timers) and a **seeded RNG**.
+
+One seed = one exact replay. A failing seed is a bug report.
+
+```mermaid
+flowchart TB
+  Seed[(seed)] --> Sim
+  subgraph Sim["Simulator — one process, one thread"]
+    Clock[Fake clock]
+    Net["Fake network<br/>queue per link:<br/>delay · drop · reorder · duplicate · partition"]
+    subgraph Actors
+      A1["Client A<br/>(TLSyncClient + store)"]
+      A2["Client B"]
+      A3["Client C (old schema)"]
+      SP["Spine actor<br/>(server-side writes)"]
+    end
+    SUT["Server under test<br/>(SyncRoom adapter)"]
+    A1 & A2 & A3 <--> Net <--> SUT
+    SP --> SUT
+  end
+  Sim --> Oracles{{Oracles}}
+  Oracles --> Verdict[pass / failing seed + shrunk trace]
+```
+
+Real `ws` sockets come in only at the top tier (below), to prove the adapter wires up.
+
+## Generating the scenarios
+
+**Model-based property tests** with fast-check's `fc.commands`. Each command is a thing that
+can happen at a table:
+
+- Client ops: `CreateShape`, `Drag(shape, path)` (many pointer-move writes — tldraw writes on
+  every move, not on drop), `Delete`, `Select`, `PresenceMove`
+- Server ops (the Spine actor): `CardArrives`, `CardRemoved`, `SeatJoins`, `FurnitureLayout`
+- Faults: `Disconnect(client)`, `Reconnect(client)`, `DelayLink(ms)`, `Partition(client)`,
+  `Heal`, `DuplicateFrame`, `ServerRestart` (if we ever persist), `ClockJump`
+- Time: `Advance(ms)`, `Quiesce` (deliver everything, run all timers)
+
+fast-check shrinks a failing 400-step run down to the 6 steps that matter. That shrunk trace
+is the gift.
+
+**Bias the generator toward the hard places**: concurrent edits to the *same* shape, a Spine
+write landing mid-drag, reconnect while a push is unacknowledged, a client offline long enough
+to get pruned.
+
+## Oracles — how we know it's wrong
+
+This is where to get clever. Several independent oracles, because each catches a different
+class of bug.
+
+```mermaid
+flowchart LR
+  Run[Simulated run] --> O1[Convergence]
+  Run --> O2[Reference model]
+  Run --> O3[Differential vs tldraw]
+  Run --> O4[Metamorphic]
+  Run --> O5[Domain invariants]
+  Run --> O6[Protocol conformance]
+```
+
+### O1. Convergence
+
+After `Quiesce`, every connected client's store equals the server snapshot. Cheap, catches
+most protocol bugs. It's the baseline every candidate must pass.
+
+### O2. Reference model
+
+A dumb, obviously-correct model: a `Map<id, record>` that applies accepted ops in the order the
+server committed them. The server's snapshot must equal the model. Every write a client saw
+acknowledged must appear in the model (**no lost acknowledged writes**).
+
+### O3. Differential testing against tldraw — tldraw is the oracle
+
+Run the same seed against `TLSocketRoom` and against the candidate, and compare what each
+*client observed*, not internals. tldraw's own server becomes the spec we didn't have to
+write.
+
+Catch: tldraw makes choices (rebase order, which push gets discarded) the candidate might
+make differently and still be correct. So compare at two levels:
+
+- **Strict**: final converged state identical. Use for scenarios without true conflicts.
+- **Loose**: both satisfy O1, O2, O5. Use when conflicting writes make several answers legal.
+
+Divergence under strict mode is a question, not a failure: "is tldraw's behavior here the one
+we want?"
+
+### O4. Metamorphic relations
+
+Change the input in a way that shouldn't change the output:
+
+- Same ops, different delivery interleaving → same final state (for ops on disjoint shapes).
+- Insert `Disconnect` + `Reconnect` anywhere → same final state as never disconnecting.
+- Duplicate any frame → same final state (idempotence).
+- Rename every shape id by a bijection → same final state, renamed.
+
+These need no knowledge of the correct answer. They're the strongest oracles for a new design.
+
+### O5. Domain invariants
+
+The Tabletop's own truths, checked after every step, not only at quiesce:
+
+- One card shape per `instanceId` (the `hasInstance` promise).
+- **A card never returns to its Stack entry position unless a `CardArrives` put it there.**
+  That's `cards-jump-to-entry-position` written as an invariant. If the harness reproduces that
+  bug against `TLSocketRoom` — `didReconnect` is the open suspect — the harness has earned its keep
+  before we write a line of the replacement.
+- A client's own write, once it sees it, never flickers back to an older value (no echo regression).
+- Presence for a removed session is gone after prune; `onSessionRemoved` fires once per session.
+- `stackCardCount` matches a recount from the model.
+
+### O6. Protocol conformance
+
+While phase one keeps tldraw's client, the candidate must speak the wire protocol. Enumerate the
+message types (connect / connect-reply, push / push_result: commit · discard · rebase_and_commit,
+patch, ping / pong, incompatibility rejects for schema too old / too new, presence) and assert:
+
+- every type gets exercised (coverage counter in the harness report);
+- an old-schema client gets migrated or rejected the way tldraw does it.
+
+## Prove the harness can fail: evil servers
+
+A harness that never fails proves nothing. Keep a gallery of deliberately broken adapters, and
+require each one to fail with a shrunk trace:
+
+| Evil server | Should be caught by |
+|---|---|
+| Drops every 50th push silently | O1, O2 |
+| Last-writer-wins by *client* timestamp | O3, O4 |
+| Never rebases, commits stale pushes | O1, O5 echo regression |
+| Broadcasts a patch back to its own sender | O5 echo regression |
+| Applies server writes without notifying clients | O1 |
+| Forgets presence on reconnect | O5 presence |
+| Resends full snapshot on reconnect, resetting positions | O5 jump-to-entry |
+
+This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.
+
+## Tiers
+
+```mermaid
+flowchart BT
+  T1["Tier 1 — Port contract<br/>SyncRoom, no network, no clients<br/>updateStore / snapshot semantics"]
+  T2["Tier 2 — Deterministic simulation<br/>fake net + fake clock + headless clients<br/>O1–O6, thousands of seeds per run"]
+  T3["Tier 3 — Real sockets<br/>the ws upgrade path, a few scenarios"]
+  T4["Tier 4 — Playwright<br/>two browsers, drag a card, both see it"]
+  T1 --> T2 --> T3 --> T4
+```
+
+Tier 2 is the heart. It runs in Vitest; a nightly job can spin through many more seeds.
+
+## Golden traces from real play
+
+Record the frames of real sessions (Jess and Evelyn at a table) at the wire face, with
+timing. Replay them through Tier 2 against the candidate. Real op mixes catch what the generator's
+imagination misses. Bonus: the same recordings feed the load harness.
+
+## The load harness, briefly
+
+Reuse the Tier 2 client driver, swap the fake socket for real `ws`, and swap the generator for a
+workload model:
+
+- A table = 2–4 seats. Most traffic is drag bursts: ~60 writes/s per dragging client for
+  1–2 s. Presence moves constantly.
+- Spine arrivals in bursts at turn starts.
+- **Reconnect storm**: every client of every table reconnects within seconds of a deploy.
+- **Long tail**: rooms never leave the registry today (`rooms.ts`), so run for hours and
+  watch memory per room.
+
+Measure: fan-out latency (writer's push → last peer's patch), p99 ack latency, memory per room,
+CPU per frame. Emit OTel spans so it lands in Honeycomb `local` and we can read it with the
+tools we read prod with.
+
+## Open questions for Jess
+
+1. Phase one keeps tldraw's client and replaces only the server — or is the wire protocol up
+   for grabs too? (If it's ours, O6 goes away and O3 gets harder.)
+2. Is persistence in scope? Today a restart forgets every table. `ServerRestart` faults only
+   matter if it isn't.
+3. Is "converge to what tldraw would have done" the spec, or only "converge to something
+   legal"? That picks strict vs loose for O3.
