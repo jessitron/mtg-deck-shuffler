@@ -12,8 +12,8 @@ complete; it shows the harness reaches the places real bugs hide.
 
 ## What we'd be replacing
 
-The server touches tldraw sync at five points (`src/server/rooms.ts`, `server.ts`, and the
-`updateStore` callers):
+The server touches tldraw sync at five points, all now behind the `SyncTable` port in
+`src/server/syncTable.ts`:
 
 | Use                                               | Where                                                        |
 | ------------------------------------------------- | ------------------------------------------------------------ |
@@ -269,10 +269,10 @@ tools we read prod with.
 
 The port, and that's nearly all:
 
-- `SyncTable` interface + a `TLSocketRoom` adapter, in `rooms.ts`.
-- `server.ts`, `cardArrival`, `cardRemoval`, `seatJoined`, `tableFurniture` call the port instead
-  of `entry.room`.
-- Export the table schema (now private to `rooms.ts`) so the harness builds clients that match.
+- `SyncTable` interface + the `TLSocketRoom` adapter, in `src/server/syncTable.ts`. The schema
+  is in `src/server/tableSchema.ts`, so the harness builds clients that match.
+- Server writes are read-then-write: `cardRemoval` and `tableFurniture` read inside the
+  transaction. When writes become data, those reads move outside or become preconditions.
 
 Everything else is test scaffolding: fake socket and network, simulator, clock, generators,
 oracles, evil servers, headless clients.
