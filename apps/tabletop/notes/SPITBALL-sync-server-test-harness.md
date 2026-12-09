@@ -2,10 +2,12 @@
 
 Status: ideas, not a plan. Iterate here.
 
-**The harness succeeds when it catches `cards-jump-to-entry-position`** against tldraw's own
-server: a failing seed, shrunk to the steps that cause it. That bug has beaten every other
-approach (`notes/RESEARCH-cards-jump-to-entry-position.md`). A harness that finds it is strong
-enough to judge a replacement.
+The goal: a harness thorough enough to judge any replacement for tldraw's sync server.
+
+**A telling sign we're there:** it catches `cards-jump-to-entry-position` against tldraw's own
+server, as a failing seed shrunk to the steps that cause it. That bug has beaten every other
+approach (`notes/RESEARCH-cards-jump-to-entry-position.md`). Catching it doesn't make the harness
+complete; it shows the harness reaches the places real bugs hide.
 
 ## What we'd be replacing
 
@@ -168,7 +170,7 @@ seats — those belong to the Tabletop code above the port (one card per `instan
 - **No time travel.** A record never takes on a value it had before, unless some write set that
   value again. `cards-jump-to-entry-position` is this invariant breaking: positions revert to the
   arrival write with no new arrival. If the harness reproduces that bug against `TLSocketRoom` —
-  `didReconnect` is the open suspect. Catching it is the success criterion at the top.
+  `didReconnect` is the open suspect. Catching it is the telling sign at the top.
 - **No resurrection.** A removed record stays removed unless someone puts it again.
 - **No echo regression.** A client's own write, once it sees it, never flickers back to an older
   value.
