@@ -120,7 +120,7 @@ app never sends today but the server must still handle:
 
 Wire ops cover those. One risk: a domain op can write records the tldraw client produces on its
 own — `Undo` rewrites old values, and selection rides on presence. Run the domain ops through a
-headless tldraw `Editor` rather than hand-building records, so the pushes are the ones a real
+tldraw `Editor` under jsdom, the way tldraw's own tests run it, rather than hand-building records, so the pushes are the ones a real
 browser sends.
 
 `Undo` is also a good test of the time-travel invariant: it sets old values on purpose, and the
@@ -263,10 +263,25 @@ Measure: fan-out latency (writer's push → last peer's patch), p99 ack latency,
 CPU per frame. Emit OTel spans so it lands in Honeycomb `local` and we can read it with the
 tools we read prod with.
 
+## What changes in production code
+
+The port, and that's nearly all:
+
+- `SyncTable` interface + a `TLSocketRoom` adapter, in `rooms.ts`.
+- `server.ts`, `cardArrival`, `cardRemoval`, `seatJoined`, `tableFurniture` call the port instead
+  of `entry.room`.
+- Export the table schema (now private to `rooms.ts`) so the harness builds clients that match.
+
+Everything else is test scaffolding: fake socket and network, simulator, clock, generators,
+oracles, evil servers, headless clients.
+
+One possible exception: determinism. tldraw makes ids with `uniqueId()` and runs throttles on
+timers. Vitest's fake timers cover the timers and `Date`; a seeded `Math.random` stands in for
+the ids. If some tldraw internal escapes both, the tldraw-vs-itself check shows it, and we'd need
+a seam we don't have. That would be the first surprise to bring back here.
+
 ## Open questions for Jess
 
-1. A first step that needs no candidate: build Tier 2 with tldraw alone, run tldraw against
-   itself, and hunt for `cards-jump-to-entry-position` with the time-travel invariant. Is that
-   the step you want next, or do you want the `SyncTable` port extracted first?
-
-@AI: the SyncTable port is a no-brainer. Is that the only change to the code? everything else is scaffolding?
+1. Where does the harness live? I'd put it in `apps/tabletop/test/sync/` until a second ship
+   needs a `SyncTable`. A `packages/` workspace costs Dockerfile changes (root `CLAUDE.md`) and
+   buys nothing yet.
