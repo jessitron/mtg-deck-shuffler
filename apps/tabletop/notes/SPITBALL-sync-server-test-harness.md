@@ -15,7 +15,11 @@ The server touches tldraw sync at five points (`src/server/rooms.ts`, `server.ts
 | `room.getCurrentSnapshot()` — server-side reads   | `hasInstance`, `stackCardCount`, `tableFurniture`            |
 | `room.getNumActiveSessions()`                     | `server.ts` span attribute                                   |
 
-The client stays `useSync` from `@tldraw/sync` for phase one. So the thing under test has two faces:
+Phase one keeps tldraw's client (`useSync` from `@tldraw/sync`) and its wire protocol, and
+replaces only the server. Once the harness passes against the current protocol, the protocol
+opens up. Persistence waits until later too: a restart still forgets every table.
+
+The thing under test has two faces:
 
 ```mermaid
 flowchart LR
@@ -87,7 +91,7 @@ can happen at a table:
 - Server ops: `ServerWrite(fn)` — an arbitrary `updateStore` transaction. The sync layer
   doesn't know about cards or seats; it sees a server-originated put or remove.
 - Faults: `Disconnect(client)`, `Reconnect(client)`, `DelayLink(ms)`, `Partition(client)`,
-  `Heal`, `DuplicateFrame`, `ServerRestart` (if we ever persist), `ClockJump`
+  `Heal`, `DuplicateFrame`, `ClockJump`. (`ServerRestart` joins when persistence does.)
 - Time: `Advance(ms)`, `Quiesce` (deliver everything, run all timers)
 
 fast-check shrinks a failing 400-step run down to the 6 steps that matter. That shrunk trace
@@ -129,14 +133,15 @@ Run the same seed against `TLSocketRoom` and against the candidate, and compare 
 _client observed_, not internals. tldraw's own server becomes the spec we didn't have to
 write.
 
-Catch: tldraw makes choices (rebase order, which push gets discarded) the candidate might
-make differently and still be correct. So compare at two levels:
+The spec, to start: **converge to what tldraw would have done.** Compare final converged
+states, strict. tldraw makes choices (rebase order, which push gets discarded) that a candidate
+could make differently and still be correct; when that happens, the difference is information,
+not a failure. Each one is a question: "is tldraw's behavior here the one we want?" Log them.
 
-- **Strict**: final converged state identical. Use for scenarios without true conflicts.
-- **Loose**: both satisfy O1, O2, O5. Use when conflicting writes make several answers legal.
-
-Divergence under strict mode is a question, not a failure: "is tldraw's behavior here the one
-we want?"
+**Run tldraw against itself.** Same seed, two runs of `TLSocketRoom`. They should match. When
+they don't, either the simulator leaks nondeterminism (a real timer, `Math.random`, an unseeded
+id) or tldraw does. Either is worth knowing, and the second one tells us where strict comparison
+can't hold. This check comes first, before any candidate exists.
 
 ### O4. Metamorphic relations
 
@@ -168,7 +173,7 @@ seats — those belong to the Tabletop code above the port (one card per `instan
 
 ### O6. Protocol conformance
 
-While phase one keeps tldraw's client, the candidate must speak the wire protocol. Enumerate the
+Phase one keeps tldraw's wire protocol, so the candidate must speak it. Enumerate the
 message types (connect / connect-reply, push / push_result: commit · discard · rebase_and_commit,
 patch, ping / pong, incompatibility rejects for schema too old / too new, presence) and assert:
 
@@ -229,17 +234,6 @@ tools we read prod with.
 
 ## Open questions for Jess
 
-1. Phase one keeps tldraw's client and replaces only the server — or is the wire protocol up
-   for grabs too? (If it's ours, O6 goes away and O3 gets harder.)
-
-@AI: the wire protocol becomes up for grabs once we can test with the current one.
-
-2. Is persistence in scope? Today a restart forgets every table. `ServerRestart` faults only
-   matter if it isn't.
-
-@AI: clearly persistence cannot be in scope. That too becomes possible later.
-
-3. Is "converge to what tldraw would have done" the spec, or only "converge to something
-   legal"? That picks strict vs loose for O3.
-
-@AI: to start with, 'converge to what tldraw would have done.' If we see differences later, that'll be information. If we see variations in what tldraw does sometimes, that'll be interesting too.
+1. A first step that needs no candidate: build Tier 2 with tldraw alone, run tldraw against
+   itself, and hunt for `cards-jump-to-entry-position` with the time-travel invariant. Is that
+   the step you want next, or do you want the `SyncRoom` port extracted first?
