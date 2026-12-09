@@ -95,16 +95,36 @@ Real `ws` sockets come in only at the top tier (below), to prove the adapter wir
 **Model-based property tests** with fast-check's `fc.commands`. Each command is a thing that
 can happen at a table:
 
-- Client ops: `CreateShape`, `Drag(shape, path)` (many pointer-move writes — tldraw writes on
-  every move, not on drop), `Delete`, `Select`, `PresenceMove`
-
-@AI: I like the idea of writing the property tests in domain terms. As long as these cover all the things that can be sent to the tldraw server? Are we missing anything compared to property tests on the more abstract objects?
-
+- Client ops, in two layers:
+  - **Domain layer** — what players do: `PlayCard`, `DragCard(path)` (many pointer-move writes;
+    tldraw writes on every move, not on drop), `TapCard`, `FlipCard`, `MoveToGraveyard`,
+    `AdjustLife`, `AddCounter`, `Undo`, `Redo`, `PointerMove` (presence), `Select`.
+  - **Wire layer** — everything a client can send: a push of any mix of `Put(record)`,
+    `Patch(id, diff)`, `Remove(id)`, plus a presence update. Every domain op compiles down to
+    this.
 - Server ops: `ServerWrite(fn)` — an arbitrary `updateStore` transaction. The sync layer
   doesn't know about cards or seats; it sees a server-originated put or remove.
 - Faults: `Disconnect(client)`, `Reconnect(client)`, `DelayLink(ms)`, `Partition(client)`,
   `Heal`, `DuplicateFrame`, `ClockJump`. (`ServerRestart` joins when persistence does.)
 - Time: `Advance(ms)`, `Quiesce` (deliver everything, run all timers)
+
+**Generate in both layers, mixed in one run.** Domain ops give realistic traffic, and their
+shrunk traces read like a game ("Evelyn drags a card, disconnects, undoes"). They miss what our
+app never sends today but the server must still handle:
+
+- record types and shapes we don't use (bindings, arrows, text, pages)
+- odd shapes of pushes: put twice in one push, patch then remove in one push, remove a record
+  that doesn't exist, patch a record another client just removed
+- big pushes (hundreds of records) and big records
+- a client on an older schema version
+
+Wire ops cover those. One risk: a domain op can write records the tldraw client produces on its
+own — `Undo` rewrites old values, and selection rides on presence. Run the domain ops through a
+headless tldraw `Editor` rather than hand-building records, so the pushes are the ones a real
+browser sends.
+
+`Undo` is also a good test of the time-travel invariant: it sets old values on purpose, and the
+invariant has to tell that apart from a server reverting them.
 
 fast-check shrinks a failing 400-step run down to the 6 steps that matter. That shrunk trace
 is the gift.
