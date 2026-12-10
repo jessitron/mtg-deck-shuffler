@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import type { Batching } from "./simulatedTime";
-import { startSimulatedTable, type SimulatedTable } from "./simulatedTable";
+import { startSimulatedTable, type SimulatedTable, type SimulatedTableOptions } from "./simulatedTable";
 import { startSimulation } from "./simulation";
 import { settleAndCheck, type TableCommand, type TableSketch } from "./tableCommands";
 
@@ -23,8 +23,8 @@ export interface GeneratedRuns {
   runs: number;
   /** Seats the players and sets the table, before the commands. */
   setUp(table: SimulatedTable): Promise<void>;
-  /** Let a client's connections race each other (`network.ts`). `SYNC_OPENS_RACE` turns it on everywhere. */
-  opensRace?: boolean;
+  /** More for the table, beyond what every run gets. `SYNC_OPENS_RACE` turns on `opensRace` everywhere. */
+  tableOptions?: SimulatedTableOptions;
   /** After the commands: settle the table and hold it to the oracles. `settleAndCheck` by default. */
   settle?(table: SimulatedTable, sketch: TableSketch): void;
 }
@@ -33,11 +33,11 @@ const add = (into: Record<string, number>, from: Record<string, number>) => {
   for (const [k, v] of Object.entries(from)) into[k] = (into[k] ?? 0) + v;
 };
 
-export async function checkGeneratedRuns({ label, batching, commands, runs, setUp, opensRace = false, settle = settleAndCheck }: GeneratedRuns) {
+export async function checkGeneratedRuns({ label, batching, commands, runs, setUp, tableOptions = {}, settle = settleAndCheck }: GeneratedRuns) {
   const totals = { runs: 0, commands: 0, simulatedMs: 0, pushes: {} as Record<string, number>, acknowledgments: {} as Record<string, number>, happened: {} as Record<string, number>, logged: {} as Record<string, number> };
   const property = fc.asyncProperty(fc.integer(), fc.commands(commands, { maxCommands: 60, size: "medium", replayPath }), async (seed, cmds) => {
     const sim = startSimulation({ seed, batching });
-    const table = startSimulatedTable(sim, { maxMessageChars: MAX_MESSAGE_CHARS, opensRace: opensRace || !!process.env.SYNC_OPENS_RACE });
+    const table = startSimulatedTable(sim, { maxMessageChars: MAX_MESSAGE_CHARS, ...tableOptions, opensRace: tableOptions.opensRace || !!process.env.SYNC_OPENS_RACE });
     try {
       await setUp(table);
       const sketch: TableSketch = { away: new Set(), partitioned: new Set(), holding: new Set() };

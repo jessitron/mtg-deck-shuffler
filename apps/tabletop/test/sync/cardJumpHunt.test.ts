@@ -17,6 +17,10 @@ import { Advance, advanceMs, ComeBack, Delay, failOnViolations, GoAway, name, Qu
  * other (session-id trust, on here and off elsewhere), cards arriving and leaving mid-drag,
  * other players moving the same cards.
  *
+ * It caught one: a tab stuck waiting for a connect reply, unaware, loses on reload what its
+ * player did meanwhile (`cardsJumpToEntryPosition.test.ts`). This run forgives that stuck tab, to
+ * hunt for other ways in.
+ *
  * Session-id trust breaks O1 in known ways (`FINDINGS.md`), so this run counts divergence and
  * reloads a tab left offline for good, as its player would; it holds every tab to O5 and the
  * server to O2.
@@ -78,5 +82,5 @@ function settleAndHunt(table: SimulatedTable, sketch: TableSketch) {
 
 describe.each<Batching>(["browser", "test"])("hunting card-jump: O5 with session-id trust in play, %s batching", (batching) => {
   it("no tab sees a card go back to where it arrived", () =>
-    checkGeneratedRuns({ label: "card-jump hunt", batching, commands: huntCommands, runs: RUNS, setUp: aGameInProgress, opensRace: true, settle: settleAndHunt }), 300_000);
+    checkGeneratedRuns({ label: "card-jump hunt", batching, commands: huntCommands, runs: RUNS, setUp: aGameInProgress, tableOptions: { opensRace: true, forgiveStuckTabs: true }, settle: settleAndHunt }), 300_000);
 });

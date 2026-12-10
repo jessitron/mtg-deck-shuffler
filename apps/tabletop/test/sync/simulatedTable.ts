@@ -107,9 +107,15 @@ export interface SimulatedTableOptions {
   opensRace?: boolean;
   /** The adapter under test; tldraw's by default. */
   adapter?: (options: SyncTableOptions) => SyncTable;
+  /**
+   * Treat a tab that isn't connected to the table as visibly offline, even when it's stuck waiting
+   * for a connect reply that will never come. That stuck tab is how cards jump home
+   * (`cardsJumpToEntryPosition.test.ts`); turn this on to hunt past it.
+   */
+  forgiveStuckTabs?: boolean;
 }
 
-export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog, opensRace, adapter = tldrawSyncTable }: SimulatedTableOptions = {}): SimulatedTable {
+export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog, opensRace, adapter = tldrawSyncTable, forgiveStuckTabs = false }: SimulatedTableOptions = {}): SimulatedTable {
   const removedSessions: string[] = [];
   const syncTable = adapter({
     schema: tableSchema,
@@ -174,7 +180,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       // A tab can mount on an empty store before its connect reply (tldrawSyncQuirks.test.ts); O5 starts watching at the reply.
       loaded: () => client.isLoaded() && (connectedOnce ||= client.sync.isConnectedToRoom),
       unconfirmed: () => unconfirmedChanges(client),
-      visiblyOffline: () => endpoint.isAway() || network.isPartitioned(name) || endpoint.isReconnecting(),
+      visiblyOffline: () => endpoint.isAway() || network.isPartitioned(name) || endpoint.isReconnecting() || (forgiveStuckTabs && !client.sync.isConnectedToRoom),
     });
     return { endpoint, client, sessions: 0, unwatch };
   }
