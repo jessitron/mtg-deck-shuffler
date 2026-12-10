@@ -18,7 +18,8 @@ import type { Connection, WireObserver } from "./network";
  * its own write for a moment (a remove from someone else lands before its push does) and get it
  * back. That costs some reach: a tab flickering back to a value it wrote itself goes unseen once.
  *
- * A tab's first sight of a value is free: a rebase shows merges no one wrote whole. So is its own
+ * A tab's first sight of a value is free: a rebase shows merges no one wrote whole. Not so a
+ * record leaving a tab while the table holds it: a merge never removes, so someone must have. So is its own
  * write not yet echoed, which shows again each time tldraw rebases it onto news from the server.
  * A tab that takes a value again, more times than writes have set it, is seeing the past: time travel,
  * or resurrection when the field is `@`. Leaving a value its own acknowledged write set is an
@@ -188,11 +189,13 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
     view.entries.add(field, value);
     const entries = view.entries.get(field, value);
     const paid = view.local.get(field, value) + server.get(field, value);
-    if (entries === 1 || entries <= paid || view.awaitingEcho.get(field, value) > 0) return;
     const [id, path] = field.split(" ");
+    const vanishes = path === "@" && value === GONE && serverView.has(id);
+    if ((entries === 1 && !vanishes) || entries <= paid || view.awaitingEcho.get(field, value) > 0) return;
     if (resurrected.has(`${view.name} ${id}`)) return;
     if (path === "@") {
       resurrected.add(`${view.name} ${id}`);
+      if (vanishes) return report(`vanishing: ${view.name} loses ${id}, which the table holds, and nobody removed it`);
       return report(`resurrection: ${view.name} sees ${id} again after it was removed, and nobody put it again`);
     }
     const arrival = arrivals.get(id);

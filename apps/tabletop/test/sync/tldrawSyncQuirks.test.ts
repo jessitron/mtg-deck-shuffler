@@ -250,6 +250,8 @@ describe("tldraw sync quirks, browser batching", () => {
     expect(ann.store.get(slotId(0) as never)).toBeUndefined();
     expect((table.syncTable.records().find((r) => r.id === slotId(0)) as any).x).toBe(10);
     expect(table.divergence()).toEqual([`ann differs from the server on ${slotId(0)}`]);
+    table.invariants.observeTabs();
+    expect(table.invariants.violations()).toEqual([expect.stringContaining(`vanishing: ann's tab loses ${slotId(0)}, which the table holds, and nobody removed it`)]);
   });
 });
 
