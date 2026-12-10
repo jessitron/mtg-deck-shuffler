@@ -77,9 +77,10 @@ export interface NetworkOptions {
   frameLog?: Frame[];
   defaultLatencyMs?: number;
   /**
-   * Whether a client's later connection may reach the server before its earlier one does. Real
-   * networks allow it, rarely; tldraw then hands the session to the stale socket (see the quirk
-   * tests). Off by default so generated runs can find other things.
+   * Whether a client's later connection may reach the server before its earlier one does, or
+   * before the earlier one's last frames. Real networks allow it, rarely; tldraw then hands the
+   * session to the stale socket, or routes the stale socket's push_result to the new one (see the
+   * quirk tests). Off by default so generated runs can find other things.
    */
   opensRace?: boolean;
 }
@@ -127,7 +128,10 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
     const last = queue.items.at(-1)?.deliverAt ?? 0;
     const jitter = link.jitterMs ? Math.floor(random() * (link.jitterMs + 1)) : 0;
     let deliverAt = Math.max(now() + link.latencyMs + jitter + lateBy, last);
-    if (envelope.kind === "open" && queue.direction === "client→server" && !opensRace) deliverAt = link.lastOpenAt = Math.max(deliverAt, link.lastOpenAt);
+    if (envelope.kind === "open" && queue.direction === "client→server" && !opensRace) {
+      const earlier = connections.filter((c) => c.client === queue.connection.client && c !== queue.connection).flatMap((c) => c.toServer.items.filter((i) => i.envelope.kind === "frame").map((i) => i.deliverAt));
+      deliverAt = link.lastOpenAt = Math.max(deliverAt, link.lastOpenAt, ...earlier);
+    }
     queue.items.push({ envelope, deliverAt, sentAt: sent++ });
   }
 

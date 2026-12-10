@@ -6,6 +6,7 @@ import { tableSchema } from "../../src/server/tableSchema";
 
 /** A tldraw sync client with a bare store: no Editor, no React, no DOM. */
 export interface HeadlessClient {
+  readonly kind: "headless";
   readonly store: Store<TLRecord, TLStoreProps>;
   readonly sync: TLSyncClient<TLRecord, Store<TLRecord, TLStoreProps>>;
   isLoaded(): boolean;
@@ -37,6 +38,7 @@ export function startHeadlessClient(socket: TLPersistentClientSocket): HeadlessC
     },
   });
   return {
+    kind: "headless",
     store,
     sync,
     isLoaded: () => loaded,
