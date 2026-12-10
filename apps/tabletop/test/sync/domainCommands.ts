@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import type { TLShapeId, VecLike } from "tldraw";
 import type { EditorClient } from "./editorClient";
-import { adjustLife, clickCard, dragAlong, dragTo, letGo, pickUp, redo, selectArea, transform, turnOver, undo } from "./playerActions";
+import { adjustLife, clickCard, dragAlong, dragTo, letGo, pickUp, redo, selectArea, tapFromTheMenu, transform, turnOver, undo } from "./playerActions";
 import type { SimulatedTable } from "./simulatedTable";
 import { FRAME_MS } from "./simulatedTime";
 import { cardPlayed, lifeCounterId, playedCardId, zoneId } from "./tableSetting";
@@ -33,6 +33,11 @@ abstract class PlayerAction extends Step {
     if (!client.isLoaded()) {
       t.count(`${kind}: not loaded`);
       return t.note("  (the table hasn't loaded)");
+    }
+    const crash = client.crash();
+    if (crash) {
+      t.count(`${kind}: Editor crashed`);
+      return t.note(`  (the Editor has crashed: ${crash instanceof Error ? crash.message : String(crash)})`);
     }
     if (this.perform(client, t, m)) return t.count(kind);
     t.count(`${kind}: nothing to act on`);
@@ -106,6 +111,12 @@ class TapCard extends PlayerAction {
   toString() { return `${this.name} clicks ${cardName(this.card)} (taps it)`; }
 }
 
+class TapFromTheMenu extends PlayerAction {
+  constructor(name: Name, readonly card: CardRef) { super(name); }
+  perform(c: EditorClient) { return tapFromTheMenu(c, cardIdOf(this.card)); }
+  toString() { return `${this.name} taps ${cardName(this.card)} and whatever else is selected, from the card menu`; }
+}
+
 class TurnOver extends PlayerAction {
   constructor(name: Name, readonly card: CardRef) { super(name); }
   perform(c: EditorClient) { return turnOver(c, cardIdOf(this.card)); }
@@ -170,6 +181,7 @@ export const domainCommands: fc.Arbitrary<TableCommand>[] = [
   fc.tuple(editorName, cardRef, path).map(([n, c, p]) => new DragCard(n, c, p)),
   fc.tuple(editorName, cardRef).map(([n, c]) => new MoveToGraveyard(n, c)),
   fc.tuple(editorName, cardRef).map(([n, c]) => new TapCard(n, c)),
+  fc.tuple(editorName, cardRef).map(([n, c]) => new TapFromTheMenu(n, c)),
   fc.tuple(editorName, cardRef).map(([n, c]) => new TurnOver(n, c)),
   fc.tuple(editorName, cardRef).map(([n, c]) => new Transform(n, c)),
   fc.tuple(editorName, fc.integer({ min: 0, max: SEATED.length - 1 }), fc.integer({ min: -5, max: 5 })).map(([n, s, d]) => new AdjustLife(n, s, d)),

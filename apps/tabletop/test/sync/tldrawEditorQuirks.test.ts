@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { undo } from "./playerActions";
+import { playOpeningCards } from "./domainCommands";
+import { dragAlong, pickUp, undo } from "./playerActions";
 import type { Batching } from "./simulatedTime";
 import { startSimulatedTable, type SimulatedTable } from "./simulatedTable";
 import { startSimulation, type Simulation } from "./simulation";
+import { playedCardId, setTheTable } from "./tableSetting";
 import { slotId } from "./wireOps";
 
 /**
@@ -40,5 +42,34 @@ describe.each<Batching>(["browser", "test"])("tldraw Editor quirks, %s batching"
     expect(table.syncTable.records().some((r) => r.id === binding)).toBe(true);
     expect(table.client("bo").store.get(binding as never)).toBeDefined();
     expect(table.divergence()).toEqual([`ann differs from the server on ${binding}`]);
+  });
+
+  it("SURPRISE: when the card a drag hovers over is removed by someone else, the Editor's drag timer throws and the Editor crashes (a browser shows tldraw's crash screen)", async () => {
+    sim = startSimulation({ seed: 0, batching });
+    table = startSimulatedTable(sim);
+    table.join("ann", "editor");
+    table.join("bo");
+    expect(table.quiesce()).toBe(true);
+    await table.writeOnServer(setTheTable(2));
+    await playOpeningCards(table);
+    expect(table.quiesce()).toBe(true);
+    const ann = table.editorClient("ann");
+    const editor = ann.editor();
+
+    expect(pickUp(ann, playedCardId(0, 0))).toBe(true);
+    dragAlong(ann, [{ x: 0, y: 40 }, { x: 0, y: 40 }], () => table.advance(16));
+    const underneath = editor.getDraggingOverShape(editor.inputs.getCurrentPagePoint(), editor.getSelectedShapes())!;
+    expect(editor.getPath()).toBe("select.translating");
+    expect(underneath.type).toBe("mtg-card");
+    expect(editor.getSelectedShapeIds()).not.toContain(underneath.id);
+
+    await table.writeOnServer([{ kind: "remove", id: underneath.id }]);
+    table.advance(1_500);
+    expect(editor.getShape(underneath.id)).toBeUndefined();
+    expect(table.logged().filter((l) => l.startsWith("uncaught: Cannot read properties of undefined")).length).toBeGreaterThan(0);
+    expect(ann.crash()).toBeInstanceOf(TypeError);
+    expect(editor.getPath()).toBe("select.translating");
+    expect(table.quiesce()).toBe(true);
+    expect(table.divergence()).toEqual([]);
   });
 });

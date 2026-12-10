@@ -48,6 +48,8 @@ export interface EditorClient {
   /** The mounted Editor; throws before the table loads. */
   editor(): Editor;
   driver(): Driver;
+  /** What crashed the Editor, if it has: a browser would show tldraw's crash screen in place of the table. */
+  crash(): unknown;
   close(): void;
 }
 
@@ -115,6 +117,7 @@ export function startEditorClient(socket: TLPersistentClientSocket, { userName }
     documentRecords: () => store.allRecords().filter((r) => store.scopedTypes.document.has(r.typeName)),
     editor: () => mounted().editor,
     driver: () => mounted().driver,
+    crash: () => editor?.getCrashingError() ?? null,
     close() {
       closed = true;
       if (mountScheduled) clearTimeout(mountScheduled);

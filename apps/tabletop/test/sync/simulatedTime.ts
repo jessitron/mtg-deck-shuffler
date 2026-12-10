@@ -15,6 +15,11 @@ export interface SimulatedTime {
   now(): number;
   /** Runs after every frame-sized step of `advance`, e.g. to deliver frames. */
   afterEachStep(fn: () => void): void;
+  /**
+   * A timer callback threw. A browser reports it and carries on; so does the simulation once
+   * someone listens. With no listener, `advance` throws it.
+   */
+  onUncaughtError(fn: (error: unknown) => void): void;
   /** Moves the clock forward in FRAME_MS steps. One big jump would starve tldraw's health checks. */
   advance(ms: number): void;
   stop(): void;
@@ -54,15 +59,25 @@ export function startSimulatedTime({ batching = "browser" }: { batching?: Batchi
   });
 
   const steps: Array<() => void> = [];
+  const uncaught: Array<(error: unknown) => void> = [];
   return {
     batching,
     now: () => Date.now(),
     afterEachStep(fn) {
       steps.push(fn);
     },
+    onUncaughtError(fn) {
+      uncaught.push(fn);
+    },
     advance(ms) {
       for (let elapsed = 0; elapsed < ms; elapsed += FRAME_MS) {
-        vi.advanceTimersByTime(Math.min(FRAME_MS, ms - elapsed));
+        try {
+          // The fake clock runs every due timer, then rethrows the first error.
+          vi.advanceTimersByTime(Math.min(FRAME_MS, ms - elapsed));
+        } catch (error) {
+          if (uncaught.length === 0) throw error;
+          for (const fn of uncaught) fn(error);
+        }
         for (const step of steps) step();
       }
     },

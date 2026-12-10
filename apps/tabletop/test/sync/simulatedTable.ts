@@ -56,8 +56,6 @@ export interface SimulatedTable {
   readonly model: ReferenceModel;
   players(): string[];
   client(name: string): TableClient;
-  /** A headless client: a bare store, no Editor. */
-  headless(name: string): HeadlessClient;
   /** An Editor client, once its table has loaded. */
   editorClient(name: string): EditorClient;
   join(name: string, kind?: ClientKind): void;
@@ -98,6 +96,10 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
   let delivered = 0;
   sim.time.afterEachStep(() => {
     delivered += network.deliverDue();
+  });
+  sim.time.onUncaughtError((error) => {
+    logs.push(`uncaught: ${error instanceof Error ? error.message : String(error)}`);
+    counts["uncaught error"] = (counts["uncaught error"] ?? 0) + 1;
   });
 
   const realError = console.error;
@@ -155,11 +157,6 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     model,
     players: () => [...players.keys()],
     client: (name) => player(name).client,
-    headless(name) {
-      const c = player(name).client;
-      if (c.kind !== "headless") throw new Error(`${name} runs an Editor`);
-      return c;
-    },
     editorClient(name) {
       const c = player(name).client;
       if (c.kind !== "editor") throw new Error(`${name} has no Editor`);
