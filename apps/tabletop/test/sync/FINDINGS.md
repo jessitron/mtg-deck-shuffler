@@ -30,7 +30,45 @@ faces. A fix waits until the harness has had its shot at card-jump (yak
    that write, so the table and the other players keep the dead tab's value. Plain jitter found
    it, in `'test'` batching. (`tldrawSyncQuirks.test.ts`; `opensRace` reaches it.)
 
-Any of these may be behind `cards-jump-to-entry-position`. Step 7 turns them on.
+4. **A reloaded tab shows an empty table.** With racing connections, a reloaded tab receives its
+   predecessor's connect reply. tldraw counts any message as "loaded", so `useSync` mounts the
+   table on an empty store. Then the predecessor's late close cancels the new session. The table
+   stays empty until the redial, about 2 s later. (`tldrawSyncQuirks.test.ts`)
+
+### Caught: `cards-jump-to-entry-position`
+
+Face 2 above explains the card-jump bug. Pinned in `cardsJumpToEntryPosition.test.ts`, which
+passes while the bug lives; the `session-id-trust` fix should turn it red.
+
+1. Ann's network drops out while she moves her cards.
+2. Her reconnects race, and the server hands her session to a stale socket.
+3. Her tab's socket is open, so it looks online. Its connect reply went to the stale socket,
+   and it waits for one forever.
+4. Her moves stay in her tab's speculative changes and are never sent. Nobody else sees them.
+5. She reloads. The table loads from the server, and the cards she moved are back where they
+   landed on the Stack.
+
+It fits the research note: one player's cards, the ones moved during the stall, and no "card
+moved by remote change" span, because a reload is a fresh load. This path does fire
+`sync connection lost` / `reconnected` first.
+
+Shrunk trace: *ann goes away; ann picks up card0; ann's link becomes 20 ms ± 5; ann drags 1
+point; ann comes back; ann goes away; cy goes away, and the server hears it 2161 ms late; at
+the end ann's tab is stranded, and ann reloads it.* Replay against `cardJumpHunt.test.ts -t "test
+batching"` with `forgiveStuckTabs` off:
+`SYNC_REPLAY='{"seed":1135864168,"path":"298:0:3:4:8:9:13:14:4:13:15:15:17:15:15:14:14:14:14:14:17:14:14:15:17:16:17:17:16:16:16:17:16:17","replayPath":"CADAFAIACACAjA/////F:VV9D"}'`
+
+### tldraw's client loses changes it squashes away
+
+Both pinned in `tldrawSyncQuirks.test.ts`; both leave a client wrong for good or lose a write.
+
+1. **A revert made offline is lost.** A push is in flight; the client goes offline and reverts
+   the change (an undo, or a put then a remove). tldraw squashes the two into nothing. On
+   reconnect the server's copy of the first change wins: the card comes back tapped, the removed
+   record comes back. Both batching modes.
+2. **A field set back before send is never sent.** In browser batching, a field set back to its
+   pre-rebase value while the push waits for the next frame cancels out in `unsentChanges`. The
+   client never converges. Plain O1 found it, with no faults in the run.
 
 ### tldraw's Editor crashes when a shape under a drag is removed
 
@@ -122,6 +160,10 @@ passes the harness as long as drop and reorder stay pinned tests, not properties
   one timer turn after load, and animation frames on the simulated clock.
 - **An Editor puts clock time on the wire:** presence `lastActivityTimestamp`. Determinism holds
   for clock readings measured from the run's start.
+- **O5 counts a tab's own write twice**: once locally, once when the server commits it. Without
+  that, a tab that briefly loses its own write and gets it back reads as time travel. The cost:
+  O5 can miss one flicker back to a value the tab wrote itself, which is how the lost revert
+  slips past it. Its own test pins that one.
 - **"Are you idle?" reads a private tldraw field**: the client's sync frame queue. A client alone
   at the table syncs once a second, not every frame.
 

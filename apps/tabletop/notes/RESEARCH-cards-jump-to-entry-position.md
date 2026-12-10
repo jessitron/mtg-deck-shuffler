@@ -14,6 +14,13 @@ them, ruling out both instrumented store-listener paths for that occurrence;
 `TLSyncClient.didReconnect()` is a real candidate mechanism but doesn't fully
 match the observed silence — see below.
 
+**New candidate, from the sync harness:** a simulated run against tldraw's own server reproduces
+the symptom. Reconnects race, the server gives the session to a stale socket, the tab waits
+forever for a connect reply, its moves are never sent, and a reload puts the cards back on the
+Stack. Mechanism, shrunk trace and replay: `test/sync/FINDINGS.md`, "Caught". This path fires
+`sync connection lost` / `reconnected` before the jump, and then a page load. Not yet checked
+against prod telemetry.
+
 ## Symptom
 
 Jess, verbatim (TODO.md, filed before 2026-08-25):
