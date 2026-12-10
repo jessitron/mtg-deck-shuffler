@@ -15,6 +15,7 @@ type Envelope = { kind: "open" } | { kind: "frame"; text: string } | { kind: "cl
 interface InFlight {
   envelope: Envelope;
   deliverAt: number;
+  sentAt: number;
 }
 
 /** The client's end of a connection: what the network hands across to it. */
@@ -48,7 +49,10 @@ export interface Connection {
 
 interface Link {
   latencyMs: number;
+  /** Each frame takes up to this much longer than the latency, drawn from the seed. Connections race; one connection stays in order. */
+  jitterMs: number;
   partitioned: boolean;
+  lastOpenAt: number;
 }
 
 interface Queue {
@@ -72,6 +76,12 @@ export interface NetworkOptions {
   observer?: WireObserver;
   frameLog?: Frame[];
   defaultLatencyMs?: number;
+  /**
+   * Whether a client's later connection may reach the server before its earlier one does. Real
+   * networks allow it, rarely; tldraw then hands the session to the stale socket (see the quirk
+   * tests). Off by default so generated runs can find other things.
+   */
+  opensRace?: boolean;
 }
 
 /**
@@ -81,13 +91,13 @@ export interface NetworkOptions {
  */
 export interface SimulatedNetwork {
   dial(client: string, sessionId: string, clientEnd: ClientEnd): Connection;
-  /** Delivers every frame that is due and not held by a partition. Returns how many. */
+  /** Delivers every frame that is due and not held by a partition, earliest first. Returns how many. */
   deliverDue(): number;
   /** Frames that could be delivered once due: everything in flight on links that aren't partitioned. */
   deliverable(): number;
   /** Frames held by a partition. */
   held(): number;
-  setLatency(client: string, ms: number): void;
+  setLatency(client: string, ms: number, jitterMs?: number): void;
   partition(client: string): void;
   heal(client?: string): void;
   isPartitioned(client: string): boolean;
@@ -97,24 +107,28 @@ export interface SimulatedNetwork {
   swapFrames(client: string, direction: Direction): boolean;
 }
 
-export function startNetwork(table: SyncTable, { random, now, observer = {}, frameLog, defaultLatencyMs = 0 }: NetworkOptions): SimulatedNetwork {
+export function startNetwork(table: SyncTable, { random, now, observer = {}, frameLog, defaultLatencyMs = 0, opensRace = false }: NetworkOptions): SimulatedNetwork {
   const links = new Map<string, Link>();
   const connections: ConnectionState[] = [];
   let nextId = 1;
+  let sent = 0;
 
   const linkOf = (client: string) => {
     let link = links.get(client);
     if (!link) {
-      link = { latencyMs: defaultLatencyMs, partitioned: false };
+      link = { latencyMs: defaultLatencyMs, jitterMs: 0, partitioned: false, lastOpenAt: 0 };
       links.set(client, link);
     }
     return link;
   };
 
   function enqueue(queue: Queue, envelope: Envelope, lateBy = 0) {
+    const link = linkOf(queue.connection.client);
     const last = queue.items.at(-1)?.deliverAt ?? 0;
-    const deliverAt = Math.max(now() + linkOf(queue.connection.client).latencyMs + lateBy, last);
-    queue.items.push({ envelope, deliverAt });
+    const jitter = link.jitterMs ? Math.floor(random() * (link.jitterMs + 1)) : 0;
+    let deliverAt = Math.max(now() + link.latencyMs + jitter + lateBy, last);
+    if (envelope.kind === "open" && queue.direction === "client→server" && !opensRace) deliverAt = link.lastOpenAt = Math.max(deliverAt, link.lastOpenAt);
+    queue.items.push({ envelope, deliverAt, sentAt: sent++ });
   }
 
   function dial(client: string, sessionId: string, clientEnd: ClientEnd): Connection {
@@ -230,7 +244,8 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
       const t = now();
       const due = queues().filter((q) => q.items.length > 0 && q.items[0].deliverAt <= t && open(q));
       if (due.length === 0) break;
-      const q = due[Math.floor(random() * due.length)];
+      const first = (q: Queue) => q.items[0];
+      const q = due.reduce((a, b) => (first(b).deliverAt < first(a).deliverAt || (first(b).deliverAt === first(a).deliverAt && first(b).sentAt < first(a).sentAt) ? b : a));
       const { envelope } = q.items.shift()!;
       const c = q.connection as ConnectionState & { deliverToServer(e: Envelope): void; deliverToClient(e: Envelope): void };
       if (q.direction === "client→server") c.deliverToServer(envelope);
@@ -259,8 +274,9 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
     deliverDue,
     deliverable: () => count(open),
     held: () => count((q) => !open(q)),
-    setLatency(client, ms) {
+    setLatency(client, ms, jitterMs = 0) {
       linkOf(client).latencyMs = ms;
+      linkOf(client).jitterMs = jitterMs;
     },
     partition(client) {
       linkOf(client).partitioned = true;

@@ -4,7 +4,7 @@ import { tldrawSyncTable, type SyncTable } from "../../src/server/syncTable";
 import { tableSchema } from "../../src/server/tableSchema";
 import { startClientEndpoint, type ClientEndpoint } from "./clientEndpoint";
 import { startHeadlessClient, type HeadlessClient } from "./headlessClient";
-import { startNetwork, type Direction, type SimulatedNetwork } from "./network";
+import { startNetwork, type Direction, type Frame, type SimulatedNetwork } from "./network";
 import { startReferenceModel, type ReferenceModel } from "./referenceModel";
 import { applyServerWrites } from "./serverWrite";
 import { FRAME_MS } from "./simulatedTime";
@@ -30,10 +30,15 @@ const flushMicrotasks = () => new Promise<void>((resolve) => setImmediate(resolv
  * reference model watching the wire. Commands drive it; oracles read it.
  */
 export interface SimulatedTable {
+  readonly seed: number;
+  /** Adds a line to the readable trace of the run. */
+  note(line: string): void;
+  notes(): string[];
   readonly syncTable: SyncTable;
   readonly network: SimulatedNetwork;
   readonly model: ReferenceModel;
   players(): string[];
+  client(name: string): HeadlessClient;
   join(name: string): void;
   edit(name: string, edits: ClientEdit[]): void;
   movePointer(name: string, x: number, y: number): void;
@@ -46,6 +51,8 @@ export interface SimulatedTable {
   quiesce(): boolean;
   /** O1: every client that's connected holds the server's records. Returns what differs. */
   divergence(): string[];
+  /** Clients the server refused for good, with the reason their client was given. */
+  rejected(): string[];
   /** Clients that should be connected but aren't. */
   stranded(): string[];
   dials(name: string): number;
@@ -56,13 +63,14 @@ export interface SimulatedTable {
   end(): void;
 }
 
-export function startSimulatedTable(sim: Simulation, { maxMessageChars }: { maxMessageChars?: number } = {}): SimulatedTable {
+export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog, opensRace }: { maxMessageChars?: number; frameLog?: Frame[]; opensRace?: boolean } = {}): SimulatedTable {
   const removedSessions: string[] = [];
   const syncTable = tldrawSyncTable({ schema: tableSchema, onSessionRemoved: ({ sessionId }) => removedSessions.push(sessionId) });
   const model = startReferenceModel(syncTable);
-  const network = startNetwork(syncTable, { random: sim.choose, now: () => sim.time.now(), observer: model.observer });
+  const network = startNetwork(syncTable, { random: sim.choose, now: () => sim.time.now(), observer: model.observer, frameLog, opensRace });
   const players = new Map<string, Player>();
   const logs: string[] = [];
+  const notes: string[] = [];
   let delivered = 0;
   sim.time.afterEachStep(() => {
     delivered += network.deliverDue();
@@ -100,10 +108,14 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars }: { maxM
   const expectedOnline = (p: Player) => !p.endpoint.isAway() && !p.endpoint.isRejected() && !network.isPartitioned(p.endpoint.name);
 
   return {
+    seed: sim.seed,
+    note: (line) => notes.push(`${sim.time.now() - sim.startedAt}ms ${line}`),
+    notes: () => [...notes],
     syncTable,
     network,
     model,
     players: () => [...players.keys()],
+    client: (name) => player(name).client,
     join(name) {
       players.set(name, connect(name, `${name}-tab`));
     },
@@ -116,7 +128,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars }: { maxM
       client.setPresence(
         InstancePresenceRecordType.create({
           id: InstancePresenceRecordType.createId(name),
-          userId: name,
+          userId: `user:${name}`,
           userName: name,
           currentPageId: PAGE_ID as never,
           cursor: { x, y, type: "default", rotation: 0 },
@@ -161,6 +173,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars }: { maxM
       }
       return found;
     },
+    rejected: () => [...players].filter(([, p]) => p.endpoint.isRejected()).map(([name, p]) => `${name}: ${p.client.syncErrors().join(", ")}`),
     stranded: () => [...players].filter(([, p]) => expectedOnline(p) && !p.client.sync.isConnectedToRoom).map(([name]) => name),
     dials: (name) => player(name).endpoint.dials(),
     removedSessions: () => [...removedSessions],
