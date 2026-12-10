@@ -24,13 +24,18 @@ import type { Connection, WireObserver } from "./network";
  * or resurrection when the field is `@`. Leaving a value its own acknowledged write set is an
  * echo regression. A card's x or y going back to where it arrived is the card-jump symptom.
  *
+ * A player's view runs on across a reload: the new tab's first sight of the table must agree
+ * with the old tab's last, except where the old tab held writes it hadn't heard confirmed (its
+ * sync client's speculative changes, and changes its store hadn't yet handed the client). Those a
+ * reload may lose; a write the old tab took as confirmed, it may not.
+ *
  * Sessions end clean: `onSessionRemoved` fires once per session with the count of sessions
  * still live, and once the table is quiet no tab shows presence for a player with fewer live
  * sessions than presences.
  */
 export interface SyncInvariants {
   readonly observer: WireObserver;
-  /** A tab starts: watch what its store holds and what its user writes. Returns a stop. */
+  /** A player's tab starts, or starts again after a reload: watch what its store holds and what its user writes. Returns a stop. */
   watchTab(player: string, tab: WatchedTab): () => void;
   /** The server's records may have changed; `player` made the change by a push, or undefined for the server. */
   serverChanged(player?: string): void;
@@ -49,6 +54,11 @@ export interface WatchedTab {
   connected(): boolean;
   /** Frames reach it: no partition holds them. */
   reachable(): boolean;
+  sessionId(): string;
+  /** The table has loaded: before then the player sees no table. */
+  loaded(): boolean;
+  /** Changes the tab's user made that it hasn't heard confirmed, as [before, after] pairs. */
+  unconfirmed(): Array<[TLRecord | undefined, TLRecord | undefined]>;
 }
 
 const ABSENT = "∅";
@@ -103,26 +113,39 @@ class Tally {
   }
 }
 
-interface Tab {
-  name: string;
+/** What one player has seen and written, across their tab's reloads. */
+interface View {
   player: string;
+  name: string;
+  tabs: number;
   watched: WatchedTab;
   seen: Map<string, TLRecord>;
+  /** Fields a reload may legitimately take back, until the new tab first shows the table. */
+  mayLose: Set<string> | null;
   entries: Tally;
   local: Tally;
   echoes: Tally;
   awaitingEcho: Tally;
 }
 
+type HistoryEntry = { changes: { added: Record<string, TLRecord>; updated: Record<string, [TLRecord, TLRecord]>; removed: Record<string, TLRecord> } };
+
+export function changedPairs({ added, updated, removed }: HistoryEntry["changes"]): Array<[TLRecord | undefined, TLRecord | undefined]> {
+  return [
+    ...Object.values(added).map((r): [undefined, TLRecord] => [undefined, r]),
+    ...Object.values(updated),
+    ...Object.values(removed).map((r): [TLRecord, undefined] => [r, undefined]),
+  ];
+}
+
 const isDocument = (store: Store<TLRecord, any>, r: TLRecord) => store.scopedTypes.document.has(r.typeName);
+const pathOf = (field: string) => field.slice(field.indexOf(" ") + 1);
 
 export function startSyncInvariants(table: SyncTable, describeTime: () => string): SyncInvariants {
   const found: string[] = [];
   const resurrected = new Set<string>();
   const server = new Tally();
-  const tabs = new Map<string, Tab>();
-  const currentTab = new Map<string, Tab>();
-  const instances = new Map<string, number>();
+  const views = new Map<string, View>();
   const arrivals = new Map<string, { x: string; y: string }>();
   const live = new Set<string>();
   const sessionPlayer = new Map<string, string>();
@@ -134,11 +157,11 @@ export function startSyncInvariants(table: SyncTable, describeTime: () => string
 
   function serverChanged(player?: string) {
     const now = new Map(table.records().map((r) => [r.id as string, r]));
+    const echoOf = player === undefined ? undefined : views.get(player);
     for (const id of new Set([...serverView.keys(), ...now.keys()])) {
       const before = serverView.get(id);
       const after = now.get(id);
       if (before === after) continue;
-      const echoOf = player === undefined ? undefined : currentTab.get(player);
       for (const [f, v] of fieldChanges(before, after)) {
         server.add(f, v);
         if (echoOf && echoOf.awaitingEcho.get(f, v) > 0) {
@@ -151,49 +174,49 @@ export function startSyncInvariants(table: SyncTable, describeTime: () => string
     serverView = now;
   }
 
-  function enter(tab: Tab, record: TLRecord, field: string, value: string, leaving: string) {
-    tab.entries.add(field, value);
-    const entries = tab.entries.get(field, value);
-    const paid = tab.local.get(field, value) + server.get(field, value);
-    if (entries === 1 || entries <= paid || tab.awaitingEcho.get(field, value) > 0) return;
+  function enter(view: View, record: TLRecord, field: string, value: string, leaving: string) {
+    if (view.mayLose?.has(field)) return;
+    view.entries.add(field, value);
+    const entries = view.entries.get(field, value);
+    const paid = view.local.get(field, value) + server.get(field, value);
+    if (entries === 1 || entries <= paid || view.awaitingEcho.get(field, value) > 0) return;
     const [id, path] = field.split(" ");
-    if (resurrected.has(`${tab.name} ${id}`)) return;
+    if (resurrected.has(`${view.name} ${id}`)) return;
     if (path === "@") {
-      resurrected.add(`${tab.name} ${id}`);
-      return report(`resurrection: ${tab.name} sees ${id} again after it was removed, and nobody put it again`);
+      resurrected.add(`${view.name} ${id}`);
+      return report(`resurrection: ${view.name} sees ${id} again after it was removed, and nobody put it again`);
     }
     const arrival = arrivals.get(id);
-    const what = `${tab.name} sees ${id} ${path} go from ${shown(leaving)} back to ${shown(value)}`;
+    const what = `${view.name} sees ${id} ${path} go from ${shown(leaving)} back to ${shown(value)}`;
     if (arrival && (record as any).type === "mtg-card" && (path === "x" || path === "y") && arrival[path] === value)
       return report(`card jump: ${what}, where it arrived on the table, with no new arrival`);
-    if (tab.echoes.get(field, leaving) > 0) return report(`echo regression: ${what}, after its own write of ${leaving} was acknowledged`);
+    if (view.echoes.get(field, leaving) > 0) return report(`echo regression: ${what}, after its own write of ${leaving} was acknowledged`);
     report(`time travel: ${what}, and no write set it again`);
   }
 
-  function observe(tab: Tab) {
-    const { store } = tab.watched;
+  function observe(view: View) {
+    const { store } = view.watched;
+    if (!view.watched.loaded()) return;
     const now = new Map<string, TLRecord>();
     for (const r of store.allRecords()) if (isDocument(store, r)) now.set(r.id, r);
-    for (const [id, before] of tab.seen) {
+    for (const [id, before] of view.seen) {
       if (now.has(id)) continue;
       const old = fieldsOf(before);
-      for (const [f, v] of fieldChanges(before, undefined)) enter(tab, before, f, v, v === GONE ? HERE : old.get(f.slice(f.indexOf(" ") + 1))!);
+      for (const [f, v] of fieldChanges(before, undefined)) enter(view, before, f, v, v === GONE ? HERE : old.get(pathOf(f))!);
     }
     for (const [id, after] of now) {
-      const before = tab.seen.get(id);
+      const before = view.seen.get(id);
       if (before === after) continue;
       const old = before ? fieldsOf(before) : undefined;
-      for (const [f, v] of fieldChanges(before, after)) {
-        const path = f.slice(f.indexOf(" ") + 1);
-        enter(tab, after, f, v, path === "@" ? GONE : (old?.get(path) ?? ABSENT));
-      }
+      for (const [f, v] of fieldChanges(before, after)) enter(view, after, f, v, pathOf(f) === "@" ? GONE : (old?.get(pathOf(f)) ?? ABSENT));
     }
-    tab.seen = now;
+    view.seen = now;
+    view.mayLose = null;
   }
 
-  function presenceCounts(tab: Tab): Map<string, number> {
+  function presenceCounts(view: View): Map<string, number> {
     const counts = new Map<string, number>();
-    for (const r of tab.watched.store.allRecords()) {
+    for (const r of view.watched.store.allRecords()) {
       if (r.typeName !== "instance_presence") continue;
       const who = (r as any).userName as string;
       counts.set(who, (counts.get(who) ?? 0) + 1);
@@ -214,40 +237,32 @@ export function startSyncInvariants(table: SyncTable, describeTime: () => string
       },
     },
     watchTab(player, watched) {
-      const n = (instances.get(player) ?? 0) + 1;
-      instances.set(player, n);
-      const tab: Tab = {
-        name: n === 1 ? `${player}'s tab` : `${player}'s tab #${n}`,
-        player,
-        watched,
-        seen: new Map(),
-        entries: new Tally(),
-        local: new Tally(),
-        echoes: new Tally(),
-        awaitingEcho: new Tally(),
-      };
-      tabs.set(tab.name, tab);
-      currentTab.set(player, tab);
-      const stopIntercepting = (watched.store as any).addHistoryInterceptor((entry: { changes: { added: Record<string, TLRecord>; updated: Record<string, [TLRecord, TLRecord]>; removed: Record<string, TLRecord> } }, source: string) => {
+      let view = views.get(player);
+      if (view) {
+        view.tabs++;
+        view.name = `${player}'s tab #${view.tabs}`;
+        view.watched = watched;
+      } else {
+        view = { player, name: `${player}'s tab`, tabs: 1, watched, seen: new Map(), mayLose: null, entries: new Tally(), local: new Tally(), echoes: new Tally(), awaitingEcho: new Tally() };
+        views.set(player, view);
+      }
+      const mine = view;
+      const stopIntercepting = (watched.store as any).addHistoryInterceptor((entry: HistoryEntry, source: string) => {
         if (source !== "user") return;
-        const { added, updated, removed } = entry.changes;
-        const changed: Array<[TLRecord | undefined, TLRecord | undefined]> = [
-          ...Object.values(added).map((r): [undefined, TLRecord] => [undefined, r]),
-          ...Object.values(updated),
-          ...Object.values(removed).map((r): [TLRecord, undefined] => [r, undefined]),
-        ];
-        for (const [before, after] of changed) {
+        for (const [before, after] of changedPairs(entry.changes)) {
           if (!isDocument(watched.store, (before ?? after)!)) continue;
           for (const [f, v] of fieldChanges(before, after)) {
-            tab.local.add(f, v);
-            tab.awaitingEcho.add(f, v);
+            mine.local.add(f, v);
+            mine.awaitingEcho.add(f, v);
           }
         }
       });
       return () => {
-        observe(tab);
+        observe(mine);
+        const mayLose = new Set<string>(mine.mayLose ?? []);
+        for (const [before, after] of watched.unconfirmed()) for (const [f] of fieldChanges(after, before)) mayLose.add(f);
+        mine.mayLose = mayLose;
         stopIntercepting();
-        tabs.delete(tab.name);
       };
     },
     serverChanged,
@@ -259,14 +274,14 @@ export function startSyncInvariants(table: SyncTable, describeTime: () => string
       if (numSessionsRemaining !== live.size) report(`sessions end clean: removing ${sessionId} left ${numSessionsRemaining} sessions, but ${live.size} are live`);
     },
     observeTabs() {
-      for (const tab of tabs.values()) observe(tab);
+      for (const view of views.values()) observe(view);
     },
     checkPresence(when) {
-      for (const tab of tabs.values()) {
-        if (!tab.watched.connected() || !tab.watched.reachable()) continue;
-        for (const [player, count] of presenceCounts(tab)) {
-          const allowed = liveSessionsOf(player) - (player === tab.player ? 1 : 0);
-          if (count > allowed) report(`sessions end clean, ${when}: ${tab.name} shows ${count} presence for ${player}, who has ${liveSessionsOf(player)} live sessions`);
+      for (const view of views.values()) {
+        if (!view.watched.connected() || !view.watched.reachable()) continue;
+        for (const [player, count] of presenceCounts(view)) {
+          const allowed = liveSessionsOf(player) - (player === view.player && live.has(view.watched.sessionId()) ? 1 : 0);
+          if (count > allowed) report(`sessions end clean, ${when}: ${view.name} shows ${count} presence for ${player}, who has ${liveSessionsOf(player)} live sessions`);
         }
       }
     },

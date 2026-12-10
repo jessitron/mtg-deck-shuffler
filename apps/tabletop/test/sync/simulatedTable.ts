@@ -9,7 +9,7 @@ import { startNetwork, type Frame, type SimulatedNetwork } from "./network";
 import { startReferenceModel, type ReferenceModel } from "./referenceModel";
 import { pointAt } from "./playerActions";
 import { applyServerWrites, type ServerWrite } from "./serverWrite";
-import { startSyncInvariants, type SyncInvariants } from "./syncInvariants";
+import { changedPairs, startSyncInvariants, type SyncInvariants } from "./syncInvariants";
 import { FRAME_MS } from "./simulatedTime";
 import type { Simulation } from "./simulation";
 import { applyClientEdit, compileServerEdit, PAGE_ID, type ClientEdit, type ServerEdit } from "./wireOps";
@@ -36,6 +36,17 @@ const QUIESCE_LIMIT_MS = 60_000;
  */
 function holdsWork(client: TableClient): boolean {
   return (client.sync as unknown as { fpsScheduler: { fpsQueue: unknown[] } }).fpsScheduler.fpsQueue.length > 0;
+}
+
+/**
+ * What a tab's user changed that it hasn't heard confirmed: the sync client's speculative changes
+ * (pushes in flight, and changes made offline), and changes still waiting for the store to hand
+ * them to the client on the next frame. Both read private tldraw fields.
+ */
+function unconfirmedChanges(client: TableClient): Array<[TLRecord | undefined, TLRecord | undefined]> {
+  const speculative = (client.sync as unknown as { speculativeChanges: Parameters<typeof changedPairs>[0] }).speculativeChanges;
+  const waiting = (client.store as unknown as { historyAccumulator: { _history: Array<{ changes: Parameters<typeof changedPairs>[0]; source: string }> } }).historyAccumulator._history;
+  return [speculative, ...waiting.filter((e) => e.source === "user").map((e) => e.changes)].flatMap(changedPairs);
 }
 
 const byId = (records: TLRecord[]) => Object.fromEntries(records.map((r) => [r.id, r]));
@@ -154,7 +165,14 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
   function connect(name: string, sessionId: string, kind: ClientKind): Player {
     const endpoint = startClientEndpoint({ name, sessionId, network, random: sim.choose, maxMessageChars });
     const client = kind === "editor" ? startEditorClient(endpoint.socket, { userName: name, onUncaughtError: uncaught }) : startHeadlessClient(endpoint.socket);
-    const unwatch = invariants.watchTab(name, { store: client.store, connected: () => client.sync.isConnectedToRoom, reachable: () => !network.isPartitioned(name) });
+    const unwatch = invariants.watchTab(name, {
+      store: client.store,
+      connected: () => client.sync.isConnectedToRoom,
+      reachable: () => !network.isPartitioned(name),
+      sessionId: () => endpoint.sessionId(),
+      loaded: () => client.isLoaded(),
+      unconfirmed: () => unconfirmedChanges(client),
+    });
     return { endpoint, client, sessions: 0, unwatch };
   }
 
