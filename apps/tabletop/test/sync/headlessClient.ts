@@ -1,6 +1,6 @@
 import { atom } from "@tldraw/state";
 import { Store } from "@tldraw/store";
-import { TLSyncClient, type TLPersistentClientSocket } from "@tldraw/sync-core";
+import { TLSyncClient, type TLPersistentClientSocket, type TLPresenceMode } from "@tldraw/sync-core";
 import type { TLRecord, TLStoreProps } from "@tldraw/tlschema";
 import { tableSchema } from "../../src/server/tableSchema";
 
@@ -11,6 +11,8 @@ export interface HeadlessClient {
   isLoaded(): boolean;
   syncErrors(): string[];
   documentRecords(): TLRecord[];
+  /** What this client tells the others about itself: cursor, selection. */
+  setPresence(presence: TLRecord | null): void;
   close(): void;
 }
 
@@ -21,10 +23,12 @@ export function startHeadlessClient(socket: TLPersistentClientSocket): HeadlessC
   });
   let loaded = false;
   const errors: string[] = [];
+  const presence = atom<TLRecord | null>("presence", null);
   const sync = new TLSyncClient<TLRecord, Store<TLRecord, TLStoreProps>>({
     store,
     socket,
-    presence: atom<TLRecord | null>("presence", null),
+    presence,
+    presenceMode: atom<TLPresenceMode>("presenceMode", "full"),
     onLoad() {
       loaded = true;
     },
@@ -38,6 +42,7 @@ export function startHeadlessClient(socket: TLPersistentClientSocket): HeadlessC
     isLoaded: () => loaded,
     syncErrors: () => [...errors],
     documentRecords: () => store.allRecords().filter((r) => store.scopedTypes.document.has(r.typeName)),
+    setPresence: (record) => presence.set(record),
     close() {
       sync.close();
       store.dispose();

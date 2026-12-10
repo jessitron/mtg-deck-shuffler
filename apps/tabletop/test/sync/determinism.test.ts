@@ -1,14 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import type { TLRecord } from "@tldraw/tlschema";
-import { tldrawSyncTable } from "../../src/server/syncTable";
-import { tableSchema } from "../../src/server/tableSchema";
 import { cardShapeId } from "../../src/shared/mtgCardShape";
 import { card } from "./cards";
-import { linkClientToTable, type Frame } from "./clientLink";
-import { startHeadlessClient } from "./headlessClient";
+import type { Frame } from "./network";
 import { applyServerWrites } from "./serverWrite";
 import type { Batching } from "./simulatedTime";
+import { startSimulatedTable } from "./simulatedTable";
 import { startSimulation, type Simulation } from "./simulation";
 
 const byId = (records: TLRecord[]) => Object.fromEntries(records.map((r) => [r.id, r]));
@@ -23,18 +21,11 @@ interface Played {
 /** Two clients put and move cards around a server write, for long enough that pings go by. */
 async function twoPlayersAndAServerWrite(sim: Simulation): Promise<Played> {
   const frames: Frame[] = [];
-  const table = tldrawSyncTable({ schema: tableSchema, onSessionRemoved() {} });
-  const linkA = linkClientToTable(table, "session-a", frames);
-  const linkB = linkClientToTable(table, "session-b", frames);
-  sim.time.afterEachStep(() => {
-    linkA.deliver();
-    linkB.deliver();
-  });
-  const a = startHeadlessClient(linkA.clientSocket);
-  const b = startHeadlessClient(linkB.clientSocket);
-  linkA.open();
-  linkB.open();
+  const table = startSimulatedTable(sim, { frameLog: frames });
+  table.join("a");
+  table.join("b");
   sim.time.advance(100);
+  const [a, b] = [table.client("a"), table.client("b")];
 
   const pageId = a.documentRecords().find((r) => r.typeName === "page")!.id;
   const [cardA, cardB, cardS] = ["a", "b", "s"].map((i) => cardShapeId(`instance-${i}`));
@@ -48,7 +39,7 @@ async function twoPlayersAndAServerWrite(sim: Simulation): Promise<Played> {
   }
   sim.time.advance(200);
 
-  await applyServerWrites(table, [
+  await applyServerWrites(table.syncTable, [
     { kind: "patch", id: cardA, changes: { x: 400, y: 500 } },
     { kind: "put", record: card(pageId, 600, "instance-s") },
   ]);
@@ -59,13 +50,13 @@ async function twoPlayersAndAServerWrite(sim: Simulation): Promise<Played> {
   a.store.update(cardB, (r) => ({ ...r, y: 300 }));
   sim.time.advance(12_000);
 
-  const server = byId(table.records());
+  const server = byId(table.syncTable.records());
   const converged =
     isDeepStrictEqual(byId(a.documentRecords()), server) &&
     isDeepStrictEqual(byId(b.documentRecords()), server) &&
-    a.syncErrors().length + b.syncErrors().length + linkA.restartRequests() + linkB.restartRequests() === 0;
-  a.close();
-  b.close();
+    a.syncErrors().length + b.syncErrors().length === 0 &&
+    table.dials("a") + table.dials("b") === 2;
+  table.end();
   return { frames, startedAt: sim.startedAt, draws: sim.draws(), converged };
 }
 
