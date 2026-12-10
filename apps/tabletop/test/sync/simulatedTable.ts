@@ -3,24 +3,38 @@ import { InstancePresenceRecordType, type TLRecord } from "@tldraw/tlschema";
 import { tldrawSyncTable, type SyncTable } from "../../src/server/syncTable";
 import { tableSchema } from "../../src/server/tableSchema";
 import { startClientEndpoint, type ClientEndpoint } from "./clientEndpoint";
+import { startEditorClient, type EditorClient } from "./editorClient";
 import { startHeadlessClient, type HeadlessClient } from "./headlessClient";
 import { startNetwork, type Frame, type SimulatedNetwork } from "./network";
 import { startReferenceModel, type ReferenceModel } from "./referenceModel";
-import { applyServerWrites } from "./serverWrite";
+import { pointAt } from "./playerActions";
+import { applyServerWrites, type ServerWrite } from "./serverWrite";
 import { FRAME_MS } from "./simulatedTime";
 import type { Simulation } from "./simulation";
 import { applyClientEdit, compileServerEdit, PAGE_ID, type ClientEdit, type ServerEdit } from "./wireOps";
 
+/** A bare store with a sync client, or a tab running the Editor. */
+export type ClientKind = "headless" | "editor";
+export type TableClient = HeadlessClient | EditorClient;
+
 /** A player's browser tab: a tldraw client over its own endpoint. */
 interface Player {
   endpoint: ClientEndpoint;
-  client: HeadlessClient;
+  client: TableClient;
   sessions: number;
 }
 
 /** Steps with nothing in flight before Quiesce calls the table idle: longer than tldraw's 30 fps throttle plus the server's data debounce. */
 const QUIET_STEPS = 6;
 const QUIESCE_LIMIT_MS = 60_000;
+
+/**
+ * A client is holding work when a push or the applying of server data waits on its next sync
+ * frame. Alone at the table (presence mode "solo") a client syncs once a second, not 30 times.
+ */
+function holdsWork(client: TableClient): boolean {
+  return (client.sync as unknown as { fpsScheduler: { fpsQueue: unknown[] } }).fpsScheduler.fpsQueue.length > 0;
+}
 
 const byId = (records: TLRecord[]) => Object.fromEntries(records.map((r) => [r.id, r]));
 const flushMicrotasks = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -38,11 +52,17 @@ export interface SimulatedTable {
   readonly network: SimulatedNetwork;
   readonly model: ReferenceModel;
   players(): string[];
-  client(name: string): HeadlessClient;
-  join(name: string): void;
+  client(name: string): TableClient;
+  /** A headless client: a bare store, no Editor. */
+  headless(name: string): HeadlessClient;
+  /** An Editor client, once its table has loaded. */
+  editorClient(name: string): EditorClient;
+  join(name: string, kind?: ClientKind): void;
   edit(name: string, edits: ClientEdit[]): void;
   movePointer(name: string, x: number, y: number): void;
   serverWrite(edits: ServerEdit[]): Promise<"landed" | "refused">;
+  /** A server write the app makes: furniture, a card arriving. */
+  writeOnServer(writes: ServerWrite[]): Promise<"landed" | "refused">;
   goAway(name: string, closeLateBy: number): void;
   comeBack(name: string, newSession: boolean): void;
   reload(name: string): void;
@@ -82,9 +102,10 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
   console.error = capture("error");
   console.warn = capture("warn");
 
-  function connect(name: string, sessionId: string): Player {
+  function connect(name: string, sessionId: string, kind: ClientKind): Player {
     const endpoint = startClientEndpoint({ name, sessionId, network, random: sim.choose, maxMessageChars });
-    return { endpoint, client: startHeadlessClient(endpoint.socket), sessions: 0 };
+    const client = kind === "editor" ? startEditorClient(endpoint.socket, { userName: name }) : startHeadlessClient(endpoint.socket);
+    return { endpoint, client, sessions: 0 };
   }
 
   const player = (name: string) => {
@@ -99,10 +120,20 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       delivered = 0;
       sim.time.advance(FRAME_MS);
       const reconnecting = [...players.values()].some((p) => p.endpoint.isReconnecting() && !network.isPartitioned(p.endpoint.name));
-      quiet = delivered === 0 && network.deliverable() === 0 && !reconnecting ? quiet + 1 : 0;
+      const holding = [...players.values()].some((p) => p.client.sync.isConnectedToRoom && holdsWork(p.client));
+      quiet = delivered === 0 && network.deliverable() === 0 && !reconnecting && !holding ? quiet + 1 : 0;
       if (quiet >= QUIET_STEPS) return true;
     }
     return false;
+  }
+
+  async function writeOnServer(writes: ServerWrite[]): Promise<"landed" | "refused"> {
+    let outcome: "landed" | "refused" = "landed";
+    await applyServerWrites(syncTable, writes).catch(() => (outcome = "refused"));
+    await flushMicrotasks();
+    if (outcome === "landed") model.serverWriteLanded(writes);
+    model.checkTable("after a server write");
+    return outcome;
   }
 
   const expectedOnline = (p: Player) => !p.endpoint.isAway() && !p.endpoint.isRejected() && !network.isPartitioned(p.endpoint.name);
@@ -116,8 +147,18 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     model,
     players: () => [...players.keys()],
     client: (name) => player(name).client,
-    join(name) {
-      players.set(name, connect(name, `${name}-tab`));
+    headless(name) {
+      const c = player(name).client;
+      if (c.kind !== "headless") throw new Error(`${name} runs an Editor`);
+      return c;
+    },
+    editorClient(name) {
+      const c = player(name).client;
+      if (c.kind !== "editor") throw new Error(`${name} has no Editor`);
+      return c;
+    },
+    join(name, kind = "headless") {
+      players.set(name, connect(name, `${name}-tab`, kind));
     },
     edit(name, edits) {
       const { client } = player(name);
@@ -125,6 +166,10 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     },
     movePointer(name, x, y) {
       const { client } = player(name);
+      if (client.kind === "editor") {
+        if (client.isLoaded()) pointAt(client, { x, y });
+        return;
+      }
       client.setPresence(
         InstancePresenceRecordType.create({
           id: InstancePresenceRecordType.createId(name),
@@ -135,15 +180,8 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
         })
       );
     },
-    async serverWrite(edits) {
-      const writes = edits.map(compileServerEdit);
-      let outcome: "landed" | "refused" = "landed";
-      await applyServerWrites(syncTable, writes).catch(() => (outcome = "refused"));
-      await flushMicrotasks();
-      if (outcome === "landed") model.serverWriteLanded(writes);
-      model.checkTable("after a server write");
-      return outcome;
-    },
+    serverWrite: (edits) => writeOnServer(edits.map(compileServerEdit)),
+    writeOnServer,
     goAway(name, closeLateBy) {
       player(name).endpoint.goAway(closeLateBy);
     },
@@ -156,7 +194,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       const sessionId = p.endpoint.sessionId();
       p.client.close();
       p.endpoint.dispose();
-      players.set(name, { ...connect(name, sessionId), sessions: p.sessions });
+      players.set(name, { ...connect(name, sessionId, p.client.kind), sessions: p.sessions });
     },
     advance(ms) {
       sim.time.advance(ms);

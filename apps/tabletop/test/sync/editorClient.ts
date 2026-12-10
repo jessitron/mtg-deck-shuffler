@@ -26,6 +26,8 @@ export const shapeUtils = [...defaultShapeUtils, MtgCardShapeUtil, MtgZoneShapeU
 
 /** A browser window's worth of canvas. jsdom lays nothing out, so the Editor is told its size. */
 const VIEWPORT = new Box(0, 0, 1280, 800);
+/** TablePage's TABLE_EXTENT: the camera fits the whole table on mount. */
+const TABLE_EXTENT = new Box(-2802, -1612, 5604, 3164);
 
 /**
  * A player's tab as the browser runs it: a tldraw `Editor` over the store `useSync` builds,
@@ -58,18 +60,23 @@ export function startEditorClient(socket: TLPersistentClientSocket, { userName }
   const otherSessions = store.query.ids("instance_presence");
   let editor: Editor | null = null;
   let driver: Driver | null = null;
+  let mountScheduled: ReturnType<typeof setTimeout> | null = null;
   const errors: string[] = [];
+  let closed = false;
 
   function mount() {
+    if (closed) return;
     editor = new Editor({
       store,
       shapeUtils,
       bindingUtils: defaultBindingUtils,
       tools: [...defaultTools, MtgCounterTool],
       getContainer: () => document.body,
+      initialState: "select",
       user: { userPreferences: computed("prefs", () => ({ id: userName, name: userName, color: "#4465e9" })), setUserPreferences: () => {} },
     });
     editor.updateViewportScreenBounds(VIEWPORT);
+    editor.zoomToBounds(TABLE_EXTENT, { inset: 24 });
     clearStaleSelectionOnPointerDown(editor);
     driver = new Driver(editor);
   }
@@ -80,7 +87,7 @@ export function startEditorClient(socket: TLPersistentClientSocket, { userName }
     presence,
     presenceMode: computed<TLPresenceMode>("presenceMode", () => (otherSessions.get().size === 0 ? "solo" : "full")),
     onLoad() {
-      if (!editor) mount();
+      if (!mountScheduled) mountScheduled = setTimeout(mount, 0);
     },
     onSyncError(reason) {
       errors.push(reason);
@@ -105,6 +112,8 @@ export function startEditorClient(socket: TLPersistentClientSocket, { userName }
     editor: () => mounted().editor,
     driver: () => mounted().driver,
     close() {
+      closed = true;
+      if (mountScheduled) clearTimeout(mountScheduled);
       driver?.dispose();
       editor?.dispose();
       sync.close();

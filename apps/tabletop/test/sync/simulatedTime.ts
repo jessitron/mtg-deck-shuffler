@@ -8,6 +8,7 @@ import { vi } from "vitest";
 export type Batching = "browser" | "test";
 
 export const FRAME_MS = 16;
+const SETTLE_FRAMES = 3;
 
 export interface SimulatedTime {
   readonly batching: Batching;
@@ -47,7 +48,8 @@ export function startSimulatedTime({ batching = "browser" }: { batching?: Batchi
       "setInterval",
       "clearInterval",
       "Date",
-      ...(batching === "browser" ? (["requestAnimationFrame", "cancelAnimationFrame"] as const) : []),
+      // Under jsdom the Editor ticks on animation frames: those run on the simulated clock too.
+      ...(batching === "browser" || g.requestAnimationFrame !== undefined ? (["requestAnimationFrame", "cancelAnimationFrame"] as const) : []),
     ],
   });
 
@@ -65,6 +67,9 @@ export function startSimulatedTime({ batching = "browser" }: { batching?: Batchi
       }
     },
     stop() {
+      // tldraw's module-level scheduler skips work while it waits on a frame; a frame left
+      // pending when the fake clock goes away never fires, and the next run would stall.
+      vi.advanceTimersByTime(SETTLE_FRAMES * FRAME_MS);
       resumeAt = Date.now();
       vi.useRealTimers();
       if (stubbedRaf) {
