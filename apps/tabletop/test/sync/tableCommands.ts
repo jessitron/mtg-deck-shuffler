@@ -4,19 +4,21 @@ import type { SimulatedTable } from "./simulatedTable";
 import { SLOTS, type ClientEdit, type ServerEdit } from "./wireOps";
 
 export const PLAYERS = ["ann", "bo", "cy"] as const;
-type Name = (typeof PLAYERS)[number];
+export type Name = (typeof PLAYERS)[number];
 
 /** What the generator needs to know to pick sensible next commands. */
 export interface TableSketch {
   away: Set<Name>;
   partitioned: Set<Name>;
+  /** Players with the pointer down on a card, mid-drag. */
+  holding: Set<Name>;
 }
 
 export interface TableUnderTest {
   table: SimulatedTable;
 }
 
-type TableCommand = fc.AsyncCommand<TableSketch, TableUnderTest, true>;
+export type TableCommand = fc.AsyncCommand<TableSketch, TableUnderTest, true>;
 
 /** Every command ends by holding the server to the reference model (O2). */
 function failOnViolations(table: SimulatedTable, after: string) {
@@ -39,7 +41,7 @@ const describeEdit = (e: ClientEdit | ServerEdit) =>
     .map(([k, v]) => (k === "op" ? v : k === "slot" ? `${SLOTS[v as number]}${v}` : `${k}=${JSON.stringify(v)}`))
     .join(" ");
 
-abstract class Step implements TableCommand {
+export abstract class Step implements TableCommand {
   check(_m: Readonly<TableSketch>) {
     return true as const;
   }
@@ -87,7 +89,7 @@ class ComeBack extends Step {
 class Reload extends Step {
   constructor(readonly name: Name) { super(); }
   check(m: Readonly<TableSketch>) { return !m.away.has(this.name); }
-  act(_m: TableSketch, t: SimulatedTable) { t.reload(this.name); }
+  act(m: TableSketch, t: SimulatedTable) { m.holding.delete(this.name); t.reload(this.name); }
   toString() { return `${this.name} reloads the tab`; }
 }
 
@@ -138,51 +140,57 @@ class WireFault extends Step {
 
 export type WireFaultKind = "duplicate" | "drop" | "swap";
 
-const name = fc.constantFrom(...PLAYERS);
-const slot = fc.integer({ min: 0, max: SLOTS.length - 1 });
-const coord = fc.integer({ min: -50, max: 500 });
+export const name = fc.constantFrom(...PLAYERS);
+export const coord = fc.integer({ min: -50, max: 500 });
 
-const clientEdit: fc.Arbitrary<ClientEdit> = fc.oneof(
-  { weight: 3, arbitrary: fc.record({ op: fc.constant("put" as const), slot, variant: fc.nat(9) }) },
-  { weight: 5, arbitrary: fc.record({ op: fc.constant("move" as const), slot, x: coord, y: coord }) },
-  { weight: 2, arbitrary: fc.record({ op: fc.constant("type" as const), slot, text: fc.constantFrom("a", "bc", "AAAA"), append: fc.boolean() }) },
-  { weight: 2, arbitrary: fc.record({ op: fc.constant("remove" as const), slot }) },
-  { weight: 1, arbitrary: fc.record({ op: fc.constant("putMany" as const), count: fc.integer({ min: 10, max: 60 }) }) },
-  { weight: 1, arbitrary: fc.record({ op: fc.constant("putHuge" as const), chars: fc.integer({ min: 1_000, max: 6_000 }) }) }
-);
-
-const serverEdit: fc.Arbitrary<ServerEdit> = fc.oneof(
-  { weight: 3, arbitrary: fc.record({ op: fc.constant("put" as const), slot, variant: fc.nat(9) }) },
-  { weight: 3, arbitrary: fc.record({ op: fc.constant("patch" as const), slot, x: coord, y: coord }) },
-  { weight: 1, arbitrary: fc.record({ op: fc.constant("remove" as const), slot }) }
-);
-
-const advanceMs = fc.oneof(
+export const advanceMs = fc.oneof(
   { weight: 6, arbitrary: fc.constantFrom(16, 33, 50, 100) },
   { weight: 3, arbitrary: fc.integer({ min: 0, max: 3_000 }) },
   { weight: 1, arbitrary: fc.integer({ min: 5_000, max: 25_000 }) }
 );
 
-/** Commands over a reliable network: everything ws can do to a connection, plus time and server writes. */
-export const tableCommands: fc.Arbitrary<TableCommand>[] = [
-  fc.tuple(name, fc.array(clientEdit, { minLength: 1, maxLength: 4 })).map(([n, e]) => new Edit(n, e)),
-  fc.tuple(name, fc.array(clientEdit, { minLength: 1, maxLength: 4 })).map(([n, e]) => new Edit(n, e)),
-  fc.tuple(name, fc.array(clientEdit, { minLength: 1, maxLength: 4 })).map(([n, e]) => new Edit(n, e)),
-  fc.tuple(name, coord, coord).map(([n, x, y]) => new MovePointer(n, x, y)),
-  fc.array(serverEdit, { minLength: 1, maxLength: 3 }).map((e) => new ServerWrites(e)),
-  fc.array(serverEdit, { minLength: 1, maxLength: 3 }).map((e) => new ServerWrites(e)),
-  fc.tuple(name, fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 15_000 }))).map(([n, late]) => new GoAway(n, late)),
-  fc.tuple(name, fc.boolean()).map(([n, fresh]) => new ComeBack(n, fresh)),
-  fc.tuple(name, fc.boolean()).map(([n, fresh]) => new ComeBack(n, fresh)),
-  name.map((n) => new Reload(n)),
-  name.map((n) => new Partition(n)),
-  fc.constant(new Heal()),
-  fc.tuple(name, fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 400 }))).map(([n, ms]) => new Delay(n, ms)),
-  advanceMs.map((ms) => new Advance(ms)),
-  advanceMs.map((ms) => new Advance(ms)),
-  advanceMs.map((ms) => new Advance(ms)),
-  fc.constant(new Quiesce()),
-];
+/**
+ * Commands over a reliable network: everything ws can do to a connection, plus time and server
+ * writes. Edits reach the slots `slot` picks.
+ */
+export function tableCommandsOver(slot: fc.Arbitrary<number>): fc.Arbitrary<TableCommand>[] {
+  const clientEdit: fc.Arbitrary<ClientEdit> = fc.oneof(
+    { weight: 3, arbitrary: fc.record({ op: fc.constant("put" as const), slot, variant: fc.nat(9) }) },
+    { weight: 5, arbitrary: fc.record({ op: fc.constant("move" as const), slot, x: coord, y: coord }) },
+    { weight: 2, arbitrary: fc.record({ op: fc.constant("type" as const), slot, text: fc.constantFrom("a", "bc", "AAAA"), append: fc.boolean() }) },
+    { weight: 2, arbitrary: fc.record({ op: fc.constant("remove" as const), slot }) },
+    { weight: 1, arbitrary: fc.record({ op: fc.constant("putMany" as const), count: fc.integer({ min: 10, max: 60 }) }) },
+    { weight: 1, arbitrary: fc.record({ op: fc.constant("putHuge" as const), chars: fc.integer({ min: 1_000, max: 6_000 }) }) }
+  );
+
+  const serverEdit: fc.Arbitrary<ServerEdit> = fc.oneof(
+    { weight: 3, arbitrary: fc.record({ op: fc.constant("put" as const), slot, variant: fc.nat(9) }) },
+    { weight: 3, arbitrary: fc.record({ op: fc.constant("patch" as const), slot, x: coord, y: coord }) },
+    { weight: 1, arbitrary: fc.record({ op: fc.constant("remove" as const), slot }) }
+  );
+
+  return [
+    fc.tuple(name, fc.array(clientEdit, { minLength: 1, maxLength: 4 })).map(([n, e]) => new Edit(n, e)),
+    fc.tuple(name, fc.array(clientEdit, { minLength: 1, maxLength: 4 })).map(([n, e]) => new Edit(n, e)),
+    fc.tuple(name, fc.array(clientEdit, { minLength: 1, maxLength: 4 })).map(([n, e]) => new Edit(n, e)),
+    fc.tuple(name, coord, coord).map(([n, x, y]) => new MovePointer(n, x, y)),
+    fc.array(serverEdit, { minLength: 1, maxLength: 3 }).map((e) => new ServerWrites(e)),
+    fc.array(serverEdit, { minLength: 1, maxLength: 3 }).map((e) => new ServerWrites(e)),
+    fc.tuple(name, fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 15_000 }))).map(([n, late]) => new GoAway(n, late)),
+    fc.tuple(name, fc.boolean()).map(([n, fresh]) => new ComeBack(n, fresh)),
+    fc.tuple(name, fc.boolean()).map(([n, fresh]) => new ComeBack(n, fresh)),
+    name.map((n) => new Reload(n)),
+    name.map((n) => new Partition(n)),
+    fc.constant(new Heal()),
+    fc.tuple(name, fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 400 }))).map(([n, ms]) => new Delay(n, ms)),
+    advanceMs.map((ms) => new Advance(ms)),
+    advanceMs.map((ms) => new Advance(ms)),
+    advanceMs.map((ms) => new Advance(ms)),
+    fc.constant(new Quiesce()),
+  ];
+}
+
+export const tableCommands = tableCommandsOver(fc.integer({ min: 0, max: SLOTS.length - 1 }));
 
 const direction = fc.constantFrom<Direction>("client→server", "server→client");
 

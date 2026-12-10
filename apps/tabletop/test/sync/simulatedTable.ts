@@ -48,6 +48,9 @@ export interface SimulatedTable {
   /** Adds a line to the readable trace of the run. */
   note(line: string): void;
   notes(): string[];
+  /** Counts something that happened, for the run's stats. */
+  count(what: string): void;
+  counts(): Record<string, number>;
   readonly syncTable: SyncTable;
   readonly network: SimulatedNetwork;
   readonly model: ReferenceModel;
@@ -91,6 +94,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
   const players = new Map<string, Player>();
   const logs: string[] = [];
   const notes: string[] = [];
+  const counts: Record<string, number> = {};
   let delivered = 0;
   sim.time.afterEachStep(() => {
     delivered += network.deliverDue();
@@ -142,6 +146,10 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     seed: sim.seed,
     note: (line) => notes.push(`${sim.time.now() - sim.startedAt}ms ${line}`),
     notes: () => [...notes],
+    count(what) {
+      counts[what] = (counts[what] ?? 0) + 1;
+    },
+    counts: () => ({ ...counts }),
     syncTable,
     network,
     model,

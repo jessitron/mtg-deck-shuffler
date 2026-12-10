@@ -1,5 +1,5 @@
 import type { Store } from "@tldraw/store";
-import type { TLRecord, TLStoreProps } from "@tldraw/tlschema";
+import { b64Vecs, type TLRecord, type TLStoreProps } from "@tldraw/tlschema";
 import { card } from "./cards";
 import type { ServerWrite } from "./serverWrite";
 
@@ -26,6 +26,8 @@ function shape(id: string, type: string, x: number, props: object): TLRecord {
 }
 
 const style = { color: "black", size: "m" };
+/** A pen stroke with one point per character, encoded as tldraw encodes it, so an Editor can draw it. */
+const stroke = (text: string) => b64Vecs.encodePoints([...`.${text}`].map((_, i) => ({ x: i * 10, y: i * 5 })));
 const richText = (text: string) => ({ type: "doc", content: text ? [{ type: "paragraph", content: [{ type: "text", text }] }] : [] });
 
 /** A fresh record for a slot. `variant` varies its position, so two puts of one slot differ. */
@@ -44,7 +46,7 @@ export function recordFor(slot: number, variant: number): TLRecord {
       });
     case "draw":
       return shape(id, "draw", x, {
-        ...style, fill: "none", dash: "draw", segments: [{ type: "free", path: "AAAA" }], isComplete: false, isClosed: false, isPen: false, scale: 1, scaleX: 1, scaleY: 1,
+        ...style, fill: "none", dash: "draw", segments: [{ type: "free", path: stroke("") }], isComplete: false, isClosed: false, isPen: false, scale: 1, scaleX: 1, scaleY: 1,
       });
     case "arrow":
       return shape(id, "arrow", x, {
@@ -69,7 +71,7 @@ function grow(record: any, text: string, append: boolean): TLRecord {
     case "mtg-counter":
       return { ...record, props: { ...p, text: append ? p.text + text : text } };
     case "draw":
-      return { ...record, props: { ...p, segments: append ? [...p.segments, { type: "straight", path: text }] : [{ type: "free", path: text }] } };
+      return { ...record, props: { ...p, segments: append ? [...p.segments, { type: "straight", path: stroke(text) }] : [{ type: "free", path: stroke(text) }] } };
     case "geo":
     case "arrow":
       return { ...record, props: { ...p, richText: richText(text) } };
