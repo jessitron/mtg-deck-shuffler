@@ -20,11 +20,14 @@ export interface TableUnderTest {
 
 export type TableCommand = fc.AsyncCommand<TableSketch, TableUnderTest, true>;
 
-/** Every command ends by holding the server to the reference model (O2). */
-function failOnViolations(table: SimulatedTable, after: string) {
+/** Every command ends by holding the server to the reference model (O2) and every tab to the sync invariants (O5). */
+export function failOnViolations(table: SimulatedTable, after: string) {
   table.model.checkTable(after);
   const violations = table.model.violations();
   if (violations.length) throw new Error(`O2 after ${after}:\n  ${violations.join("\n  ")}${tail(table)}`);
+  table.invariants.observeTabs();
+  const broken = table.invariants.violations();
+  if (broken.length) throw new Error(`O5 after ${after}:\n  ${broken.join("\n  ")}${tail(table)}`);
 }
 
 export function tail(table: SimulatedTable) {
@@ -121,6 +124,7 @@ class Advance extends Step {
 class Quiesce extends Step {
   act(_m: TableSketch, t: SimulatedTable) {
     if (!t.quiesce()) throw new Error(`never quiesced${tail(t)}`);
+    t.invariants.checkPresence("after quiesce");
     const diverged = t.divergence();
     if (diverged.length) throw new Error(`O1 after quiesce:\n  ${diverged.join("\n  ")}${tail(t)}`);
   }
@@ -209,6 +213,7 @@ export function settleAndCheck(table: SimulatedTable, sketch: TableSketch) {
     table.reload(n);
   }
   if (!table.quiesce()) throw new Error(`never quiesced at the end${tail(table)}`);
+  table.invariants.checkPresence("at the end");
   const rejected = table.rejected();
   if (rejected.length) throw new Error(`the server refused clients: ${rejected.join("; ")}${tail(table)}`);
   const stranded = table.stranded();
