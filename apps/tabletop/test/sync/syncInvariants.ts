@@ -25,9 +25,11 @@ import type { Connection, WireObserver } from "./network";
  * echo regression. A card's x or y going back to where it arrived is the card-jump symptom.
  *
  * A player's view runs on across a reload: the new tab's first sight of the table must agree
- * with the old tab's last, except where the old tab held writes it hadn't heard confirmed (its
- * sync client's speculative changes, and changes its store hadn't yet handed the client). Those a
- * reload may lose; a write the old tab took as confirmed, it may not.
+ * with the old tab's last. A reload may lose what the old tab hadn't heard confirmed (its sync
+ * client's speculative changes, and changes its store hadn't yet handed the client), but only
+ * if it was made in the last moments, or the tab couldn't reach the table for a reason the
+ * player would see: their network was down, or the tab was redialing. A write the tab took as
+ * confirmed, or one it sat on for seconds over a working network, a reload may not lose.
  *
  * Sessions end clean: `onSessionRemoved` fires once per session with the count of sessions
  * still live, and once the table is quiet no tab shows presence for a player with fewer live
@@ -59,7 +61,12 @@ export interface WatchedTab {
   loaded(): boolean;
   /** Changes the tab's user made that it hasn't heard confirmed, as [before, after] pairs. */
   unconfirmed(): Array<[TLRecord | undefined, TLRecord | undefined]>;
+  /** The player can tell the tab isn't syncing: their network is down, or the tab is redialing. */
+  visiblyOffline(): boolean;
 }
+
+/** How long a write may take to reach the table over a working network before losing it on reload is the sync layer's fault. */
+export const IN_FLIGHT_MS = 3_000;
 
 const ABSENT = "∅";
 const HERE = "here";
@@ -122,6 +129,8 @@ interface View {
   seen: Map<string, TLRecord>;
   /** Fields a reload may legitimately take back, until the new tab first shows the table. */
   mayLose: Set<string> | null;
+  /** When the user last wrote each field. */
+  wroteAt: Map<string, number>;
   entries: Tally;
   local: Tally;
   echoes: Tally;
@@ -141,7 +150,7 @@ export function changedPairs({ added, updated, removed }: HistoryEntry["changes"
 const isDocument = (store: Store<TLRecord, any>, r: TLRecord) => store.scopedTypes.document.has(r.typeName);
 const pathOf = (field: string) => field.slice(field.indexOf(" ") + 1);
 
-export function startSyncInvariants(table: SyncTable, describeTime: () => string): SyncInvariants {
+export function startSyncInvariants(table: SyncTable, now: () => number, describeTime: () => string): SyncInvariants {
   const found: string[] = [];
   const resurrected = new Set<string>();
   const server = new Tally();
@@ -243,7 +252,7 @@ export function startSyncInvariants(table: SyncTable, describeTime: () => string
         view.name = `${player}'s tab #${view.tabs}`;
         view.watched = watched;
       } else {
-        view = { player, name: `${player}'s tab`, tabs: 1, watched, seen: new Map(), mayLose: null, entries: new Tally(), local: new Tally(), echoes: new Tally(), awaitingEcho: new Tally() };
+        view = { player, name: `${player}'s tab`, tabs: 1, watched, seen: new Map(), mayLose: null, wroteAt: new Map(), entries: new Tally(), local: new Tally(), echoes: new Tally(), awaitingEcho: new Tally() };
         views.set(player, view);
       }
       const mine = view;
@@ -253,6 +262,7 @@ export function startSyncInvariants(table: SyncTable, describeTime: () => string
           if (!isDocument(watched.store, (before ?? after)!)) continue;
           for (const [f, v] of fieldChanges(before, after)) {
             mine.local.add(f, v);
+            mine.wroteAt.set(f, now());
             mine.awaitingEcho.add(f, v);
           }
         }
@@ -260,7 +270,9 @@ export function startSyncInvariants(table: SyncTable, describeTime: () => string
       return () => {
         observe(mine);
         const mayLose = new Set<string>(mine.mayLose ?? []);
-        for (const [before, after] of watched.unconfirmed()) for (const [f] of fieldChanges(after, before)) mayLose.add(f);
+        const offline = watched.visiblyOffline();
+        for (const [before, after] of watched.unconfirmed())
+          for (const [f] of fieldChanges(after, before)) if (offline || now() - (mine.wroteAt.get(f) ?? 0) < IN_FLIGHT_MS) mayLose.add(f);
         mine.mayLose = mayLose;
         stopIntercepting();
       };

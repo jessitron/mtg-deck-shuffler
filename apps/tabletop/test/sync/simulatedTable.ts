@@ -119,7 +119,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     },
   });
   const model = startReferenceModel(syncTable);
-  const invariants: SyncInvariants = startSyncInvariants(syncTable, () => `${sim.time.now() - sim.startedAt}ms`);
+  const invariants: SyncInvariants = startSyncInvariants(syncTable, () => sim.time.now(), () => `${sim.time.now() - sim.startedAt}ms`);
   const watchedTable: SyncTable = {
     ...syncTable,
     connect(sessionId, socket) {
@@ -174,6 +174,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       // A tab can mount on an empty store before its connect reply (tldrawSyncQuirks.test.ts); O5 starts watching at the reply.
       loaded: () => client.isLoaded() && (connectedOnce ||= client.sync.isConnectedToRoom),
       unconfirmed: () => unconfirmedChanges(client),
+      visiblyOffline: () => endpoint.isAway() || network.isPartitioned(name) || endpoint.isReconnecting(),
     });
     return { endpoint, client, sessions: 0, unwatch };
   }

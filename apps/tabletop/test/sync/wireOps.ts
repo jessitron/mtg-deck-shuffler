@@ -62,7 +62,7 @@ export function recordFor(slot: number, variant: number): TLRecord {
 }
 
 /** Grows a record's text-like field, the edit that makes tldraw send `append` ops. */
-function grow(record: any, text: string, append: boolean): TLRecord {
+export function grow(record: any, text: string, append: boolean): TLRecord {
   const p = record.props;
   if (record.typeName === "binding") return { ...record, props: { ...p, isExact: !p.isExact } };
   switch (record.type) {
