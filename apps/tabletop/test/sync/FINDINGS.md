@@ -34,30 +34,44 @@ faces. A fix waits until the harness has had its shot at card-jump (yak
    predecessor's connect reply. tldraw counts any message as "loaded", so `useSync` mounts the
    table on an empty store. Then the predecessor's late close cancels the new session. The table
    stays empty until the redial, about 2 s later. (`tldrawSyncQuirks.test.ts`)
+5. **A live tab goes deaf.** An older connection's open reaches the server after the newer one
+   already has its connect reply. The live tab stays connected, but the server sends to the
+   stale socket. It hears nothing for 10–20 s, until tldraw's health check redials, and shows
+   a pruned session's presence meanwhile. (`tldrawSyncQuirks.test.ts`)
 
-### Caught: a path to `cards-jump-to-entry-position`
+### Caught: three paths to `cards-jump-to-entry-position`
 
-Face 2 above produces the card-jump symptom. Pinned in `cardsJumpToEntryPosition.test.ts`, which
-passes while the bug lives; the `session-id-trust` fix should turn it red. **It is a path, not
-proven to be the path:** the one prod occurrence still in Honeycomb took another (below).
+All pinned in `cardsJumpToEntryPosition.test.ts`, which passes while the bugs live. **None is
+proven to be the prod path:** the one occurrence still in Honeycomb (below) fits none cleanly.
 
-1. Ann's network drops out while she moves her cards.
-2. Her reconnects race, and the server hands her session to a stale socket.
-3. Her tab's socket is open, so it looks online. Its connect reply went to the stale socket,
-   and it waits for one forever.
-4. Her moves stay in her tab's speculative changes and are never sent. Nobody else sees them.
-5. She reloads. The table loads from the server, and the cards she moved are back where they
-   landed on the Stack.
-
-It fits the research note: one player's cards, the ones moved during the stall, and no "card
-moved by remote change" span, because a reload is a fresh load. This path does fire
-`sync connection lost` / `reconnected` first.
-
-Shrunk trace: *ann goes away; ann picks up card0; ann's link becomes 20 ms ± 5; ann drags 1
-point; ann comes back; ann goes away; cy goes away, and the server hears it 2161 ms late; at
-the end ann's tab is stranded, and ann reloads it.* Replay against `cardJumpHunt.test.ts -t "test
-batching"` with `forgiveStuckTabs` off:
+**1. A stranded tab, then a reload.** Face 2 above. Ann's reconnects race and the server hands
+her session to a stale socket. Her tab looks online but waits forever for a connect reply; her
+moves stay speculative and are never sent. She reloads, and the cards she moved are back where
+they landed on the Stack. No "card moved by remote change" span, because a reload is a fresh
+load. The `session-id-trust` fix should turn this test red. Shrunk trace: *ann goes away; ann
+picks up card0; ann's link becomes 20 ms ± 5; ann drags 1 point; ann comes back; ann goes away;
+cy goes away, and the server hears it 2161 ms late; ann's tab is stranded, and she reloads it.*
+Replay against `cardJumpHunt.test.ts -t "test batching"` with `forgiveStuckTabs` off:
 `SYNC_REPLAY='{"seed":1135864168,"path":"298:0:3:4:8:9:13:14:4:13:15:15:17:15:15:14:14:14:14:14:17:14:14:15:17:16:17:17:16:16:16:17:16:17","replayPath":"CADAFAIACACAjA/////F:VV9D"}'`
+
+**2. A crashed Editor, then a reload.** Ann grabs a card just as the server removes it (returned
+to its library); the drag-and-drop timer throws (Editor crash below). The crash marks the store
+possibly corrupted, and `TLSyncClient` sends nothing from a corrupted store. Alone at the table
+(1 sync a second), her whole drag is lost; with others present, only the last frame. On reload
+the card is where it arrived. In a browser she'd see tldraw's crash screen first.
+
+**3. A flicker on reconnect, no reload.** Everyone's network drops; ann drops a card. Her last
+write (`onTranslateEnd` nudging the card on top) waits for the next frame, and the connect reply
+lands first. `didReconnect` puts the store back as the server has it and re-applies the changes
+the sync client holds, which leave out the waiting write. The card snaps back to where it
+arrived, then returns when the server acknowledges the write: one round trip, tens of
+milliseconds. Prod-shaped, but too brief for a player to report as cards returning to the
+Stack, unless something keeps the write from being acknowledged.
+
+The prod-shaped hunt (whole table drops at once, outages past the idle prune) is opt-in:
+`SYNC_PROD_SHAPE=1` on `cardJumpHunt.test.ts`. It still finds unpinned paths, such as an echo
+regression on a removed card's `meta.zone` after two quick drops, and its long runs outlast the
+test timeout when shrinking (`SYNC_NO_SHRINK` reports unshrunk).
 
 #### Against prod: the 2026-12-07 "stack glitch" doesn't fit
 
@@ -78,7 +92,7 @@ What would settle the next one is in yak `card-jump-telemetry`.
 
 ### tldraw's client loses changes it squashes away
 
-Both pinned in `tldrawSyncQuirks.test.ts`; both leave a client wrong for good or lose a write.
+All pinned in `tldrawSyncQuirks.test.ts`; each leaves a client wrong for good or lose a write.
 
 1. **A revert made offline is lost.** A push is in flight; the client goes offline and reverts
    the change (an undo, or a put then a remove). tldraw squashes the two into nothing. On
@@ -96,7 +110,12 @@ Both pinned in `tldrawSyncQuirks.test.ts`; both leave a client wrong for good or
    `didReconnect` is the research note's old suspect, and this path needs no reload. Generated
    offline edits flush at once, so the properties leave this case to its pinned test.
 
-All three are a change waiting (for a frame, or for an ack) while the server's state arrives.
+4. **A record moved offline after the server removed it comes back.** Its move waits out the
+   connect reply, and the card returns on that tab for good. It shows through an Editor too: a
+   multi-card drag offline while one card goes back to its library. O1 and O5 set this path
+   aside as pinned.
+
+All four are a change waiting (for a frame, or for an ack) while the server's state arrives.
 
 ### tldraw's Editor crashes when a shape under a drag is removed
 

@@ -3,49 +3,51 @@
 The supervisor writes here; Jess and the supervisor work through it together. Delete what's
 settled. Findings live in `FINDINGS.md`; the steps in `PLAN.md`.
 
-## 🎯 The telling sign: a card-jump caught
+## Where we are
 
-Step 7 caught a path to `cards-jump-to-entry-position` against tldraw's own server, shrunk to
-eight steps. The cause is the session-id trust bug: racing reconnects hand ann's session to a stale socket;
-her tab looks online but waits forever for a connect reply; her moves never leave the tab; a
-reload puts the cards back on the Stack. Full story in `FINDINGS.md`, "Caught".
+Steps 1–7 are on main. O4 (metamorphic) is step 7b, not started.
 
-Step 7 also found three more: a revert made offline is lost; a field set back before send is
-never sent; a reloaded tab can show an empty table for 2 s. O4 (metamorphic) didn't land; it's
-step 7b now.
+The telling sign is reached, three times over. The harness reproduces cards jumping back to where
+they arrived by three paths against tldraw's own server (`FINDINGS.md`, "Caught"):
 
-The suite is green on main: 93 sync tests, about 20 s.
+1. **A stranded tab, then a reload.** The server trusts the client's session id; racing
+   reconnects hand the session to a stale socket; the tab's moves never leave it.
+2. **A crashed Editor, then a reload.** A card removed under a drag crashes the Editor; a
+   crashed store sends nothing more.
+3. **A flicker on reconnect.** `didReconnect` drops a write still waiting for its frame. The card
+   snaps back for one round trip, then returns.
 
-## Checked against prod: the real one took a different path
+The one prod occurrence we can still see (2026-12-07 "stack glitch") fits none of them cleanly.
+Paths 1 and 2 need a reload, and nobody reloaded. Path 3 matches prod's shape (everyone dropped
+at once, no reload), but it heals in tens of milliseconds. Prod's other clue, offline moves
+arriving silently, points at `didReconnect` too. So my read: the prod bug lives near
+`didReconnect` and the session-id races, and we haven't caught its exact path. Yak
+`card-jump-telemetry` holds what would settle it on the next occurrence.
 
-Only one occurrence is left in Honeycomb: the "stack glitch" report on 2026-12-07. It doesn't
-match the harness's path. There were reconnects, but no reload and no stranded tab. Both players
-dropped at once, twice, and their second reconnects landed while their old sessions were still
-registered, which is the precondition for the session-id bugs. One player's offline moves arrived
-at the other tab silently, maybe through a full-store reset that our listeners don't see. Details
-in `FINDINGS.md`, "Against prod".
-
-So the harness found a real way to get the symptom, and maybe not the one that bit Evelyn. Today's
-telemetry can't tell them apart. I added yak `card-jump-telemetry` with what would: the session id
-on every client span and on `ws connect`, a span for a stranded tab, and a span for a full-store
-reset on reconnect.
-
-Next for the harness: generate what prod showed. Both players drop at once, the server prunes
-both sessions, and they reconnect into still-registered sessions. That fits step 7b or a short
-7c.
+The prod-shaped hunt (`SYNC_PROD_SHAPE=1`) still finds unpinned failures and is too slow to
+shrink inside the test timeout. It's opt-in so a red default suite means something new.
 
 ### Question: unblock `session-id-trust`?
 
-Its blocker was "step 7 has had its shot at card-jump." It has, and found one path. The fix is
-right either way: it removes a real way to lose moves. But it may not end the prod bug, and fixing
-it now would also hide face 1 and face 2 from the harness while we hunt the prod path. My lean:
-first run the "everyone drops at once" generator, then unblock it.
+Path 1 lives on it, and so do four more faces in `FINDINGS.md`. The fix is worth making whatever
+prod's path turns out to be. Fixing it hides those faces from the hunt, but they're all pinned,
+so the pinned tests turning red tells us the fix worked. My lean has changed: unblock it now.
 
 ### Question: a yak for the Editor crash?
 
-A card returned to its library while someone else drags over it crashes that player's Editor:
-tldraw's crash screen, in prod. The fix is in tldraw or in how we remove cards. Shall I add a
-yak?
+It's now also card-jump path 2: a card returned to its library under someone's drag crashes their
+Editor, and their drag is lost. I'd add the yak.
+
+### Question: what next for the harness?
+
+1. **Keep hunting the prod path:** make the prod-shaped hunt shrink faster, and triage what it
+   finds.
+2. **Move on:** step 7b (O4), then step 8 (evil servers, differential against tldraw).
+3. **Pause** the harness and fix: `session-id-trust`, the Editor crash, `card-jump-telemetry`, then
+   wait for the next real occurrence.
+
+I lean toward 3 then 2. The telemetry is cheap, the next prod occurrence is better evidence than
+more simulation, and the session-id fix removes the most findings at once.
 
 ## Settled with Jess
 
@@ -55,12 +57,5 @@ yak?
 
 ## In flight
 
-- **The prod-path hunt.** `cardJumpHunt.test.ts` fails about 1 run in 3 on main. One failing
-  seed reports a card jump with no stranded tab and no reload, which may be a second path. The
-  agent triages both seeds, generates prod's shape (everyone drops at once, all sessions
-  pruned, reconnects into still-registered sessions), and checks whether an offline *move* hits
-  the `didReconnect` gap the way an offline put does (`FINDINGS.md`).
-
-The flaky `convergence.test.ts` was a real tldraw bug, now pinned: an offline put vanishes when
-the connect reply beats the next frame, because `didReconnect` doesn't flush pending history.
-That's the research note's old suspect, and it needs no reload.
+- Triage of a new flaky property: `convergence.test.ts` "duplicates frames, test batching" failed
+  1 of 3 runs on main.
