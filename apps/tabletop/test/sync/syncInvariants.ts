@@ -7,8 +7,9 @@ import type { Connection, WireObserver } from "./network";
  * O5: what each tab sees over time must be explained by writes.
  *
  * A tab's store is read after every simulated frame and every command, field by field: a
- * record's `@` (here or gone), its top-level fields, and each `props.*` and `meta.*`. Every time
- * a tab's field takes a value, it spends one write of that value. Writes that pay:
+ * record's `@` (here or gone), its top-level fields, and each `props.*` and `meta.*`; removing a
+ * record sets each of its fields to nothing. Every time a tab's field takes a value, it spends one
+ * write of that value. Writes that pay:
  *
  * - the tab's own local writes (a drag, an undo, a headless put), for that tab only;
  * - every change the server's records make, from a push or a server write, for every tab.
@@ -79,7 +80,7 @@ type FieldValue = [field: string, value: string];
 /** The field values a change from `before` to `after` sets. A new record sets every field. */
 export function fieldChanges(before: TLRecord | undefined, after: TLRecord | undefined): FieldValue[] {
   const id = (before ?? after)!.id;
-  if (!after) return [[`${id} @`, GONE]];
+  if (!after) return [[`${id} @`, GONE], ...[...fieldsOf(before!).keys()].map((p): FieldValue => [`${id} ${p}`, ABSENT])];
   const a = fieldsOf(after);
   if (!before) return [[`${id} @`, HERE], ...[...a].map(([p, v]): FieldValue => [`${id} ${p}`, v])];
   const b = fieldsOf(before);
@@ -117,6 +118,7 @@ const isDocument = (store: Store<TLRecord, any>, r: TLRecord) => store.scopedTyp
 
 export function startSyncInvariants(table: SyncTable, describeTime: () => string): SyncInvariants {
   const found: string[] = [];
+  const resurrected = new Set<string>();
   const server = new Tally();
   const tabs = new Map<string, Tab>();
   const currentTab = new Map<string, Tab>();
@@ -155,7 +157,11 @@ export function startSyncInvariants(table: SyncTable, describeTime: () => string
     const paid = tab.local.get(field, value) + server.get(field, value);
     if (entries === 1 || entries <= paid || tab.awaitingEcho.get(field, value) > 0) return;
     const [id, path] = field.split(" ");
-    if (path === "@") return report(`resurrection: ${tab.name} sees ${id} again after it was removed, and nobody put it again`);
+    if (resurrected.has(`${tab.name} ${id}`)) return;
+    if (path === "@") {
+      resurrected.add(`${tab.name} ${id}`);
+      return report(`resurrection: ${tab.name} sees ${id} again after it was removed, and nobody put it again`);
+    }
     const arrival = arrivals.get(id);
     const what = `${tab.name} sees ${id} ${path} go from ${shown(leaving)} back to ${shown(value)}`;
     if (arrival && (record as any).type === "mtg-card" && (path === "x" || path === "y") && arrival[path] === value)
@@ -170,7 +176,8 @@ export function startSyncInvariants(table: SyncTable, describeTime: () => string
     for (const r of store.allRecords()) if (isDocument(store, r)) now.set(r.id, r);
     for (const [id, before] of tab.seen) {
       if (now.has(id)) continue;
-      enter(tab, before, `${id} @`, GONE, HERE);
+      const old = fieldsOf(before);
+      for (const [f, v] of fieldChanges(before, undefined)) enter(tab, before, f, v, v === GONE ? HERE : old.get(f.slice(f.indexOf(" ") + 1))!);
     }
     for (const [id, after] of now) {
       const before = tab.seen.get(id);

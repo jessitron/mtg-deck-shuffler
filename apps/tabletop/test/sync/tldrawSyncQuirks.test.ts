@@ -125,6 +125,39 @@ describe.each<Batching>(["browser", "test"])("tldraw loses a revert made offline
   });
 });
 
+/** Found by more seeds of O1, browser batching only: it needs a push waiting for the next frame. */
+describe("tldraw sync quirks, browser batching", () => {
+  let sim: Simulation;
+  let table: SimulatedTable;
+
+  afterEach(() => {
+    table.end();
+    sim.end();
+  });
+
+  it("SURPRISE: a client that sets a field back to its value from before a rebase, while its push waits for the next frame, never sends that change, and never converges", () => {
+    sim = startSimulation({ seed: 0, batching: "browser" });
+    table = startSimulatedTable(sim);
+    for (const n of ["ann", "bo"]) table.join(n);
+    expect(table.quiesce()).toBe(true);
+    table.edit("ann", [{ op: "put", slot: 0, variant: 0 }]);
+    expect(table.quiesce()).toBe(true);
+
+    table.edit("ann", [{ op: "move", slot: 0, x: 0, y: 0 }]);
+    table.advance(33);
+    table.edit("bo", [{ op: "put", slot: 0, variant: 1 }]);
+    table.advance(16);
+    table.edit("bo", [{ op: "put", slot: 0, variant: 0 }]);
+
+    expect(table.quiesce()).toBe(true);
+    table.advance(60_000);
+    const y = (r: any) => r.y;
+    expect(y(table.syncTable.records().find((r) => r.id === slotId(0)))).toBe(0);
+    expect(y(table.client("bo").store.get(slotId(0) as never))).toBe(200);
+    expect(table.divergence()).toEqual([`bo differs from the server on ${slotId(0)}`]);
+  });
+});
+
 /** Found with an Editor in the run; reproduced headless. The window is a few frames wide, in test batching only. */
 describe("tldraw sync quirks, test batching", () => {
   let sim: Simulation;

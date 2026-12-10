@@ -23,28 +23,33 @@ export interface GeneratedRuns {
   runs: number;
   /** Seats the players and sets the table, before the commands. */
   setUp(table: SimulatedTable): Promise<void>;
+  /** Let a client's connections race each other (`network.ts`). `SYNC_OPENS_RACE` turns it on everywhere. */
+  opensRace?: boolean;
+  /** After the commands: settle the table and hold it to the oracles. `settleAndCheck` by default. */
+  settle?(table: SimulatedTable, sketch: TableSketch): void;
 }
 
 const add = (into: Record<string, number>, from: Record<string, number>) => {
   for (const [k, v] of Object.entries(from)) into[k] = (into[k] ?? 0) + v;
 };
 
-export async function checkGeneratedRuns({ label, batching, commands, runs, setUp }: GeneratedRuns) {
-  const totals = { runs: 0, commands: 0, simulatedMs: 0, pushes: {} as Record<string, number>, acknowledgments: {} as Record<string, number>, happened: {} as Record<string, number> };
+export async function checkGeneratedRuns({ label, batching, commands, runs, setUp, opensRace = false, settle = settleAndCheck }: GeneratedRuns) {
+  const totals = { runs: 0, commands: 0, simulatedMs: 0, pushes: {} as Record<string, number>, acknowledgments: {} as Record<string, number>, happened: {} as Record<string, number>, logged: {} as Record<string, number> };
   const property = fc.asyncProperty(fc.integer(), fc.commands(commands, { maxCommands: 60, size: "medium", replayPath }), async (seed, cmds) => {
     const sim = startSimulation({ seed, batching });
-    const table = startSimulatedTable(sim, { maxMessageChars: MAX_MESSAGE_CHARS, opensRace: !!process.env.SYNC_OPENS_RACE });
+    const table = startSimulatedTable(sim, { maxMessageChars: MAX_MESSAGE_CHARS, opensRace: opensRace || !!process.env.SYNC_OPENS_RACE });
     try {
       await setUp(table);
       const sketch: TableSketch = { away: new Set(), partitioned: new Set(), holding: new Set() };
       await fc.asyncModelRun(() => ({ model: sketch, real: { table } }), cmds);
-      settleAndCheck(table, sketch);
+      settle(table, sketch);
       totals.runs++;
       totals.commands += [...cmds].length;
       totals.simulatedMs += sim.time.now() - sim.startedAt;
       add(totals.pushes, table.model.stats().pushes);
       add(totals.acknowledgments, table.model.stats().acknowledgments);
       add(totals.happened, table.counts());
+      for (const line of table.logged()) add(totals.logged, { [line.slice(0, 90)]: 1 });
     } finally {
       table.end();
       sim.end();

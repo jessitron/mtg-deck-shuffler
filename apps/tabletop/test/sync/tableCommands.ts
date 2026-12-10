@@ -75,21 +75,21 @@ class ServerWrites extends Step {
   toString() { return `server writes [${this.edits.map(describeEdit).join("; ")}]`; }
 }
 
-class GoAway extends Step {
+export class GoAway extends Step {
   constructor(readonly name: Name, readonly closeLateBy: number) { super(); }
   check(m: Readonly<TableSketch>) { return !m.away.has(this.name); }
   act(m: TableSketch, t: SimulatedTable) { m.away.add(this.name); t.goAway(this.name, this.closeLateBy); }
   toString() { return `${this.name} goes away${this.closeLateBy ? `, the server hears ${this.closeLateBy}ms late` : ""}`; }
 }
 
-class ComeBack extends Step {
+export class ComeBack extends Step {
   constructor(readonly name: Name, readonly newSession: boolean) { super(); }
   check(m: Readonly<TableSketch>) { return m.away.has(this.name); }
   act(m: TableSketch, t: SimulatedTable) { m.away.delete(this.name); t.comeBack(this.name, this.newSession); }
   toString() { return `${this.name} comes back${this.newSession ? " as a new session" : ""}`; }
 }
 
-class Reload extends Step {
+export class Reload extends Step {
   constructor(readonly name: Name) { super(); }
   check(m: Readonly<TableSketch>) { return !m.away.has(this.name); }
   act(m: TableSketch, t: SimulatedTable) { m.holding.delete(this.name); t.reload(this.name); }
@@ -109,19 +109,19 @@ class Heal extends Step {
   toString() { return "heal"; }
 }
 
-class Delay extends Step {
+export class Delay extends Step {
   constructor(readonly name: Name, readonly ms: number) { super(); }
   act(_m: TableSketch, t: SimulatedTable) { t.network.setLatency(this.name, this.ms, Math.floor(this.ms / 4)); }
   toString() { return `${this.name}'s link takes ${this.ms}ms, give or take ${Math.floor(this.ms / 4)}`; }
 }
 
-class Advance extends Step {
+export class Advance extends Step {
   constructor(readonly ms: number) { super(); }
   act(_m: TableSketch, t: SimulatedTable) { t.advance(this.ms); }
   toString() { return `advance ${this.ms}ms`; }
 }
 
-class Quiesce extends Step {
+export class Quiesce extends Step {
   act(_m: TableSketch, t: SimulatedTable) {
     if (!t.quiesce()) throw new Error(`never quiesced${tail(t)}`);
     t.invariants.checkPresence("after quiesce");
