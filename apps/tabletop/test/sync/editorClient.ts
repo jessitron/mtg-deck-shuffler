@@ -48,12 +48,22 @@ export interface EditorClient {
   /** The mounted Editor; throws before the table loads. */
   editor(): Editor;
   driver(): Driver;
+  /**
+   * One input event, as the browser delivers it: if the Editor throws while handling it, the
+   * error is reported and the tab carries on to the next event.
+   */
+  input(event: (driver: Driver) => void): void;
   /** What crashed the Editor, if it has: a browser would show tldraw's crash screen in place of the table. */
   crash(): unknown;
   close(): void;
 }
 
-export function startEditorClient(socket: TLPersistentClientSocket, { userName }: { userName: string }): EditorClient {
+export interface EditorClientOptions {
+  userName: string;
+  onUncaughtError(error: unknown): void;
+}
+
+export function startEditorClient(socket: TLPersistentClientSocket, { userName, onUncaughtError }: EditorClientOptions): EditorClient {
   const currentUser = atom("currentUser", UserRecordType.create({ id: UserRecordType.createId(userName), name: userName, color: "#4465e9" }));
   const store = createTLStore({
     shapeUtils,
@@ -118,6 +128,14 @@ export function startEditorClient(socket: TLPersistentClientSocket, { userName }
     editor: () => mounted().editor,
     driver: () => mounted().driver,
     crash: () => editor?.getCrashingError() ?? null,
+    input(event) {
+      const { driver } = mounted();
+      try {
+        event(driver);
+      } catch (error) {
+        onUncaughtError(error);
+      }
+    },
     close() {
       closed = true;
       if (mountScheduled) clearTimeout(mountScheduled);

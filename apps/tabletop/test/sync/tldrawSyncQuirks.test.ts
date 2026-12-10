@@ -61,3 +61,35 @@ describe.each<Batching>(["browser", "test"])("tldraw sync quirks, %s batching", 
     expect(table.divergence()).toEqual([`bo differs from the server on ${slotId(3)}`]);
   });
 });
+
+/** Found with an Editor in the run; reproduced headless. The window is a few frames wide, in test batching only. */
+describe("tldraw sync quirks, test batching", () => {
+  let sim: Simulation;
+  let table: SimulatedTable;
+
+  afterEach(() => {
+    table.end();
+    sim.end();
+  });
+
+  it("SURPRISE: a tab reloaded under the same session id gets the push_result meant for its dead predecessor's late push, takes it as the ack of its own write, and never sends that write again", async () => {
+    sim = startSimulation({ seed: 0, batching: "test" });
+    table = startSimulatedTable(sim);
+    for (const n of ["ann", "bo", "cy"]) table.join(n);
+    expect(table.quiesce()).toBe(true);
+    await table.serverWrite([{ op: "put", slot: 0, variant: 1 }]);
+    table.network.setLatency("cy", 140);
+    expect(table.quiesce()).toBe(true);
+
+    table.edit("cy", [{ op: "move", slot: 0, x: 0, y: 0 }]);
+    table.network.setLatency("cy", 100);
+    table.reload("cy");
+    table.network.setLatency("cy", 1);
+    table.edit("cy", [{ op: "put", slot: 0, variant: 0 }]);
+
+    expect(table.quiesce()).toBe(true);
+    table.advance(60_000);
+    expect(table.divergence()).toEqual([`cy differs from the server on ${slotId(0)}`]);
+    expect(table.model.violations()).toEqual([]);
+  });
+});

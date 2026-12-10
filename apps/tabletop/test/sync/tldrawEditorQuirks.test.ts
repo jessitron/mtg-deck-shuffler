@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { playOpeningCards } from "./domainCommands";
-import { dragAlong, pickUp, undo } from "./playerActions";
+import { dragAlong, dragTo, pickUp, selectArea, undo } from "./playerActions";
 import type { Batching } from "./simulatedTime";
 import { startSimulatedTable, type SimulatedTable } from "./simulatedTable";
 import { startSimulation, type Simulation } from "./simulation";
-import { playedCardId, setTheTable } from "./tableSetting";
+import { playedCardId, setTheTable, zoneId } from "./tableSetting";
 import { slotId } from "./wireOps";
 
 /**
@@ -69,6 +69,41 @@ describe.each<Batching>(["browser", "test"])("tldraw Editor quirks, %s batching"
     expect(table.logged().filter((l) => l.startsWith("uncaught: Cannot read properties of undefined")).length).toBeGreaterThan(0);
     expect(ann.crash()).toBeInstanceOf(TypeError);
     expect(editor.getPath()).toBe("select.translating");
+    expect(table.quiesce()).toBe(true);
+    expect(table.divergence()).toEqual([]);
+  });
+
+  it("SURPRISE: when an arrow in a dragged selection is removed by someone else, the next pointer move throws in ArrowShapeUtil.onTranslate, and the Editor crashes; with browser batching, where it had moved the cards never reaches the server", async () => {
+    sim = startSimulation({ seed: 0, batching });
+    table = startSimulatedTable(sim);
+    table.join("ann", "editor");
+    table.join("bo");
+    expect(table.quiesce()).toBe(true);
+    await table.writeOnServer(setTheTable(2));
+    await playOpeningCards(table);
+    expect(table.quiesce()).toBe(true);
+    const ann = table.editorClient("ann");
+    const editor = ann.editor();
+    const arrow = slotId(5);
+    table.movePointer("bo", 0, 0);
+    expect(table.quiesce()).toBe(true);
+
+    table.edit("ann", [{ op: "put", slot: 5, variant: 0 }]);
+    selectArea(ann, { x: 0, y: 494 }, { x: 0, y: 0 });
+    expect(editor.getSelectedShapeIds()).toEqual([playedCardId(0, 0), arrow, playedCardId(0, 1)]);
+    table.advance(16);
+    await table.serverWrite([{ op: "remove", slot: 5 }]);
+
+    dragTo(ann, playedCardId(0, 0), editor.getShapePageBounds(zoneId("graveyard", 0))!.center, 4, () => table.advance(16));
+    expect(ann.crash()).toBeInstanceOf(TypeError);
+    expect(table.logged().some((l) => l.startsWith("uncaught: Cannot read properties of undefined (reading 'id')"))).toBe(true);
+
+    expect(table.quiesce()).toBe(true);
+    const onServer = table.syncTable.records().find((r) => r.id === playedCardId(0, 0));
+    if (batching === "browser") expect(editor.getShape(playedCardId(0, 0))).not.toEqual(onServer);
+    else expect(editor.getShape(playedCardId(0, 0))).toEqual(onServer);
+    expect(table.crashed()).toEqual(["ann"]);
+    table.reload("ann");
     expect(table.quiesce()).toBe(true);
     expect(table.divergence()).toEqual([]);
   });

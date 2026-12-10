@@ -19,9 +19,9 @@ const card = (editor: Editor, id: TLShapeId) => {
 const centerOnScreen = (editor: Editor, id: TLShapeId) => editor.pageToScreen(editor.getShapePageBounds(id)!.center);
 
 /** The pointer moves over the table: presence carries the cursor to the others. */
-export function pointAt({ editor, driver }: Pick<EditorClient, "editor" | "driver">, page: VecLike) {
-  const at = editor().pageToScreen(page);
-  driver().pointerMove(at.x, at.y);
+export function pointAt(client: EditorClient, page: VecLike) {
+  const at = client.editor().pageToScreen(page);
+  client.input((d) => d.pointerMove(at.x, at.y));
 }
 
 /** Pointer down on the card, ready to drag. */
@@ -29,7 +29,7 @@ export function pickUp(client: EditorClient, id: TLShapeId): boolean {
   const editor = client.editor();
   if (!card(editor, id) || editor.inputs.getIsPointing()) return false;
   const at = centerOnScreen(editor, id);
-  client.driver().pointerDown(at.x, at.y);
+  client.input((d) => d.pointerDown(at.x, at.y));
   return true;
 }
 
@@ -40,7 +40,7 @@ export function dragAlong(client: EditorClient, path: VecLike[], betweenMoves: (
   const zoom = editor.getZoomLevel();
   for (const step of path) {
     const at = editor.inputs.getCurrentScreenPoint();
-    client.driver().pointerMove(at.x + step.x * zoom, at.y + step.y * zoom);
+    client.input((d) => d.pointerMove(at.x + step.x * zoom, at.y + step.y * zoom));
     betweenMoves();
   }
   return true;
@@ -49,7 +49,7 @@ export function dragAlong(client: EditorClient, path: VecLike[], betweenMoves: (
 /** Pointer up. On a card, `onTranslateEnd` decides its zone. */
 export function letGo(client: EditorClient): boolean {
   if (!client.editor().inputs.getIsPointing()) return false;
-  client.driver().pointerUp();
+  client.input((d) => d.pointerUp());
   return true;
 }
 
@@ -68,7 +68,8 @@ export function clickCard(client: EditorClient, id: TLShapeId): boolean {
   const editor = client.editor();
   if (!card(editor, id) || editor.inputs.getIsPointing()) return false;
   const at = centerOnScreen(editor, id);
-  client.driver().click(at.x, at.y);
+  client.input((d) => d.pointerDown(at.x, at.y));
+  client.input((d) => d.pointerUp(at.x, at.y));
   return true;
 }
 
@@ -77,7 +78,7 @@ function fromTheCardMenu(client: EditorClient, id: TLShapeId, label: string, par
   const editor = client.editor();
   if (!card(editor, id) || editor.inputs.getIsPointing()) return false;
   const at = centerOnScreen(editor, id);
-  client.driver().rightClick(at.x, at.y);
+  client.input((d) => d.rightClick(at.x, at.y));
   const cards = editor.getSelectedShapes().filter((s): s is MtgCardShape => s.type === "mtg-card");
   const p = partials(cards);
   if (p.length === 0) return false;
@@ -126,7 +127,10 @@ export function selectArea(client: EditorClient, from: VecLike, to: VecLike): bo
   if (editor.inputs.getIsPointing()) return false;
   const a = editor.pageToScreen(from);
   const b = editor.pageToScreen(to);
-  client.driver().pointerDown(a.x, a.y).pointerMove((a.x + b.x) / 2, (a.y + b.y) / 2).pointerMove(b.x, b.y).pointerUp(b.x, b.y);
+  client.input((d) => d.pointerDown(a.x, a.y));
+  client.input((d) => d.pointerMove((a.x + b.x) / 2, (a.y + b.y) / 2));
+  client.input((d) => d.pointerMove(b.x, b.y));
+  client.input((d) => d.pointerUp(b.x, b.y));
   return true;
 }
 

@@ -72,6 +72,8 @@ export interface SimulatedTable {
   quiesce(): boolean;
   /** O1: every client that's connected holds the server's records. Returns what differs. */
   divergence(): string[];
+  /** Players whose Editor has crashed: a browser shows tldraw's crash screen, and the player reloads. O1 doesn't hold them to the server. */
+  crashed(): string[];
   /** Clients the server refused for good, with the reason their client was given. */
   rejected(): string[];
   /** Clients that should be connected but aren't. */
@@ -97,10 +99,11 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
   sim.time.afterEachStep(() => {
     delivered += network.deliverDue();
   });
-  sim.time.onUncaughtError((error) => {
+  function uncaught(error: unknown) {
     logs.push(`uncaught: ${error instanceof Error ? error.message : String(error)}`);
     counts["uncaught error"] = (counts["uncaught error"] ?? 0) + 1;
-  });
+  }
+  sim.time.onUncaughtError(uncaught);
 
   const realError = console.error;
   const realWarn = console.warn;
@@ -110,7 +113,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
 
   function connect(name: string, sessionId: string, kind: ClientKind): Player {
     const endpoint = startClientEndpoint({ name, sessionId, network, random: sim.choose, maxMessageChars });
-    const client = kind === "editor" ? startEditorClient(endpoint.socket, { userName: name }) : startHeadlessClient(endpoint.socket);
+    const client = kind === "editor" ? startEditorClient(endpoint.socket, { userName: name, onUncaughtError: uncaught }) : startHeadlessClient(endpoint.socket);
     return { endpoint, client, sessions: 0 };
   }
 
@@ -141,6 +144,8 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     model.checkTable("after a server write");
     return outcome;
   }
+
+  const hasCrashed = (p: Player) => p.client.kind === "editor" && !!p.client.crash();
 
   const expectedOnline = (p: Player) => !p.endpoint.isAway() && !p.endpoint.isRejected() && !network.isPartitioned(p.endpoint.name);
 
@@ -209,7 +214,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       const server = byId(syncTable.records());
       const found: string[] = [];
       for (const [name, p] of players) {
-        if (!expectedOnline(p) || !p.client.sync.isConnectedToRoom) continue;
+        if (!expectedOnline(p) || !p.client.sync.isConnectedToRoom || hasCrashed(p)) continue;
         const mine = byId(p.client.documentRecords());
         const ids = [...new Set([...Object.keys(server), ...Object.keys(mine)])].filter((id) => !isDeepStrictEqual(server[id], mine[id]));
         if (ids.length) found.push(`${name} differs from the server on ${ids.join(", ")}`);
@@ -217,6 +222,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       return found;
     },
     rejected: () => [...players].filter(([, p]) => p.endpoint.isRejected()).map(([name, p]) => `${name}: ${p.client.syncErrors().join(", ")}`),
+    crashed: () => [...players].filter(([, p]) => hasCrashed(p)).map(([name]) => name),
     stranded: () => [...players].filter(([, p]) => expectedOnline(p) && !p.client.sync.isConnectedToRoom).map(([name]) => name),
     dials: (name) => player(name).endpoint.dials(),
     removedSessions: () => [...removedSessions],

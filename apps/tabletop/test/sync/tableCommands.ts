@@ -199,10 +199,15 @@ export const wireFaultCommands = (fault: WireFaultKind): fc.Arbitrary<TableComma
   fc.tuple(name, direction).map(([n, d]) => new WireFault(fault, n, d)),
 ];
 
-/** After the commands: heal, bring everyone back, quiesce, then O1 for every client and O2 once more. */
+/** After the commands: heal, bring everyone back, reload crashed tabs, quiesce, then O1 for every client and O2 once more. */
 export function settleAndCheck(table: SimulatedTable, sketch: TableSketch) {
   table.network.heal();
   for (const n of sketch.away) table.comeBack(n, false);
+  for (const n of table.crashed()) {
+    table.note(`${n}'s Editor crashed; ${n} reloads`);
+    table.count("Editor crashed");
+    table.reload(n);
+  }
   if (!table.quiesce()) throw new Error(`never quiesced at the end${tail(table)}`);
   const rejected = table.rejected();
   if (rejected.length) throw new Error(`the server refused clients: ${rejected.join("; ")}${tail(table)}`);
