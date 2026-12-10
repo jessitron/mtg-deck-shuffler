@@ -168,6 +168,12 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
   console.error = capture("error");
   console.warn = capture("warn");
 
+  /** The server handed this tab's session to another of its connections: its replies and patches go there. */
+  const isDeaf = (endpoint: ClientEndpoint) => {
+    const mine = endpoint.connectionId();
+    return mine !== undefined && network.sessionHolder(endpoint.sessionId()) !== mine;
+  };
+
   function connect(name: string, sessionId: string, kind: ClientKind): Player {
     const endpoint = startClientEndpoint({ name, sessionId, network, random: sim.choose, maxMessageChars });
     const client = kind === "editor" ? startEditorClient(endpoint.socket, { userName: name, onUncaughtError: uncaught }) : startHeadlessClient(endpoint.socket);
@@ -175,12 +181,13 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     const unwatch = invariants.watchTab(name, {
       store: client.store,
       connected: () => client.sync.isConnectedToRoom,
-      reachable: () => !network.isPartitioned(name),
+      reachable: () => !network.isPartitioned(name) && !isDeaf(endpoint),
       sessionId: () => endpoint.sessionId(),
       // A tab can mount on an empty store before its connect reply (tldrawSyncQuirks.test.ts); O5 starts watching at the reply.
       loaded: () => client.isLoaded() && (connectedOnce ||= client.sync.isConnectedToRoom),
       unconfirmed: () => unconfirmedChanges(client),
-      visiblyOffline: () => endpoint.isAway() || network.isPartitioned(name) || endpoint.isReconnecting() || (forgiveStuckTabs && !client.sync.isConnectedToRoom),
+      visiblyOffline: () =>
+        endpoint.isAway() || network.isPartitioned(name) || endpoint.isReconnecting() || (client.kind === "editor" && !!client.crash()) || (forgiveStuckTabs && !client.sync.isConnectedToRoom),
     });
     return { endpoint, client, sessions: 0, unwatch };
   }

@@ -54,7 +54,7 @@ export interface WatchedTab {
   readonly store: Store<TLRecord, any>;
   /** Connected to the table: the sync client has its connect reply. */
   connected(): boolean;
-  /** Frames reach it: no partition holds them. */
+  /** Frames reach it: no partition holds them, and the server sends its session's frames to this connection. */
   reachable(): boolean;
   sessionId(): string;
   /** The table has loaded: before then the player sees no table. */

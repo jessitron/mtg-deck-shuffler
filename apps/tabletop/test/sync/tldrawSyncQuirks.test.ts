@@ -162,6 +162,38 @@ describe("tldraw sync quirks, racing connections", () => {
     expect(ann.documentRecords().length).toBeGreaterThan(0);
     expect(table.divergence()).toEqual([]);
   });
+  it("SURPRISE: a tab's stale connection takes its session after the live one got its connect reply; the tab looks online but hears nothing, and its pushes go nowhere, until its own health check redials", async () => {
+    sim = startSimulation({ seed: 0, batching: "test" });
+    table = startSimulatedTable(sim, { opensRace: true });
+    for (const n of ["ann", "bo"]) table.join(n);
+    expect(table.quiesce()).toBe(true);
+    await table.serverWrite([{ op: "put", slot: 0, variant: 1 }, { op: "put", slot: 1, variant: 1 }]);
+    expect(table.quiesce()).toBe(true);
+
+    table.goAway("ann", 0);
+    table.network.setLatency("ann", 300);
+    table.comeBack("ann", false);
+    table.network.setLatency("ann", 20);
+    table.goAway("ann", 0);
+    table.comeBack("ann", false);
+    table.advance(400);
+
+    const ann = table.client("ann");
+    const x = (records: Iterable<any>, slot: number) => [...records].find((r) => r.id === slotId(slot))?.x;
+    let deafSeconds = 0;
+    for (let i = 1; ann.sync.isConnectedToRoom && i < 30; i++) {
+      table.edit("bo", [{ op: "move", slot: 0, x: i, y: 0 }]);
+      table.edit("ann", [{ op: "move", slot: 1, x: i, y: 0 }]);
+      table.advance(1_000);
+      if (ann.sync.isConnectedToRoom && x(ann.store.allRecords(), 0) !== i && x(table.syncTable.records(), 1) !== i) deafSeconds++;
+    }
+    expect(deafSeconds).toBeGreaterThan(10);
+    expect(table.logged()).toContain("warn: Haven't heard from the server in a while, resetting connection...");
+
+    expect(table.quiesce()).toBe(true);
+    expect(table.divergence()).toEqual([]);
+    expect(x(table.syncTable.records(), 1)).toBe(x(ann.store.allRecords(), 1));
+  });
 });
 
 /** Found by more seeds of O1, browser batching only: it needs a push waiting for the next frame. */

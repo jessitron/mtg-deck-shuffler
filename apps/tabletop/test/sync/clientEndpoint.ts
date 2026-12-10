@@ -14,6 +14,8 @@ export interface ClientEndpoint {
   readonly name: string;
   readonly socket: TLPersistentClientSocket;
   sessionId(): string;
+  /** The connection this endpoint is on now, if any. */
+  connectionId(): number | undefined;
   /** The user's network goes away: hang up now (the close reaches the server `lateBy` ms late), and don't redial until `comeBack`. */
   goAway(lateBy?: number): void;
   /** Redial now, under the same session id or a new one. */
@@ -133,6 +135,7 @@ export function startClientEndpoint({ name, sessionId, network, random, maxMessa
     name,
     socket,
     sessionId: () => currentSessionId,
+    connectionId: () => connection?.id,
     goAway(lateBy = 0) {
       away = true;
       if (redial) clearTimeout(redial);
