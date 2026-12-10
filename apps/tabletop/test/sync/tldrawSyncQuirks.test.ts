@@ -74,7 +74,7 @@ describe("tldraw sync quirks, test batching", () => {
 
   it("SURPRISE: a tab reloaded under the same session id gets the push_result meant for its dead predecessor's late push, takes it as the ack of its own write, and never sends that write again", async () => {
     sim = startSimulation({ seed: 0, batching: "test" });
-    table = startSimulatedTable(sim);
+    table = startSimulatedTable(sim, { opensRace: true });
     for (const n of ["ann", "bo", "cy"]) table.join(n);
     expect(table.quiesce()).toBe(true);
     await table.serverWrite([{ op: "put", slot: 0, variant: 1 }]);
