@@ -10,6 +10,8 @@ export interface Simulation {
   readonly batching: Batching;
   readonly time: SimulatedTime;
   readonly startedAt: number;
+  /** The simulator's own seeded choices, a stream apart from the one behind Math.random. */
+  choose(): number;
   /** How often tldraw (or anyone) drew from each seeded source during the run. */
   draws(): { random: number; ids: number };
   end(): void;
@@ -51,6 +53,7 @@ export function startSimulation({ seed, batching = "browser" }: { seed: number; 
     batching,
     time,
     startedAt: time.now(),
+    choose: seededRandom(seed ^ 0x5eed5eed),
     draws: () => ({ ...counts }),
     end() {
       time.stop();
