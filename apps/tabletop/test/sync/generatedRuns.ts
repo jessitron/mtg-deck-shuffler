@@ -8,6 +8,7 @@ import { settleAndCheck, type TableCommand, type TableSketch } from "./tableComm
  * O1 and O2 over generated play. `SYNC_SEEDS` sets runs per property, for a nightly run.
  * To replay a failure exactly, set `SYNC_REPLAY` to `{"seed":…,"path":"…","replayPath":"…"}`: seed and
  * path from fast-check's report, replayPath from the comment at the end of the counterexample.
+ * `SYNC_NO_SHRINK` reports the first failure as found, unshrunk.
  * `SYNC_STATS` prints totals per property: is the generator reaching the places it should, and how fast?
  */
 const { replayPath, ...replay } = process.env.SYNC_REPLAY
@@ -59,7 +60,7 @@ export async function checkGeneratedRuns({ label, batching, stepsPerFrame, comma
   });
   const started = performance.now();
   try {
-    await fc.assert(property, { numRuns: runs, ...replay });
+    await fc.assert(property, { numRuns: runs, endOnFailure: !!process.env.SYNC_NO_SHRINK, ...replay });
   } finally {
     if (process.env.SYNC_STATS) {
       const seconds = (performance.now() - started) / 1000;
