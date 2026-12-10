@@ -106,7 +106,9 @@ can happen at a table:
 - Server ops: `ServerWrite(fn)` — an arbitrary `updateStore` transaction. The sync layer
   doesn't know about cards or seats; it sees a server-originated put or remove.
 - Faults: `Disconnect(client)`, `Reconnect(client)`, `DelayLink(ms)`, `Partition(client)`,
-  `Heal`, `DuplicateFrame`, `ClockJump`. (`ServerRestart` joins when persistence does.)
+  `Heal`, `DuplicateFrame`, `ClockJump`. (`ServerRestart` joins when persistence does.) Drop and
+  reorder inside one connection break what ws promises; tldraw doesn't survive them, by design.
+  The realistic faults are races between a client's connections, and late closes.
 - Time: `Advance(ms)`, `Quiesce` (deliver everything, run all timers)
 
 **Generate in both layers, mixed in one run.** Domain ops give realistic traffic, and their
@@ -156,9 +158,12 @@ most protocol bugs. It's the baseline every candidate must pass.
 
 ### O2. Reference model
 
-A dumb, obviously-correct model: a `Map<id, record>` that applies accepted ops in the order the
-server committed them. The server's snapshot must equal the model. Every write a client saw
-acknowledged must appear in the model (**no lost acknowledged writes**).
+A dumb, obviously-correct model: a `Map<id, record>`. After each push reaches the server, the
+server's records must equal the model with the push applied, or the model unchanged; nothing else.
+Every push_result is checked against what the server did: a commit wrote the diff as sent, a
+rebase wrote what its rebase diff says, a discard changed nothing (**no lost acknowledged
+writes**). The model reads the server after each push rather than trusting push_results, because
+tldraw can commit a push and lose its result when the session is cancelled.
 
 ### O3. Differential testing against tldraw — tldraw is the oracle
 

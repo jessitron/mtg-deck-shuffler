@@ -13,7 +13,7 @@ flowchart TD
   S2["2 · Port contract tests (Tier 1) ✓"] --> S3
   S3["3 · One headless client over a fake socket ✓"] --> S4
   S4["4 · Determinism: tldraw vs itself ✓"] --> S5
-  S5["5 · Fake network + wire ops + O1, O2"] --> S6
+  S5["5 · Fake network + wire ops + O1, O2 ✓"] --> S6
   S6["6 · Domain ops through a real Editor"] --> S7
   S7["7 · Sync invariants + metamorphic (O4, O5)"] --> S8
   S8["8 · Evil servers + differential (O3)"] --> S9
@@ -21,35 +21,16 @@ flowchart TD
   S10["10 · Real sockets + Playwright (Tiers 3, 4)"] --> S11
   S11["11 · Load harness"] --> R(["Ready to judge a replacement"])
 
-  HERE{{"📍 you are here"}} -.-> S5
+  HERE{{"📍 you are here"}} -.-> S6
   S7 -.- JUMP[/"telling sign:<br/>catches the card-jump bug"/]
 
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
   classDef sign fill:#e1bee7,stroke:#6a1b9a,color:#000
-  class HERE,S5 here
-  class D,S1,S2,S3,S4 done
+  class HERE,S6 here
+  class D,S1,S2,S3,S4,S5 done
   class JUMP sign
 ```
-
-## 5 · Fake network, wire ops, convergence and reference model
-
-The simulator: a queue per link with delay, drop, reorder, duplicate, partition. `fc.commands`
-over wire ops (`Put`, `Patch`, `Remove`, presence), server writes, faults, time. Oracles O1
-(convergence) and O2 (reference model).
-
-`startSimulation` (`simulation.ts`) is the control face. Idle detection becomes needed here,
-once the network holds frames back.
-
-Patches include tldraw's `append` op, not only `put`. Big pushes go through sync-core's
-`chunk()`, the way the browser's socket adapter sends them. Clients ping, or the server cancels
-them after 20 s idle. Server writes are data (`test/sync/serverWrite.ts`); unawaited writes lose
-updates in tldraw, so the generator awaits each one unless it's testing that on purpose.
-
-- **Expect:** tldraw passes nearly everything. Each failure is a tldraw bug or a harness bug,
-  and the shrunk trace tells us which.
-- **Learn:** how many seeds per second we get; how many we can afford per `npx vitest run`
-  versus a nightly job.
 
 ## 6 · Domain ops through a real `Editor`
 
@@ -70,7 +51,9 @@ disjoint ops, insert disconnect/reconnect, duplicate frames, rename ids.
   reach yet: bias it toward reconnect mid-drag and server writes mid-drag.
 - **Lead from step 2:** a reconnect under the same session id, with the old socket's close
   arriving late, cancels the live session. `server.ts` takes the session id from the client.
-  Generate that case.
+  Generate that case. Step 5 found its twin: a tab's older connection reaching the server after
+  its newer one takes the session, and the live client waits forever for a connect reply. Both
+  are reachable with `network.ts` options (`opensRace`, late close), off by default.
 
 ## 8 · Evil servers and differential testing (O3)
 

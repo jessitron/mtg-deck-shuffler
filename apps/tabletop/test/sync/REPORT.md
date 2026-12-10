@@ -72,7 +72,7 @@ never says hello is dropped after 10 s; `records()` sees a write only after it r
 
 ## Step 3 landed: one headless client
 
-`clientLink.ts`, `headlessClient.ts`, `simulatedTime.ts`. A client puts a card, the server moves
+`headlessClient.ts`, `simulatedTime.ts`. A client puts a card, the server moves
 it, the client converges. It passes in both batching modes. A test pins the difference between
 the modes: three changes in one frame make 1 push in `'browser'` mode and 3 in `'test'` mode.
 
@@ -81,7 +81,7 @@ generators must cover; big pushes are chunked in the browser; batching mode is p
 
 ### Question: fix the late-close bug now, or let the harness find it?
 
-If the late close is behind card-jump, fixing it now erases the telling sign before step 7 can
+Step 5 found a second face of this bug (below); same question. If the late close is behind card-jump, fixing it now erases the telling sign before step 7 can
 catch it. I'd wait: write it up as a yak, and fix it once the harness shows the shrunk trace.
 The overlapping-writes audit doesn't touch the telling sign, so it can be a yak to work now.
 OK?
@@ -97,6 +97,36 @@ wall-clock value.
 - tldraw called `Math.random` zero times. The seeded RNG is for the simulator's own choices.
 - A run takes about 3 ms: roughly 300 runs a second per worker, before generators and oracles.
 
+## Step 5 landed: a simulated network, generated runs, O1 and O2
+
+`network.ts`, `clientEndpoint.ts`, `simulatedTable.ts`, `tableCommands.ts`, `referenceModel.ts`.
+fast-check generates about 30 commands per run: edits to cards and to shapes we never use, big
+pushes, server writes, presence, partitions, reloads, and reconnects under the same or a new
+session id. Every run must converge (O1), and the server must match the reference model after
+every push (O2). A scratch evil server that swallowed one push failed both oracles.
+
+- **tldraw passed about 20,000 runs** in both batching modes, on a network that keeps ws's
+  promises, and with duplicated frames.
+- **Speed:** about 275 runs a second per worker. The default suite runs 400 per property (6 s).
+  `SYNC_SEEDS=50000` takes about 12 min, for a nightly job. `SYNC_REPLAY` replays a failure.
+
+**Finding: a stale connection takes the session.** Shrunk to: *ann's link jitters; ann reloads
+the tab three times.* When a tab's older connection reaches the server after its newer one, the
+server hands the session to the stale socket. The live client never gets a connect reply and has
+no timeout, so it waits forever. Same root as the late-close finding: the server trusts the
+session id the client sends. It's off by default in generated runs so they can find other
+things; step 7 turns it on.
+
+**Finding: tldraw trusts ws completely.** A dropped or reordered server-to-client frame leaves
+that client wrong for good; nothing checks for gaps in `serverClock`. ws doesn't drop or reorder
+within a connection, so this is by design. Pinned as tests.
+
+### Question: should a replacement notice gaps?
+
+Patches carry `serverClock`. A replacement could detect a gap and resync, or trust ws the way
+tldraw does. I lean toward trusting ws for phase one; the harness demands gap detection only if
+we make drop and reorder into properties.
+
 ## In flight
 
-- **Step 5:** the fake network, wire ops, O1 convergence and O2 reference model.
+- **Step 6:** domain ops (drag, tap, undo) through a real tldraw `Editor` under jsdom.
