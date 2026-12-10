@@ -4,6 +4,7 @@ import { describe, it } from "vitest";
 import { aCommanderGameInProgress, aGameInProgress, cardsComeAndGo, commanderMoves, domainCommands, dragAlongPath, EDITOR_PLAYER, letGoOfCard, pickUpCard, playCard } from "./domainCommands";
 import { checkGeneratedRuns } from "./generatedRuns";
 import type { SimulatedTable } from "./simulatedTable";
+import { IN_FLIGHT_MS } from "./syncInvariants";
 import type { Batching } from "./simulatedTime";
 import { Advance, advanceMs, ComeBack, Delay, EveryoneComesBack, EveryoneDrops, failOnViolations, GoAway, name, PLAYERS, Quiesce, Reload, tail, type Name, type TableCommand, type TableSketch } from "./tableCommands";
 
@@ -69,6 +70,7 @@ function settleAndHunt(table: SimulatedTable, sketch: TableSketch) {
     table.reload(n);
   }
   if (!table.quiesce()) throw new Error(`never quiesced at the end${tail(table)}`);
+  if (table.stranded().length) table.advance(IN_FLIGHT_MS);
   for (const n of table.stranded()) {
     table.count("stranded; the player reloads");
     table.reload(n);

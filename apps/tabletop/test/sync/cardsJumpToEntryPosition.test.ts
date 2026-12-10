@@ -5,6 +5,7 @@ import { aCommanderGameInProgress, aGameInProgress } from "./domainCommands";
 import { dragAlong, dragTo, letGo, pickUp } from "./playerActions";
 import { startSimulatedTable, type SimulatedTable } from "./simulatedTable";
 import { startSimulation, type Simulation } from "./simulation";
+import { IN_FLIGHT_MS } from "./syncInvariants";
 import { FRAME_MS } from "./simulatedTime";
 import { playedCardId, zoneId } from "./tableSetting";
 
@@ -15,7 +16,7 @@ import { playedCardId, zoneId } from "./tableSetting";
  *   ann goes away · ann picks up ann's card0 · ann's link takes 20ms, give or take 5 ·
  *   ann drags along 1 point to +0,-18 · ann comes back · ann goes away ·
  *   cy goes away, the server hears 2161ms late · (the end: everyone comes back, ann's tab is
- *   stranded, ann reloads it)
+ *   stranded, and after a few seconds ann reloads it)
  *
  * Replay it in the hunt:
  *   SYNC_REPLAY='{"seed":1135864168,"path":"298:0:3:4:8:9:13:14:4:13:15:15:17:15:15:14:14:14:14:14:17:14:14:15:17:16:17:17:16:16:16:17:16:17","replayPath":"CADAFAIACACAjA/////F:VV9D"}'
@@ -68,6 +69,8 @@ it("cards-jump-to-entry-position: a tab stranded without knowing it loses its pl
   expect(cardOf(table.syncTable.records(), card).y).toBe(arrived.y);
   expect(table.invariants.violations()).toEqual([]);
 
+  table.advance(IN_FLIGHT_MS);
+  expect(table.stranded()).toEqual(["ann"]);
   table.reload("ann");
   expect(table.quiesce()).toBe(true);
   expect(cardOf(table.client("ann").store.allRecords(), card).y).toBe(arrived.y);
