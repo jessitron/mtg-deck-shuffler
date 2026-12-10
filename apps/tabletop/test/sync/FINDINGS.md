@@ -24,8 +24,33 @@ faces. A fix waits until the harness has had its shot at card-jump (yak
    timeout waiting for a connect reply, so it waits forever: offline for good. Shrunk trace:
    *ann's link takes 56 ms ± 14; ann reloads the tab ×3.* (`tldrawSyncQuirks.test.ts`;
    `network.ts` option `opensRace` reaches it, off by default.)
+3. **A reloaded tab receives its dead predecessor's push_result.** A tab reloads under the same
+   session id while the old tab's push is in flight. The server applies the old push and sends
+   its result to the new tab. The new tab takes it as the ack of its own write and never resends
+   that write, so the table and the other players keep the dead tab's value. Plain jitter found
+   it, in `'test'` batching. (`tldrawSyncQuirks.test.ts`; `opensRace` reaches it.)
 
-Either may be behind `cards-jump-to-entry-position`. Step 7 turns both on.
+Any of these may be behind `cards-jump-to-entry-position`. Step 7 turns them on.
+
+### tldraw's Editor crashes when a shape under a drag is removed
+
+Another player's change can crash your Editor, which in a browser means tldraw's crash screen.
+(`tldrawEditorQuirks.test.ts`)
+
+1. **The card a drag hovers over is removed.** Ann drags her card over another card, and someone
+   removes that card. tldraw's drag-and-drop timer reads the missing shape and throws.
+   `cardRemoval` (a card returned to its library) can do this under another player's drag.
+2. **An arrow in a dragged selection is removed.** A marquee selects cards and an arrow; the
+   server removes the arrow; the next drag move throws in `ArrowShapeUtil.onTranslate`. With
+   browser batching, the cards' move in that frame never reaches the server.
+
+### A binding can be deleted on one client only
+
+Ann deletes a shape, and before the server acknowledges it, a binding to that shape arrives.
+During the rebase, the Editor's delete side effect removes the binding locally, and that change
+is never pushed. The server and the other players keep the binding; ann never converges.
+Generated runs with an Editor leave bindings out until this is settled. We don't use bindings
+today.
 
 ### Server writes that overlap lose updates
 
@@ -89,8 +114,16 @@ passes the harness as long as drop and reorder stay pinned tests, not properties
   health check, and it resets the connection.
 - **The wire carries more than put/patch/remove.** Text growth sends an `append` patch op. The
   browser chunks big messages with sync-core's `chunk()`.
-- **Throughput:** about 275 generated runs a second per worker (30 commands, 15 s of simulated
-  time each). tldraw passed about 20,000 of them, in both batching modes.
+- **Throughput:** about 240 wire-op runs a second per worker (30 commands, 15 s of simulated
+  time each), and 100–120 with a real Editor in the run. tldraw passed about 20,000 wire-op runs
+  and 10,000 mixed runs, in both batching modes.
+- **A real Editor runs under jsdom**, driven through `@tldraw/driver`. It needs
+  `initialState: "select"`, a viewport and camera set by hand (jsdom lays nothing out), mounting
+  one timer turn after load, and animation frames on the simulated clock.
+- **An Editor puts clock time on the wire:** presence `lastActivityTimestamp`. Determinism holds
+  for clock readings measured from the run's start.
+- **"Are you idle?" reads a private tldraw field**: the client's sync frame queue. A client alone
+  at the table syncs once a second, not every frame.
 
 Those controls (seeded ids, a forward-only clock the harness drives, idle detection) are the spec
 for the sim control face a replacement must bring (`DESIGN.md`).

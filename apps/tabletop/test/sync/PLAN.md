@@ -14,32 +14,23 @@ flowchart TD
   S3["3 · One headless client over a fake socket ✓"] --> S4
   S4["4 · Determinism: tldraw vs itself ✓"] --> S5
   S5["5 · Fake network + wire ops + O1, O2 ✓"] --> S6
-  S6["6 · Domain ops through a real Editor"] --> S7
+  S6["6 · Domain ops through a real Editor ✓"] --> S7
   S7["7 · Sync invariants + metamorphic (O4, O5)"] --> S8
   S8["8 · Evil servers + differential (O3)"] --> S9
   S9["9 · Protocol coverage + old schemas (O6)"] --> S10
   S10["10 · Real sockets + Playwright (Tiers 3, 4)"] --> S11
   S11["11 · Load harness"] --> R(["Ready to judge a replacement"])
 
-  HERE{{"📍 you are here"}} -.-> S6
+  HERE{{"📍 you are here"}} -.-> S7
   S7 -.- JUMP[/"telling sign:<br/>catches the card-jump bug"/]
 
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
   classDef sign fill:#e1bee7,stroke:#6a1b9a,color:#000
-  class HERE,S6 here
-  class D,S1,S2,S3,S4,S5 done
+  class HERE,S7 here
+  class D,S1,S2,S3,S4,S5,S6 done
   class JUMP sign
 ```
-
-## 6 · Domain ops through a real `Editor`
-
-`PlayCard`, `DragCard`, `TapCard`, `Undo`, and the rest, run through a tldraw `Editor` under
-jsdom so the pushes match a browser's. Mixed with wire ops in one run.
-
-- **Expect:** traces that read like a game.
-- **Learn:** whether jsdom carries the `Editor` well enough, and how much slower domain ops run
-  than wire ops.
 
 ## 7 · Sync invariants and metamorphic relations (O4, O5)
 
@@ -53,7 +44,14 @@ disjoint ops, insert disconnect/reconnect, duplicate frames, rename ids.
   arriving late, cancels the live session. `server.ts` takes the session id from the client.
   Generate that case. Step 5 found its twin: a tab's older connection reaching the server after
   its newer one takes the session, and the live client waits forever for a connect reply. Both
-  are reachable with `network.ts` options (`opensRace`, late close), off by default.
+  are reachable with `network.ts` options (`opensRace`, late close), off by default. Step 6 found
+  a third face: a reloaded tab receives its dead predecessor's push_result. `opensRace` covers it
+  too. Late closes are on by default.
+- **Leads from step 6:** bias toward card removals and `PlayCard` landing during a split drag
+  (`PickUp` / `DragAlong` / `LetGo` in `domainCommands.ts`). Bindings are out of mixed runs
+  (`tableCommandsOver(slots)`) because of a known divergence; see `FINDINGS.md`.
+- Clock values in frames: an Editor stamps presence `lastActivityTimestamp`, so compare clock
+  readings relative to the run's start.
 
 ## 8 · Evil servers and differential testing (O3)
 
