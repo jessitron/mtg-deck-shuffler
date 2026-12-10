@@ -87,6 +87,16 @@ Both pinned in `tldrawSyncQuirks.test.ts`; both leave a client wrong for good or
 2. **A field set back before send is never sent.** In browser batching, a field set back to its
    pre-rebase value while the push waits for the next frame cancels out in `unsentChanges`. The
    client never converges. Plain O1 found it, with no faults in the run.
+3. **A put made offline vanishes when the connect reply beats the next frame.** Ann puts a
+   record while offline; the server puts the same record. Her reconnect's reply lands before her
+   next frame. `didReconnect`, unlike `rebase`, doesn't flush the store's pending history, so the
+   reply overwrites her copy, and her put goes out afterwards as a fresh add. The server
+   rebases it; undoing the speculative add removes the record on ann's side, and the rebase
+   patch has nothing to land on. Ann lacks the record for good. Browser batching only.
+   `didReconnect` is the research note's old suspect, and this path needs no reload. Generated
+   offline edits flush at once, so the properties leave this case to its pinned test.
+
+All three are a change waiting (for a frame, or for an ack) while the server's state arrives.
 
 ### tldraw's Editor crashes when a shape under a drag is removed
 
