@@ -28,6 +28,7 @@ const slowLink = fc.tuple(mostlyAnn, fc.integer({ min: 20, max: 400 })).map(([n,
 const goAway = fc.tuple(mostlyAnn, fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 15_000 }))).map(([n, late]): TableCommand => new GoAway(n, late));
 const comeBack = fc.tuple(mostlyAnn, fc.boolean()).map(([n, fresh]): TableCommand => new ComeBack(n, fresh));
 const reload = mostlyAnn.map((n): TableCommand => new Reload(n));
+const anyoneReloads = name.map((n): TableCommand => new Reload(n));
 const advance = advanceMs.map((ms): TableCommand => new Advance(ms));
 
 const huntCommands: fc.Arbitrary<TableCommand>[] = [
@@ -50,6 +51,7 @@ const huntCommands: fc.Arbitrary<TableCommand>[] = [
   comeBack,
   reload,
   reload,
+  anyoneReloads,
   advance,
   advance,
   fc.constant<TableCommand>(new Quiesce()),

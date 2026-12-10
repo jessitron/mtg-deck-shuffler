@@ -165,12 +165,14 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
   function connect(name: string, sessionId: string, kind: ClientKind): Player {
     const endpoint = startClientEndpoint({ name, sessionId, network, random: sim.choose, maxMessageChars });
     const client = kind === "editor" ? startEditorClient(endpoint.socket, { userName: name, onUncaughtError: uncaught }) : startHeadlessClient(endpoint.socket);
+    let connectedOnce = false;
     const unwatch = invariants.watchTab(name, {
       store: client.store,
       connected: () => client.sync.isConnectedToRoom,
       reachable: () => !network.isPartitioned(name),
       sessionId: () => endpoint.sessionId(),
-      loaded: () => client.isLoaded(),
+      // A tab can mount on an empty store before its connect reply (tldrawSyncQuirks.test.ts); O5 starts watching at the reply.
+      loaded: () => client.isLoaded() && (connectedOnce ||= client.sync.isConnectedToRoom),
       unconfirmed: () => unconfirmedChanges(client),
     });
     return { endpoint, client, sessions: 0, unwatch };

@@ -125,6 +125,45 @@ describe.each<Batching>(["browser", "test"])("tldraw loses a revert made offline
   });
 });
 
+/** Found by O5 in the card-jump hunt, with an Editor; reproduced headless. Needs racing connections. */
+describe("tldraw sync quirks, racing connections", () => {
+  let sim: Simulation;
+  let table: SimulatedTable;
+
+  afterEach(() => {
+    table.end();
+    sim.end();
+  });
+
+  it("SURPRISE: a reloaded tab can show an empty table: its predecessor's connect reply reaches it, and tldraw takes any message as loaded; then the predecessor's late close cancels its session", async () => {
+    sim = startSimulation({ seed: 0, batching: "test" });
+    table = startSimulatedTable(sim, { opensRace: true });
+    for (const n of ["ann", "bo"]) table.join(n);
+    expect(table.quiesce()).toBe(true);
+    await table.serverWrite([{ op: "put", slot: 0, variant: 1 }]);
+    expect(table.quiesce()).toBe(true);
+
+    table.goAway("ann", 0);
+    table.comeBack("ann", false);
+    table.network.setLatency("ann", 71, 17);
+    table.advance(122);
+    table.reload("ann");
+    table.goAway("ann", 0);
+    table.comeBack("ann", false);
+
+    const ann = table.client("ann");
+    let emptyFrames = 0;
+    for (let i = 0; i < 40; i++) {
+      table.advance(16);
+      if (ann.isLoaded() && ann.documentRecords().length === 0) emptyFrames++;
+    }
+    expect(emptyFrames).toBeGreaterThan(20);
+    expect(table.quiesce()).toBe(true);
+    expect(ann.documentRecords().length).toBeGreaterThan(0);
+    expect(table.divergence()).toEqual([]);
+  });
+});
+
 /** Found by more seeds of O1, browser batching only: it needs a push waiting for the next frame. */
 describe("tldraw sync quirks, browser batching", () => {
   let sim: Simulation;
