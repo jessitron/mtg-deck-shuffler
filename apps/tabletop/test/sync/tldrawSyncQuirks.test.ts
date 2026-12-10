@@ -195,6 +195,30 @@ describe("tldraw sync quirks, browser batching", () => {
     expect(y(table.client("bo").store.get(slotId(0) as never))).toBe(200);
     expect(table.divergence()).toEqual([`bo differs from the server on ${slotId(0)}`]);
   });
+
+  it("SURPRISE: a record a client puts offline, while that put waits for the next frame, vanishes from that client when its connect reply carries the server's copy, and it never converges", async () => {
+    sim = startSimulation({ seed: 0, batching: "browser" });
+    table = startSimulatedTable(sim);
+    table.join("ann");
+    expect(table.quiesce()).toBe(true);
+    table.network.partition("ann");
+    table.advance(21_217);
+    const ann = table.client("ann");
+    expect(table.logged()).toContain("warn: Haven't heard from the server in a while, resetting connection...");
+    expect(ann.sync.isConnectedToRoom).toBe(false);
+
+    table.edit("ann", [{ op: "put", slot: 0, variant: 1 }]);
+    table.network.heal();
+    await table.serverWrite([{ op: "put", slot: 0, variant: 0 }]);
+    table.advance(5);
+    expect(ann.sync.isConnectedToRoom).toBe(true);
+
+    expect(table.quiesce()).toBe(true);
+    table.advance(60_000);
+    expect(ann.store.get(slotId(0) as never)).toBeUndefined();
+    expect((table.syncTable.records().find((r) => r.id === slotId(0)) as any).x).toBe(10);
+    expect(table.divergence()).toEqual([`ann differs from the server on ${slotId(0)}`]);
+  });
 });
 
 /** Found with an Editor in the run; reproduced headless. The window is a few frames wide, in test batching only. */
