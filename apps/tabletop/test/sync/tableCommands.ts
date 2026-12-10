@@ -57,9 +57,17 @@ export abstract class Step implements TableCommand {
   abstract toString(): string;
 }
 
+/**
+ * An edit made offline goes to the sync client now, not on the next frame, so it never waits out a
+ * connect reply: tldraw loses a put that does (tldrawSyncQuirks.test.ts).
+ */
 class Edit extends Step {
   constructor(readonly name: Name, readonly edits: ClientEdit[]) { super(); }
-  act(_m: TableSketch, t: SimulatedTable) { t.edit(this.name, this.edits); }
+  act(_m: TableSketch, t: SimulatedTable) {
+    t.edit(this.name, this.edits);
+    const { sync, store } = t.client(this.name);
+    if (!sync.isConnectedToRoom) store._flushHistory();
+  }
   toString() { return `${this.name} edits [${this.edits.map(describeEdit).join("; ")}]`; }
 }
 
