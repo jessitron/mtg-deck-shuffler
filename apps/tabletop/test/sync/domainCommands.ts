@@ -1,10 +1,11 @@
 import fc from "fast-check";
 import type { TLShapeId, VecLike } from "tldraw";
 import type { EditorClient } from "./editorClient";
-import { adjustLife, clickCard, dragAlong, dragTo, letGo, pickUp, redo, selectArea, tapFromTheMenu, transform, turnOver, undo } from "./playerActions";
+import { adjustLife, clickCard, dragAlong, dragTo, letGo, pickUp, redo, selectArea, selectAround, tapFromTheMenu, transform, turnOver, undo } from "./playerActions";
 import type { SimulatedTable } from "./simulatedTable";
 import { FRAME_MS } from "./simulatedTime";
-import { cardPlayed, lifeCounterId, playedCardId, setTheTable, zoneId } from "./tableSetting";
+import { commanderGhostShapeId } from "../../src/shared/mtgCardShape";
+import { cardPlayed, commanderId, commanderInstanceId, lifeCounterId, playedCardId, seatTheCommanders, setTheTable, zoneId } from "./tableSetting";
 import { PLAYERS, Step, type Name, type TableCommand, type TableSketch } from "./tableCommands";
 
 /** Who sits where: seat 0 runs the Editor, the others are headless. */
@@ -151,6 +152,39 @@ class Redo extends PlayerAction {
   toString() { return `${this.name} redoes`; }
 }
 
+/** A selection box around the cards, then a drag of the first: tldraw moves every selected shape. */
+class DragTogether extends PlayerAction {
+  constructor(name: Name, readonly cards: CardRef[], readonly path: VecLike[]) { super(name); }
+  perform(c: EditorClient, t: SimulatedTable) {
+    const ids = this.cards.map(cardIdOf);
+    if (!selectAround(c, ids) || !pickUp(c, ids[0])) return false;
+    dragAlong(c, this.path, nextFrame(t));
+    return letGo(c);
+  }
+  toString() { return `${this.name} selects ${this.cards.map(cardName).join(" and ")}, and drags them along ${this.path.length} points to ${describeOffset(this.path)}`; }
+}
+
+/** A commander leaves the command zone: cast onto the battlefield. */
+class CastCommander extends PlayerAction {
+  constructor(name: Name, readonly seat: number, readonly path: VecLike[]) { super(name); }
+  perform(c: EditorClient, t: SimulatedTable) {
+    if (!pickUp(c, commanderId(this.seat))) return false;
+    dragAlong(c, this.path, nextFrame(t));
+    return letGo(c);
+  }
+  toString() { return `${this.name} casts ${SEATED[this.seat]}'s commander, dragging it along ${this.path.length} points to ${describeOffset(this.path)}`; }
+}
+
+/** A commander goes home: dropped on its ghost, it snaps into the command zone. */
+class CommanderGoesHome extends PlayerAction {
+  constructor(name: Name, readonly seat: number) { super(name); }
+  perform(c: EditorClient, t: SimulatedTable) {
+    const ghost = c.editor().getShapePageBounds(commanderGhostShapeId(commanderInstanceId(this.seat)));
+    return !!ghost && dragTo(c, commanderId(this.seat), ghost.center, 4, nextFrame(t));
+  }
+  toString() { return `${this.name} drags ${SEATED[this.seat]}'s commander back to the command zone`; }
+}
+
 /** A card goes back to its library: `cardRemoval` takes it off the table. */
 class ReturnToLibrary extends Step {
   constructor(readonly card: CardRef) { super(); }
@@ -162,7 +196,11 @@ class ReturnToLibrary extends Step {
   toString() { return `${cardName(this.card)} goes back to its library`; }
 }
 
-/** A headless player moves a card in their own store, as their tab's drag would write it. */
+/**
+ * A headless player moves a card in their own store, as their tab's drag would write it. Offline,
+ * it goes to the sync client now, as `Edit` does: tldraw resurrects a removed card whose move waits
+ * out a connect reply (tldrawSyncQuirks.test.ts).
+ */
 class NudgeCard extends Step {
   constructor(readonly name: Name, readonly card: CardRef, readonly x: number, readonly y: number) { super(); }
   act(_m: TableSketch, t: SimulatedTable) {
@@ -171,6 +209,7 @@ class NudgeCard extends Step {
     if (!r) return t.note("  (not in their store)");
     t.count("NudgeCard");
     store.put([{ ...r, x: this.x, y: this.y }]);
+    if (!t.client(this.name).sync.isConnectedToRoom) store._flushHistory();
   }
   toString() { return `${this.name} moves ${cardName(this.card)} to ${this.x},${this.y}`; }
 }
@@ -181,6 +220,17 @@ export async function aGameInProgress(table: SimulatedTable) {
   table.quiesce();
   await table.writeOnServer(setTheTable(SEATED.length));
   await playOpeningCards(table);
+  table.quiesce();
+}
+
+/**
+ * `aGameInProgress`, plus a commander in each seat's command zone, and bo and cy pointing at the
+ * table: with others' presence on the table, ann's tab syncs 30 times a second, as in a real game.
+ */
+export async function aCommanderGameInProgress(table: SimulatedTable) {
+  await aGameInProgress(table);
+  await table.writeOnServer(seatTheCommanders(table.syncTable.records(), SEATED.length));
+  for (const n of PLAYERS) if (n !== EDITOR_PLAYER) table.movePointer(n, 0, 0);
   table.quiesce();
 }
 
@@ -237,3 +287,13 @@ export const playCard = cardRef.map((c): TableCommand => new PlayCard(c));
 export const pickUpCard = cardRef.map((c): TableCommand => new PickUp(EDITOR_PLAYER, c));
 export const dragAlongPath = path.map((p): TableCommand => new DragAlong(EDITOR_PLAYER, p));
 export const letGoOfCard = fc.constant<TableCommand>(new LetGo(EDITOR_PLAYER));
+
+const seat = fc.integer({ min: 0, max: SEATED.length - 1 });
+const twoOrThreeCards = fc.uniqueArray(cardRef, { minLength: 2, maxLength: 3, selector: (c) => `${c.seat}:${c.n}` });
+
+/** Moves a game of Commander makes: several cards at once, and commanders in and out of the command zone. */
+export const commanderMoves: fc.Arbitrary<TableCommand>[] = [
+  fc.tuple(editorName, twoOrThreeCards, path).map(([n, c, p]) => new DragTogether(n, c, p)),
+  fc.tuple(editorName, seat, path).map(([n, s, p]) => new CastCommander(n, s, p)),
+  fc.tuple(editorName, seat).map(([n, s]) => new CommanderGoesHome(n, s)),
+];

@@ -23,6 +23,8 @@ export interface GeneratedRuns {
   runs: number;
   /** Seats the players and sets the table, before the commands. */
   setUp(table: SimulatedTable): Promise<void>;
+  /** The network delivers this many times a frame; 1 by default. */
+  stepsPerFrame?: number;
   /** More for the table, beyond what every run gets. `SYNC_OPENS_RACE` turns on `opensRace` everywhere. */
   tableOptions?: SimulatedTableOptions;
   /** After the commands: settle the table and hold it to the oracles. `settleAndCheck` by default. */
@@ -33,10 +35,10 @@ const add = (into: Record<string, number>, from: Record<string, number>) => {
   for (const [k, v] of Object.entries(from)) into[k] = (into[k] ?? 0) + v;
 };
 
-export async function checkGeneratedRuns({ label, batching, commands, runs, setUp, tableOptions = {}, settle = settleAndCheck }: GeneratedRuns) {
+export async function checkGeneratedRuns({ label, batching, stepsPerFrame, commands, runs, setUp, tableOptions = {}, settle = settleAndCheck }: GeneratedRuns) {
   const totals = { runs: 0, commands: 0, simulatedMs: 0, pushes: {} as Record<string, number>, acknowledgments: {} as Record<string, number>, happened: {} as Record<string, number>, logged: {} as Record<string, number> };
   const property = fc.asyncProperty(fc.integer(), fc.commands(commands, { maxCommands: 60, size: "medium", replayPath }), async (seed, cmds) => {
-    const sim = startSimulation({ seed, batching });
+    const sim = startSimulation({ seed, batching, stepsPerFrame });
     const table = startSimulatedTable(sim, { maxMessageChars: MAX_MESSAGE_CHARS, ...tableOptions, opensRace: tableOptions.opensRace || !!process.env.SYNC_OPENS_RACE });
     try {
       await setUp(table);

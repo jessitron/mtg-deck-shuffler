@@ -11,6 +11,7 @@ import { pointAt } from "./playerActions";
 import { applyServerWrites, type ServerWrite } from "./serverWrite";
 import { changedPairs, startSyncInvariants, type SyncInvariants } from "./syncInvariants";
 import { FRAME_MS } from "./simulatedTime";
+import { watchTabTelemetry } from "./tabTelemetry";
 import type { Simulation } from "./simulation";
 import { applyClientEdit, compileServerEdit, PAGE_ID, type ClientEdit, type ServerEdit } from "./wireOps";
 
@@ -189,7 +190,22 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       visiblyOffline: () =>
         endpoint.isAway() || network.isPartitioned(name) || endpoint.isReconnecting() || (client.kind === "editor" && !!client.crash()) || (forgiveStuckTabs && !client.sync.isConnectedToRoom),
     });
-    return { endpoint, client, sessions: 0, unwatch };
+    const unwatchTelemetry = watchTabTelemetry({
+      name,
+      client,
+      socket: endpoint.socket,
+      note: (line) => notes.push(`${sim.time.now() - sim.startedAt}ms ${line}`),
+      count: (what) => (counts[what] = (counts[what] ?? 0) + 1),
+    });
+    return {
+      endpoint,
+      client,
+      sessions: 0,
+      unwatch() {
+        unwatchTelemetry();
+        unwatch();
+      },
+    };
   }
 
   const player = (name: string) => {

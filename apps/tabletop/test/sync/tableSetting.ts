@@ -3,6 +3,8 @@ import { getIndexAbove, getIndexBelow, ZERO_INDEX_KEY, type IndexKey } from "@tl
 import {
   CARD_H,
   CARD_W,
+  commandZoneBounds,
+  commandZoneCardPosition,
   graveyardBounds,
   libraryBounds,
   LIFE_COUNTER_H,
@@ -13,7 +15,7 @@ import {
   stackCardPosition,
 } from "../../src/server/cardLayout";
 import { mtgCardShape, zoneShape, type Zone } from "../../src/server/tableFurniture";
-import { cardShapeId } from "../../src/shared/mtgCardShape";
+import { cardShapeId, commanderGhostShapeId } from "../../src/shared/mtgCardShape";
 import type { ServerWrite } from "./serverWrite";
 import { PAGE_ID } from "./wireOps";
 
@@ -102,4 +104,42 @@ export function cardPlayed(records: TLRecord[], seatIndex: number, n: number): S
       gameCardIndex: n,
     }),
   };
+}
+
+export const commanderInstanceId = (seatIndex: number) => `s${seatIndex}cmd`;
+export const commanderId = (seatIndex: number) => cardShapeId(commanderInstanceId(seatIndex));
+
+/**
+ * Each seat's command zone, with its commander and the commander's ghost in it, as seat.joined
+ * lays them: the zone below the other furniture, the ghost locked and faded, the commander on top.
+ */
+export function seatTheCommanders(records: TLRecord[], seats: number): ServerWrite[] {
+  const shapes = records.filter((r): r is TLRecord & { index: IndexKey } => r.typeName === "shape");
+  let lowest = shapes.reduce<IndexKey | null>((min, r) => (min === null || r.index < min ? r.index : min), null);
+  let top = shapes.reduce<IndexKey>((max, r) => (r.index > max ? r.index : max), ZERO_INDEX_KEY);
+  const out: TLRecord[] = [];
+  for (let i = 0; i < seats; i++) {
+    out.push(zoneShape({ id: createShapeId(`zone-command-${i}`), pageId: PAGE_ID, ...commandZoneBounds(i), label: "Command Zone", index: (lowest = getIndexBelow(lowest)), zone: "command", seatId: seatId(i) }));
+    const instanceId = commanderInstanceId(i);
+    const shared = {
+      pageId: PAGE_ID,
+      ...commandZoneCardPosition(i, 0, 1),
+      w: CARD_W,
+      h: CARD_H,
+      cardDefinitionId: `def-cmd${i}`,
+      cardSource: "scryfall" as const,
+      cardName: `Commander ${i}`,
+      frontImageUrl: "https://example.test/front.jpg",
+      backImageUrl: null,
+      face: "front" as const,
+      faceDown: false,
+      sleeveColor: null,
+      cardBackImageUrl: null,
+      owner: seatId(i),
+      isCommander: true,
+    };
+    out.push(mtgCardShape({ id: commanderGhostShapeId(instanceId), index: (top = getIndexAbove(top)), instanceId: `ghost:${instanceId}`, isLocked: true, opacity: 0.3, ...shared }));
+    out.push(mtgCardShape({ id: commanderId(i), index: (top = getIndexAbove(top)), instanceId, ...shared }));
+  }
+  return out.map((record) => ({ kind: "put", record }));
 }

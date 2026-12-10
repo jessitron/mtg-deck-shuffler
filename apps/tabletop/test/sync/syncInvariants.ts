@@ -25,6 +25,14 @@ import type { Connection, WireObserver } from "./network";
  * or resurrection when the field is `@`. Leaving a value its own acknowledged write set is an
  * echo regression. A card's x or y going back to where it arrived is the card-jump symptom.
  *
+ * Unless the value it leaves is the tab's own write, still unacknowledged: tldraw can drop that
+ * for a moment and put it back when the server echoes it (a connect reply landing before the
+ * frame that pushes it). That's a flicker. It must heal by the time the table is quiet. A reload
+ * is no flicker: what it loses stays lost.
+ *
+ * One known path is set aside rather than reported: a tab that moved a record after the table
+ * removed it, and sees it come back (tldraw resurrects it when the move waits out a connect reply).
+ *
  * A player's view runs on across a reload: the new tab's first sight of the table must agree
  * with the old tab's last. A reload may lose what the old tab hadn't heard confirmed (its sync
  * client's speculative changes, and changes its store hadn't yet handed the client), but only
@@ -48,6 +56,12 @@ export interface SyncInvariants {
   observeTabs(): void;
   /** Once the table is quiet: presence for sessions that are gone must be gone. */
   checkPresence(when: string): void;
+  /** Once the table is quiet: every flicker has healed. One that hasn't is a violation. */
+  checkFlickers(when: string): void;
+  /** Flickers that healed: a tab lost its own unacknowledged write for a moment, and got it back. */
+  flickers(): string[];
+  /** Breaks of the invariants along paths a test already pins; not violations. */
+  pinnedPaths(): string[];
   violations(): string[];
 }
 
@@ -159,6 +173,10 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
   const arrivals = new Map<string, { x: string; y: string }>();
   const live = new Set<string>();
   const sessionPlayer = new Map<string, string>();
+  const flickering = new Map<string, { leaving: string; line: string }>();
+  const healed: string[] = [];
+  const pinned: string[] = [];
+  const removedAt = new Map<string, number>();
   let serverView = new Map<string, TLRecord>();
 
   const report = (line: string) => {
@@ -166,11 +184,11 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
   };
 
   function serverChanged(player?: string) {
-    const now = new Map(table.records().map((r) => [r.id as string, r]));
+    const current = new Map(table.records().map((r) => [r.id as string, r]));
     const echoOf = player === undefined ? undefined : views.get(player);
-    for (const id of new Set([...serverView.keys(), ...now.keys()])) {
+    for (const id of new Set([...serverView.keys(), ...current.keys()])) {
       const before = serverView.get(id);
-      const after = now.get(id);
+      const after = current.get(id);
       if (before === after) continue;
       for (const [f, v] of fieldChanges(before, after)) {
         server.add(f, v);
@@ -180,11 +198,17 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
         }
       }
       if (player === undefined && !before && after && (after as any).type === "mtg-card") arrivals.set(id, { x: stable(after.x), y: stable(after.y) });
+      if (before && !after) removedAt.set(id, now());
     }
-    serverView = now;
+    serverView = current;
   }
 
   function enter(view: View, record: TLRecord, field: string, value: string, leaving: string) {
+    const flicker = flickering.get(`${view.name} ${field}`);
+    if (flicker && flicker.leaving === value) {
+      flickering.delete(`${view.name} ${field}`);
+      healed.push(`${flicker.line}, and back`);
+    }
     if (view.mayLose?.has(field)) return;
     view.entries.add(field, value);
     const entries = view.entries.get(field, value);
@@ -196,14 +220,23 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
     if (path === "@") {
       resurrected.add(`${view.name} ${id}`);
       if (vanishes) return report(`vanishing: ${view.name} loses ${id}, which the table holds, and nobody removed it`);
+      const movedAfterRemoval = [...view.wroteAt].some(([f, t]) => f.startsWith(`${id} `) && t >= (removedAt.get(id) ?? Infinity));
+      if (movedAfterRemoval) return void pinned.push(`${describeTime()} resurrection: ${view.name} sees ${id} again after it was removed; its own move of it came after the removal (tldrawSyncQuirks.test.ts)`);
       return report(`resurrection: ${view.name} sees ${id} again after it was removed, and nobody put it again`);
     }
     const arrival = arrivals.get(id);
     const what = `${view.name} sees ${id} ${path} go from ${shown(leaving)} back to ${shown(value)}`;
-    if (arrival && (record as any).type === "mtg-card" && (path === "x" || path === "y") && arrival[path] === value)
-      return report(`card jump: ${what}, where it arrived on the table, with no new arrival`);
-    if (view.echoes.get(field, leaving) > 0) return report(`echo regression: ${what}, after its own write of ${leaving} was acknowledged`);
-    report(`time travel: ${what}, and no write set it again`);
+    const line =
+      arrival && (record as any).type === "mtg-card" && (path === "x" || path === "y") && arrival[path] === value
+        ? `card jump: ${what}, where it arrived on the table, with no new arrival`
+        : view.echoes.get(field, leaving) > 0
+          ? `echo regression: ${what}, after its own write of ${leaving} was acknowledged`
+          : `time travel: ${what}, and no write set it again`;
+    if (view.mayLose === null && view.awaitingEcho.get(field, leaving) > 0) {
+      flickering.set(`${view.name} ${field}`, { leaving, line: `${describeTime()} ${line}` });
+      return;
+    }
+    report(line);
   }
 
   function observe(view: View) {
@@ -252,7 +285,13 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
       let view = views.get(player);
       if (view) {
         view.tabs++;
+        const was = view.name;
         view.name = `${player}'s tab #${view.tabs}`;
+        for (const [key, flicker] of [...flickering]) {
+          if (!key.startsWith(`${was} `)) continue;
+          flickering.delete(key);
+          flickering.set(`${view.name} ${key.slice(was.length + 1)}`, flicker);
+        }
         view.watched = watched;
       } else {
         view = { player, name: `${player}'s tab`, tabs: 1, watched, seen: new Map(), mayLose: null, wroteAt: new Map(), entries: new Tally(), local: new Tally(), echoes: new Tally(), awaitingEcho: new Tally() };
@@ -277,6 +316,7 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
         for (const [before, after] of watched.unconfirmed())
           for (const [f] of fieldChanges(after, before)) if (offline || now() - (mine.wroteAt.get(f) ?? 0) < IN_FLIGHT_MS) mayLose.add(f);
         mine.mayLose = mayLose;
+        for (const f of mayLose) flickering.delete(`${mine.name} ${f}`);
         stopIntercepting();
       };
     },
@@ -300,6 +340,12 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
         }
       }
     },
+    checkFlickers(when) {
+      for (const { line } of flickering.values()) report(`never healed, ${when}: ${line}`);
+      flickering.clear();
+    },
+    flickers: () => [...healed],
+    pinnedPaths: () => [...pinned],
     violations: () => [...found],
   };
 }

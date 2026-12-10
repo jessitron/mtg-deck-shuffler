@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import fc from "fast-check";
 import { describe, it } from "vitest";
-import { aGameInProgress, cardsComeAndGo, domainCommands, dragAlongPath, EDITOR_PLAYER, letGoOfCard, pickUpCard, playCard } from "./domainCommands";
+import { aCommanderGameInProgress, aGameInProgress, cardsComeAndGo, commanderMoves, domainCommands, dragAlongPath, EDITOR_PLAYER, letGoOfCard, pickUpCard, playCard } from "./domainCommands";
 import { checkGeneratedRuns } from "./generatedRuns";
 import type { SimulatedTable } from "./simulatedTable";
 import type { Batching } from "./simulatedTime";
-import { Advance, advanceMs, ComeBack, Delay, failOnViolations, GoAway, name, Quiesce, Reload, tail, type Name, type TableCommand, type TableSketch } from "./tableCommands";
+import { Advance, advanceMs, ComeBack, Delay, EveryoneComesBack, EveryoneDrops, failOnViolations, GoAway, name, PLAYERS, Quiesce, Reload, tail, type Name, type TableCommand, type TableSketch } from "./tableCommands";
 
 /**
  * Hunting `cards-jump-to-entry-position` (`notes/RESEARCH-cards-jump-to-entry-position.md`):
@@ -77,10 +77,74 @@ function settleAndHunt(table: SimulatedTable, sketch: TableSketch) {
   if (table.stranded().length) table.count("stranded again");
   if (table.divergence().length) table.count("diverged");
   table.invariants.checkPresence("at the end");
+  table.invariants.checkFlickers("at the end");
+  for (const line of table.invariants.flickers()) {
+    table.count("flicker: a tab's own unacknowledged write dropped for a moment");
+    table.note(`(healed) ${line}`);
+  }
+  for (const line of table.invariants.pinnedPaths()) {
+    table.count("a pinned path");
+    table.note(`(pinned) ${line}`);
+  }
   failOnViolations(table, "the end");
 }
 
 describe.each<Batching>(["browser", "test"])("hunting card-jump: O5 with session-id trust in play, %s batching", (batching) => {
   it("no tab sees a card go back to where it arrived", () =>
     checkGeneratedRuns({ label: "card-jump hunt", batching, commands: huntCommands, runs: RUNS, setUp: aGameInProgress, tableOptions: { opensRace: true, forgiveStuckTabs: true }, settle: settleAndHunt }), 300_000);
+});
+
+/**
+ * Prod's shape: the one card-jump still in Honeycomb (2026-12-07, `FINDINGS.md`, "Against prod")
+ * had every player drop at once, twice within seconds, the server prune their sessions together,
+ * and reconnects land while old sessions were still registered. No reload. So: the whole table's
+ * network drops, closes reach the server late or never, outages run past tldraw's idle timeout
+ * (20 s, then 5 s to prune) or come back quickly; players drag several cards at once and send
+ * commanders home, often right before or during the outage. The network delivers twice a frame,
+ * so a connect reply can land between a drag's move and the frame that pushes it.
+ */
+const closeLateBy = fc.oneof(fc.constant(0), fc.integer({ min: 500, max: 8_000 }), fc.integer({ min: 30_000, max: 40_000 }));
+const everyoneDrops = fc.array(closeLateBy, { minLength: PLAYERS.length, maxLength: PLAYERS.length }).map((late): TableCommand => new EveryoneDrops(late));
+const everyoneComesBack = fc.constant<TableCommand>(new EveryoneComesBack());
+const outage = fc
+  .oneof({ weight: 3, arbitrary: fc.integer({ min: 16, max: 2_000 }) }, { weight: 2, arbitrary: fc.integer({ min: 2_000, max: 8_000 }) }, { weight: 2, arbitrary: fc.integer({ min: 20_000, max: 32_000 }) })
+  .map((ms): TableCommand => new Advance(ms));
+
+const prodShapeCommands: fc.Arbitrary<TableCommand>[] = [
+  ...domainCommands,
+  ...commanderMoves,
+  ...commanderMoves,
+  ...commanderMoves,
+  pickUpCard,
+  dragAlongPath,
+  dragAlongPath,
+  letGoOfCard,
+  ...cardsComeAndGo,
+  everyoneDrops,
+  everyoneDrops,
+  everyoneDrops,
+  everyoneComesBack,
+  everyoneComesBack,
+  everyoneComesBack,
+  comeBack,
+  slowLink,
+  outage,
+  outage,
+  outage,
+  advance,
+  fc.constant<TableCommand>(new Quiesce()),
+];
+
+describe.each<Batching>(["browser"])("hunting card-jump in prod's shape: the whole table drops at once, %s batching", (batching) => {
+  it("no tab sees a card go back to where it arrived", () =>
+    checkGeneratedRuns({
+      label: "card-jump hunt, prod's shape",
+      batching,
+      stepsPerFrame: 2,
+      commands: prodShapeCommands,
+      runs: RUNS,
+      setUp: aCommanderGameInProgress,
+      tableOptions: { opensRace: true, forgiveStuckTabs: true },
+      settle: settleAndHunt,
+    }), 600_000);
 });

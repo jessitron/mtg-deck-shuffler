@@ -97,6 +97,33 @@ export class ComeBack extends Step {
   toString() { return `${this.name} comes back${this.newSession ? " as a new session" : ""}`; }
 }
 
+/**
+ * A shared network hiccups, or the ingress does: every player's connection drops at once. Each
+ * close reaches the server late, or (later than tldraw's 20 s idle timeout) never in time: the
+ * server cancels the silent sessions itself and prunes them.
+ */
+export class EveryoneDrops extends Step {
+  constructor(readonly closesLateBy: number[]) { super(); }
+  check(m: Readonly<TableSketch>) { return m.away.size < PLAYERS.length; }
+  act(m: TableSketch, t: SimulatedTable) {
+    PLAYERS.forEach((n, i) => {
+      if (m.away.has(n)) return;
+      m.away.add(n);
+      t.goAway(n, this.closesLateBy[i]);
+    });
+  }
+  toString() { return `everyone's network drops; the server hears ${PLAYERS.map((n, i) => `${n} ${this.closesLateBy[i]}ms late`).join(", ")}`; }
+}
+
+export class EveryoneComesBack extends Step {
+  check(m: Readonly<TableSketch>) { return m.away.size > 0; }
+  act(m: TableSketch, t: SimulatedTable) {
+    for (const n of m.away) t.comeBack(n, false);
+    m.away.clear();
+  }
+  toString() { return "everyone's network comes back"; }
+}
+
 export class Reload extends Step {
   constructor(readonly name: Name) { super(); }
   check(m: Readonly<TableSketch>) { return !m.away.has(this.name); }
@@ -133,6 +160,7 @@ export class Quiesce extends Step {
   act(_m: TableSketch, t: SimulatedTable) {
     if (!t.quiesce()) throw new Error(`never quiesced${tail(t)}`);
     t.invariants.checkPresence("after quiesce");
+    t.invariants.checkFlickers("after quiesce");
     const diverged = t.divergence();
     if (diverged.length) throw new Error(`O1 after quiesce:\n  ${diverged.join("\n  ")}${tail(t)}`);
   }
@@ -222,6 +250,7 @@ export function settleAndCheck(table: SimulatedTable, sketch: TableSketch) {
   }
   if (!table.quiesce()) throw new Error(`never quiesced at the end${tail(table)}`);
   table.invariants.checkPresence("at the end");
+  table.invariants.checkFlickers("at the end");
   const rejected = table.rejected();
   if (rejected.length) throw new Error(`the server refused clients: ${rejected.join("; ")}${tail(table)}`);
   const stranded = table.stranded();

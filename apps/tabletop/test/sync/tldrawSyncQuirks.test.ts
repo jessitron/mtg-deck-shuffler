@@ -253,6 +253,28 @@ describe("tldraw sync quirks, browser batching", () => {
     table.invariants.observeTabs();
     expect(table.invariants.violations()).toEqual([expect.stringContaining(`vanishing: ann's tab loses ${slotId(0)}, which the table holds, and nobody removed it`)]);
   });
+
+  it("SURPRISE: a record a client moves offline, after the server removed it, comes back on that client for good when its connect reply lands before the frame that pushes the move", async () => {
+    sim = startSimulation({ seed: 0, batching: "browser", stepsPerFrame: 2 });
+    table = startSimulatedTable(sim);
+    for (const n of ["ann", "bo"]) table.join(n);
+    expect(table.quiesce()).toBe(true);
+    await table.serverWrite([{ op: "put", slot: 0, variant: 1 }]);
+    expect(table.quiesce()).toBe(true);
+
+    table.goAway("bo", 0);
+    await table.serverWrite([{ op: "remove", slot: 0 }]);
+    table.edit("bo", [{ op: "move", slot: 0, x: 0, y: 0 }]);
+    table.comeBack("bo", false);
+
+    expect(table.quiesce()).toBe(true);
+    table.advance(60_000);
+    expect(table.client("bo").store.get(slotId(0) as never)).toBeDefined();
+    expect(table.syncTable.records().find((r) => r.id === slotId(0))).toBeUndefined();
+    expect(table.divergence()).toEqual([`bo differs from the server on ${slotId(0)}`]);
+    expect(table.invariants.violations()).toEqual([]);
+    expect(table.invariants.pinnedPaths()).toEqual([expect.stringContaining(`resurrection: bo's tab sees ${slotId(0)} again after it was removed`)]);
+  });
 });
 
 /** Found with an Editor in the run; reproduced headless. The window is a few frames wide, in test batching only. */

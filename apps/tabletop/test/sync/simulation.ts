@@ -31,7 +31,7 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-export function startSimulation({ seed, batching = "browser" }: { seed: number; batching?: Batching }): Simulation {
+export function startSimulation({ seed, batching = "browser", stepsPerFrame }: { seed: number; batching?: Batching; stepsPerFrame?: number }): Simulation {
   const random = seededRandom(seed);
   const counts = { random: 0, ids: 0 };
 
@@ -46,7 +46,7 @@ export function startSimulation({ seed, batching = "browser" }: { seed: number; 
     for (let i = 0; i < size; i++) id += ID_ALPHABET[Math.floor(random() * 64)];
     return id;
   });
-  const time = startSimulatedTime({ batching });
+  const time = startSimulatedTime({ batching, stepsPerFrame });
 
   return {
     seed,
