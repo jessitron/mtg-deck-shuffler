@@ -35,10 +35,11 @@ faces. A fix waits until the harness has had its shot at card-jump (yak
    table on an empty store. Then the predecessor's late close cancels the new session. The table
    stays empty until the redial, about 2 s later. (`tldrawSyncQuirks.test.ts`)
 
-### Caught: `cards-jump-to-entry-position`
+### Caught: a path to `cards-jump-to-entry-position`
 
-Face 2 above explains the card-jump bug. Pinned in `cardsJumpToEntryPosition.test.ts`, which
-passes while the bug lives; the `session-id-trust` fix should turn it red.
+Face 2 above produces the card-jump symptom. Pinned in `cardsJumpToEntryPosition.test.ts`, which
+passes while the bug lives; the `session-id-trust` fix should turn it red. **It is a path, not
+proven to be the path:** the one prod occurrence still in Honeycomb took another (below).
 
 1. Ann's network drops out while she moves her cards.
 2. Her reconnects race, and the server hands her session to a stale socket.
@@ -57,6 +58,23 @@ point; ann comes back; ann goes away; cy goes away, and the server hears it 2161
 the end ann's tab is stranded, and ann reloads it.* Replay against `cardJumpHunt.test.ts -t "test
 batching"` with `forgiveStuckTabs` off:
 `SYNC_REPLAY='{"seed":1135864168,"path":"298:0:3:4:8:9:13:14:4:13:15:15:17:15:15:14:14:14:14:14:17:14:14:15:17:16:17:17:16:16:16:17:16:17","replayPath":"CADAFAIACACAjA/////F:VV9D"}'`
+
+#### Against prod: the 2026-12-07 "stack glitch" doesn't fit
+
+The older incidents are past Honeycomb retention. The one left, a diagnostic report "stack
+glitch" at 2026-12-07 04:40:43Z on table `dog10-2d5e6947`, differs from the harness path:
+
+- **Both** tabs dropped within 5 s of each other, twice, and the server pruned both sessions in
+  one tick. That looks like a shared network or ingress hiccup, not one player's link.
+- Each tab's second reconnect arrived while its old session was still registered
+  (`sessions_before 2`): the precondition for faces 1 and 2. `ws connect` carries no session id,
+  so the race can't be proven.
+- No tab reloaded and no tab got stranded; moves flowed both ways afterwards.
+- One player's offline moves reached the other tab with no "card moved by remote change" span.
+  Atraxa later turned up at a new position nobody saw arrive, maybe through a full-store reset on
+  reconnect, which the `updated` listener doesn't see.
+
+What would settle the next one is in yak `card-jump-telemetry`.
 
 ### tldraw's client loses changes it squashes away
 

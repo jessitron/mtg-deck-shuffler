@@ -3,10 +3,10 @@
 The supervisor writes here; Jess and the supervisor work through it together. Delete what's
 settled. Findings live in `FINDINGS.md`; the steps in `PLAN.md`.
 
-## 🎯 The telling sign: card-jump caught
+## 🎯 The telling sign: a card-jump caught
 
-Step 7 caught `cards-jump-to-entry-position` against tldraw's own server, shrunk to eight steps.
-The cause is the session-id trust bug: racing reconnects hand ann's session to a stale socket;
+Step 7 caught a path to `cards-jump-to-entry-position` against tldraw's own server, shrunk to
+eight steps. The cause is the session-id trust bug: racing reconnects hand ann's session to a stale socket;
 her tab looks online but waits forever for a connect reply; her moves never leave the tab; a
 reload puts the cards back on the Stack. Full story in `FINDINGS.md`, "Caught".
 
@@ -16,17 +16,30 @@ step 7b now.
 
 The suite is green on main: 93 sync tests, about 20 s.
 
-## Checking it against prod
+## Checked against prod: the real one took a different path
 
-The harness says this path fires `sync connection lost` / `reconnected` before the jump, then a
-page load. The research note says reconnect spans have been instrumented since 2026-09-01. A side
-agent is querying Honeycomb now to see whether real occurrences match.
+Only one occurrence is left in Honeycomb: the "stack glitch" report on 2026-12-07. It doesn't
+match the harness's path. There were reconnects, but no reload and no stranded tab. Both players
+dropped at once, twice, and their second reconnects landed while their old sessions were still
+registered, which is the precondition for the session-id bugs. One player's offline moves arrived
+at the other tab silently, maybe through a full-store reset that our listeners don't see. Details
+in `FINDINGS.md`, "Against prod".
+
+So the harness found a real way to get the symptom, and maybe not the one that bit Evelyn. Today's
+telemetry can't tell them apart. I added yak `card-jump-telemetry` with what would: the session id
+on every client span and on `ws connect`, a span for a stranded tab, and a span for a full-store
+reset on reconnect.
+
+Next for the harness: generate what prod showed. Both players drop at once, the server prunes
+both sessions, and they reconnect into still-registered sessions. That fits step 7b or a short
+7c.
 
 ### Question: unblock `session-id-trust`?
 
-Its blocker was "step 7 has had its shot at card-jump." It has, and hit. I'd wait for the prod
-check, then unblock it. The fix should turn `cardsJumpToEntryPosition.test.ts` red, which is how
-we'll know it worked.
+Its blocker was "step 7 has had its shot at card-jump." It has, and found one path. The fix is
+right either way: it removes a real way to lose moves. But it may not end the prod bug, and fixing
+it now would also hide face 1 and face 2 from the harness while we hunt the prod path. My lean:
+first run the "everyone drops at once" generator, then unblock it.
 
 ### Question: a yak for the Editor crash?
 
@@ -42,6 +55,5 @@ yak?
 
 ## In flight
 
-- Prod telemetry check of the card-jump mechanism.
 - Triage of a flaky test: `convergence.test.ts` "duplicates frames, browser batching" sometimes
   fails O1. It predates step 7.

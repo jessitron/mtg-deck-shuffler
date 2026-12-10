@@ -17,9 +17,10 @@ match the observed silence — see below.
 **New candidate, from the sync harness:** a simulated run against tldraw's own server reproduces
 the symptom. Reconnects race, the server gives the session to a stale socket, the tab waits
 forever for a connect reply, its moves are never sent, and a reload puts the cards back on the
-Stack. Mechanism, shrunk trace and replay: `test/sync/FINDINGS.md`, "Caught". This path fires
-`sync connection lost` / `reconnected` before the jump, and then a page load. Not yet checked
-against prod telemetry.
+Stack. Mechanism, shrunk trace and replay: `test/sync/FINDINGS.md`, "Caught". The one prod
+occurrence still in retention (2026-12-07 "stack glitch") does not fit it: reconnects, yes, but
+no reload and no stranded tab. Details in the same section; instrumentation to settle the next
+occurrence is yak `card-jump-telemetry`.
 
 ## Symptom
 
