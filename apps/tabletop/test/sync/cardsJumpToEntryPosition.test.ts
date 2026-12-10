@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
 import type { MtgCardShape } from "../../src/shared/mtgCardShape";
-import { aGameInProgress } from "./domainCommands";
-import { dragAlong, dragTo, pickUp } from "./playerActions";
+import { aCommanderGameInProgress, aGameInProgress } from "./domainCommands";
+import { dragAlong, dragTo, letGo, pickUp } from "./playerActions";
 import { startSimulatedTable, type SimulatedTable } from "./simulatedTable";
 import { startSimulation, type Simulation } from "./simulation";
 import { FRAME_MS } from "./simulatedTime";
@@ -122,4 +122,48 @@ it("cards-jump-to-entry-position: a crashed Editor sends nothing more, so a solo
   expect(table.quiesce()).toBe(true);
   expect(cardOf(table.client("ann").store.allRecords(), card).x).toBe(arrived.x);
   expect(table.invariants.violations()).toEqual([]);
+});
+
+/**
+ * A flicker, caught by the prod-shaped hunt. Shrunk trace:
+ *
+ *   everyone's network drops · ann drags ann's card0 along 1 point to +0,-18 ·
+ *   everyone's network comes back · advance 16ms
+ *
+ * The pointer lands on card1, on top of card0. Letting go, `onTranslateEnd` nudges card1's x;
+ * that write waits for the next frame. The connect reply lands first: `didReconnect` puts back
+ * the store as the server has it and re-applies the changes the sync client holds, which don't
+ * include the waiting write. Card1's x goes back to where it arrived. The frame then pushes the
+ * write, and when the server acknowledges it, x comes back. It lasts one round trip.
+ */
+it("cards-jump-to-entry-position, for a moment: a drop's last write, waiting for its frame when the connect reply lands, flickers back until the server acknowledges it", async () => {
+  sim = startSimulation({ seed: 0, batching: "browser", stepsPerFrame: 2 });
+  table = startSimulatedTable(sim, { maxMessageChars: 4_096 });
+  await aCommanderGameInProgress(table);
+  const card = playedCardId(0, 1);
+  const arrived = cardOf(table.syncTable.records(), card);
+
+  for (const n of ["ann", "bo", "cy"]) table.goAway(n, 30_000);
+  const ann = table.editorClient("ann");
+  expect(pickUp(ann, playedCardId(0, 0))).toBe(true);
+  dragAlong(ann, [{ x: 0, y: -18 }], () => table.advance(FRAME_MS));
+  letGo(ann);
+  table.invariants.observeTabs();
+  const dropped = cardOf(ann.store.allRecords(), card);
+  expect(dropped.x).not.toBe(arrived.x);
+  for (const n of ["ann", "bo", "cy"]) table.comeBack(n, false);
+
+  const xs: number[] = [];
+  for (let i = 0; i < 10; i++) {
+    table.advance(FRAME_MS / 2);
+    xs.push(cardOf(ann.store.allRecords(), card).x);
+  }
+  expect(xs).toContain(arrived.x);
+  expect(xs.at(-1)).toBe(dropped.x);
+  expect(table.notes().join("\n")).toContain(`ann's tab: the connect reply moves ${card}`);
+
+  expect(table.quiesce()).toBe(true);
+  table.invariants.checkFlickers("at the end");
+  expect(table.invariants.violations()).toEqual([]);
+  expect(table.invariants.flickers()).toEqual([expect.stringContaining(`card jump: ann's tab sees ${card} x go from ${dropped.x} back to ${arrived.x}`)]);
 });
