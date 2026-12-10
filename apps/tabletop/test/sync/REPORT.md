@@ -55,5 +55,12 @@ yak?
 
 ## In flight
 
-- Triage of a flaky test: `convergence.test.ts` "duplicates frames, browser batching" sometimes
-  fails O1. It predates step 7.
+- **The prod-path hunt.** `cardJumpHunt.test.ts` fails about 1 run in 3 on main. One failing
+  seed reports a card jump with no stranded tab and no reload, which may be a second path. The
+  agent triages both seeds, generates prod's shape (everyone drops at once, all sessions
+  pruned, reconnects into still-registered sessions), and checks whether an offline *move* hits
+  the `didReconnect` gap the way an offline put does (`FINDINGS.md`).
+
+The flaky `convergence.test.ts` was a real tldraw bug, now pinned: an offline put vanishes when
+the connect reply beats the next frame, because `didReconnect` doesn't flush pending history.
+That's the research note's old suspect, and it needs no reload.
