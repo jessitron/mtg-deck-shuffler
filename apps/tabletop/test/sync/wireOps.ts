@@ -89,7 +89,7 @@ export type ClientEdit =
   /** One record bigger than the browser's chunk size. */
   | { op: "putHuge"; chars: number };
 
-export const MANY_PREFIX = "shape:many-";
+const MANY_PREFIX = "shape:many-";
 
 export function applyClientEdit(store: Store<TLRecord, TLStoreProps>, edit: ClientEdit) {
   switch (edit.op) {

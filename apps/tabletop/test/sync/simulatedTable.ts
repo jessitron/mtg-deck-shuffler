@@ -4,7 +4,7 @@ import { tldrawSyncTable, type SyncTable } from "../../src/server/syncTable";
 import { tableSchema } from "../../src/server/tableSchema";
 import { startClientEndpoint, type ClientEndpoint } from "./clientEndpoint";
 import { startHeadlessClient, type HeadlessClient } from "./headlessClient";
-import { startNetwork, type Direction, type Frame, type SimulatedNetwork } from "./network";
+import { startNetwork, type Frame, type SimulatedNetwork } from "./network";
 import { startReferenceModel, type ReferenceModel } from "./referenceModel";
 import { applyServerWrites } from "./serverWrite";
 import { FRAME_MS } from "./simulatedTime";
@@ -188,5 +188,3 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     },
   };
 }
-
-export type { Direction };

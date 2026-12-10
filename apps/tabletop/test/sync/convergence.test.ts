@@ -6,11 +6,11 @@ import { startSimulation } from "./simulation";
 import { PLAYERS, settleAndCheck, tableCommands, wireFaultCommands, type TableSketch } from "./tableCommands";
 
 /**
- * O1 and O2 over generated play. `SYNC_SEEDS` sets runs per property (nightly: thousands).
+ * O1 and O2 over generated play. `SYNC_SEEDS` sets runs per property: 400 by default (about 1.5 s each), tens of thousands for a nightly run.
  * To replay a failure exactly, set `SYNC_REPLAY` to `{"seed":…,"path":"…","replayPath":"…"}`: seed and
  * path from fast-check's report, replayPath from the comment at the end of the counterexample.
  */
-const RUNS = Number(process.env.SYNC_SEEDS ?? 100);
+const RUNS = Number(process.env.SYNC_SEEDS ?? 400);
 const { replayPath, ...replay } = process.env.SYNC_REPLAY
   ? (JSON.parse(process.env.SYNC_REPLAY) as { seed: number; path: string; replayPath?: string })
   : { replayPath: undefined };
