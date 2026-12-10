@@ -254,7 +254,7 @@ describe("tldraw sync quirks, browser batching", () => {
     expect(table.invariants.violations()).toEqual([expect.stringContaining(`vanishing: ann's tab loses ${slotId(0)}, which the table holds, and nobody removed it`)]);
   });
 
-  it("SURPRISE: a record a client moves offline, after the server removed it, comes back on that client for good when its connect reply lands before the frame that pushes the move", async () => {
+  it("SURPRISE: a record a client moves offline, after the server removed it, comes back on that client for good when its connect reply lands before the frame that pushes the move (O1 and O5 set this path aside)", async () => {
     sim = startSimulation({ seed: 0, batching: "browser", stepsPerFrame: 2 });
     table = startSimulatedTable(sim);
     for (const n of ["ann", "bo"]) table.join(n);
@@ -271,9 +271,11 @@ describe("tldraw sync quirks, browser batching", () => {
     table.advance(60_000);
     expect(table.client("bo").store.get(slotId(0) as never)).toBeDefined();
     expect(table.syncTable.records().find((r) => r.id === slotId(0))).toBeUndefined();
-    expect(table.divergence()).toEqual([`bo differs from the server on ${slotId(0)}`]);
+    expect(table.notes().join("\n")).toContain(`bo's tab: the connect reply removes ${slotId(0)}, while the tab's write to it waits for a frame`);
+    expect(table.invariants.isPinned("bo", slotId(0))).toBe(true);
+    expect(table.divergence()).toEqual([]);
     expect(table.invariants.violations()).toEqual([]);
-    expect(table.invariants.pinnedPaths()).toEqual([expect.stringContaining(`resurrection: bo's tab sees ${slotId(0)} again after it was removed`)]);
+    expect(table.invariants.pinnedPaths()).toEqual([expect.stringContaining(`bo's tab sees ${slotId(0)} @ take here again, after a connect reply removed it`)]);
   });
 });
 

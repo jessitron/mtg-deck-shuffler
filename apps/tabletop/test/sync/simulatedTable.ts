@@ -196,6 +196,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       socket: endpoint.socket,
       note: (line) => notes.push(`${sim.time.now() - sim.startedAt}ms ${line}`),
       count: (what) => (counts[what] = (counts[what] ?? 0) + 1),
+      removedWaitingWrites: (ids) => invariants.connectReplyRemovedWaitingWrites(name, ids),
     });
     return {
       endpoint,
@@ -310,7 +311,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       for (const [name, p] of players) {
         if (!expectedOnline(p) || !p.client.sync.isConnectedToRoom || hasCrashed(p)) continue;
         const mine = byId(p.client.documentRecords());
-        const ids = [...new Set([...Object.keys(server), ...Object.keys(mine)])].filter((id) => !isDeepStrictEqual(server[id], mine[id]));
+        const ids = [...new Set([...Object.keys(server), ...Object.keys(mine)])].filter((id) => !isDeepStrictEqual(server[id], mine[id]) && !invariants.isPinned(name, id));
         if (ids.length) found.push(`${name} differs from the server on ${ids.join(", ")}`);
       }
       return found;

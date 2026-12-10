@@ -11,6 +11,8 @@ export interface TabTelemetryOptions {
   socket: TLPersistentClientSocket;
   note(line: string): void;
   count(what: string): void;
+  /** The connect reply removed records this tab had a write to waiting for its next frame. */
+  removedWaitingWrites(ids: string[]): void;
 }
 
 type Position = { x: number; y: number };
@@ -19,6 +21,13 @@ const cardPositions = (records: TLRecord[]) =>
   new Map(records.filter((r: any) => r.typeName === "shape" && r.type === "mtg-card").map((r: any): [string, Position] => [r.id, { x: r.x, y: r.y }]));
 
 const at = (p: Position | undefined) => (p ? `${Math.round(p.x)},${Math.round(p.y)}` : "nowhere");
+
+const waitingWrites = (client: TableClient) =>
+  new Set(
+    (client.store as unknown as { historyAccumulator: { _history: Array<{ changes: any; source: string }> } }).historyAccumulator._history
+      .filter((e) => e.source === "user")
+      .flatMap((e) => [...Object.keys(e.changes.added), ...Object.keys(e.changes.updated)])
+  );
 
 /**
  * What a tab would tell Honeycomb about cards moving, so a run's trace can be held up against
@@ -29,9 +38,10 @@ const at = (p: Position | undefined) => (p ? `${Math.round(p.x)},${Math.round(p.
  *
  * And what no span shows: a connect reply that moves a card in this tab (`didReconnect`
  * rewrites the store in one transaction). The trace marks each one, with whether the
- * remote-change listener saw it.
+ * remote-change listener saw it; and each one that removes a record while the tab's write to it
+ * waits for a frame.
  */
-export function watchTabTelemetry({ name, client, socket, note, count }: TabTelemetryOptions): () => void {
+export function watchTabTelemetry({ name, client, socket, note, count, removedWaitingWrites }: TabTelemetryOptions): () => void {
   const settling = new Map<string, { before: Position; after: Position; timer: ReturnType<typeof setTimeout> }>();
 
   const unlisten = client.store.listen(
@@ -66,7 +76,14 @@ export function watchTabTelemetry({ name, client, socket, note, count }: TabTele
   const didReconnect = sync.didReconnect;
   sync.didReconnect = (event: unknown) => {
     const before = cardPositions(client.store.allRecords());
+    const waiting = waitingWrites(client);
     didReconnect.call(client.sync, event);
+    const removed = [...waiting].filter((id) => !client.store.has(id as never));
+    if (removed.length) {
+      count("connect reply removed a record with a write waiting");
+      note(`  ${name}'s tab: the connect reply removes ${removed.join(", ")}, while the tab's write to it waits for a frame`);
+      removedWaitingWrites(removed);
+    }
     const after = cardPositions(client.store.allRecords());
     for (const [id, p] of after) {
       const was = before.get(id);

@@ -30,8 +30,8 @@ import type { Connection, WireObserver } from "./network";
  * frame that pushes it). That's a flicker. It must heal by the time the table is quiet. A reload
  * is no flicker: what it loses stays lost.
  *
- * One known path is set aside rather than reported: a tab that moved a record after the table
- * removed it, and sees it come back (tldraw resurrects it when the move waits out a connect reply).
+ * One known path is set aside rather than reported: a connect reply that removes a record while
+ * the tab's write to it waits for a frame. tldraw resurrects the record on that tab for good.
  *
  * A player's view runs on across a reload: the new tab's first sight of the table must agree
  * with the old tab's last. A reload may lose what the old tab hadn't heard confirmed (its sync
@@ -62,6 +62,12 @@ export interface SyncInvariants {
   flickers(): string[];
   /** Breaks of the invariants along paths a test already pins; not violations. */
   pinnedPaths(): string[];
+  /**
+   * A connect reply removed these records while the player's tab had a write to them waiting for
+   * its next frame: tldraw resurrects them on that tab for good. What follows for them is pinned.
+   */
+  connectReplyRemovedWaitingWrites(player: string, ids: string[]): void;
+  isPinned(player: string, id: string): boolean;
   violations(): string[];
 }
 
@@ -176,7 +182,7 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
   const flickering = new Map<string, { leaving: string; line: string }>();
   const healed: string[] = [];
   const pinned: string[] = [];
-  const removedAt = new Map<string, number>();
+  const pinnedRecords = new Set<string>();
   let serverView = new Map<string, TLRecord>();
 
   const report = (line: string) => {
@@ -198,7 +204,6 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
         }
       }
       if (player === undefined && !before && after && (after as any).type === "mtg-card") arrivals.set(id, { x: stable(after.x), y: stable(after.y) });
-      if (before && !after) removedAt.set(id, now());
     }
     serverView = current;
   }
@@ -217,11 +222,13 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
     const vanishes = path === "@" && value === GONE && serverView.has(id);
     if ((entries === 1 && !vanishes) || entries <= paid || view.awaitingEcho.get(field, value) > 0) return;
     if (resurrected.has(`${view.name} ${id}`)) return;
+    if (pinnedRecords.has(`${view.player} ${id}`)) {
+      resurrected.add(`${view.name} ${id}`);
+      return void pinned.push(`${describeTime()} ${view.name} sees ${id} ${path} take ${shown(value)} again, after a connect reply removed it while the tab's write to it waited for a frame (tldrawSyncQuirks.test.ts)`);
+    }
     if (path === "@") {
       resurrected.add(`${view.name} ${id}`);
       if (vanishes) return report(`vanishing: ${view.name} loses ${id}, which the table holds, and nobody removed it`);
-      const movedAfterRemoval = [...view.wroteAt].some(([f, t]) => f.startsWith(`${id} `) && t >= (removedAt.get(id) ?? Infinity));
-      if (movedAfterRemoval) return void pinned.push(`${describeTime()} resurrection: ${view.name} sees ${id} again after it was removed; its own move of it came after the removal (tldrawSyncQuirks.test.ts)`);
       return report(`resurrection: ${view.name} sees ${id} again after it was removed, and nobody put it again`);
     }
     const arrival = arrivals.get(id);
@@ -346,6 +353,10 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
     },
     flickers: () => [...healed],
     pinnedPaths: () => [...pinned],
+    connectReplyRemovedWaitingWrites(player, ids) {
+      for (const id of ids) pinnedRecords.add(`${player} ${id}`);
+    },
+    isPinned: (player, id) => pinnedRecords.has(`${player} ${id}`),
     violations: () => [...found],
   };
 }
