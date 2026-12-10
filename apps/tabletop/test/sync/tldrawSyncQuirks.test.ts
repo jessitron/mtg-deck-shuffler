@@ -62,6 +62,141 @@ describe.each<Batching>(["browser", "test"])("tldraw sync quirks, %s batching", 
   });
 });
 
+/**
+ * Found by O5 (no time travel, no resurrection). While a push is in flight, a client that goes
+ * offline and undoes that change squashes the two into nothing. On reconnect it re-pushes
+ * nothing, and takes the server's copy of the first change. O1 holds: everyone agrees, on the
+ * change the player took back. O5 counts a client's own committed write as paid twice, so it
+ * doesn't flag these; these tests do.
+ */
+describe.each<Batching>(["browser", "test"])("tldraw loses a revert made offline, %s batching", (batching) => {
+  let sim: Simulation;
+  let table: SimulatedTable;
+
+  async function seatWithACard() {
+    sim = startSimulation({ seed: 0, batching });
+    table = startSimulatedTable(sim);
+    for (const n of ["ann", "bo"]) table.join(n);
+    expect(table.quiesce()).toBe(true);
+    await table.serverWrite([{ op: "put", slot: 0, variant: 0 }]);
+    table.network.setLatency("ann", 50);
+    expect(table.quiesce()).toBe(true);
+  }
+
+  function goOfflineWhileThePushIsInFlight() {
+    table.advance(32);
+    expect(table.network.deliverable()).toBeGreaterThan(0);
+    table.goAway("ann", 0);
+  }
+
+  afterEach(() => {
+    table.end();
+    sim.end();
+  });
+
+  const onServer = (id: string) => table.syncTable.records().find((r) => r.id === id) as any;
+
+  it("SURPRISE: a card moved and moved back offline, while the first move's push is unacknowledged, ends up moved", async () => {
+    await seatWithACard();
+    table.edit("ann", [{ op: "move", slot: 0, x: 300, y: 300 }]);
+    goOfflineWhileThePushIsInFlight();
+    table.edit("ann", [{ op: "move", slot: 0, x: 0, y: 200 }]);
+    expect((table.client("ann").store.get(slotId(0) as never) as any).x).toBe(0);
+
+    table.comeBack("ann", false);
+    expect(table.quiesce()).toBe(true);
+    expect((table.client("ann").store.get(slotId(0) as never) as any).x).toBe(300);
+    expect(onServer(slotId(0)).x).toBe(300);
+    expect(table.divergence()).toEqual([]);
+  });
+
+  it("SURPRISE: a record put and removed offline, while the put's push is unacknowledged, comes back", async () => {
+    await seatWithACard();
+    table.edit("ann", [{ op: "put", slot: 2, variant: 0 }]);
+    goOfflineWhileThePushIsInFlight();
+    table.edit("ann", [{ op: "remove", slot: 2 }]);
+    expect(table.client("ann").store.get(slotId(2) as never)).toBeUndefined();
+
+    table.comeBack("ann", false);
+    expect(table.quiesce()).toBe(true);
+    expect(table.client("ann").store.get(slotId(2) as never)).toBeDefined();
+    expect(onServer(slotId(2))).toBeDefined();
+    expect(table.divergence()).toEqual([]);
+  });
+});
+
+/** Found by O5 in the card-jump hunt, with an Editor; reproduced headless. Needs racing connections. */
+describe("tldraw sync quirks, racing connections", () => {
+  let sim: Simulation;
+  let table: SimulatedTable;
+
+  afterEach(() => {
+    table.end();
+    sim.end();
+  });
+
+  it("SURPRISE: a reloaded tab can show an empty table: its predecessor's connect reply reaches it, and tldraw takes any message as loaded; then the predecessor's late close cancels its session", async () => {
+    sim = startSimulation({ seed: 0, batching: "test" });
+    table = startSimulatedTable(sim, { opensRace: true });
+    for (const n of ["ann", "bo"]) table.join(n);
+    expect(table.quiesce()).toBe(true);
+    await table.serverWrite([{ op: "put", slot: 0, variant: 1 }]);
+    expect(table.quiesce()).toBe(true);
+
+    table.goAway("ann", 0);
+    table.comeBack("ann", false);
+    table.network.setLatency("ann", 71, 17);
+    table.advance(122);
+    table.reload("ann");
+    table.goAway("ann", 0);
+    table.comeBack("ann", false);
+
+    const ann = table.client("ann");
+    let emptyFrames = 0;
+    for (let i = 0; i < 40; i++) {
+      table.advance(16);
+      if (ann.isLoaded() && ann.documentRecords().length === 0) emptyFrames++;
+    }
+    expect(emptyFrames).toBeGreaterThan(20);
+    expect(table.quiesce()).toBe(true);
+    expect(ann.documentRecords().length).toBeGreaterThan(0);
+    expect(table.divergence()).toEqual([]);
+  });
+});
+
+/** Found by more seeds of O1, browser batching only: it needs a push waiting for the next frame. */
+describe("tldraw sync quirks, browser batching", () => {
+  let sim: Simulation;
+  let table: SimulatedTable;
+
+  afterEach(() => {
+    table.end();
+    sim.end();
+  });
+
+  it("SURPRISE: a client that sets a field back to its value from before a rebase, while its push waits for the next frame, never sends that change, and never converges", () => {
+    sim = startSimulation({ seed: 0, batching: "browser" });
+    table = startSimulatedTable(sim);
+    for (const n of ["ann", "bo"]) table.join(n);
+    expect(table.quiesce()).toBe(true);
+    table.edit("ann", [{ op: "put", slot: 0, variant: 0 }]);
+    expect(table.quiesce()).toBe(true);
+
+    table.edit("ann", [{ op: "move", slot: 0, x: 0, y: 0 }]);
+    table.advance(33);
+    table.edit("bo", [{ op: "put", slot: 0, variant: 1 }]);
+    table.advance(16);
+    table.edit("bo", [{ op: "put", slot: 0, variant: 0 }]);
+
+    expect(table.quiesce()).toBe(true);
+    table.advance(60_000);
+    const y = (r: any) => r.y;
+    expect(y(table.syncTable.records().find((r) => r.id === slotId(0)))).toBe(0);
+    expect(y(table.client("bo").store.get(slotId(0) as never))).toBe(200);
+    expect(table.divergence()).toEqual([`bo differs from the server on ${slotId(0)}`]);
+  });
+});
+
 /** Found with an Editor in the run; reproduced headless. The window is a few frames wide, in test batching only. */
 describe("tldraw sync quirks, test batching", () => {
   let sim: Simulation;

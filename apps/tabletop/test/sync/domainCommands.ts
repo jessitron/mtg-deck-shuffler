@@ -4,7 +4,7 @@ import type { EditorClient } from "./editorClient";
 import { adjustLife, clickCard, dragAlong, dragTo, letGo, pickUp, redo, selectArea, tapFromTheMenu, transform, turnOver, undo } from "./playerActions";
 import type { SimulatedTable } from "./simulatedTable";
 import { FRAME_MS } from "./simulatedTime";
-import { cardPlayed, lifeCounterId, playedCardId, zoneId } from "./tableSetting";
+import { cardPlayed, lifeCounterId, playedCardId, setTheTable, zoneId } from "./tableSetting";
 import { PLAYERS, Step, type Name, type TableCommand, type TableSketch } from "./tableCommands";
 
 /** Who sits where: seat 0 runs the Editor, the others are headless. */
@@ -151,6 +151,39 @@ class Redo extends PlayerAction {
   toString() { return `${this.name} redoes`; }
 }
 
+/** A card goes back to its library: `cardRemoval` takes it off the table. */
+class ReturnToLibrary extends Step {
+  constructor(readonly card: CardRef) { super(); }
+  async act(_m: TableSketch, t: SimulatedTable) {
+    if (!t.syncTable.records().some((r) => r.id === cardIdOf(this.card))) return t.note("  (not on the table)");
+    t.count("ReturnToLibrary");
+    t.note(`  ${await t.writeOnServer([{ kind: "remove", id: cardIdOf(this.card) }])}`);
+  }
+  toString() { return `${cardName(this.card)} goes back to its library`; }
+}
+
+/** A headless player moves a card in their own store, as their tab's drag would write it. */
+class NudgeCard extends Step {
+  constructor(readonly name: Name, readonly card: CardRef, readonly x: number, readonly y: number) { super(); }
+  act(_m: TableSketch, t: SimulatedTable) {
+    const store = t.client(this.name).store;
+    const r = store.get(cardIdOf(this.card) as never) as any;
+    if (!r) return t.note("  (not in their store)");
+    t.count("NudgeCard");
+    store.put([{ ...r, x: this.x, y: this.y }]);
+  }
+  toString() { return `${this.name} moves ${cardName(this.card)} to ${this.x},${this.y}`; }
+}
+
+/** ann at an Editor, bo and cy headless, the table set for two seats, and the first cards played. */
+export async function aGameInProgress(table: SimulatedTable) {
+  for (const n of PLAYERS) table.join(n, n === EDITOR_PLAYER ? "editor" : "headless");
+  table.quiesce();
+  await table.writeOnServer(setTheTable(SEATED.length));
+  await playOpeningCards(table);
+  table.quiesce();
+}
+
 /** card.played for the first cards of every seat: the game is already under way. */
 export async function playOpeningCards(table: SimulatedTable) {
   for (let n = 0; n < ALREADY_PLAYED; n++)
@@ -163,10 +196,10 @@ function describeOffset(path: VecLike[]) {
 }
 
 const editorName = fc.constant<Name>(EDITOR_PLAYER);
-const cardRef: fc.Arbitrary<CardRef> = fc.record({ seat: fc.integer({ min: 0, max: SEATED.length - 1 }), n: fc.integer({ min: 0, max: CARDS_PER_SEAT - 1 }) });
+export const cardRef: fc.Arbitrary<CardRef> = fc.record({ seat: fc.integer({ min: 0, max: SEATED.length - 1 }), n: fc.integer({ min: 0, max: CARDS_PER_SEAT - 1 }) });
 /** Page units per pointer move. A hand at 60 moves a second covers a few hundred a second. */
 const step = fc.record({ x: fc.integer({ min: -120, max: 120 }), y: fc.integer({ min: -120, max: 120 }) });
-const path = fc.array(step, { minLength: 1, maxLength: 8 });
+export const path = fc.array(step, { minLength: 1, maxLength: 8 });
 const tablePoint = fc.record({ x: fc.integer({ min: -1400, max: 1400 }), y: fc.integer({ min: -1500, max: 1500 }) });
 
 /** What players do at the table, through an Editor, plus the cards the server lands. */
@@ -190,3 +223,17 @@ export const domainCommands: fc.Arbitrary<TableCommand>[] = [
   editorName.map((n) => new Undo(n)),
   editorName.map((n) => new Redo(n)),
 ];
+
+const headlessName = fc.constantFrom<Name>(...PLAYERS.filter((n) => n !== EDITOR_PLAYER));
+const tableCoord = fc.integer({ min: -1400, max: 1400 });
+
+/** The Tabletop's other server write, and other players moving the same cards. */
+export const cardsComeAndGo: fc.Arbitrary<TableCommand>[] = [
+  cardRef.map((c) => new ReturnToLibrary(c)),
+  fc.tuple(headlessName, cardRef, tableCoord, tableCoord).map(([n, c, x, y]) => new NudgeCard(n, c, x, y)),
+];
+
+export const playCard = cardRef.map((c): TableCommand => new PlayCard(c));
+export const pickUpCard = cardRef.map((c): TableCommand => new PickUp(EDITOR_PLAYER, c));
+export const dragAlongPath = path.map((p): TableCommand => new DragAlong(EDITOR_PLAYER, p));
+export const letGoOfCard = fc.constant<TableCommand>(new LetGo(EDITOR_PLAYER));
