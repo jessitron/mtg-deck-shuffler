@@ -211,6 +211,11 @@ passes the harness as long as drop and reorder stay pinned tests, not properties
   that, a tab that briefly loses its own write and gets it back reads as time travel. The cost:
   O5 can miss one flicker back to a value the tab wrote itself, which is how the lost revert
   slips past it. Its own test pins that one.
+- **A reload's grace starts at the connect reply.** O5 lets a reload lose a write made in its
+  last 3 s over a working network. For a write made offline, the 3 s start when the tab could
+  send it: at its connect reply, not at the write. A tab waiting on a reply the server sent to a
+  stale socket isn't reconnecting, so its clock runs, and card-jump path 1 still counts. The
+  pinned card-jump tests wait those 3 s before reloading.
 - **"Are you idle?" reads a private tldraw field**: the client's sync frame queue. A client alone
   at the table syncs once a second, not every frame.
 

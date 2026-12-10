@@ -57,5 +57,6 @@ more simulation, and the session-id fix removes the most findings at once.
 
 ## In flight
 
-- Triage of a new flaky property: `convergence.test.ts` "duplicates frames, test batching" failed
-  1 of 3 runs on main.
+Nothing. The last flaky property was an O5 bug, fixed: it didn't forgive a reload losing an
+offline write 17 ms after the network came back. Main passes 5 runs out of 5. Waiting on the
+three questions above.
