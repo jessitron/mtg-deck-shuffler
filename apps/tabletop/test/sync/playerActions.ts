@@ -1,4 +1,4 @@
-import type { Editor, TLShapeId, TLShapePartial, VecLike } from "tldraw";
+import { Box, type Editor, type TLShapeId, type TLShapePartial, type VecLike } from "tldraw";
 import { tapPartial } from "../../src/client/shapes/cardTap";
 import type { MtgCardShape } from "../../src/shared/mtgCardShape";
 import type { MtgLifeCounterShape } from "../../src/shared/mtgLifeCounterShape";
@@ -44,6 +44,14 @@ export function dragAlong(client: EditorClient, path: VecLike[], betweenMoves: (
     betweenMoves();
   }
   return true;
+}
+
+/** A selection box drawn around the cards, a little wider than they are: it selects them, and whatever else it touches. */
+export function selectAround(client: EditorClient, ids: TLShapeId[]): boolean {
+  const editor = client.editor();
+  if (ids.some((id) => !card(editor, id))) return false;
+  const bounds = Box.Common(ids.map((id) => editor.getShapePageBounds(id)!)).expandBy(20);
+  return selectArea(client, { x: bounds.minX, y: bounds.minY }, { x: bounds.maxX, y: bounds.maxY });
 }
 
 /** Pointer up. On a card, `onTranslateEnd` decides its zone. */

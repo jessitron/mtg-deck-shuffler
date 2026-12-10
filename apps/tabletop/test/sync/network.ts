@@ -102,6 +102,8 @@ export interface SimulatedNetwork {
   partition(client: string): void;
   heal(client?: string): void;
   isPartitioned(client: string): boolean;
+  /** The connection the server last handed this session to: the one its replies go out on. */
+  sessionHolder(sessionId: string): number | undefined;
   /** Faults beyond what ws promises. Each returns false when there was nothing to act on. */
   duplicateFrame(client: string, direction: Direction): boolean;
   dropFrame(client: string, direction: Direction): boolean;
@@ -111,6 +113,7 @@ export interface SimulatedNetwork {
 export function startNetwork(table: SyncTable, { random, now, observer = {}, frameLog, defaultLatencyMs = 0, opensRace = false }: NetworkOptions): SimulatedNetwork {
   const links = new Map<string, Link>();
   const connections: ConnectionState[] = [];
+  const holders = new Map<string, number>();
   let nextId = 1;
   let sent = 0;
 
@@ -191,6 +194,7 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
         switch (envelope.kind) {
           case "open":
             serverSocket.readyState = 1;
+            holders.set(sessionId, connection.id);
             table.connect(sessionId, serverSocket);
             enqueue(connection.toClient, { kind: "open" });
             return;
@@ -289,6 +293,7 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
       for (const [name, link] of links) if (client === undefined || name === client) link.partitioned = false;
     },
     isPartitioned: (client) => linkOf(client).partitioned,
+    sessionHolder: (sessionId) => holders.get(sessionId),
     duplicateFrame(client, direction) {
       const q = queueOf(client, direction);
       if (!q) return false;

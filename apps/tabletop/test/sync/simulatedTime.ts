@@ -20,7 +20,7 @@ export interface SimulatedTime {
    * someone listens. With no listener, `advance` throws it.
    */
   onUncaughtError(fn: (error: unknown) => void): void;
-  /** Moves the clock forward in FRAME_MS steps. One big jump would starve tldraw's health checks. */
+  /** Moves the clock forward in frame-sized steps or smaller. One big jump would starve tldraw's health checks. */
   advance(ms: number): void;
   stop(): void;
 }
@@ -35,7 +35,12 @@ type RafGlobals = {
   __FORCE_RAF_IN_TESTS__?: boolean;
 };
 
-export function startSimulatedTime({ batching = "browser" }: { batching?: Batching } = {}): SimulatedTime {
+/**
+ * `stepsPerFrame` above 1 lets the network deliver between animation frames, as a browser handles
+ * a ws message between a pointer move and the frame that flushes it.
+ */
+export function startSimulatedTime({ batching = "browser", stepsPerFrame = 1 }: { batching?: Batching; stepsPerFrame?: number } = {}): SimulatedTime {
+  const stepMs = FRAME_MS / stepsPerFrame;
   const g = globalThis as RafGlobals;
   const stubbedRaf = batching === "browser" && g.requestAnimationFrame === undefined;
   if (batching === "browser") {
@@ -70,10 +75,10 @@ export function startSimulatedTime({ batching = "browser" }: { batching?: Batchi
       uncaught.push(fn);
     },
     advance(ms) {
-      for (let elapsed = 0; elapsed < ms; elapsed += FRAME_MS) {
+      for (let elapsed = 0; elapsed < ms; elapsed += stepMs) {
         try {
           // The fake clock runs every due timer, then rethrows the first error.
-          vi.advanceTimersByTime(Math.min(FRAME_MS, ms - elapsed));
+          vi.advanceTimersByTime(Math.min(stepMs, ms - elapsed));
         } catch (error) {
           if (uncaught.length === 0) throw error;
           for (const fn of uncaught) fn(error);
