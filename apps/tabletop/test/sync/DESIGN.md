@@ -335,6 +335,9 @@ flowchart LR
 - Record validation against the current schema, ported from our TS shape definitions.
 - For an old-schema client: migrate it, or refuse it cleanly.
 
+Open for each replacement to decide: detect gaps in `serverClock` and resync, or trust ws not to
+drop or reorder frames, the way tldraw does (`FINDINGS.md`, "tldraw trusts ws completely").
+
 What this asks of the plan now: keep server writes and wire ops as plain data from step 2 on,
 and keep the simulator talking to the server through one narrow seam, so it can grow a socket
 later.
