@@ -90,4 +90,25 @@ describe.each<Batching>(["browser", "test"])("a simulated table, %s batching", (
     expect(table.divergence()).toEqual([]);
     expect(table.model.violations()).toEqual([]);
   });
+
+  it("O5 lets a reload lose a write made offline long ago, when the network came back a moment before", async () => {
+    seat("ann", "bo");
+    await table.serverWrite([{ op: "put", slot: 2, variant: 0 }]);
+    expect(table.quiesce()).toBe(true);
+    table.goAway("bo", 0);
+    table.edit("bo", [{ op: "remove", slot: 2 }]);
+    table.client("bo").store._flushHistory();
+    table.advance(5_000);
+    table.network.setLatency("bo", 1);
+    table.comeBack("bo", false);
+    table.advance(17);
+    expect(table.client("bo").sync.isConnectedToRoom).toBe(false);
+    table.reload("bo");
+
+    expect(table.quiesce()).toBe(true);
+    expect(serverHas(slotId(2))).toBeDefined();
+    expect(table.divergence()).toEqual([]);
+    table.invariants.observeTabs();
+    expect(table.invariants.violations()).toEqual([]);
+  });
 });

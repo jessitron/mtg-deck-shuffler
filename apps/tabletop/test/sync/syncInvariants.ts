@@ -36,9 +36,12 @@ import type { Connection, WireObserver } from "./network";
  * A player's view runs on across a reload: the new tab's first sight of the table must agree
  * with the old tab's last. A reload may lose what the old tab hadn't heard confirmed (its sync
  * client's speculative changes, and changes its store hadn't yet handed the client), but only
- * if it was made in the last moments, or the tab couldn't reach the table for a reason the
- * player would see: their network was down, or the tab was redialing. A write the tab took as
- * confirmed, or one it sat on for seconds over a working network, a reload may not lose.
+ * if the tab couldn't reach the table for a reason the player would see (their network was
+ * down, or the tab was redialing), or until moments ago: a write made offline gets the same
+ * moments, counted from the tab's connect reply. A tab waiting on a reply that won't come (the
+ * server sends it elsewhere) isn't reconnecting: it's stuck, and its clock runs. A write the
+ * tab took as confirmed, or one it sat on for seconds over a working network, a reload may not
+ * lose.
  *
  * Sessions end clean: `onSessionRemoved` fires once per session with the count of sessions
  * still live, and once the table is quiet no tab shows presence for a player with fewer live
@@ -152,6 +155,8 @@ interface View {
   mayLose: Set<string> | null;
   /** When the user last wrote each field. */
   wroteAt: Map<string, number>;
+  /** The last time the tab wasn't syncing yet: visibly offline, or waiting on a connect reply that's coming. */
+  offlineAt: number;
   entries: Tally;
   local: Tally;
   echoes: Tally;
@@ -247,22 +252,24 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
   }
 
   function observe(view: View) {
-    const { store } = view.watched;
-    if (!view.watched.loaded()) return;
-    const now = new Map<string, TLRecord>();
-    for (const r of store.allRecords()) if (isDocument(store, r)) now.set(r.id, r);
+    const { watched } = view;
+    const { store } = watched;
+    if (watched.visiblyOffline() || (!watched.connected() && watched.reachable())) view.offlineAt = now();
+    if (!watched.loaded()) return;
+    const shows = new Map<string, TLRecord>();
+    for (const r of store.allRecords()) if (isDocument(store, r)) shows.set(r.id, r);
     for (const [id, before] of view.seen) {
-      if (now.has(id)) continue;
+      if (shows.has(id)) continue;
       const old = fieldsOf(before);
       for (const [f, v] of fieldChanges(before, undefined)) enter(view, before, f, v, v === GONE ? HERE : old.get(pathOf(f))!);
     }
-    for (const [id, after] of now) {
+    for (const [id, after] of shows) {
       const before = view.seen.get(id);
       if (before === after) continue;
       const old = before ? fieldsOf(before) : undefined;
       for (const [f, v] of fieldChanges(before, after)) enter(view, after, f, v, pathOf(f) === "@" ? GONE : (old?.get(pathOf(f)) ?? ABSENT));
     }
-    view.seen = now;
+    view.seen = shows;
     view.mayLose = null;
   }
 
@@ -301,7 +308,7 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
         }
         view.watched = watched;
       } else {
-        view = { player, name: `${player}'s tab`, tabs: 1, watched, seen: new Map(), mayLose: null, wroteAt: new Map(), entries: new Tally(), local: new Tally(), echoes: new Tally(), awaitingEcho: new Tally() };
+        view = { player, name: `${player}'s tab`, tabs: 1, watched, seen: new Map(), mayLose: null, wroteAt: new Map(), offlineAt: 0, entries: new Tally(), local: new Tally(), echoes: new Tally(), awaitingEcho: new Tally() };
         views.set(player, view);
       }
       const mine = view;
@@ -321,7 +328,7 @@ export function startSyncInvariants(table: SyncTable, now: () => number, describ
         const mayLose = new Set<string>(mine.mayLose ?? []);
         const offline = watched.visiblyOffline();
         for (const [before, after] of watched.unconfirmed())
-          for (const [f] of fieldChanges(after, before)) if (offline || now() - (mine.wroteAt.get(f) ?? 0) < IN_FLIGHT_MS) mayLose.add(f);
+          for (const [f] of fieldChanges(after, before)) if (offline || now() - Math.max(mine.wroteAt.get(f) ?? 0, mine.offlineAt) < IN_FLIGHT_MS) mayLose.add(f);
         mine.mayLose = mayLose;
         for (const f of mayLose) flickering.delete(`${mine.name} ${f}`);
         stopIntercepting();
