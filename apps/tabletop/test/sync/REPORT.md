@@ -20,6 +20,8 @@ they arrived by three paths against tldraw's own server (`FINDINGS.md`, "Caught"
 and O5 checks are general, though. My lean: keep it until step B moves O5 onto the domain view,
 then fold what's general into the main property test and delete the rest.
 
+@AI: no, I don't care about this specific one anymore. but I appreciate all bugs that you find in tldraw, it says our tests are useful.
+
 ## Settled with Jess
 
 - Batching defaults to `'browser'`.
