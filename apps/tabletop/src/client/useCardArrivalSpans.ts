@@ -36,7 +36,7 @@ export function useCardArrivalSpans(store: RemoteTLStoreWithStatus): void {
         // "place arrived card" span only fires for a brand-new shape via placeArrivedCard, and
         // usePhysicsAnnouncements only listens with {source: "user"}, so it only ever sees moves
         // this tab itself made. A card resetting to its stack/entry position with no local drag
-        // and no new-arrival span (cards-jump-to-entry-position, TODO.md) would be exactly this:
+        // and no new-arrival span (cards jumping back to where they arrived) would be exactly this:
         // an existing shape's x/y overwritten by a remote-sourced update. This is the only place
         // that would currently catch it.
         for (const [from, to] of Object.values(change.changes.updated)) {

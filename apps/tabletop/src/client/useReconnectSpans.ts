@@ -5,7 +5,7 @@ import { inSpan } from "./observability";
 type ShapeRecord = { typeName?: string; type?: string };
 
 /**
- * cards-jump-to-entry-position (see apps/tabletop/notes/RESEARCH-cards-jump-to-entry-position.md):
+ * Cards jumping back to where they arrived:
  * `TLSyncClient.didReconnect()` silently reverts any shape with an in-flight unconfirmed edit
  * back to its last server-confirmed value on every socket reconnect, with `{ runCallbacks: false }`
  * — invisible to `store.listen`, including useCardArrivalSpans.ts's "card moved by remote change"

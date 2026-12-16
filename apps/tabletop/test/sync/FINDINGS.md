@@ -88,8 +88,6 @@ glitch" at 2026-12-07 04:40:43Z on table `dog10-2d5e6947`, differs from the harn
   Atraxa later turned up at a new position nobody saw arrive, maybe through a full-store reset on
   reconnect, which the `updated` listener doesn't see.
 
-What would settle the next one is in yak `card-jump-telemetry`.
-
 ### tldraw's client loses changes it squashes away
 
 All pinned in `tldrawSyncQuirks.test.ts`; each leaves a client wrong for good or lose a write.
@@ -146,8 +144,8 @@ them either: both see the record missing, and both put it.
 
 At risk: `addCommanderDamageCounters` (`if (store.get(firstId)) return;` and
 `target.damageCounterCount++`) and `ensureStackDrawn`. They're safe only while their callers
-await one write before the next. Nobody has audited the callers (yak
-`audit-overlapping-server-writes`).
+await one write before the next. Nobody has audited the callers; a replacement should serialize
+writes per table instead.
 
 ## How tldraw's server behaves
 

@@ -10,7 +10,7 @@ import { FRAME_MS } from "./simulatedTime";
 import { playedCardId, zoneId } from "./tableSetting";
 
 /**
- * `cards-jump-to-entry-position` (`notes/RESEARCH-cards-jump-to-entry-position.md`), caught by the
+ * `cards-jump-to-entry-position`, caught by the
  * card-jump hunt (`cardJumpHunt.test.ts`), test batching, connections racing. Shrunk trace:
  *
  *   ann goes away · ann picks up ann's card0 · ann's link takes 20ms, give or take 5 ·

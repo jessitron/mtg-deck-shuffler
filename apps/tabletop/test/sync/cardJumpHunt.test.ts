@@ -9,7 +9,7 @@ import type { Batching } from "./simulatedTime";
 import { Advance, advanceMs, ComeBack, Delay, EveryoneComesBack, EveryoneDrops, failOnViolations, GoAway, name, PLAYERS, Quiesce, Reload, tail, type Name, type TableCommand, type TableSketch } from "./tableCommands";
 
 /**
- * Hunting `cards-jump-to-entry-position` (`notes/RESEARCH-cards-jump-to-entry-position.md`):
+ * Hunting `cards-jump-to-entry-position`:
  * several of one player's cards go back to where they landed on the Stack, as if just played,
  * with no new arrival. O5 names that "card jump".
  *
