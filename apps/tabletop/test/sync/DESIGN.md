@@ -13,16 +13,29 @@ objectives below and never about tldraw's records or frames.
 > replacement canvas, but only its sync. Does "sync harness" still name it, or is it the
 > table's harness?
 
+@AI: feels like sync is the hard part here that needs a lot of testing.
+
 ## The sync objectives
 
 The spec, for tldraw and for whatever replaces it.
 
+@AI where did you come up with these? I feel like they're pretty arbitrary. Where is stuff about new clients connecting and seeing the current state? Seeing each others' cursors (but the spine doesn't see that)?
+
 1. **One table.** Once the network is quiet, every connected player sees the same table.
+
+@AI: this one is carrying a lot.
+
 2. **Nothing acknowledged is lost.** An action the server accepted stays in effect until another
    action changes it.
+
+@AI: "stays in effect" is a weird way to say it. it is known by each client and the Spine
+
 3. **No time travel.** Nothing goes back to an old state unless an action puts it there. A
    removed card stays gone unless it comes back.
 4. **Your own action holds.** Once you see your action, it never flickers back.
+
+@AI: that seems like a duplicate? 3 and 4 ... this is a lot of heft for one bug
+
 5. **Disconnection is never silent.** A player whose actions aren't reaching the table finds out.
    A stale or late-closing connection can't take a live player's session.
 6. **Server writes don't trample each other.** Writes to one table apply one after another.
@@ -31,7 +44,12 @@ The spec, for tldraw and for whatever replaces it.
 8. **An out-of-date client is refused cleanly.** It's told to reload, and the table isn't touched.
 9. **Every domain action reaches the Spine once,** naming its player. Moving a card between zones,
    a tap, a card turned over: each is one event, never zero, never two.
+
+@AI: I'm not asking for exactly-once delivery here. The spine can dedup. the sync server can at-least-once.
+
 10. **Private stays private.** A peek at a face-down card shows only to the player peeking.
+
+@AI: that is not a problem for the sync harness. I don't care if the client browser finds out about it. It's up to the UI to not show it. We don't need to complicate sync with it.
 
 > **Q for Jess:** are these the right ten? Candidates I left out, each one sentence:
 >
@@ -39,9 +57,15 @@ The spec, for tldraw and for whatever replaces it.
 >   That's latency compensation; tldraw does it, and a server-authoritative canvas might not.
 >   It's a feel requirement more than a sync one, and the load baseline (step H) would measure
 >   it.
+
+@AI: again, a UI question, not the sync.
+
 > - **Order is the table's order.** Two players act on one card; everyone sees the same winner.
 >   Objective 1 covers the end state, not which one won. Does it matter who wins, as long as
 >   everyone agrees?
+
+@AI: seems covered by "one table"
+
 > - **A reload shows the table.** A reloaded tab never shows an empty table as if it were the
 >   real one (`FINDINGS.md`, face 4). Objective 5 half-covers it.
 >
@@ -85,6 +109,8 @@ the check `session-id-trust` needs.
 > **Q for Jess:** is a check that starts as a known failure worth writing against tldraw, or does
 > it wait for the replacement? I'd write 9 and 10 now: they fix the shape the new canvas has to
 > produce before it's built.
+
+@AI: don't care
 
 ## The thing under test
 
@@ -141,6 +167,8 @@ No. One server, N clients, one process. The distribution lives in the network be
 and we can fake the network.
 
 **Deterministic simulation testing** (the FoundationDB / TigerBeetle trick):
+
+@AI: yeaaaaah, this sounds great
 
 - Real clients, headless. For tldraw, a real `Editor` under jsdom with a `TLSyncClient`.
 - The server under test, in-process.
@@ -203,6 +231,8 @@ stays inside that adapter. It doesn't carry over; the new canvas has no records 
 > them, or the harness can't judge them. Do they wait for the domain model, or does the harness
 > name them provisionally and let the model catch up?
 
+@AI: Wait. As long as our tests cover tldraw's domain of moves, deletes, mouse moves, creates etc, then our tests are good enough right now. Domain concepts get added later one at a time.
+
 fast-check shrinks a failing 400-step run down to the 6 steps that matter. That shrunk trace
 is the gift.
 
@@ -228,6 +258,8 @@ nothing else. An acknowledged action must be in effect. The model reads the serv
 action rather than trusting acknowledgments, because tldraw can apply a push and lose its result
 when the session is cancelled.
 
+@AI: this could be disputed if two players moved the same object to different places at the same time. One of them wins. Either is valid. The correction must be issued.
+
 ### O3. Differential testing (objectives 1–4)
 
 Run the same seed against tldraw and against the candidate, and compare what each client
@@ -241,6 +273,8 @@ either the simulator leaks nondeterminism or the implementation does. That's don
 > **Q for Jess:** with a new protocol, the two runs can't share a fault schedule frame for frame:
 > "drop the 7th frame" means different things. Differential testing then compares only final
 > tables from the same actions and coarse faults. Worth keeping, or drop O3?
+
+@AI: All I care about is the client-visible results and invariants. Not what tldraw does.
 
 ### O4. Metamorphic relations (objectives 1 and 3)
 
@@ -262,7 +296,13 @@ Checked after every step, not only at quiesce.
   action set it again.
 - **No resurrection.** A removed card stays removed unless it comes back.
 - **No echo regression.** A player's own action, once they see it, never flickers back.
+
+@AI: we are seriously obsessed with the bug we've seen before. These seem excessive. Check that the two clients have the same info.
+
 - **No silent loss.** A tab that loses an action must have shown it was offline.
+
+@AI: what? the tab gets the action when it comes back
+
 - **Sessions end clean.** A gone player's presence is gone after prune; each session's removal
   is reported once.
 
@@ -322,6 +362,8 @@ misses. The same recordings feed the load harness.
 > **Q for Jess:** recording at tldraw's wire face gives frames, not actions, and they won't
 > replay against the new canvas. Record at the domain level instead (needs a translation from
 > tldraw's record changes to actions), or wait until the new canvas emits actions?
+
+@AI: ok this is important! (but not urgent) yeah, we need this instrumentation. How can we get it? ... we don't have to answer that now
 
 ## The load harness, briefly
 
