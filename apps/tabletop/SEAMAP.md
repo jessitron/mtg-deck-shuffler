@@ -11,16 +11,15 @@ event the Spine can hear.
 
 ## The Mountains
 
-1. **A playable canvas** ← _active_ — a synced tldraw board; cards arrive from the
-   Shuffler instead of the clipboard. Playable day one: Mural where the cards arrive
-   themselves.
-2. **The physics of Magic** — a custom CardShape that taps (rotate), transforms, holds
-   counters and notes; zone areas for Graveyard, Exile, and the Stack (geography, not
-   rules). Common movements become gestures; every gesture is a physical event.
-   _Built: the card shape (tap, transform, face down, counters, notes), zones, the
-   Stack, and the player area drawn at shuffle-up (numbers in `DESIGN.md`). Not yet
-   built: gestures sent to the Spine as physical events (only the library-portal
-   swallow is), and persistence — a redeploy wipes the board._
+1. **A canvas that speaks Magic** ← _active_ — replace tldraw (editor, shapes, and sync) with a
+   canvas whose actions are Magic's: play, move, tap, flip, counter, note. Each one is a physical
+   event the Spine can hear, not a reconstruction from generic record changes. This gates the
+   fleet's Spine Tells the Story. The sync harness (`test/sync/`) is how we'll know the new sync
+   is right.
+2. **The physics of Magic** — a card that taps, transforms, holds counters and notes; zones for
+   Graveyard, Exile, and the Stack (geography, not rules); the player area drawn at shuffle-up.
+   All built on tldraw today (numbers in `DESIGN.md`); it carries over to the new canvas.
+   Persistence comes after Spine Tells the Story: a redeploy wipes the board.
 3. **The window on the game** — the collapsible narration/chat panel: the running
    interpretation, the interpreter's questions, players' answers and corrections.
 
@@ -28,7 +27,7 @@ event the Spine can hear.
 
 - Deployed alongside the fleet, observable in Honeycomb.
 - Tests green; this map consistent with the code.
-- The "made with tldraw" watermark showing, happily.
+- While we're on tldraw, its "made with tldraw" watermark shows.
 
 ## Enabling Constraints
 
@@ -37,9 +36,9 @@ event the Spine can hear.
   without knowing what it means). Never interprets cards.
 - The freeform layer survives: arrows, scribbles, sticky notes — the Mural joy — stay
   possible, and their uninterpreted residue is what the interpreter learns to read.
-- The tldraw sync server stays deliberately dumb: presentation replication only.
-  Domain authority lives in the Spine.
-- React + tldraw (the pixels are TypeScript's).
+- The sync server stays deliberately dumb: it replicates what's on the table, and domain
+  authority lives in the Spine.
+- React (the pixels are TypeScript's).
 - Round corners allowed on cards and playmats only, as ever.
 - Observability is mandatory: telemetry to Honeycomb via OpenTelemetry, trace context
   propagated (browser spans included, across the websocket sync), all interesting

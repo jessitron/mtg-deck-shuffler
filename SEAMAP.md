@@ -4,7 +4,7 @@ This is the fleet-level map: the whole voyage from deck management to playing to
 to an agent that learns the game. Each major component (ship) has its own seamap:
 
 - [Shuffler](apps/shuffler/SEAMAP.md) — library and hand
-- [Tabletop](apps/tabletop/SEAMAP.md) — the shared tldraw canvas
+- [Tabletop](apps/tabletop/SEAMAP.md) — the shared canvas
 - [Spine](services/spine/SEAMAP.md) — tables, seats, the event log, the interpreter
 
 Architecture, boundaries and invariants: `notes/fleet-domain-map.html`.
