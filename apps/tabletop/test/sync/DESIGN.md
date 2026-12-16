@@ -1,14 +1,12 @@
-# Design: a test harness for replacing tldraw's sync server
+# Design: a test harness for replacing tldraw
 
 The steps to build it: `PLAN.md`, next to this file. The harness lives here, in
 `apps/tabletop/test/sync/`, until a second ship needs a `SyncTable`.
 
-The goal: a harness thorough enough to judge any replacement for tldraw's sync server.
-
-**A telling sign we're there:** it catches `cards-jump-to-entry-position` against tldraw's own
-server, as a failing seed shrunk to the steps that cause it. That bug has beaten every other
-approach (`notes/RESEARCH-cards-jump-to-entry-position.md`). Catching it doesn't make the harness
-complete; it shows the harness reaches the places real bugs hide.
+The goal: a harness thorough enough to judge the sync of the canvas that replaces tldraw. We're
+replacing all of it, editor, shapes, and sync. The sync objectives the harness checks are in
+`PLAN.md`; step A moves them here and rewrites the sections below that assume we keep tldraw's
+client and protocol.
 
 ## What we'd be replacing
 
@@ -23,9 +21,7 @@ The server touches tldraw sync at five points, all now behind the `SyncTable` po
 | `room.getCurrentSnapshot()` — server-side reads   | `hasInstance`, `stackCardCount`, `tableFurniture`            |
 | `room.getNumActiveSessions()`                     | `server.ts` span attribute                                   |
 
-Phase one keeps tldraw's client (`useSync` from `@tldraw/sync`) and its wire protocol, and
-replaces only the server. Once the harness passes against the current protocol, the protocol
-opens up. Persistence waits until later too: a restart still forgets every table.
+Persistence waits until later: a restart still forgets every table.
 
 The thing under test has two faces:
 
@@ -199,9 +195,9 @@ seats — those belong to the Tabletop code above the port (one card per `instan
 `cardArrival`'s promise, not the sync layer's).
 
 - **No time travel.** A record never takes on a value it had before, unless some write set that
-  value again. `cards-jump-to-entry-position` is this invariant breaking: positions revert to the
-  arrival write with no new arrival. If the harness reproduces that bug against `TLSocketRoom` —
-  `didReconnect` is the open suspect. Catching it is the telling sign at the top.
+  value again. Cards jumping back to where they arrived is this invariant breaking: positions
+  revert to the arrival write with no new arrival. The harness catches it against `TLSocketRoom`
+  by three paths (`FINDINGS.md`, "Caught").
 - **No resurrection.** A removed record stays removed unless someone puts it again.
 - **No echo regression.** A client's own write, once it sees it, never flickers back to an older
   value.

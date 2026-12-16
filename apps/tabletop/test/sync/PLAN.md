@@ -1,78 +1,137 @@
-# Plan: build the sync harness
+# Plan: a sync harness to judge tldraw's replacement
 
 The design is in `DESIGN.md`, next to this file. This file holds the steps. Delete each step's
 section once it's done; git keeps the story.
 
-Every step leaves tldraw's server as the only adapter. Building a replacement comes after this
-plan.
+We're replacing all of tldraw: editor, shapes, and sync. The new canvas speaks in the domain's
+actions (`../../domain/`), and each one reaches the Spine as an event. The harness judges the new
+sync by what sync is for, not by tldraw's protocol.
+
+We build against tldraw, because it's the only implementation we have. The tests convert to the
+new protocol cheaply if they talk about objectives, not about tldraw. So:
+
+- **Oracles read the table, not records.** Each client's view is projected to a domain
+  `TableState`: which cards are where, tapped or not, which face up, with what counters and notes.
+  tldraw's records stay inside its adapter.
+- **Generators speak player actions** in the model's words. tldraw's wire ops (put, patch,
+  remove) become one adapter's detail.
+
+## The sync objectives
+
+The spec, for tldraw and for whatever replaces it. Each step below checks some of them.
+
+1. **One table.** Once the network is quiet, every connected player sees the same table.
+2. **Nothing acknowledged is lost.** An action the server accepted stays in effect until another
+   action changes it.
+3. **No time travel.** Nothing goes back to an old state unless an action puts it there. A
+   removed card stays gone unless it comes back.
+4. **Your own action holds.** Once you see your action, it never flickers back.
+5. **Disconnection is never silent.** A player whose actions aren't reaching the table finds out.
+   A stale or late-closing connection can't take a live player's session.
+6. **Server writes don't trample each other.** Writes to one table apply one after another.
+7. **Sessions end clean.** A gone player's presence goes. A table's resources go when its last
+   tab does.
+8. **An out-of-date client is refused cleanly.** It's told to reload, and the table isn't touched.
+9. **Every domain action reaches the Spine once,** naming its player. Moving a card between zones,
+   a tap, a card turned over: each is one event, never zero, never two.
+10. **Private stays private.** A peek at a face-down card shows only to the player peeking.
+
+tldraw fails some of these on purpose or by design (`FINDINGS.md`). It can't meet 9 at all:
+it has no actions, only record changes. Those checks start out as known failures, and the
+replacement has to pass them.
 
 ```mermaid
 flowchart TD
-  D(["Design ✓"]) --> S1
-  S1["1 · Extract the SyncTable port ✓"] --> S2
-  S2["2 · Port contract tests (Tier 1) ✓"] --> S3
-  S3["3 · One headless client over a fake socket ✓"] --> S4
-  S4["4 · Determinism: tldraw vs itself ✓"] --> S5
-  S5["5 · Fake network + wire ops + O1, O2 ✓"] --> S6
-  S6["6 · Domain ops through a real Editor ✓"] --> S7
-  S7["7 · Sync invariants (O5) ✓"] --> S7b
-  S7b["7b · Metamorphic relations (O4)"] --> S8
-  S8["8 · Evil servers + differential (O3)"] --> S9
-  S9["9 · Protocol coverage + old schemas (O6)"] --> S10
-  S10["10 · Real sockets + Playwright (Tiers 3, 4)"] --> S11
-  S11["11 · Load harness"] --> R(["Ready to judge a replacement"])
+  S1["1–7 · Port, clients, fake network,<br/>Editor ops, O1 O2 O5 ✓"] --> A
+  A["A · Objectives in DESIGN.md"] --> B
+  B["B · Oracles read a domain view"] --> C
+  C["C · Actions in the model's words"] --> D
+  D["D · Metamorphic relations (O4)"] --> E
+  E["E · A fake Spine (objective 9)"] --> F
+  F["F · Evil servers"] --> G
+  G["G · Real sockets + Playwright"] --> H
+  H["H · Load baseline"] --> R(["Ready to judge a replacement"])
 
-  HERE{{"📍 you are here"}} -.-> S7b
-  S7 -.- JUMP[/"telling sign ✓:<br/>caught the card-jump bug"/]
+  HERE{{"📍 you are here"}} -.-> A
 
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
-  classDef sign fill:#e1bee7,stroke:#6a1b9a,color:#000
-  class HERE,S7b here
-  class D,S1,S2,S3,S4,S5,S6,S7 done
-  class JUMP sign
+  class HERE,A here
+  class S1 done
 ```
 
-## 7b · Metamorphic relations (O4)
+## A · The objectives go into DESIGN.md
 
-Change the input in a way that shouldn't change the output: different latencies and seeds,
-an inserted disconnect, a duplicated frame, ids renamed by a bijection. A draft is in git:
-`test/sync/metamorphic.ts` at commit f979ed26, never run. Its design: each record has one owner,
-and ops carry unique values. The disconnect relation sticks to puts and moves, because tldraw
-loses a revert made offline (`FINDINGS.md`).
+Rewrite `DESIGN.md` around the ten objectives above. Map each oracle (O1–O6) to the objectives
+it checks, and name the objectives no oracle checks yet. Drop what assumed we keep tldraw's client:
+"phase one", protocol conformance against tldraw's message types (O6), and the
+other-language section's "the clients stay tldraw".
+
+- **Expect:** most of 5–10 have no oracle yet. 8 (refusing an out-of-date client) gets a check
+  of its own; it's small.
+- **Learn:** whether the objectives are the right ten. This is the step to argue about.
+
+## B · Oracles read a domain view
+
+Project each client's store and the server's snapshot to a `TableState` (`src/shared/tableState.ts`
+holds a start: which cards are present). Grow it to position, zone, tapped, face, counters,
+notes. Move O1, O2, and O5 onto it. Freeform shapes (arrows, scribbles, sticky notes) project as
+opaque shapes with a position, since the table keeps them.
+
+- **Expect:** the existing seeds and pinned findings give the same verdicts.
+- **Learn:** which tldraw records have no place in the domain view. Each one is either a gap in
+  the model or something the new canvas doesn't need.
+
+## C · Actions in the model's words
+
+The generator's domain layer already drives a real tldraw `Editor` (step 6). Rename and reshape
+its ops to the model's verbs: play a card, move it within a zone, move it between zones, tap,
+turn over, peek, return to the library, discard. Each tldraw-specific op (drag paths, presence,
+undo) goes into the tldraw adapter or out. The wire layer (arbitrary puts and patches) stays,
+inside the tldraw adapter, because it's how we find tldraw's edges.
+
+- **Expect:** shrunk traces read like a game in the model's words.
+- **Learn:** which actions the model doesn't name yet (undo, counters, notes, life). Those are
+  questions for the domain model, not for the harness.
+
+## D · Metamorphic relations (O4)
+
+Change the input in a way that shouldn't change the outcome: different latencies and seeds, an
+inserted disconnect, a duplicated frame, ids renamed by a bijection. Compare domain views. A
+draft is in git: `test/sync/metamorphic.ts` at commit f979ed26, never run.
 
 - **Expect:** tldraw passes, apart from known findings.
 - **Learn:** whether O4 catches anything O1, O2 and O5 miss.
 
-## 8 · Evil servers and differential testing (O3)
+## E · A fake Spine (objective 9)
 
-The gallery of broken adapters from `DESIGN.md`. Each is a candidate, so this is where O3
-(compare to tldraw, strict) gets built.
+Put a fake Spine in the simulator: it records the events the table sends. The oracle: each
+domain action a player's tab acknowledged shows up once, naming that player, in an order that
+agrees with the table. Against tldraw, only `card.returned` crosses today, so most of this
+starts as known failures.
 
-- **Expect:** every evil server fails with a shrunk trace.
+- **Expect:** `card.returned` passes, or the harness finds a way to send it twice.
+- **Learn:** the event shape the new canvas has to produce, checked before it's built.
+
+## F · Evil servers
+
+The gallery of broken adapters from `DESIGN.md`, plus one per new objective (a server that drops
+the Spine event on reconnect, one that broadcasts a peek). Each must fail with a shrunk trace.
+
+- **Expect:** every evil server fails.
 - **Learn:** which oracles are missing. An evil server that passes names the oracle to write.
 
-## 9 · Protocol coverage and old schemas (O6)
-
-Count which wire message types each run exercises. Add clients on an older schema version. The
-oracle accepts a migration or a clean refusal (told to reload, table untouched); live migration
-is out of scope.
-
-- **Expect:** every message type appears in a normal nightly run.
-- **Learn:** which paths tldraw has that we never reach. tldraw migrates old clients; a
-  replacement may refuse them instead.
-
-## 10 · Real sockets and Playwright (Tiers 3, 4)
+## G · Real sockets and Playwright
 
 A few scenarios over real `ws` through the `server.ts` upgrade path. Two browsers, one drag.
 
 - **Expect:** the adapter wiring works end to end.
 - **Learn:** whether existing `verify.sh` coverage already does this job.
 
-## 11 · Load harness
+## H · Load baseline
 
-Reuse the step 6 clients over real `ws`. Workload: drag bursts, arrival bursts at turn starts,
+Reuse the simulated clients over real `ws`. Workload: drag bursts, arrival bursts at turn starts,
 reconnect storms, hours-long runs. Spans to Honeycomb `local`.
 
-- **Expect:** numbers for fan-out latency, ack latency, memory per table, CPU per frame.
-- **Learn:** tldraw's ceiling on our hardware: the baseline a replacement has to beat.
+- **Expect:** numbers for fan-out latency, ack latency, memory per table, CPU per action.
+- **Learn:** tldraw's ceiling on our hardware: the baseline the replacement has to beat.
