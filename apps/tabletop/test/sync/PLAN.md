@@ -90,6 +90,10 @@ turn over, peek, return to the library, discard. Each tldraw-specific op (drag p
 undo) goes into the tldraw adapter or out. The wire layer (arbitrary puts and patches) stays,
 inside the tldraw adapter, because it's how we find tldraw's edges.
 
+Generators nothing runs yet join the main property test here: `commanderMoves`, `cardsComeAndGo`
+(the server returning a card, other players nudging it) in `domainCommands.ts`, and
+`EveryoneDrops` / `EveryoneComesBack` in `tableCommands.ts`. They were the card-jump hunt's.
+
 - **Expect:** shrunk traces read like a game in the model's words.
 - **Learn:** which actions the model doesn't name yet (undo, counters, notes, life). Those are
   questions for the domain model, not for the harness.

@@ -51,8 +51,6 @@ they landed on the Stack. No "card moved by remote change" span, because a reloa
 load. The `session-id-trust` fix should turn this test red. Shrunk trace: *ann goes away; ann
 picks up card0; ann's link becomes 20 ms ± 5; ann drags 1 point; ann comes back; ann goes away;
 cy goes away, and the server hears it 2161 ms late; ann's tab is stranded, and she reloads it.*
-Replay against `cardJumpHunt.test.ts -t "test batching"` with `forgiveStuckTabs` off:
-`SYNC_REPLAY='{"seed":1135864168,"path":"298:0:3:4:8:9:13:14:4:13:15:15:17:15:15:14:14:14:14:14:17:14:14:15:17:16:17:17:16:16:16:17:16:17","replayPath":"CADAFAIACACAjA/////F:VV9D"}'`
 
 **2. A crashed Editor, then a reload.** Ann grabs a card just as the server removes it (returned
 to its library); the drag-and-drop timer throws (Editor crash below). The crash marks the store
@@ -68,10 +66,10 @@ arrived, then returns when the server acknowledges the write: one round trip, te
 milliseconds. Prod-shaped, but too brief for a player to report as cards returning to the
 Stack, unless something keeps the write from being acknowledged.
 
-The prod-shaped hunt (whole table drops at once, outages past the idle prune) is opt-in:
-`SYNC_PROD_SHAPE=1` on `cardJumpHunt.test.ts`. It still finds unpinned paths, such as an echo
-regression on a removed card's `meta.zone` after two quick drops, and its long runs outlast the
-test timeout when shrinking (`SYNC_NO_SHRINK` reports unshrunk).
+A hunt shaped like prod (the whole table drops at once, outages past the idle prune) found an
+echo regression on a removed card's `meta.zone` after two quick drops. Not pinned; the hunt is
+deleted, and its generators (`commanderMoves`, `cardsComeAndGo`, `EveryoneDrops`) wait for step C
+of `PLAN.md`.
 
 #### Against prod: the 2026-12-07 "stack glitch" doesn't fit
 
