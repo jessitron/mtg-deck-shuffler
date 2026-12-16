@@ -42,7 +42,10 @@ backticks, names the yak tag `@mountain=<slug>` that marks work toward it
 
 ## Sea Monster
 
-Someday we are gonna have to replace tldraw, since their hobby license application produces no response. Right now it's fine to run the tabletop on http, nobody cares (except that copy doesn't work).
+tldraw stands between us and Spine Tells the Story. Its events are generic record changes, so
+the Tabletop's physical events would have to be reconstructed from them. The Tabletop needs a
+canvas of its own whose actions are Magic's: play, move, tap, flip, counter. The license (the
+hobby-license application gets no response) is a second reason, not an urgent one.
 
 Tabletop has no persistence. Yikes. We'll get to that after Spine Tells the Story.
 
