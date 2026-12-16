@@ -3,114 +3,60 @@
 The steps to build it: `PLAN.md`, next to this file. The harness lives here, in
 `apps/tabletop/test/sync/`, until a second ship needs it.
 
-We're replacing all of tldraw: editor, shapes, and sync. The new canvas speaks in the domain's
-actions (`../../domain/`), and each one reaches the Spine as an event. The harness judges that
-canvas's sync by what sync is for, not by tldraw's protocol. We build the harness against tldraw,
-because it's the only implementation we have, and it carries over if its checks talk about the
-objectives below and never about tldraw's records or frames.
-
-> **Q for Jess:** the harness started as "judge a replacement sync server." Now it judges a whole
-> replacement canvas, but only its sync. Does "sync harness" still name it, or is it the
-> table's harness?
-
-@AI: feels like sync is the hard part here that needs a lot of testing.
+We're replacing all of tldraw: editor, shapes, and sync. Sync is the hard part, and the part that
+needs the most testing, so that's what this harness judges. It judges by what clients see, not
+by what tldraw does. We build it against tldraw, because it's the only implementation we have,
+and it carries over if its checks talk about the objectives below and never about tldraw's
+records or frames.
 
 ## The sync objectives
 
-The spec, for tldraw and for whatever replaces it.
+What players at different computers need from one shared table. Each says what clients see.
 
-@AI where did you come up with these? I feel like they're pretty arbitrary. Where is stuff about new clients connecting and seeing the current state? Seeing each others' cursors (but the spine doesn't see that)?
+1. **Joining shows the table.** A player who opens or reloads the table sees its current state,
+   never an empty or partial table passed off as the real one.
+2. **Everyone hears every action.** An action the server accepts, from a player or from the
+   server itself (a card arriving), becomes known to every connected client and to the Spine.
+3. **One table.** Once the network is quiet, every connected player sees the same table. When two
+   players act on the same card at once, either may win; the server corrects the other's client.
+4. **Disconnection heals.** A client that drops and comes back catches up on what it missed, and
+   the actions it took while away reach the table. A stale or late-closing connection can't take
+   a live player's session.
+5. **Presence.** Players see each other's cursors. A gone player's presence goes. Presence never
+   reaches the Spine.
+6. **The Spine hears every action, at least once,** naming its player. The Spine drops
+   duplicates.
+7. **An out-of-date client is refused cleanly.** It's told to reload, and the table isn't touched.
 
-1. **One table.** Once the network is quiet, every connected player sees the same table.
+Not sync's job, so not here: what a peek shows (the UI hides it; a client may hold the face), and
+whether a player sees their own action before the server answers.
 
-@AI: this one is carrying a lot.
+tldraw fails some of these (`FINDINGS.md`). It can't meet 6: it has no actions, only record
+changes. Those checks start as known failures, and the replacement has to pass them.
 
-2. **Nothing acknowledged is lost.** An action the server accepted stays in effect until another
-   action changes it.
-
-@AI: "stays in effect" is a weird way to say it. it is known by each client and the Spine
-
-3. **No time travel.** Nothing goes back to an old state unless an action puts it there. A
-   removed card stays gone unless it comes back.
-4. **Your own action holds.** Once you see your action, it never flickers back.
-
-@AI: that seems like a duplicate? 3 and 4 ... this is a lot of heft for one bug
-
-5. **Disconnection is never silent.** A player whose actions aren't reaching the table finds out.
-   A stale or late-closing connection can't take a live player's session.
-6. **Server writes don't trample each other.** Writes to one table apply one after another.
-7. **Sessions end clean.** A gone player's presence goes. A table's resources go when its last
-   tab does.
-8. **An out-of-date client is refused cleanly.** It's told to reload, and the table isn't touched.
-9. **Every domain action reaches the Spine once,** naming its player. Moving a card between zones,
-   a tap, a card turned over: each is one event, never zero, never two.
-
-@AI: I'm not asking for exactly-once delivery here. The spine can dedup. the sync server can at-least-once.
-
-10. **Private stays private.** A peek at a face-down card shows only to the player peeking.
-
-@AI: that is not a problem for the sync harness. I don't care if the client browser finds out about it. It's up to the UI to not show it. We don't need to complicate sync with it.
-
-> **Q for Jess:** are these the right ten? Candidates I left out, each one sentence:
+> **Q for Jess:** the first list came from `PLAN.md`, which a supervisor session wrote out of the
+> bugs in `FINDINGS.md`; that's why three of ten were about cards jumping back. This one starts
+> from what a shared table is for. Joining and presence are new; time travel, echo regression,
+> server-write ordering, and privacy are gone. Is anything missing?
 >
-> - **Your action shows at once.** A player sees their own action before the server answers.
->   That's latency compensation; tldraw does it, and a server-authoritative canvas might not.
->   It's a feel requirement more than a sync one, and the load baseline (step H) would measure
->   it.
-
-@AI: again, a UI question, not the sync.
-
-> - **Order is the table's order.** Two players act on one card; everyone sees the same winner.
->   Objective 1 covers the end state, not which one won. Does it matter who wins, as long as
->   everyone agrees?
-
-@AI: seems covered by "one table"
-
-> - **A reload shows the table.** A reloaded tab never shows an empty table as if it were the
->   real one (`FINDINGS.md`, face 4). Objective 5 half-covers it.
->
-> And two I'd question:
->
-> - **6** is about our server code, not the protocol. In a canvas where server writes are
->   domain actions like any other, it folds into 2. Keep it separate?
-> - **7**'s second half (a table's resources go) is a memory leak check, closer to the load
->   baseline than to sync. Move it to step H?
-
-tldraw fails some of these by design (`FINDINGS.md`). It can't meet 9 at all: it has no actions,
-only record changes. Those checks start as known failures, and the replacement has to pass them.
+> One consequence to check: with time travel gone, a card that jumps back and returns before the
+> network is quiet passes every objective. The three card-jump paths that lose a move for good
+> still fail 2 and 3. Is a flicker fine for sync?
 
 ## Which oracle checks which objective
 
-| Objective                         | Checked by                                       | Against tldraw today                                          |
-| --------------------------------- | ------------------------------------------------ | ------------------------------------------------------------- |
-| 1 · One table                     | O1 convergence                                   | Passes, apart from pinned findings                            |
-| 2 · Nothing acknowledged is lost  | O2 reference model                               | Fails on a reloaded tab's stolen push_result (pinned)         |
-| 3 · No time travel                | O5 time travel, resurrection; O4                 | Fails by three paths to cards jumping back (pinned)           |
-| 4 · Your own action holds         | O5 echo regression                               | Fails after a connect reply drops a waiting write (pinned)    |
-| 5 · Disconnection is never silent | O5, in part: a loss is excused if the tab showed offline | Fails: stale connections take sessions (pinned)       |
-| 6 · Server writes in order        | nothing yet                                      | —                                                             |
-| 7 · Sessions end clean            | O5 presence, `onSessionRemoved` counts           | Presence passes; table resources unchecked                    |
-| 8 · Out-of-date client refused    | nothing yet                                      | —                                                             |
-| 9 · Each action reaches the Spine once | nothing yet (step E: a fake Spine)          | Can't: only `card.returned` crosses                           |
-| 10 · Private stays private        | nothing yet                                      | —                                                             |
+| Objective                   | Checked by                                    | Against tldraw today                                    |
+| --------------------------- | --------------------------------------------- | ------------------------------------------------------- |
+| 1 · Joining shows the table | nothing yet                                   | Fails: a reload can mount an empty table (pinned)       |
+| 2 · Everyone hears          | Reference model; the Spine check              | Fails on a reloaded tab's stolen push_result (pinned)   |
+| 3 · One table               | Convergence; metamorphic relations            | Passes, apart from pinned findings                      |
+| 4 · Disconnection heals     | Convergence after reconnect; metamorphic      | Fails: stale connections take sessions (pinned)         |
+| 5 · Presence                | Presence                                      | A gone player's presence passes; seeing cursors unchecked |
+| 6 · The Spine hears         | nothing yet (step E: a fake Spine)            | Can't: only `card.returned` crosses                     |
+| 7 · Out-of-date refused     | nothing yet                                   | —                                                       |
 
-Unchecked: 6, 8, 9, 10, and the half of 5 that says the player finds out. O5 today excuses a loss
-when the tab looked offline; it doesn't fail a tab that loses writes while looking online. That's
-the check `session-id-trust` needs.
-
-- **8** gets a check of its own. It's small: a client on an older schema connects; it gets a
-  reload message and the table's state is unchanged.
-- **10** needs a peek in the generator (step C) and an oracle that reads each client's view for
-  the peeked card's face. tldraw has no private state at all, so this starts as a known failure
-  the first time a peek exists.
-- **6** is checkable against tldraw today: two server writes racing on one table, the second
-  reading what the first wrote.
-
-> **Q for Jess:** is a check that starts as a known failure worth writing against tldraw, or does
-> it wait for the replacement? I'd write 9 and 10 now: they fix the shape the new canvas has to
-> produce before it's built.
-
-@AI: don't care
+The join check and the refusal check are small: a tab's first loaded table equals the server's;
+an out-of-date client gets a reload message and the table is unchanged.
 
 ## The thing under test
 
@@ -126,12 +72,11 @@ Today the server touches tldraw sync at five points, all behind the `SyncTable` 
 | `room.getNumActiveSessions()`                     | `server.ts` span attribute                                   |
 
 `SyncTable` has tldraw's shape: a store, records, snapshots. The replacement's port speaks
-actions: a card arrives, a card returns to its library, a seat is taken. The harness drives a
-table through an adapter that offers both faces:
+actions. The harness drives a table through an adapter that offers both faces:
 
-- **Player face:** a client performs a domain action and reports the table it sees.
-- **Server face:** the Tabletop server performs a domain action (a card arrives from the
-  Shuffler, a card returns) and reads the table.
+- **Player face:** a client performs an action and reports the table it sees.
+- **Server face:** the Tabletop server performs an action (a card arrives from the Shuffler, a
+  card returns) and reads the table.
 
 tldraw's adapter compiles actions down to Editor calls and `updateStore` transactions. The
 replacement's adapter passes them through. Each adapter projects what it holds to a domain
@@ -140,7 +85,7 @@ replacement's adapter passes them through. Each adapter projects what it holds t
 ```mermaid
 flowchart LR
   subgraph harness["Harness"]
-    G[Generators<br/>domain actions + faults]
+    G[Generators<br/>actions + faults]
     O{{Oracles<br/>read TableState}}
   end
   subgraph tl["tldraw adapter"]
@@ -168,15 +113,15 @@ and we can fake the network.
 
 **Deterministic simulation testing** (the FoundationDB / TigerBeetle trick):
 
-@AI: yeaaaaah, this sounds great
-
 - Real clients, headless. For tldraw, a real `Editor` under jsdom with a `TLSyncClient`.
 - The server under test, in-process.
 - A **fake socket** in between that we control: every frame goes into a queue, and the
   simulator decides when (or whether) it's delivered.
 - A **fake clock** and a **seeded RNG**.
 
-One seed = one exact replay. A failing seed is a bug report.
+One seed = one exact replay. A failing seed is a bug report. Same seed, two runs, same frames:
+`determinism.test.ts` and `editorDeterminism.test.ts` check that for tldraw, and a replacement
+gets the same check.
 
 ```mermaid
 flowchart TB
@@ -204,17 +149,17 @@ Real `ws` sockets come in only at the top tier (below), to prove the adapter wir
 
 Determinism needed no seam in production code. tldraw draws ids from `crypto` through nanoid, not
 `Math.random`; its own `mockUniqueId` pins them. Vitest fake timers cover the timers and `Date`.
-`simulation.ts` owns all of it: one seed, one exact replay.
+`simulation.ts` owns all of it.
 
 ## Generating the scenarios
 
 **Model-based property tests** with fast-check's `fc.commands`. Each command is a thing that
-can happen at a table:
+can happen at a table. For now the actions are what tldraw already does, and that's enough to
+judge sync; domain verbs (tap, turn over, move between zones) join one at a time as the model
+names them.
 
-- **Player actions, in the model's words:** play a card, move it within a zone, move it between
-  zones, tap, turn over, peek, return it to the library, discard. Drags write on every pointer
-  move in tldraw; whether the new canvas does is its adapter's business.
-- **Server actions:** a card arrives, a card returns, a seat is taken.
+- **Player actions:** create a shape, move it, delete it, move the cursor.
+- **Server actions:** a card arrives, a card returns.
 - **Faults:** `Disconnect`, `Reconnect`, `Reload`, `DelayLink`, `Partition`, `Heal`,
   `DuplicateFrame`, `ClockJump`. (`ServerRestart` joins when persistence does.) Drop and reorder
   inside one connection break what ws promises; tldraw doesn't survive them, by design. The
@@ -226,12 +171,6 @@ Shrunk traces read like a game: "ann drags a card, disconnects, reloads."
 **tldraw's adapter keeps a wire layer:** arbitrary pushes of puts, patches, and removes, odd
 shapes of pushes, record types we don't use. That's how the harness found tldraw's edges, and it
 stays inside that adapter. It doesn't carry over; the new canvas has no records to put.
-
-> **Q for Jess:** the model doesn't name undo, counters, notes, or life yet. The generator needs
-> them, or the harness can't judge them. Do they wait for the domain model, or does the harness
-> name them provisionally and let the model catch up?
-
-@AI: Wait. As long as our tests cover tldraw's domain of moves, deletes, mouse moves, creates etc, then our tests are good enough right now. Domain concepts get added later one at a time.
 
 fast-check shrinks a failing 400-step run down to the 6 steps that matter. That shrunk trace
 is the gift.
@@ -245,38 +184,21 @@ to get pruned, a reload while the link jitters.
 Several independent oracles, because each catches a different class of bug. Every one reads
 domain `TableState`s, never records.
 
-### O1. Convergence (objective 1)
+### Convergence (objectives 3, 4)
 
-After `Quiesce`, every connected client's table equals the server's. Cheap; catches most
-protocol bugs.
+After `Quiesce`, every connected client's table equals the server's. Cheap; catches most bugs.
+It's O1 in the code.
 
-### O2. Reference model (objective 2)
+### Reference model (objective 2)
 
-A dumb, obviously correct model of the table. After each action reaches the server, the
-server's table equals the model with that action applied, or unchanged if the server refused it;
-nothing else. An acknowledged action must be in effect. The model reads the server after each
-action rather than trusting acknowledgments, because tldraw can apply a push and lose its result
-when the session is cancelled.
+A dumb, obviously correct model of the table. The server's table equals the model with every
+accepted action applied, in the order the server accepted them; once quiet, so does every
+client's. When two players move one card at once, either order is valid; the model follows the
+server's, and Convergence checks the other player's client got corrected. The model reads the
+server after each action rather than trusting acknowledgments, because tldraw can apply a push
+and lose its result when the session is cancelled. It's O2 in the code.
 
-@AI: this could be disputed if two players moved the same object to different places at the same time. One of them wins. Either is valid. The correction must be issued.
-
-### O3. Differential testing (objectives 1–4)
-
-Run the same seed against tldraw and against the candidate, and compare what each client
-observed as `TableState`s. Where they differ, the difference is a question, not a failure: "is
-tldraw's behavior here the one we want?" Log them.
-
-**Run each against itself first.** Same seed, two runs. They should match. When they don't,
-either the simulator leaks nondeterminism or the implementation does. That's done for tldraw
-(`determinism.test.ts`, `editorDeterminism.test.ts`).
-
-> **Q for Jess:** with a new protocol, the two runs can't share a fault schedule frame for frame:
-> "drop the 7th frame" means different things. Differential testing then compares only final
-> tables from the same actions and coarse faults. Worth keeping, or drop O3?
-
-@AI: All I care about is the client-visible results and invariants. Not what tldraw does.
-
-### O4. Metamorphic relations (objectives 1 and 3)
+### Metamorphic relations (objectives 3, 4)
 
 Change the input in a way that shouldn't change the outcome:
 
@@ -288,55 +210,37 @@ Change the input in a way that shouldn't change the outcome:
 
 These need no knowledge of the correct answer. They're the strongest oracles for a new design.
 
-### O5. Sync invariants (objectives 3, 4, 5, 7)
+### Presence (objective 5)
 
-Checked after every step, not only at quiesce.
+Once quiet, every client sees the cursor of every other connected player, and none of a gone
+one. Each session's removal is reported once.
 
-- **No time travel.** A card never takes a position, zone, or face it had before, unless an
-  action set it again.
-- **No resurrection.** A removed card stays removed unless it comes back.
-- **No echo regression.** A player's own action, once they see it, never flickers back.
+### The Spine hears (objective 6)
 
-@AI: we are seriously obsessed with the bug we've seen before. These seem excessive. Check that the two clients have the same info.
+A fake Spine records the events the table sends. Every accepted action shows up at least once,
+naming its player. Duplicates pass.
 
-- **No silent loss.** A tab that loses an action must have shown it was offline.
+### Join and refusal (objectives 1, 7)
 
-@AI: what? the tab gets the action when it comes back
-
-- **Sessions end clean.** A gone player's presence is gone after prune; each session's removal
-  is reported once.
-
-### O7. The Spine hears each action once (objective 9)
-
-A fake Spine records the events the table sends. Each domain action a player's tab saw
-acknowledged shows up once, naming that player, in an order that agrees with the table.
-
-### O8. Private stays private (objective 10)
-
-After a peek, no client but the peeker's ever holds the peeked card's face.
-
-> **Q for Jess:** O6 (tldraw protocol conformance) is gone, so the numbers skip. Renumber, or
-> name oracles by objective and drop the numbers?
+The two small checks above.
 
 ## Prove the harness can fail: evil servers
 
 A harness that never fails proves nothing. Keep a gallery of deliberately broken adapters, and
 require each one to fail with a shrunk trace:
 
-| Evil server                                       | Should be caught by          |
-| ------------------------------------------------- | ---------------------------- |
-| Drops every 50th action silently                  | O1, O2                       |
-| Last-writer-wins by _client_ timestamp            | O3, O4                       |
-| Applies stale actions without rebasing            | O1, O5 echo regression       |
-| Sends an action back to its own sender as news    | O5 echo regression           |
-| Applies server actions without telling clients    | O1                           |
-| Keeps presence after a session is pruned          | O5 sessions end clean        |
-| Resends a stale table on reconnect                | O5 time travel               |
-| Hands a session to its oldest connection          | O5 no silent loss            |
-| Drops the Spine event on reconnect                | O7                           |
-| Sends the Spine event twice on retry              | O7                           |
-| Broadcasts a peek                                 | O8                           |
-| Accepts an out-of-date client                     | the objective 8 check        |
+| Evil server                                    | Should be caught by        |
+| ---------------------------------------------- | -------------------------- |
+| Drops every 50th action silently               | Convergence, reference     |
+| Applies stale actions without rebasing         | Convergence                |
+| Applies server actions without telling clients | Convergence, reference     |
+| Resends a stale table on reconnect             | Convergence                |
+| Hands a session to its oldest connection       | Convergence                |
+| Sends a joining client an empty table first    | Join                       |
+| Keeps presence after a session is pruned       | Presence                   |
+| Drops the Spine event on reconnect             | The Spine hears            |
+| Never tells the Spine about server actions     | The Spine hears            |
+| Accepts an out-of-date client                  | Refusal                    |
 
 This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.
 
@@ -359,11 +263,8 @@ Record the actions of real sessions (Jess and Evelyn at a table), with timing. R
 through Tier 2 against the candidate. Real action mixes catch what the generator's imagination
 misses. The same recordings feed the load harness.
 
-> **Q for Jess:** recording at tldraw's wire face gives frames, not actions, and they won't
-> replay against the new canvas. Record at the domain level instead (needs a translation from
-> tldraw's record changes to actions), or wait until the new canvas emits actions?
-
-@AI: ok this is important! (but not urgent) yeah, we need this instrumentation. How can we get it? ... we don't have to answer that now
+Important, not urgent. It needs instrumentation that records actions, not tldraw frames, in real
+play. How to get it is open.
 
 ## The load harness, briefly
 
@@ -374,7 +275,7 @@ workload model:
 - Server actions in bursts at turn starts (that's when cards arrive).
 - **Reconnect storm:** every client of every table reconnects within seconds of a deploy.
 - **Long tail:** tables never leave the registry today (`rooms.ts`), so run for hours and watch
-  memory per table.
+  memory per table. A table's resources should go when its last tab does.
 
 Measure: fan-out latency (an action → the last peer sees it), p99 ack latency, memory per
 table, CPU per action. Emit OTel spans to Honeycomb `local`, so we read it with the tools we read
@@ -419,8 +320,8 @@ flowchart LR
 - A projection of what it holds to `TableState`, for the oracles.
 - A sim control face: seeded ids, a clock the harness drives that only moves forward, and an
   answer to "are you idle?"
-- A clean refusal of an out-of-date client (objective 8).
-- An event to the Spine per domain action (objective 9).
+- A clean refusal of an out-of-date client (objective 7).
+- An event to the Spine per accepted action, at least once (objective 6).
 
 Open for each replacement to decide: detect gaps in the server's sequence and resync, or trust
 ws not to drop or reorder frames, the way tldraw does (`FINDINGS.md`, "tldraw trusts ws
