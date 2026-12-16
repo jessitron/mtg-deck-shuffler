@@ -24,6 +24,11 @@ they arrived by three paths against tldraw's own server (`FINDINGS.md`, "Caught"
 - The card-jump bug, its telemetry yak, and the overlapping-writes audit are dropped. The
   lessons are objectives 3, 5, and 6 in `PLAN.md`.
 
-## In flight
+## Next
 
-Iterating on `PLAN.md` with Jess.
+Step A in `PLAN.md`: rewrite `DESIGN.md` around the ten objectives. This is the step to argue
+about whether they're the right ten, so draft it, then iterate on `DESIGN.md` with Jess using
+the `iterate-on-docs:iterate-on-a-document` skill, with questions in the doc. When she says good
+enough, delete step A's section from `PLAN.md`, move "you are here", and update this report.
+
+Don't chase `cards-jump-to-entry-position`; it's dropped.
