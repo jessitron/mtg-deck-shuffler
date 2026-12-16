@@ -18,27 +18,7 @@ new protocol cheaply if they talk about objectives, not about tldraw. So:
 
 ## The sync objectives
 
-The spec, for tldraw and for whatever replaces it. Each step below checks some of them.
-
-1. **One table.** Once the network is quiet, every connected player sees the same table.
-2. **Nothing acknowledged is lost.** An action the server accepted stays in effect until another
-   action changes it.
-3. **No time travel.** Nothing goes back to an old state unless an action puts it there. A
-   removed card stays gone unless it comes back.
-4. **Your own action holds.** Once you see your action, it never flickers back.
-5. **Disconnection is never silent.** A player whose actions aren't reaching the table finds out.
-   A stale or late-closing connection can't take a live player's session.
-6. **Server writes don't trample each other.** Writes to one table apply one after another.
-7. **Sessions end clean.** A gone player's presence goes. A table's resources go when its last
-   tab does.
-8. **An out-of-date client is refused cleanly.** It's told to reload, and the table isn't touched.
-9. **Every domain action reaches the Spine once,** naming its player. Moving a card between zones,
-   a tap, a card turned over: each is one event, never zero, never two.
-10. **Private stays private.** A peek at a face-down card shows only to the player peeking.
-
-tldraw fails some of these on purpose or by design (`FINDINGS.md`). It can't meet 9 at all:
-it has no actions, only record changes. Those checks start out as known failures, and the
-replacement has to pass them.
+The ten objectives are the spec, in `DESIGN.md`. Each step below checks some of them.
 
 ```mermaid
 flowchart TD
