@@ -59,8 +59,8 @@ notes. Move O1 and O2 onto it. O5 shrinks to presence: time travel, resurrection
 regression go, since the objectives ask only that clients agree. Freeform shapes (arrows,
 scribbles, sticky notes) project as opaque shapes with a position, since the table keeps them.
 
-- **Expect:** the existing seeds give the same verdicts. Pinned findings that only O5's history
-  checks caught stop failing; delete their pins.
+- **Expect:** the existing seeds give the same verdicts. Pinned findings stay pinned; a pin that
+  reads O5's history checks asserts what the tab shows instead.
 - **Learn:** which tldraw records have no place in the domain view. Each one is either a gap in
   the model or something the new canvas doesn't need.
 
