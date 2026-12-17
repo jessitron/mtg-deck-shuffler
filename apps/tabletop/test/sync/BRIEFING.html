@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="203" lang="en">
+<html data-hrv-next="205" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -74,15 +74,13 @@
         <tbody>
           <tr data-hrv="41">
             <td data-hrv="42">1 · Joining shows the table</td>
-            <td data-hrv="43" class="fail">
-              Fails: a reload can show an empty table. The page and its table name load; the canvas stays empty for about 2 s, until tldraw redials. The harness finds it when a tab's old and new connections race; nobody has seen it in a browser yet.
+            <td data-hrv="43" class="pass">
+              Passes: each connection gets its own session, so a reload loads the table
             </td>
           </tr>
           <tr data-hrv="44">
             <td data-hrv="45">2 · Everyone hears every action</td>
-            <td data-hrv="46" class="fail">
-              Fails: after a reload, the server can answer the new tab about its dead predecessor's move. The new tab takes that as “got your move,” so its own move never reaches the others. Same root cause as 4: the server trusts the session id the browser sends (yak <code>session-id-trust</code>).
-            </td>
+            <td data-hrv="46" class="pass">Passes: a reloaded tab hears only about its own moves</td>
           </tr>
           <tr data-hrv="47">
             <td data-hrv="48">3 · One table, once the network is quiet</td>
@@ -90,8 +88,8 @@
           </tr>
           <tr data-hrv="50">
             <td data-hrv="51">4 · Disconnection heals</td>
-            <td data-hrv="52" class="fail">
-              Fails: a stale connection can take a live player's session
+            <td data-hrv="52" class="pass">
+              Passes: a stale connection can end only its own session
             </td>
           </tr>
           <tr data-hrv="53">
@@ -145,9 +143,12 @@
     <section data-hrv="75" id="questions">
       <h2 data-hrv="76">5 · Questions for you</h2>
       <div data-hrv="190" class="q">
-        <h3 data-hrv="191">Q4 · <code>session-id-trust</code> fix</h3>
-        <p data-hrv="192">
-          Started. A subagent is fixing it in our server, test first. It isn't done yet.
+        <h3 data-hrv="191">Done: the session fix</h3>
+        <p data-hrv="203">
+          Our server names every connection's session itself, instead of trusting the id the browser sends. A dead connection can end only its own session. Objectives 1, 2 and 4 pass now. Merged to local main, not deployed. All green: 386 Tabletop, 461 root, 74 Playwright. The fleet-is-observable owner reviewed it: new span attributes <code>sync.session_id</code> and <code>tldraw.tab_id</code> join a tab's browser and server sides.
+        </p>
+        <p data-hrv="204">
+          Left open: a browser's reconnect can't join the server's trace (yak <code>tabletop-reconnect-trace-join</code>). The owner's README is over its size budget and wants a trim.
         </p>
       </div>
       <div data-hrv="193" class="q">
