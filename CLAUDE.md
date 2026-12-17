@@ -12,6 +12,9 @@ commands, and gotchas — read it when working on that ship.
   research and fan-out reads are exactly what she wants delegated. If a test is failing and you didn't break it, then spin up a side agent to fix it!
 - **Done work leaves no trace.** Don't keep `## Done` sections, tombstones, or "decided
   not to do this because…". Delete the line; git remembers. Don't keep notes or plans once they've been implemented. Records of finished work are a wall between Jess and the live work. History and stories belong in 'git log'.
+- **Docs and yaks state the present.** When a requirement or decision changes, rewrite every
+  doc and yak context that mentions it as if it had always been this way. No "in place of",
+  "no longer", "dropped", or citing who decided. Sweep the yaks too, without asking.
 
 ## Seamap
 
