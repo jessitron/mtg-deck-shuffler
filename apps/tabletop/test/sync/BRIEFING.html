@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="182" lang="en">
+<html data-hrv-next="203" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -58,7 +58,7 @@
     <section data-hrv="14" id="where">
       <h2 data-hrv="15">2 · Where we are</h2>
       <div data-hrv="16" class="steps">
-        <span data-hrv="17" class="step done">Port, clients, fake network</span><span data-hrv="18" class="arrow">→</span> <span data-hrv="19" class="step done">A · Objectives</span><span data-hrv="20" class="arrow">→</span> <span data-hrv="21" class="step done">B · Oracles read the table</span><span data-hrv="22" class="arrow">→</span> <span data-hrv="23" class="step here">📍 C · Actions, not records (in progress)</span><span data-hrv="24" class="arrow">→</span> <span data-hrv="25" class="step">D · Metamorphic</span><span data-hrv="26" class="arrow">→</span> <span data-hrv="27" class="step">E · Fake Spine</span><span data-hrv="28" class="arrow">→</span> <span data-hrv="29" class="step">F · Evil servers</span><span data-hrv="30" class="arrow">→</span> <span data-hrv="31" class="step">G · Real sockets</span><span data-hrv="32" class="arrow">→</span> <span data-hrv="33" class="step">H · Load</span>
+        <span data-hrv="17" class="step done">Port, clients, fake network</span><span data-hrv="18" class="arrow">→</span> <span data-hrv="19" class="step done">A · Objectives</span><span data-hrv="20" class="arrow">→</span> <span data-hrv="21" class="step done">B · Oracles read the table</span><span data-hrv="22" class="arrow">→</span> <span data-hrv="23" class="step done">C · Actions, not records</span><span data-hrv="24" class="arrow">→</span> <span data-hrv="25" class="step here">📍 D · Metamorphic</span><span data-hrv="26" class="arrow">→</span> <span data-hrv="27" class="step">E · Fake Spine</span><span data-hrv="28" class="arrow">→</span> <span data-hrv="29" class="step">F · Evil servers</span><span data-hrv="30" class="arrow">→</span> <span data-hrv="31" class="step">G · Real sockets</span><span data-hrv="32" class="arrow">→</span> <span data-hrv="33" class="step">H · Load</span>
       </div>
     </section>
     <section data-hrv="34" id="objectives">
@@ -119,51 +119,51 @@
       </p>
     </section>
     <section data-hrv="67" id="landed">
-      <h2 data-hrv="68">4 · What just landed: step B</h2>
-      <ul data-hrv="69">
-        <li data-hrv="70">
-          <strong>The oracles read the table, not tldraw's records.</strong> A new projection turns what tldraw holds into a table: each card's position, zone, tapped, face, and the counters and notes on it, plus zones, life counters, and freeform shapes.
+      <h2 data-hrv="68">4 · What just landed: steps B and C</h2>
+      <ul data-hrv="182">
+        <li data-hrv="183">
+          <strong>B: the oracles read the table,</strong> not tldraw's records. One flicker check and a presence check.
         </li>
-        <li data-hrv="71">
-          <strong>Convergence and the reference model compare tables.</strong> A failure names the card that differs.
+        <li data-hrv="184">
+          <strong>C: the harness speaks actions.</strong> Player face: move a card (along a path or into a zone), tap it; paste, move, resize, rotate, delete an image; move the cursor. Server face: a card arrives, a card returns. Actions name cards and zones the way the table does, never by tldraw ids.
         </li>
-        <li data-hrv="72">
-          <strong>The old history checks are gone:</strong> one flicker check and a presence check replace them. The sync suite runs in 13 s.
+        <li data-hrv="185">
+          <strong>“Play a card” is the server face's “a card arrives”:</strong> a player plays in the Shuffler, and the card lands on the Stack. The Tabletop player face has no “play.”
         </li>
-        <li data-hrv="73"><strong>Every pinned tldraw bug is still pinned.</strong></li>
-        <li data-hrv="74">All green on main: 107 sync tests, 363 Tabletop, 461 root.</li>
+        <li data-hrv="186">
+          <strong>Shrunk traces read like a game:</strong> “ann's card0 goes back to its library · ann drags card0 and card1 · everyone's network drops · everyone's network comes back.”
+        </li>
+        <li data-hrv="187">
+          <strong>A new tldraw bug, pinned:</strong> ann drags two cards, someone returns one to its library mid-drag, and her Editor crashes on drop. The crash is in our card shape's zone check, which reads the removed card. Same scenario as the Editor crash you said leaves with tldraw, so no yak.
+        </li>
+        <li data-hrv="188">
+          <strong>Stays in the tldraw layer:</strong> selection boxes, multi-card drags, undo and redo, turn over, life.
+        </li>
+        <li data-hrv="189">All green on main: 128 sync tests, 384 Tabletop, 461 root.</li>
       </ul>
     </section>
     <section data-hrv="75" id="questions">
       <h2 data-hrv="76">5 · Questions for you</h2>
-      <div data-hrv="166" class="q">
-        <h3 data-hrv="167">Answered</h3>
-        <ul data-hrv="168">
-          <li data-hrv="169">
-            <strong>Q1 · Start step C?</strong> Yes. A subagent is on it now, in its own worktree.
-          </li>
-          <li data-hrv="170"><strong>Q2 · Flicker?</strong> Yes, as defined.</li>
-          <li data-hrv="171">
-            <strong>The basis actions.</strong> Your call: play a card, move it, tap it; paste an image, move it, resize it, rotate it. Step C builds exactly those, and the tests don't wait on the domain model. <code>DESIGN.md</code> and <code>PLAN.md</code> say so.
-          </li>
-          <li data-hrv="172">
-            <strong>Q3 · “tldraw holds”?</strong> I meant the prototype's own shapes. tldraw stores any shape we define, so counters, life totals, and notes live in its store as our custom records. tldraw doesn't know Magic; the domain model doesn't name them yet. Your answers are in yak <code>domain-model-names-table-things</code>, off this page.
-          </li>
-        </ul>
+      <div data-hrv="190" class="q">
+        <h3 data-hrv="191">Q4 · <code>session-id-trust</code> fix</h3>
+        <p data-hrv="192">
+          Started. A subagent is fixing it in our server, test first. It isn't done yet.
+        </p>
       </div>
-      <div data-hrv="173" class="q">
-        <h3 data-hrv="174">
-          Q4 · Start the <code>session-id-trust</code> fix alongside step C?
-        </h3>
-        <p data-hrv="175">
-          It's the cause of 2 and 4 above, and pinned tests will turn red when it works. It touches the Tabletop server (<code>server.ts</code>), not the harness, so it won't collide with step C.
+      <div data-hrv="193" class="q">
+        <h3 data-hrv="194">Q5 · Start step D (metamorphic relations) now?</h3>
+        <p data-hrv="195">
+          Run the same game with changes that shouldn't change the ending: different network delays, an extra disconnect, a duplicated message, renamed cards. Compare the final tables. A draft exists, never run.
         </p>
-        <p data-hrv="176" class="rec">My recommendation: yes.</p>
-        <p data-hrv="177">
-          <label><input checked data-hrv="178" type="radio" name="q4" value="yes"> Yes, start it</label> <label><input data-hrv="179" type="radio" name="q4" value="wait"> Wait</label>
+        <p data-hrv="196">
+          It runs alongside the session fix; both touch the harness, so whichever merges second folds in the first.
         </p>
-        <p data-hrv="180">
-          <textarea data-hrv="181" name="q4-notes" rows="2" cols="60" placeholder="Notes"></textarea>
+        <p data-hrv="197" class="rec">My recommendation: yes.</p>
+        <p data-hrv="198">
+          <label><input data-hrv="199" type="radio" name="q5" value="yes"> Yes, start it</label> <label><input data-hrv="200" type="radio" name="q5" value="wait"> Wait for the session fix</label>
+        </p>
+        <p data-hrv="201">
+          <textarea data-hrv="202" name="q5-notes" rows="2" cols="60" placeholder="Notes"></textarea>
         </p>
       </div>
     </section>
