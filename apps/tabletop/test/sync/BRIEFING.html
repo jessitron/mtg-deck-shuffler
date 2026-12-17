@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="166" lang="en">
+<html data-hrv-next="182" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -58,7 +58,7 @@
     <section data-hrv="14" id="where">
       <h2 data-hrv="15">2 · Where we are</h2>
       <div data-hrv="16" class="steps">
-        <span data-hrv="17" class="step done">Port, clients, fake network</span><span data-hrv="18" class="arrow">→</span> <span data-hrv="19" class="step done">A · Objectives</span><span data-hrv="20" class="arrow">→</span> <span data-hrv="21" class="step done">B · Oracles read the table</span><span data-hrv="22" class="arrow">→</span> <span data-hrv="23" class="step here">📍 C · Actions, not records</span><span data-hrv="24" class="arrow">→</span> <span data-hrv="25" class="step">D · Metamorphic</span><span data-hrv="26" class="arrow">→</span> <span data-hrv="27" class="step">E · Fake Spine</span><span data-hrv="28" class="arrow">→</span> <span data-hrv="29" class="step">F · Evil servers</span><span data-hrv="30" class="arrow">→</span> <span data-hrv="31" class="step">G · Real sockets</span><span data-hrv="32" class="arrow">→</span> <span data-hrv="33" class="step">H · Load</span>
+        <span data-hrv="17" class="step done">Port, clients, fake network</span><span data-hrv="18" class="arrow">→</span> <span data-hrv="19" class="step done">A · Objectives</span><span data-hrv="20" class="arrow">→</span> <span data-hrv="21" class="step done">B · Oracles read the table</span><span data-hrv="22" class="arrow">→</span> <span data-hrv="23" class="step here">📍 C · Actions, not records (in progress)</span><span data-hrv="24" class="arrow">→</span> <span data-hrv="25" class="step">D · Metamorphic</span><span data-hrv="26" class="arrow">→</span> <span data-hrv="27" class="step">E · Fake Spine</span><span data-hrv="28" class="arrow">→</span> <span data-hrv="29" class="step">F · Evil servers</span><span data-hrv="30" class="arrow">→</span> <span data-hrv="31" class="step">G · Real sockets</span><span data-hrv="32" class="arrow">→</span> <span data-hrv="33" class="step">H · Load</span>
       </div>
     </section>
     <section data-hrv="34" id="objectives">
@@ -75,15 +75,13 @@
           <tr data-hrv="41">
             <td data-hrv="42">1 · Joining shows the table</td>
             <td data-hrv="43" class="fail">
-              <!-- @AI: really? even with the table name? huh -->
-              Fails: a reload can show an empty table
+              Fails: a reload can show an empty table. The page and its table name load; the canvas stays empty for about 2 s, until tldraw redials. The harness finds it when a tab's old and new connections race; nobody has seen it in a browser yet.
             </td>
           </tr>
           <tr data-hrv="44">
             <td data-hrv="45">2 · Everyone hears every action</td>
             <td data-hrv="46" class="fail">
-              <!-- @AI: oh that's not good -->
-              Fails: a reloaded tab can swallow a dead tab's acknowledgment
+              Fails: after a reload, the server can answer the new tab about its dead predecessor's move. The new tab takes that as “got your move,” so its own move never reaches the others. Same root cause as 4: the server trusts the session id the browser sends (yak <code>session-id-trust</code>).
             </td>
           </tr>
           <tr data-hrv="47">
@@ -138,144 +136,35 @@
     </section>
     <section data-hrv="75" id="questions">
       <h2 data-hrv="76">5 · Questions for you</h2>
-      <div data-hrv="77" class="q">
-        <h3 data-hrv="78">Q1 · Send step C now?</h3>
-        <p data-hrv="79">
-          Step C puts tldraw's ops behind the harness's two faces as actions: a player creates, moves, or deletes a shape, or moves a cursor; the server lands a card or returns one. Domain verbs (tap, turn over) wait, per your call yesterday.
-        </p>
-        <p data-hrv="80" class="rec">
-          My recommendation: yes. None of the questions below block it.
-        </p>
-        <p data-hrv="81">
-          <label><input checked data-hrv="82" type="radio" name="q1" value="yes"> Yes, send it</label> <label><input data-hrv="83" type="radio" name="q1" value="wait"> Wait</label>
-        </p>
-        <p data-hrv="84">
-          <textarea data-hrv="85" name="q1-notes" rows="2" cols="60" placeholder="Notes">by "send" do you mean "start work on" ?</textarea>
-        </p>
-      </div>
-      <div data-hrv="86" class="q">
-        <h3 data-hrv="87">Q2 · Is this what you mean by a flicker?</h3>
-        <p data-hrv="88">
-          A player's view of a card goes back to a value it showed before, then forward again, with <strong>no action in between</strong>. The subagent had to define “action” from a tab's point of view:
-        </p>
-        <ul data-hrv="89">
-          <li data-hrv="90">the player's own move, or</li>
-          <li data-hrv="91">news from the server about someone else's move.</li>
+      <div data-hrv="166" class="q">
+        <h3 data-hrv="167">Answered</h3>
+        <ul data-hrv="168">
+          <li data-hrv="169">
+            <strong>Q1 · Start step C?</strong> Yes. A subagent is on it now, in its own worktree.
+          </li>
+          <li data-hrv="170"><strong>Q2 · Flicker?</strong> Yes, as defined.</li>
+          <li data-hrv="171">
+            <strong>The basis actions.</strong> Your call: play a card, move it, tap it; paste an image, move it, resize it, rotate it. Step C builds exactly those, and the tests don't wait on the domain model. <code>DESIGN.md</code> and <code>PLAN.md</code> say so.
+          </li>
+          <li data-hrv="172">
+            <strong>Q3 · “tldraw holds”?</strong> I meant the prototype's own shapes. tldraw stores any shape we define, so counters, life totals, and notes live in its store as our custom records. tldraw doesn't know Magic; the domain model doesn't name them yet. Your answers are in yak <code>domain-model-names-table-things</code>, off this page.
+          </li>
         </ul>
-        <p data-hrv="92">
-          The server acknowledging your own move is not news. Without that rule, another player moving a card back and forth reads as a flicker.
-        </p>
-        <p data-hrv="93" class="rec">My recommendation: yes, keep it.</p>
-        <p data-hrv="94">
-          <label><input checked data-hrv="95" type="radio" name="q2" value="yes"> Yes</label> <label><input data-hrv="96" type="radio" name="q2" value="no"> No (say what in the notes)</label>
-        </p>
-        <p data-hrv="97">
-          <textarea data-hrv="98" name="q2-notes" rows="2" cols="60" placeholder="Notes"></textarea>
-        </p>
       </div>
-      <div data-hrv="99" class="q">
-        <!-- @AI: I don't want these tests to wait on flushing out the model.
-
-If we can play cards, move them around, tap them; and paste in images, move them around (including resize and rotate); then we have a basis. -->
-        <h3 data-hrv="100">
-          <!-- @AI: what do you mean "tldraw holds" ?
-like, it can handle these things?
-Because it handles generic objects? -->
-          Q3 · tldraw holds things the domain model doesn't name. Gap in the model, or not needed?
+      <div data-hrv="173" class="q">
+        <h3 data-hrv="174">
+          Q4 · Start the <code>session-id-trust</code> fix alongside step C?
         </h3>
-        <p data-hrv="101">
-          No hurry. Domain concepts join one at a time, so “later” is a fine answer for any of these.
+        <p data-hrv="175">
+          It's the cause of 2 and 4 above, and pinned tests will turn red when it works. It touches the Tabletop server (<code>server.ts</code>), not the harness, so it won't collide with step C.
         </p>
-        <table data-hrv="102">
-          <thead>
-            <tr data-hrv="103">
-              <th data-hrv="104">Thing</th>
-              <th data-hrv="105">My guess</th>
-              <th data-hrv="106">You</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr data-hrv="107">
-              <td data-hrv="108">Counters, on a card or loose</td>
-              <td data-hrv="109">Gap in the model</td>
-              <td data-hrv="110">
-                <select data-hrv="111" name="q3-1"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
-              </td>
-            </tr>
-            <tr data-hrv="112">
-              <td data-hrv="113">Life totals and commander damage</td>
-              <td data-hrv="114">Gap in the model</td>
-              <td data-hrv="115">
-                <select data-hrv="116" name="q3-2"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
-              </td>
-            </tr>
-            <tr data-hrv="117">
-              <td data-hrv="118">A player's note on a card (the model has only a system note)</td>
-              <td data-hrv="119">Gap in the model</td>
-              <td data-hrv="120">
-                <select data-hrv="121" name="q3-3"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
-              </td>
-            </tr>
-            <tr data-hrv="122">
-              <td data-hrv="123">The playmat and exile zones</td>
-              <td data-hrv="124">Gap in the model</td>
-              <td data-hrv="125">
-                <select data-hrv="126" name="q3-4"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
-              </td>
-            </tr>
-            <tr data-hrv="127">
-              <td data-hrv="128">Which card is on top, when cards overlap</td>
-              <td data-hrv="129">Gap in the model</td>
-              <td data-hrv="130">
-                <select data-hrv="131" name="q3-5"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
-              </td>
-            </tr>
-            <tr data-hrv="132">
-              <td data-hrv="133">A card being a commander (<code>isCommander</code>)</td>
-              <td data-hrv="134">
-                Gap: the model says a commander starts in the command zone, but not that a card is one
-              </td>
-              <td data-hrv="135">
-                <select data-hrv="136" name="q3-6"><option>agree</option><option selected>gap</option><option>not needed</option><option>later</option></select>
-              </td>
-            </tr>
-            <tr data-hrv="137">
-              <td data-hrv="138">The commander's ghost (faded copy in the command zone)</td>
-              <td data-hrv="139">Not needed: furniture the new canvas draws</td>
-              <td data-hrv="140">
-                <select data-hrv="141" name="q3-7"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
-              </td>
-            </tr>
-            <tr data-hrv="142">
-              <td data-hrv="143">Deck titles per seat</td>
-              <td data-hrv="144">Unsure: a seat's name, or a player's?</td>
-              <td data-hrv="145">
-                <select data-hrv="146" name="q3-8"><option>agree</option><option>gap</option><option>not needed</option><option selected>later</option></select>
-              </td>
-            </tr>
-            <tr data-hrv="147">
-              <td data-hrv="148">Arrows pointing at cards</td>
-              <td data-hrv="149">Unsure: table state, or doodle?</td>
-              <td data-hrv="150">
-                <select data-hrv="151" name="q3-9"><option>agree</option><option>gap</option><option>not needed</option><option selected>later</option></select>
-              </td>
-            </tr>
-            <tr data-hrv="152">
-              <td data-hrv="153">Playmat pictures</td>
-              <td data-hrv="154">Not needed: furniture</td>
-              <td data-hrv="155">
-                <select data-hrv="156" name="q3-10"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
-              </td>
-            </tr>
-            <tr data-hrv="157">
-              <td data-hrv="158">tldraw's document, page, camera, pointer records</td>
-              <td data-hrv="159">Not needed</td>
-              <td data-hrv="160">
-                <select data-hrv="161" name="q3-11"><option>agree</option><option>gap</option><option selected>not needed</option><option>later</option></select>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <p data-hrv="176" class="rec">My recommendation: yes.</p>
+        <p data-hrv="177">
+          <label><input data-hrv="178" type="radio" name="q4" value="yes"> Yes, start it</label> <label><input data-hrv="179" type="radio" name="q4" value="wait"> Wait</label>
+        </p>
+        <p data-hrv="180">
+          <textarea data-hrv="181" name="q4-notes" rows="2" cols="60" placeholder="Notes"></textarea>
+        </p>
       </div>
     </section>
     <p data-hrv="162" class="sub">
