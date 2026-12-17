@@ -29,24 +29,21 @@ What players at different computers need from one shared table. Each says what c
 7. **An out-of-date client is refused cleanly.** It's told to reload, and the table isn't touched.
 8. **No flicker.** A client never shows something back in an old state and then forward again.
 
-Not sync's job, so not here: what a peek shows (the UI hides it; a client may hold the face), and
-whether a player sees their own action before the server answers.
-
 tldraw fails some of these (`FINDINGS.md`). It can't meet 6: it has no actions, only record
 changes. Those checks start as known failures, and the replacement has to pass them.
 
 ## Which oracle checks which objective
 
-| Objective                   | Checked by                                    | Against tldraw today                                    |
-| --------------------------- | --------------------------------------------- | ------------------------------------------------------- |
-| 1 · Joining shows the table | nothing yet                                   | Fails: a reload can mount an empty table (pinned)       |
-| 2 · Everyone hears          | Reference model; the Spine check              | Fails on a reloaded tab's stolen push_result (pinned)   |
-| 3 · One table               | Convergence; metamorphic relations            | Passes, apart from pinned findings                      |
-| 4 · Disconnection heals     | Convergence after reconnect; metamorphic      | Fails: stale connections take sessions (pinned)         |
-| 5 · Presence                | Presence                                      | A gone player's presence passes; seeing cursors unchecked |
-| 6 · The Spine hears         | nothing yet (step E: a fake Spine)            | Can't: only `card.returned` crosses                     |
-| 7 · Out-of-date refused     | nothing yet                                   | —                                                       |
-| 8 · No flicker              | No flicker                                    | Fails on a reconnect that drops a waiting write (pinned) |
+| Objective                   | Checked by                               | Against tldraw today                                      |
+| --------------------------- | ---------------------------------------- | --------------------------------------------------------- |
+| 1 · Joining shows the table | nothing yet                              | Fails: a reload can mount an empty table (pinned)         |
+| 2 · Everyone hears          | Reference model; the Spine check         | Fails on a reloaded tab's stolen push_result (pinned)     |
+| 3 · One table               | Convergence; metamorphic relations       | Passes, apart from pinned findings                        |
+| 4 · Disconnection heals     | Convergence after reconnect; metamorphic | Fails: stale connections take sessions (pinned)           |
+| 5 · Presence                | Presence                                 | A gone player's presence passes; seeing cursors unchecked |
+| 6 · The Spine hears         | nothing yet (step E: a fake Spine)       | Can't: only `card.returned` crosses                       |
+| 7 · Out-of-date refused     | nothing yet                              | —                                                         |
+| 8 · No flicker              | No flicker                               | Fails on a reconnect that drops a waiting write (pinned)  |
 
 The join check and the refusal check are small: a tab's first loaded table equals the server's;
 an out-of-date client gets a reload message and the table is unchanged.
@@ -97,7 +94,7 @@ flowchart LR
   nc --> O
 ```
 
-Persistence waits until later: a restart still forgets every table.
+Persistence waits until later: a restart forgets every table.
 
 ## Do we need a full distributed system to test this?
 
@@ -140,7 +137,7 @@ flowchart TB
 
 Real `ws` sockets come in only at the top tier (below), to prove the adapter wires up.
 
-Determinism needed no seam in production code. tldraw draws ids from `crypto` through nanoid, not
+Determinism takes no seam in production code. tldraw draws ids from `crypto` through nanoid, not
 `Math.random`; its own `mockUniqueId` pins them. Vitest fake timers cover the timers and `Date`.
 `simulation.ts` owns all of it.
 
@@ -161,9 +158,9 @@ names them.
 
 Shrunk traces read like a game: "ann drags a card, disconnects, reloads."
 
-**tldraw's adapter keeps a wire layer:** arbitrary pushes of puts, patches, and removes, odd
-shapes of pushes, record types we don't use. That's how the harness found tldraw's edges, and it
-stays inside that adapter. It doesn't carry over; the new canvas has no records to put.
+**tldraw's adapter has a wire layer:** arbitrary pushes of puts, patches, and removes, odd
+shapes of pushes, record types we don't use. That's how the harness finds tldraw's edges, and it
+lives inside that adapter. It doesn't carry over; the new canvas has no records to put.
 
 fast-check shrinks a failing 400-step run down to the 6 steps that matter. That shrunk trace
 is the gift.
@@ -211,8 +208,7 @@ one. Each session's removal is reported once.
 ### No flicker (objective 8)
 
 Checked after every step, not only at quiesce. A client's view of a card goes back to a value it
-showed before, then forward again, with no action in between: that's a flicker. One check, where
-O5 in the code has three (time travel, resurrection, echo regression).
+showed before, then forward again, with no action in between: that's a flicker.
 
 ### The Spine hears (objective 6)
 
@@ -228,19 +224,19 @@ The two small checks above.
 A harness that never fails proves nothing. Keep a gallery of deliberately broken adapters, and
 require each one to fail with a shrunk trace:
 
-| Evil server                                    | Should be caught by        |
-| ---------------------------------------------- | -------------------------- |
-| Drops every 50th action silently               | Convergence, reference     |
-| Applies stale actions without rebasing         | Convergence                |
-| Applies server actions without telling clients | Convergence, reference     |
-| Resends a stale table on reconnect             | Convergence                |
-| Hands a session to its oldest connection       | Convergence                |
-| Sends a joining client an empty table first    | Join                       |
-| Keeps presence after a session is pruned       | Presence                   |
-| Sends an action back to its sender as news     | No flicker                 |
-| Drops the Spine event on reconnect             | The Spine hears            |
-| Never tells the Spine about server actions     | The Spine hears            |
-| Accepts an out-of-date client                  | Refusal                    |
+| Evil server                                    | Should be caught by    |
+| ---------------------------------------------- | ---------------------- |
+| Drops every 50th action silently               | Convergence, reference |
+| Applies stale actions without rebasing         | Convergence            |
+| Applies server actions without telling clients | Convergence, reference |
+| Resends a stale table on reconnect             | Convergence            |
+| Hands a session to its oldest connection       | Convergence            |
+| Sends a joining client an empty table first    | Join                   |
+| Keeps presence after a session is pruned       | Presence               |
+| Sends an action back to its sender as news     | No flicker             |
+| Drops the Spine event on reconnect             | The Spine hears        |
+| Never tells the Spine about server actions     | The Spine hears        |
+| Accepts an out-of-date client                  | Refusal                |
 
 This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.
 
@@ -283,7 +279,7 @@ prod with.
 
 ## If the replacement's server is in another language
 
-The client is ours now, in TypeScript, so the harness stays TypeScript. The oracles don't
+The client is ours, in TypeScript, so the harness stays TypeScript. The oracles don't
 change: they read what clients see. What changes is everything that assumed the server lives in
 our process.
 

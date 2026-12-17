@@ -18,10 +18,6 @@ import { playedCardId, zoneId } from "./tableSetting";
  *   cy goes away, the server hears 2161ms late · (the end: everyone comes back, ann's tab is
  *   stranded, and after a few seconds ann reloads it)
  *
- * Replay it in the hunt:
- *   SYNC_REPLAY='{"seed":1135864168,"path":"298:0:3:4:8:9:13:14:4:13:15:15:17:15:15:14:14:14:14:14:17:14:14:15:17:16:17:17:16:16:16:17:16:17","replayPath":"CADAFAIACACAjA/////F:VV9D"}'
- * (it needs `forgiveStuckTabs` off to fail, as it was when caught).
- *
  * What happens: ann moves a card while her network is down. Her network comes back, drops, and
  * comes back; her connections race, and the server hands her session to a stale socket. Her tab's
  * socket is open, so it looks online, but its connect reply went to the stale socket and it waits
@@ -80,14 +76,11 @@ it("cards-jump-to-entry-position: a tab stranded without knowing it loses its pl
 });
 
 /**
- * Another path, caught by the card-jump hunt, browser batching. Shrunk trace:
+ * Another path, caught by a generated run with browser batching. Shrunk trace:
  *
  *   ann goes away · ann comes back · bo's card0 goes back to its library ·
  *   ann drags bo's card0 to its graveyard · advance 5000ms · (the end: ann's Editor has
  *   crashed, ann reloads)
- *
- * It failed the hunt until O5 forgave crashed tabs. The replay:
- *   SYNC_REPLAY='{"seed":1700115996,"path":"11:0:4:8:17:8:9:10:10","replayPath":"CBCCDBDACBEGEA3:VVF"}'
  *
  * What happens: the removal hasn't reached ann's tab when she grabs bo's card0, and the pointer
  * lands on card1, which lies on top of it. The card that moves is card1. When the removal lands,
@@ -128,7 +121,7 @@ it("cards-jump-to-entry-position: a crashed Editor sends nothing more, so a solo
 });
 
 /**
- * A flicker, caught by the prod-shaped hunt. Shrunk trace:
+ * A flicker, caught by a generated run. Shrunk trace:
  *
  *   everyone's network drops · ann drags ann's card0 along 1 point to +0,-18 ·
  *   everyone's network comes back · advance 16ms

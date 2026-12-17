@@ -125,7 +125,7 @@ describe.each<Batching>(["browser", "test"])("tldraw loses a revert made offline
   });
 });
 
-/** Found by O5 in the card-jump hunt, with an Editor; reproduced headless. Needs racing connections. */
+/** Found by O5 in a generated run with an Editor; reproduced headless. Needs racing connections. */
 describe("tldraw sync quirks, racing connections", () => {
   let sim: Simulation;
   let table: SimulatedTable;

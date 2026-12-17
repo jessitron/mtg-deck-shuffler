@@ -9,20 +9,19 @@ open questions are in `REPORT.md`.
 ### The server trusts the session id the client sends
 
 `server.ts` takes `sessionId` from the client's query string, and tldraw's `TLSocketRoom` lets
-whichever socket connected last under an id own the session. That combination has two known
-faces. A fix waits until the harness has had its shot at card-jump (yak
-`session-id-trust`).
+whichever socket connected last under an id own the session. That combination has these
+faces. The fix is yak `session-id-trust`.
 
 1. **A late close kills a reconnected session.** A client reconnects under the same session id.
    The old socket's close arrives after the new connect. tldraw replaces the session but leaves
-   its listeners on the old socket, so the late close cancels the *new*, live session. About 5 s
+   its listeners on the old socket, so the late close cancels the _new_, live session. About 5 s
    later it's removed and `onSessionRemoved` fires. Replacing a session doesn't close the old
    socket either. (`tldrawSyncTable.test.ts`)
 2. **A stale connection takes the session.** A tab reloads while its link jitters. Its older
    connection reaches the server after its newer one, and the server hands the session to the
    stale socket. The live client's connect reply goes to the dead socket. tldraw's client has no
    timeout waiting for a connect reply, so it waits forever: offline for good. Shrunk trace:
-   *ann's link takes 56 ms ± 14; ann reloads the tab ×3.* (`tldrawSyncQuirks.test.ts`;
+   _ann's link takes 56 ms ± 14; ann reloads the tab ×3._ (`tldrawSyncQuirks.test.ts`;
    `network.ts` option `opensRace` reaches it, off by default.)
 3. **A reloaded tab receives its dead predecessor's push_result.** A tab reloads under the same
    session id while the old tab's push is in flight. The server applies the old push and sends
@@ -39,18 +38,17 @@ faces. A fix waits until the harness has had its shot at card-jump (yak
    stale socket. It hears nothing for 10–20 s, until tldraw's health check redials, and shows
    a pruned session's presence meanwhile. (`tldrawSyncQuirks.test.ts`)
 
-### Caught: three paths to `cards-jump-to-entry-position`
+### Three paths that put a card back where it arrived
 
-All pinned in `cardsJumpToEntryPosition.test.ts`, which passes while the bugs live. **None is
-proven to be the prod path:** the one occurrence still in Honeycomb (below) fits none cleanly.
+All pinned in `cardsJumpToEntryPosition.test.ts`, which passes while the bugs live.
 
 **1. A stranded tab, then a reload.** Face 2 above. Ann's reconnects race and the server hands
 her session to a stale socket. Her tab looks online but waits forever for a connect reply; her
 moves stay speculative and are never sent. She reloads, and the cards she moved are back where
 they landed on the Stack. No "card moved by remote change" span, because a reload is a fresh
-load. The `session-id-trust` fix should turn this test red. Shrunk trace: *ann goes away; ann
+load. The `session-id-trust` fix should turn this test red. Shrunk trace: _ann goes away; ann
 picks up card0; ann's link becomes 20 ms ± 5; ann drags 1 point; ann comes back; ann goes away;
-cy goes away, and the server hears it 2161 ms late; ann's tab is stranded, and she reloads it.*
+cy goes away, and the server hears it 2161 ms late; ann's tab is stranded, and she reloads it._
 
 **2. A crashed Editor, then a reload.** Ann grabs a card just as the server removes it (returned
 to its library); the drag-and-drop timer throws (Editor crash below). The crash marks the store
@@ -63,28 +61,7 @@ write (`onTranslateEnd` nudging the card on top) waits for the next frame, and t
 lands first. `didReconnect` puts the store back as the server has it and re-applies the changes
 the sync client holds, which leave out the waiting write. The card snaps back to where it
 arrived, then returns when the server acknowledges the write: one round trip, tens of
-milliseconds. Prod-shaped, but too brief for a player to report as cards returning to the
-Stack, unless something keeps the write from being acknowledged.
-
-A hunt shaped like prod (the whole table drops at once, outages past the idle prune) found an
-echo regression on a removed card's `meta.zone` after two quick drops. Not pinned; the hunt is
-deleted, and its generators (`commanderMoves`, `cardsComeAndGo`, `EveryoneDrops`) wait for step C
-of `PLAN.md`.
-
-#### Against prod: the 2026-12-07 "stack glitch" doesn't fit
-
-The older incidents are past Honeycomb retention. The one left, a diagnostic report "stack
-glitch" at 2026-12-07 04:40:43Z on table `dog10-2d5e6947`, differs from the harness path:
-
-- **Both** tabs dropped within 5 s of each other, twice, and the server pruned both sessions in
-  one tick. That looks like a shared network or ingress hiccup, not one player's link.
-- Each tab's second reconnect arrived while its old session was still registered
-  (`sessions_before 2`): the precondition for faces 1 and 2. `ws connect` carries no session id,
-  so the race can't be proven.
-- No tab reloaded and no tab got stranded; moves flowed both ways afterwards.
-- One player's offline moves reached the other tab with no "card moved by remote change" span.
-  Atraxa later turned up at a new position nobody saw arrive, maybe through a full-store reset on
-  reconnect, which the `updated` listener doesn't see.
+milliseconds.
 
 ### tldraw's client loses changes it squashes away
 
@@ -103,7 +80,7 @@ All pinned in `tldrawSyncQuirks.test.ts`; each leaves a client wrong for good or
    reply overwrites her copy, and her put goes out afterwards as a fresh add. The server
    rebases it; undoing the speculative add removes the record on ann's side, and the rebase
    patch has nothing to land on. Ann lacks the record for good. Browser batching only.
-   `didReconnect` is the research note's old suspect, and this path needs no reload. Generated
+   This path needs no reload. Generated
    offline edits flush at once, so the properties leave this case to its pinned test.
 
 4. **A record moved offline after the server removed it comes back.** Its move waits out the
@@ -142,8 +119,7 @@ them either: both see the record missing, and both put it.
 
 At risk: `addCommanderDamageCounters` (`if (store.get(firstId)) return;` and
 `target.damageCounterCount++`) and `ensureStackDrawn`. They're safe only while their callers
-await one write before the next. Nobody has audited the callers; a replacement should serialize
-writes per table instead.
+await one write before the next.
 
 ## How tldraw's server behaves
 
@@ -210,8 +186,8 @@ passes the harness as long as drop and reorder stay pinned tests, not properties
 - **A reload's grace starts at the connect reply.** O5 lets a reload lose a write made in its
   last 3 s over a working network. For a write made offline, the 3 s start when the tab could
   send it: at its connect reply, not at the write. A tab waiting on a reply the server sent to a
-  stale socket isn't reconnecting, so its clock runs, and card-jump path 1 still counts. The
-  pinned card-jump tests wait those 3 s before reloading.
+  stale socket isn't reconnecting, so its clock runs, and path 1 of a card going back where it
+  arrived counts. Its pinned tests wait those 3 s before reloading.
 - **"Are you idle?" reads a private tldraw field**: the client's sync frame queue. A client alone
   at the table syncs once a second, not every frame.
 

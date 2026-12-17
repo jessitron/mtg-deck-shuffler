@@ -111,7 +111,7 @@ export interface SimulatedTableOptions {
   /**
    * Treat a tab that isn't connected to the table as visibly offline, even when it's stuck waiting
    * for a connect reply that will never come. That stuck tab is how cards jump home
-   * (`cardsJumpToEntryPosition.test.ts`); turn this on to hunt past it.
+   * (`cardsJumpToEntryPosition.test.ts`); turn this on to look past it.
    */
   forgiveStuckTabs?: boolean;
 }
