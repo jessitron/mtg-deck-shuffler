@@ -40,7 +40,7 @@ changes. Those checks start as known failures, and the replacement has to pass t
 | 2 · Everyone hears          | Reference model; the Spine check         | Fails on a reloaded tab's stolen push_result (pinned)     |
 | 3 · One table               | Convergence; metamorphic relations       | Passes, apart from pinned findings                        |
 | 4 · Disconnection heals     | Convergence after reconnect; metamorphic | Fails: stale connections take sessions (pinned)           |
-| 5 · Presence                | Presence                                 | A gone player's presence passes; seeing cursors unchecked |
+| 5 · Presence                | Presence                                 | Passes                                                    |
 | 6 · The Spine hears         | nothing yet (step E: a fake Spine)       | Can't: only `card.returned` crosses                       |
 | 7 · Out-of-date refused     | nothing yet                              | —                                                         |
 | 8 · No flicker              | No flicker                               | Fails on a reconnect that drops a waiting write (pinned)  |
@@ -70,7 +70,7 @@ actions. The harness drives a table through an adapter that offers both faces:
 
 tldraw's adapter compiles actions down to Editor calls and `updateStore` transactions. The
 replacement's adapter passes them through. Each adapter projects what it holds to a domain
-`TableState` (step B), and the oracles read only that.
+`TableState` (`tableState.ts`), and the oracles read only that.
 
 ```mermaid
 flowchart LR
@@ -202,13 +202,15 @@ These need no knowledge of the correct answer. They're the strongest oracles for
 
 ### Presence (objective 5)
 
-Once quiet, every client sees the cursor of every other connected player, and none of a gone
-one. Each session's removal is reported once.
+Once quiet, every client sees the cursor of every other connected player sharing one, and none
+of a gone one. Each session's removal is reported once.
 
 ### No flicker (objective 8)
 
 Checked after every step, not only at quiesce. A client's view of a card goes back to a value it
-showed before, then forward again, with no action in between: that's a flicker.
+showed before, then forward again, with no action in between: that's a flicker. To a client, an
+action is its player's, or news of another's from the server; an acknowledgment of its own
+action is no news.
 
 ### The Spine hears (objective 6)
 

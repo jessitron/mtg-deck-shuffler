@@ -61,7 +61,7 @@ write (`onTranslateEnd` nudging the card on top) waits for the next frame, and t
 lands first. `didReconnect` puts the store back as the server has it and re-applies the changes
 the sync client holds, which leave out the waiting write. The card snaps back to where it
 arrived, then returns when the server acknowledges the write: one round trip, tens of
-milliseconds.
+milliseconds. O5 sets this flicker aside as pinned.
 
 ### tldraw's client loses changes it squashes away
 
@@ -106,7 +106,9 @@ Another player's change can crash your Editor, which in a browser means tldraw's
 
 Ann deletes a shape, and before the server acknowledges it, a binding to that shape arrives.
 During the rebase, the Editor's delete side effect removes the binding locally, and that change
-is never pushed. The server and the other players keep the binding; ann never converges.
+is never pushed. The server and the other players keep the binding; ann never converges. In
+the pinned test neither end of the binding is on the table, so the domain view has no place for
+it and O1 can't see it; the test reads records.
 Generated runs with an Editor leave bindings out until this is settled. We don't use bindings
 today.
 
@@ -179,15 +181,13 @@ passes the harness as long as drop and reorder stay pinned tests, not properties
   one timer turn after load, and animation frames on the simulated clock.
 - **An Editor puts clock time on the wire:** presence `lastActivityTimestamp`. Determinism holds
   for clock readings measured from the run's start.
-- **O5 counts a tab's own write twice**: once locally, once when the server commits it. Without
-  that, a tab that briefly loses its own write and gets it back reads as time travel. The cost:
-  O5 can miss one flicker back to a value the tab wrote itself, which is how the lost revert
-  slips past it. Its own test pins that one.
-- **A reload's grace starts at the connect reply.** O5 lets a reload lose a write made in its
-  last 3 s over a working network. For a write made offline, the 3 s start when the tab could
-  send it: at its connect reply, not at the write. A tab waiting on a reply the server sent to a
-  stale socket isn't reconnecting, so its clock runs, and path 1 of a card going back where it
-  arrived counts. Its pinned tests wait those 3 s before reloading.
+- **O5 learns of other players' actions from frames.** To a tab, an action is its user's write
+  or news: a frame that carries a patch, a rebase, or a connect reply with changes to the table.
+  An acknowledgment of its own write isn't news, and neither is presence. That reads tldraw's
+  wire format; a replacement's adapter says what news looks like on its wire.
+- **O5 reads each tab after every step.** A change made and undone inside one step goes unseen.
+  A test that needs a tab's view right after its user's write reads the tabs then, as path 3's
+  test does after the drop.
 - **"Are you idle?" reads a private tldraw field**: the client's sync frame queue. A client alone
   at the table syncs once a second, not every frame.
 

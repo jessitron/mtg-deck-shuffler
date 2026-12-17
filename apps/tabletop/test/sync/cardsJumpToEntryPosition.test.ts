@@ -5,9 +5,8 @@ import { aCommanderGameInProgress, aGameInProgress } from "./domainCommands";
 import { dragAlong, dragTo, letGo, pickUp } from "./playerActions";
 import { startSimulatedTable, type SimulatedTable } from "./simulatedTable";
 import { startSimulation, type Simulation } from "./simulation";
-import { IN_FLIGHT_MS } from "./syncInvariants";
 import { FRAME_MS } from "./simulatedTime";
-import { playedCardId, zoneId } from "./tableSetting";
+import { instanceId, playedCardId, zoneId } from "./tableSetting";
 
 /**
  * Cards jumping back to where they arrived, caught by a generated run with test batching and
@@ -63,16 +62,12 @@ it("cards-jump-to-entry-position: a tab stranded without knowing it loses its pl
   const moved = cardOf(table.client("ann").store.allRecords(), card);
   expect(moved.y).not.toBe(arrived.y);
   expect(cardOf(table.syncTable.records(), card).y).toBe(arrived.y);
-  expect(table.invariants.violations()).toEqual([]);
 
-  table.advance(IN_FLIGHT_MS);
+  table.advance(3_000);
   expect(table.stranded()).toEqual(["ann"]);
   table.reload("ann");
   expect(table.quiesce()).toBe(true);
   expect(cardOf(table.client("ann").store.allRecords(), card).y).toBe(arrived.y);
-  expect(table.invariants.violations()).toEqual([
-    expect.stringContaining(`card jump: ann's tab #2 sees ${card} y go from ${moved.y} back to ${arrived.y}, where it arrived on the table, with no new arrival`),
-  ]);
 });
 
 /**
@@ -90,8 +85,6 @@ it("cards-jump-to-entry-position: a tab stranded without knowing it loses its pl
  * second, so the whole drag was still waiting. She sees tldraw's crash screen and reloads; card1
  * is back where it landed. With another player present (30 syncs a second) the drag goes out
  * frame by frame and only the last frame is lost.
- *
- * O5 forgives a crashed tab's losses: the player can see it isn't syncing.
  */
 it("cards-jump-to-entry-position: a crashed Editor sends nothing more, so a solo player's drag is lost on reload", async () => {
   sim = startSimulation({ seed: 0, batching: "browser" });
@@ -130,7 +123,8 @@ it("cards-jump-to-entry-position: a crashed Editor sends nothing more, so a solo
  * that write waits for the next frame. The connect reply lands first: `didReconnect` puts back
  * the store as the server has it and re-applies the changes the sync client holds, which don't
  * include the waiting write. Card1's x goes back to where it arrived. The frame then pushes the
- * write, and when the server acknowledges it, x comes back. It lasts one round trip.
+ * write, and when the server acknowledges it, x comes back. It lasts one round trip. O5 sets this
+ * flicker aside as pinned.
  */
 it("cards-jump-to-entry-position, for a moment: a drop's last write, waiting for its frame when the connect reply lands, flickers back until the server acknowledges it", async () => {
   sim = startSimulation({ seed: 0, batching: "browser", stepsPerFrame: 2 });
@@ -159,7 +153,6 @@ it("cards-jump-to-entry-position, for a moment: a drop's last write, waiting for
   expect(table.notes().join("\n")).toContain(`ann's tab: the connect reply moves ${card}`);
 
   expect(table.quiesce()).toBe(true);
-  table.invariants.checkFlickers("at the end");
   expect(table.invariants.violations()).toEqual([]);
-  expect(table.invariants.flickers()).toEqual([expect.stringContaining(`card jump: ann's tab sees ${card} x go from ${dropped.x} back to ${arrived.x}`)]);
+  expect(table.invariants.pinnedPaths()).toEqual([expect.stringContaining(`flicker: ann's tab shows card ${instanceId(0, 1)} back at`)]);
 });

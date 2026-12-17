@@ -1,9 +1,9 @@
-import { isDeepStrictEqual } from "node:util";
 import { applyObjectDiff, JsonChunkAssembler, RecordOpType, type NetworkDiff, type TLPushRequest, type TLSocketServerSentDataEvent } from "@tldraw/sync-core";
 import type { TLRecord } from "@tldraw/tlschema";
 import type { SyncTable } from "../../src/server/syncTable";
 import type { Connection, WireObserver } from "./network";
 import type { ServerWrite } from "./serverWrite";
+import { differingEntities, projectRecords } from "./tableState";
 
 type Records = Map<string, TLRecord>;
 
@@ -64,17 +64,14 @@ export function applyServerWritesTo(records: Records, writes: readonly ServerWri
 
 const toRecords = (records: TLRecord[]): Records => new Map(records.map((r) => [r.id, r]));
 const only = (records: Records, ids: Iterable<string>): Records => new Map([...ids].flatMap((id) => (records.has(id) ? [[id, records.get(id)!] as const] : [])));
-const same = (a: Records, b: Records) => isDeepStrictEqual(Object.fromEntries(a), Object.fromEntries(b));
-
-function differingIds(a: Records, b: Records): string[] {
-  const ids = new Set([...a.keys(), ...b.keys()]);
-  return [...ids].filter((id) => !isDeepStrictEqual(a.get(id), b.get(id)));
-}
+/** Where two sets of records show a different table. */
+const differing = (a: Records, b: Records) => differingEntities(projectRecords(a.values()), projectRecords(b.values()));
+const same = (a: Records, b: Records) => differing(a, b).length === 0;
 
 /**
  * O2. A plain map of records that follows the server's commits in server order: each push the
  * server handled, applied with the reference semantics or ignored, and each awaited server write.
- * After every push it must equal the server, every acknowledgment must agree with what the
+ * After every push it must show the server's table (`tableState.ts`), every acknowledgment must agree with what the
  * server did, and nothing else may change the server's records.
  */
 export interface ReferenceModel {
@@ -104,7 +101,7 @@ export function startReferenceModel(table: SyncTable): ReferenceModel {
     else if (same(server, model)) outcome = "ignored";
     else {
       found.push(
-        `push ${sessionId}#${push.clientClock}: the server's records are neither the push applied nor ignored; differing from applied: ${differingIds(server, applied).join(", ")}`
+        `push ${sessionId}#${push.clientClock}: the server's records are neither the push applied nor ignored; differing from applied: ${differing(server, applied).join(", ")}`
       );
       outcome = "applied";
     }
@@ -163,10 +160,8 @@ export function startReferenceModel(table: SyncTable): ReferenceModel {
     },
     checkTable(when) {
       const server = toRecords(table.records());
-      if (!same(server, model)) {
-        found.push(`${when}: the server's records changed with no push or server write to explain it: ${differingIds(server, model).join(", ")}`);
-        model = server;
-      }
+      if (!same(server, model)) found.push(`${when}: the server's table changed with no push or server write to explain it: ${differing(server, model).join(", ")}`);
+      model = server;
     },
     violations: () => [...found],
     records: () => new Map(model),

@@ -1,6 +1,8 @@
 import type { TLPersistentClientSocket } from "@tldraw/sync-core";
 import type { TLRecord } from "@tldraw/tlschema";
+import { isDeepStrictEqual } from "node:util";
 import type { TableClient } from "./simulatedTable";
+import { entityKeysOf } from "./tableState";
 
 /** `useCardArrivalSpans`' settle window. */
 const SETTLE_MS = 300;
@@ -11,8 +13,8 @@ export interface TabTelemetryOptions {
   socket: TLPersistentClientSocket;
   note(line: string): void;
   count(what: string): void;
-  /** The connect reply removed records this tab had a write to waiting for its next frame. */
-  removedWaitingWrites(ids: string[]): void;
+  /** The connect reply overwrote writes this tab had waiting for its next frame, to these entities of the table; `removed` when it removed their records. */
+  overwroteWaitingWrites(entities: string[], removed: boolean): void;
 }
 
 type Position = { x: number; y: number };
@@ -39,9 +41,9 @@ const waitingWrites = (client: TableClient) =>
  * And what no span shows: a connect reply that moves a card in this tab (`didReconnect`
  * rewrites the store in one transaction). The trace marks each one, with whether the
  * remote-change listener saw it; and each one that removes a record while the tab's write to it
- * waits for a frame.
+ * waits for a frame, or changes it.
  */
-export function watchTabTelemetry({ name, client, socket, note, count, removedWaitingWrites }: TabTelemetryOptions): () => void {
+export function watchTabTelemetry({ name, client, socket, note, count, overwroteWaitingWrites }: TabTelemetryOptions): () => void {
   const settling = new Map<string, { before: Position; after: Position; timer: ReturnType<typeof setTimeout> }>();
 
   const unlisten = client.store.listen(
@@ -77,13 +79,17 @@ export function watchTabTelemetry({ name, client, socket, note, count, removedWa
   sync.didReconnect = (event: unknown) => {
     const before = cardPositions(client.store.allRecords());
     const waiting = waitingWrites(client);
+    const records = client.store.allRecords();
+    const was = new Map(records.filter((r) => waiting.has(r.id)).map((r) => [r.id as string, r]));
     didReconnect.call(client.sync, event);
     const removed = [...waiting].filter((id) => !client.store.has(id as never));
+    const changed = [...waiting].filter((id) => client.store.has(id as never) && !isDeepStrictEqual(was.get(id), client.store.get(id as never)));
     if (removed.length) {
       count("connect reply removed a record with a write waiting");
       note(`  ${name}'s tab: the connect reply removes ${removed.join(", ")}, while the tab's write to it waits for a frame`);
-      removedWaitingWrites(removed);
+      overwroteWaitingWrites(entityKeysOf(records, removed), true);
     }
+    if (changed.length) overwroteWaitingWrites(entityKeysOf(records, changed), false);
     const after = cardPositions(client.store.allRecords());
     for (const [id, p] of after) {
       const was = before.get(id);

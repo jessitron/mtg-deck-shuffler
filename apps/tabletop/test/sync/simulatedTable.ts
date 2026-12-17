@@ -1,5 +1,4 @@
-import { isDeepStrictEqual } from "node:util";
-import { InstancePresenceRecordType, type TLRecord } from "@tldraw/tlschema";
+import { InstancePresenceRecordType } from "@tldraw/tlschema";
 import { tldrawSyncTable, type SyncTable, type SyncTableOptions } from "../../src/server/syncTable";
 import { tableSchema } from "../../src/server/tableSchema";
 import { startClientEndpoint, type ClientEndpoint } from "./clientEndpoint";
@@ -9,8 +8,9 @@ import { startNetwork, type Frame, type SimulatedNetwork } from "./network";
 import { startReferenceModel, type ReferenceModel } from "./referenceModel";
 import { pointAt } from "./playerActions";
 import { applyServerWrites, type ServerWrite } from "./serverWrite";
-import { changedPairs, startSyncInvariants, type SyncInvariants } from "./syncInvariants";
+import { startSyncInvariants, type SyncInvariants } from "./syncInvariants";
 import { FRAME_MS } from "./simulatedTime";
+import { differingEntities, projectRecords } from "./tableState";
 import { watchTabTelemetry } from "./tabTelemetry";
 import type { Simulation } from "./simulation";
 import { applyClientEdit, compileServerEdit, PAGE_ID, type ClientEdit, type ServerEdit } from "./wireOps";
@@ -27,6 +27,12 @@ interface Player {
   unwatch(): void;
 }
 
+/** The tab shares its user's cursor: it has one, and it isn't alone at the table (tldraw's "solo" mode shares none). Reads tldraw's sync client. */
+function sharesCursor(client: TableClient): boolean {
+  const sync = client.sync as unknown as { presenceState?: { get(): unknown }; presenceMode?: { get(): string } };
+  return !!sync.presenceState?.get() && sync.presenceMode?.get() !== "solo";
+}
+
 /** Steps with nothing in flight before Quiesce calls the table idle: longer than tldraw's 30 fps throttle plus the server's data debounce. */
 const QUIET_STEPS = 6;
 const QUIESCE_LIMIT_MS = 60_000;
@@ -39,18 +45,6 @@ function holdsWork(client: TableClient): boolean {
   return (client.sync as unknown as { fpsScheduler: { fpsQueue: unknown[] } }).fpsScheduler.fpsQueue.length > 0;
 }
 
-/**
- * What a tab's user changed that it hasn't heard confirmed: the sync client's speculative changes
- * (pushes in flight, and changes made offline), and changes still waiting for the store to hand
- * them to the client on the next frame. Both read private tldraw fields.
- */
-function unconfirmedChanges(client: TableClient): Array<[TLRecord | undefined, TLRecord | undefined]> {
-  const speculative = (client.sync as unknown as { speculativeChanges: Parameters<typeof changedPairs>[0] }).speculativeChanges;
-  const waiting = (client.store as unknown as { historyAccumulator: { _history: Array<{ changes: Parameters<typeof changedPairs>[0]; source: string }> } }).historyAccumulator._history;
-  return [speculative, ...waiting.filter((e) => e.source === "user").map((e) => e.changes)].flatMap(changedPairs);
-}
-
-const byId = (records: TLRecord[]) => Object.fromEntries(records.map((r) => [r.id, r]));
 const flushMicrotasks = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 /**
@@ -68,7 +62,7 @@ export interface SimulatedTable {
   readonly syncTable: SyncTable;
   readonly network: SimulatedNetwork;
   readonly model: ReferenceModel;
-  /** O5, watching every tab. */
+  /** O5, presence and no flicker, watching every tab. */
   readonly invariants: SyncInvariants;
   players(): string[];
   client(name: string): TableClient;
@@ -86,7 +80,7 @@ export interface SimulatedTable {
   advance(ms: number): void;
   /** Delivers everything deliverable and runs timers until nothing is in flight. False if it never settles. */
   quiesce(): boolean;
-  /** O1: every client that's connected holds the server's records. Returns what differs. */
+  /** O1: every client that's connected shows the server's table. Returns what differs. */
   divergence(): string[];
   /** Players whose Editor has crashed: a browser shows tldraw's crash screen, and the player reloads. O1 doesn't hold them to the server. */
   crashed(): string[];
@@ -108,15 +102,9 @@ export interface SimulatedTableOptions {
   opensRace?: boolean;
   /** The adapter under test; tldraw's by default. */
   adapter?: (options: SyncTableOptions) => SyncTable;
-  /**
-   * Treat a tab that isn't connected to the table as visibly offline, even when it's stuck waiting
-   * for a connect reply that will never come. That stuck tab is how cards jump home
-   * (`cardsJumpToEntryPosition.test.ts`); turn this on to look past it.
-   */
-  forgiveStuckTabs?: boolean;
 }
 
-export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog, opensRace, adapter = tldrawSyncTable, forgiveStuckTabs = false }: SimulatedTableOptions = {}): SimulatedTable {
+export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog, opensRace, adapter = tldrawSyncTable }: SimulatedTableOptions = {}): SimulatedTable {
   const removedSessions: string[] = [];
   const syncTable = adapter({
     schema: tableSchema,
@@ -126,7 +114,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     },
   });
   const model = startReferenceModel(syncTable);
-  const invariants: SyncInvariants = startSyncInvariants(syncTable, () => sim.time.now(), () => `${sim.time.now() - sim.startedAt}ms`);
+  const invariants: SyncInvariants = startSyncInvariants(() => `${sim.time.now() - sim.startedAt}ms`);
   const watchedTable: SyncTable = {
     ...syncTable,
     connect(sessionId, socket) {
@@ -142,7 +130,10 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
         model.observer.serverReceived?.(c, text);
         invariants.observer.serverReceived?.(c, text);
       },
-      clientReceived: model.observer.clientReceived,
+      clientReceived(c, text) {
+        model.observer.clientReceived?.(c, text);
+        invariants.observer.clientReceived?.(c, text);
+      },
     },
     frameLog,
     opensRace,
@@ -154,7 +145,6 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
   let delivered = 0;
   sim.time.afterEachStep(() => {
     delivered += network.deliverDue();
-    invariants.serverChanged();
     invariants.observeTabs();
   });
   function uncaught(error: unknown) {
@@ -186,9 +176,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       sessionId: () => endpoint.sessionId(),
       // A tab can mount on an empty store before its connect reply (tldrawSyncQuirks.test.ts); O5 starts watching at the reply.
       loaded: () => client.isLoaded() && (connectedOnce ||= client.sync.isConnectedToRoom),
-      unconfirmed: () => unconfirmedChanges(client),
-      visiblyOffline: () =>
-        endpoint.isAway() || network.isPartitioned(name) || endpoint.isReconnecting() || (client.kind === "editor" && !!client.crash()) || (forgiveStuckTabs && !client.sync.isConnectedToRoom),
+      sharesCursor: () => sharesCursor(client),
     });
     const unwatchTelemetry = watchTabTelemetry({
       name,
@@ -196,7 +184,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       socket: endpoint.socket,
       note: (line) => notes.push(`${sim.time.now() - sim.startedAt}ms ${line}`),
       count: (what) => (counts[what] = (counts[what] ?? 0) + 1),
-      removedWaitingWrites: (ids) => invariants.connectReplyRemovedWaitingWrites(name, ids),
+      overwroteWaitingWrites: (entities, removed) => invariants.connectReplyOverwroteWaitingWrites(name, entities, removed),
     });
     return {
       endpoint,
@@ -233,7 +221,6 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     await applyServerWrites(syncTable, writes).catch(() => (outcome = "refused"));
     await flushMicrotasks();
     if (outcome === "landed") model.serverWriteLanded(writes);
-    invariants.serverChanged();
     model.checkTable("after a server write");
     return outcome;
   }
@@ -306,13 +293,12 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     },
     quiesce,
     divergence() {
-      const server = byId(syncTable.records());
+      const server = projectRecords(syncTable.records());
       const found: string[] = [];
       for (const [name, p] of players) {
         if (!expectedOnline(p) || !p.client.sync.isConnectedToRoom || hasCrashed(p)) continue;
-        const mine = byId(p.client.documentRecords());
-        const ids = [...new Set([...Object.keys(server), ...Object.keys(mine)])].filter((id) => !isDeepStrictEqual(server[id], mine[id]) && !invariants.isPinned(name, id));
-        if (ids.length) found.push(`${name} differs from the server on ${ids.join(", ")}`);
+        const entities = differingEntities(server, projectRecords(p.client.documentRecords())).filter((e) => !invariants.isPinned(name, e));
+        if (entities.length) found.push(`${name} differs from the server on ${entities.join(", ")}`);
       }
       return found;
     },
