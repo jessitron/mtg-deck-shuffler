@@ -18,6 +18,20 @@ export const slotId = (slot: number) => {
   return kind === "binding" ? `binding:slot-${slot}` : `shape:slot-${slot}`;
 };
 
+/** The entity of the table's domain view (`tableState.ts`) a slot's record shows up in. A binding shows up in its arrow. */
+export const slotEntity = (slot: number) => {
+  switch (SLOTS[slot]) {
+    case "card":
+      return `card slot-${slot}`;
+    case "counter":
+      return `counter ${slotId(slot)}`;
+    case "binding":
+      return `shape ${slotId(ARROW_SLOT)}`;
+    default:
+      return `shape ${slotId(slot)}`;
+  }
+};
+
 const ARROW_SLOT = SLOTS.indexOf("arrow");
 const CARD_SLOT = SLOTS.indexOf("card");
 
