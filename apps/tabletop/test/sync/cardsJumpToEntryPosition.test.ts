@@ -32,7 +32,7 @@ const cardOf = (records: Iterable<any>, id: string) => [...records].find((r) => 
  */
 it("cards-jump-to-entry-position: a move made offline, through racing reconnects, stays put across a reload", async () => {
   sim = startSimulation({ seed: 0, batching: "test" });
-  table = startSimulatedTable(sim, { maxMessageChars: 4_096, opensRace: true });
+  table = startSimulatedTable(sim, { maxMessageChars: 4_096 });
   await aGameInProgress(table);
   const card = playedCardId(0, 1);
   const arrived = cardOf(table.syncTable.records(), card);

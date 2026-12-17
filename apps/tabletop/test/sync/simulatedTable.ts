@@ -99,12 +99,11 @@ export interface SimulatedTable {
 export interface SimulatedTableOptions {
   maxMessageChars?: number;
   frameLog?: Frame[];
-  opensRace?: boolean;
   /** The adapter under test; tldraw's by default. */
   adapter?: (options: SyncTableOptions) => SyncTable;
 }
 
-export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog, opensRace, adapter = tldrawSyncTable }: SimulatedTableOptions = {}): SimulatedTable {
+export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog, adapter = tldrawSyncTable }: SimulatedTableOptions = {}): SimulatedTable {
   const removedSessions: string[] = [];
   const syncTable = adapter({
     schema: tableSchema,
@@ -137,7 +136,6 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       },
     },
     frameLog,
-    opensRace,
   });
   const players = new Map<string, Player>();
   const logs: string[] = [];

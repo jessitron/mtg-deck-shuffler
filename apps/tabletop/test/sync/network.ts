@@ -56,7 +56,6 @@ interface Link {
   /** Each frame takes up to this much longer than the latency, drawn from the seed. Connections race; one connection stays in order. */
   jitterMs: number;
   partitioned: boolean;
-  lastOpenAt: number;
 }
 
 interface Queue {
@@ -80,13 +79,6 @@ export interface NetworkOptions {
   observer?: WireObserver;
   frameLog?: Frame[];
   defaultLatencyMs?: number;
-  /**
-   * Whether a client's later connection may reach the server before its earlier one does, or
-   * before the earlier one's last frames. Real networks allow it, rarely; tldraw then hands the
-   * session to the stale socket, or routes the stale socket's push_result to the new one (see the
-   * quirk tests). Off by default so generated runs can find other things.
-   */
-  opensRace?: boolean;
 }
 
 /**
@@ -114,7 +106,7 @@ export interface SimulatedNetwork {
   swapFrames(client: string, direction: Direction): boolean;
 }
 
-export function startNetwork(table: SyncTable, { random, now, observer = {}, frameLog, defaultLatencyMs = 0, opensRace = false }: NetworkOptions): SimulatedNetwork {
+export function startNetwork(table: SyncTable, { random, now, observer = {}, frameLog, defaultLatencyMs = 0 }: NetworkOptions): SimulatedNetwork {
   const links = new Map<string, Link>();
   const connections: ConnectionState[] = [];
   let nextId = 1;
@@ -123,7 +115,7 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
   const linkOf = (client: string) => {
     let link = links.get(client);
     if (!link) {
-      link = { latencyMs: defaultLatencyMs, jitterMs: 0, partitioned: false, lastOpenAt: 0 };
+      link = { latencyMs: defaultLatencyMs, jitterMs: 0, partitioned: false };
       links.set(client, link);
     }
     return link;
@@ -133,11 +125,7 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
     const link = linkOf(queue.connection.client);
     const last = queue.items.at(-1)?.deliverAt ?? 0;
     const jitter = link.jitterMs ? Math.floor(random() * (link.jitterMs + 1)) : 0;
-    let deliverAt = Math.max(now() + link.latencyMs + jitter + lateBy, last);
-    if (envelope.kind === "open" && queue.direction === "client→server" && !opensRace) {
-      const earlier = connections.filter((c) => c.client === queue.connection.client && c !== queue.connection).flatMap((c) => c.toServer.items.filter((i) => i.envelope.kind === "frame").map((i) => i.deliverAt));
-      deliverAt = link.lastOpenAt = Math.max(deliverAt, link.lastOpenAt, ...earlier);
-    }
+    const deliverAt = Math.max(now() + link.latencyMs + jitter + lateBy, last);
     queue.items.push({ envelope, deliverAt, sentAt: sent++ });
   }
 

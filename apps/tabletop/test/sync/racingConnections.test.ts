@@ -23,7 +23,7 @@ const x = (records: Iterable<any>, slot: number) => [...records].find((r) => r.i
 describe.each<Batching>(["browser", "test"])("racing connections, %s batching", (batching) => {
   it("a tab reloaded while its link jitters is online once the table is quiet, though an older connection reaches the server last", () => {
     sim = startSimulation({ seed: 0, batching });
-    table = startSimulatedTable(sim, { opensRace: true });
+    table = startSimulatedTable(sim);
     for (const n of ["ann", "bo", "cy"]) table.join(n);
     expect(table.quiesce()).toBe(true);
 
@@ -41,7 +41,7 @@ describe.each<Batching>(["browser", "test"])("racing connections, %s batching", 
 describe("racing connections, test batching", () => {
   it("a reloaded tab never shows an empty table, though its predecessor's connection closes late", async () => {
     sim = startSimulation({ seed: 0, batching: "test" });
-    table = startSimulatedTable(sim, { opensRace: true });
+    table = startSimulatedTable(sim);
     for (const n of ["ann", "bo"]) table.join(n);
     expect(table.quiesce()).toBe(true);
     await table.serverWrite([{ op: "put", slot: 0, variant: 1 }]);
@@ -68,7 +68,7 @@ describe("racing connections, test batching", () => {
 
   it("a tab whose stale connection reaches the server after its live one hears every move and sends its own", async () => {
     sim = startSimulation({ seed: 0, batching: "test" });
-    table = startSimulatedTable(sim, { opensRace: true });
+    table = startSimulatedTable(sim);
     for (const n of ["ann", "bo"]) table.join(n);
     expect(table.quiesce()).toBe(true);
     await table.serverWrite([{ op: "put", slot: 0, variant: 1 }, { op: "put", slot: 1, variant: 1 }]);
@@ -99,7 +99,7 @@ describe("racing connections, test batching", () => {
 
   it("a tab reloaded while its predecessor's push is in flight sends its own write, and the table keeps it", async () => {
     sim = startSimulation({ seed: 0, batching: "test" });
-    table = startSimulatedTable(sim, { opensRace: true });
+    table = startSimulatedTable(sim);
     for (const n of ["ann", "bo", "cy"]) table.join(n);
     expect(table.quiesce()).toBe(true);
     await table.serverWrite([{ op: "put", slot: 0, variant: 1 }]);
