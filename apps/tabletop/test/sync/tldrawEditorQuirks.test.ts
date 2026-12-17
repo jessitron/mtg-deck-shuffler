@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { playOpeningCards } from "./domainCommands";
-import { dragAlong, dragTo, pickUp, selectArea, undo } from "./playerActions";
+import { dragAlong, dragTo, letGo, pickUp, selectAround, selectArea, undo } from "./playerActions";
 import type { Batching } from "./simulatedTime";
 import { startSimulatedTable, type SimulatedTable } from "./simulatedTable";
 import { startSimulation, type Simulation } from "./simulation";
 import { playedCardId, setTheTable, zoneId } from "./tableSetting";
+import { tldrawFaces } from "./tldrawFaces";
 import { slotId } from "./wireOps";
 
 /**
@@ -108,5 +109,46 @@ describe.each<Batching>(["browser", "test"])("tldraw Editor quirks, %s batching"
     table.reload("ann");
     expect(table.quiesce()).toBe(true);
     expect(table.divergence()).toEqual([]);
+  });
+
+  /**
+   * Shrunk trace: ann's card0 goes back to its library · ann selects ann's card0 and ann's card1,
+   * and drags them along 1 point · everyone's network drops · cy points at 0,0 · everyone's
+   * network comes back.
+   */
+  it("SURPRISE: when a card in a dragged selection is removed by someone else, letting go throws: tldraw calls onTranslateEnd with no current shape, and the card's zone check reads it; the Editor crashes, and after a reconnect the others never see its cursor again", async () => {
+    sim = startSimulation({ seed: 0, batching });
+    table = startSimulatedTable(sim);
+    table.join("ann", "editor");
+    table.join("bo");
+    expect(table.quiesce()).toBe(true);
+    await table.writeOnServer(setTheTable(2));
+    await playOpeningCards(table);
+    table.movePointer("bo", 0, 0);
+    expect(table.quiesce()).toBe(true);
+    const ann = table.editorClient("ann");
+    const cards = [playedCardId(0, 0), playedCardId(0, 1)];
+
+    await tldrawFaces(table).server.act({ kind: "card returns", card: "s0c0" });
+    expect(selectAround(ann, cards as never)).toBe(true);
+    expect(pickUp(ann, cards[0] as never)).toBe(true);
+    dragAlong(ann, [{ x: 0, y: 18 }], () => table.advance(16));
+    for (let i = 0; i < 20 && ann.editor().getShape(cards[0] as never); i++) table.advance(16);
+    expect(ann.editor().getShape(cards[0] as never)).toBeUndefined();
+    expect(ann.crash()).toBeNull();
+    letGo(ann);
+    expect(ann.crash()).toBeInstanceOf(TypeError);
+    expect(table.logged()).toContain("uncaught: Cannot read properties of undefined (reading 'id')");
+    expect(table.quiesce()).toBe(true);
+    expect(table.client("bo").store.allRecords().some((r) => r.typeName === "instance_presence" && (r as any).userName === "ann")).toBe(true);
+
+    table.goAway("ann", 0);
+    table.goAway("bo", 0);
+    table.advance(10_000);
+    table.comeBack("ann", false);
+    table.comeBack("bo", false);
+    expect(table.quiesce()).toBe(true);
+    expect(table.client("ann").sync.isConnectedToRoom).toBe(true);
+    expect(table.client("bo").store.allRecords().some((r) => r.typeName === "instance_presence" && (r as any).userName === "ann")).toBe(false);
   });
 });

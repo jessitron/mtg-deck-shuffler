@@ -18,17 +18,36 @@ const card = (editor: Editor, id: TLShapeId) => {
 
 const centerOnScreen = (editor: Editor, id: TLShapeId) => editor.pageToScreen(editor.getShapePageBounds(id)!.center);
 
+/**
+ * A page point where a pointer-down lands on this shape, as tldraw's select tool hit-tests it:
+ * the centre if nothing lies on top there, else the first point of a grid over the shape that
+ * shows it. Null when other shapes cover it.
+ */
+export function visiblePoint(editor: Editor, id: TLShapeId): VecLike | null {
+  const bounds = editor.getShapePageBounds(id);
+  if (!bounds) return null;
+  const hits = (p: VecLike) =>
+    editor.getShapeAtPoint(p, { hitInside: false, hitLocked: editor.options.selectLockedShapes, margin: editor.getHitTestMargin(), renderingOnly: true })?.id === id;
+  if (hits(bounds.center)) return bounds.center;
+  for (let i = 1; i < 6; i++)
+    for (let j = 1; j < 6; j++) {
+      const p = { x: bounds.minX + (bounds.w * i) / 6, y: bounds.minY + (bounds.h * j) / 6 };
+      if (hits(p)) return p;
+    }
+  return null;
+}
+
 /** The pointer moves over the table: presence carries the cursor to the others. */
 export function pointAt(client: EditorClient, page: VecLike) {
   const at = client.editor().pageToScreen(page);
   client.input((d) => d.pointerMove(at.x, at.y));
 }
 
-/** Pointer down on the card, ready to drag. */
-export function pickUp(client: EditorClient, id: TLShapeId): boolean {
+/** Pointer down on the shape, ready to drag: at its centre, or at a page point given. */
+export function pickUp(client: EditorClient, id: TLShapeId, page?: VecLike): boolean {
   const editor = client.editor();
-  if (!card(editor, id) || editor.inputs.getIsPointing()) return false;
-  const at = centerOnScreen(editor, id);
+  if (!editor.getShape(id) || editor.inputs.getIsPointing()) return false;
+  const at = page ? editor.pageToScreen(page) : centerOnScreen(editor, id);
   client.input((d) => d.pointerDown(at.x, at.y));
   return true;
 }
@@ -71,21 +90,21 @@ export function dragTo(client: EditorClient, id: TLShapeId, target: VecLike, ste
   return letGo(client);
 }
 
-/** A click on the card: `MtgCardShapeUtil.onClick` taps or untaps it (or, in a discard pile, brings it to the front). */
-export function clickCard(client: EditorClient, id: TLShapeId): boolean {
+/** A click on the card, at its centre or a page point given: `MtgCardShapeUtil.onClick` taps or untaps it (or, in a discard pile, brings it to the front). */
+export function clickCard(client: EditorClient, id: TLShapeId, page?: VecLike): boolean {
   const editor = client.editor();
   if (!card(editor, id) || editor.inputs.getIsPointing()) return false;
-  const at = centerOnScreen(editor, id);
+  const at = page ? editor.pageToScreen(page) : centerOnScreen(editor, id);
   client.input((d) => d.pointerDown(at.x, at.y));
   client.input((d) => d.pointerUp(at.x, at.y));
   return true;
 }
 
 /** Right-click selects the card, then the card menu's item runs: `CardContextMenu`'s `commit`. */
-function fromTheCardMenu(client: EditorClient, id: TLShapeId, label: string, partials: (cards: MtgCardShape[]) => TLShapePartial<MtgCardShape>[]): boolean {
+function fromTheCardMenu(client: EditorClient, id: TLShapeId, label: string, partials: (cards: MtgCardShape[]) => TLShapePartial<MtgCardShape>[], page?: VecLike): boolean {
   const editor = client.editor();
   if (!card(editor, id) || editor.inputs.getIsPointing()) return false;
-  const at = centerOnScreen(editor, id);
+  const at = page ? editor.pageToScreen(page) : centerOnScreen(editor, id);
   client.input((d) => d.rightClick(at.x, at.y));
   const cards = editor.getSelectedShapes().filter((s): s is MtgCardShape => s.type === "mtg-card");
   const p = partials(cards);
@@ -108,11 +127,17 @@ export const transform = (client: EditorClient, id: TLShapeId) =>
       .map((c) => ({ id: c.id, type: c.type, props: { ...c.props, face: c.props.face === "front" ? ("back" as const) : ("front" as const) } }))
   );
 
-export const tapFromTheMenu = (client: EditorClient, id: TLShapeId) =>
-  fromTheCardMenu(client, id, "tap", (cards) => {
-    const anyUntapped = cards.some((c) => !c.props.tapped);
-    return cards.filter((c) => c.props.tapped !== anyUntapped).map((c) => tapPartial(c, anyUntapped));
-  });
+export const tapFromTheMenu = (client: EditorClient, id: TLShapeId, page?: VecLike) =>
+  fromTheCardMenu(
+    client,
+    id,
+    "tap",
+    (cards) => {
+      const anyUntapped = cards.some((c) => !c.props.tapped);
+      return cards.filter((c) => c.props.tapped !== anyUntapped).map((c) => tapPartial(c, anyUntapped));
+    },
+    page
+  );
 
 /** The life counter's +/- buttons: `MtgLifeCounterShapeUtil`'s `setValue`, for a life counter (it moves no other life). */
 export function adjustLife(client: EditorClient, id: TLShapeId, delta: number): boolean {

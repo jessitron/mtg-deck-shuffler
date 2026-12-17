@@ -176,7 +176,8 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       sessionId: () => endpoint.sessionId(),
       // A tab can mount on an empty store before its connect reply (tldrawSyncQuirks.test.ts); O5 starts watching at the reply.
       loaded: () => client.isLoaded() && (connectedOnce ||= client.sync.isConnectedToRoom),
-      sharesCursor: () => sharesCursor(client),
+      // A crashed Editor's store is possibly corrupted, and tldraw sends nothing from it, presence included (tldrawEditorQuirks.test.ts).
+      sharesCursor: () => sharesCursor(client) && !(client.kind === "editor" && client.crash()),
     });
     const unwatchTelemetry = watchTabTelemetry({
       name,

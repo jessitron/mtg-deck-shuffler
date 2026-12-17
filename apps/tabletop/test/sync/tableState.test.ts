@@ -47,14 +47,19 @@ describe("a table projected to its domain view", () => {
     expect(projectRecords([recordFor(SLOTS.indexOf("counter"), 3)]).counters).toEqual({ "shape:slot-2": { x: 30, y: 100, text: "3" } });
   });
 
-  it("shows freeform shapes as opaque shapes with a position, and an arrow with what it points at", () => {
+  it("shows freeform shapes as opaque shapes with a position, a size where they have one, a rotation, and an arrow with what it points at", () => {
     const records = [0, 3, 4, 5, 6].map((slot) => recordFor(slot, 1));
     const state = projectRecords(records);
     expect(state.shapes).toEqual({
-      "shape:slot-3": { kind: "geo", x: 10, y: 100, attachedTo: [] },
-      "shape:slot-4": { kind: "draw", x: 10, y: 100, attachedTo: [] },
-      "shape:slot-5": { kind: "arrow", x: 10, y: 100, attachedTo: ["card slot-0"] },
+      "shape:slot-3": { kind: "geo", x: 10, y: 100, w: 100, h: 100, rotation: 0, attachedTo: [] },
+      "shape:slot-4": { kind: "draw", x: 10, y: 100, w: null, h: null, rotation: 0, attachedTo: [] },
+      "shape:slot-5": { kind: "arrow", x: 10, y: 100, w: null, h: null, rotation: 0, attachedTo: ["card slot-0"] },
     });
+  });
+
+  it("shows a pasted image's size and rotation, so a resize or a turn shows", () => {
+    const image = { ...recordFor(3, 0), id: "shape:pic", type: "image", rotation: Math.PI / 2, props: { w: 300, h: 200, assetId: null, playing: true, url: "", crop: null, flipX: false, flipY: false, altText: "" } } as TLRecord;
+    expect(projectRecords([image]).shapes["shape:pic"]).toEqual({ kind: "image", x: 0, y: 100, w: 300, h: 200, rotation: Math.PI / 2, attachedTo: [] });
   });
 
   it("leaves out what isn't on the table: the document, pages, cameras, presence", () => {
