@@ -74,11 +74,15 @@
         <tbody>
           <tr data-hrv="41">
             <td data-hrv="42">1 · Joining shows the table</td>
-            <td data-hrv="43" class="fail">Fails: a reload can show an empty table</td>
+            <td data-hrv="43" class="fail">
+              <!-- @AI: really? even with the table name? huh -->
+              Fails: a reload can show an empty table
+            </td>
           </tr>
           <tr data-hrv="44">
             <td data-hrv="45">2 · Everyone hears every action</td>
             <td data-hrv="46" class="fail">
+              <!-- @AI: oh that's not good -->
               Fails: a reloaded tab can swallow a dead tab's acknowledgment
             </td>
           </tr>
@@ -143,10 +147,10 @@
           My recommendation: yes. None of the questions below block it.
         </p>
         <p data-hrv="81">
-          <label><input data-hrv="82" type="radio" name="q1" value="yes"> Yes, send it</label> <label><input data-hrv="83" type="radio" name="q1" value="wait"> Wait</label>
+          <label><input checked data-hrv="82" type="radio" name="q1" value="yes"> Yes, send it</label> <label><input data-hrv="83" type="radio" name="q1" value="wait"> Wait</label>
         </p>
         <p data-hrv="84">
-          <textarea data-hrv="85" name="q1-notes" rows="2" cols="60" placeholder="Notes"></textarea>
+          <textarea data-hrv="85" name="q1-notes" rows="2" cols="60" placeholder="Notes">by "send" do you mean "start work on" ?</textarea>
         </p>
       </div>
       <div data-hrv="86" class="q">
@@ -163,14 +167,20 @@
         </p>
         <p data-hrv="93" class="rec">My recommendation: yes, keep it.</p>
         <p data-hrv="94">
-          <label><input data-hrv="95" type="radio" name="q2" value="yes"> Yes</label> <label><input data-hrv="96" type="radio" name="q2" value="no"> No (say what in the notes)</label>
+          <label><input checked data-hrv="95" type="radio" name="q2" value="yes"> Yes</label> <label><input data-hrv="96" type="radio" name="q2" value="no"> No (say what in the notes)</label>
         </p>
         <p data-hrv="97">
           <textarea data-hrv="98" name="q2-notes" rows="2" cols="60" placeholder="Notes"></textarea>
         </p>
       </div>
       <div data-hrv="99" class="q">
+        <!-- @AI: I don't want these tests to wait on flushing out the model.
+
+If we can play cards, move them around, tap them; and paste in images, move them around (including resize and rotate); then we have a basis. -->
         <h3 data-hrv="100">
+          <!-- @AI: what do you mean "tldraw holds" ?
+like, it can handle these things?
+Because it handles generic objects? -->
           Q3 · tldraw holds things the domain model doesn't name. Gap in the model, or not needed?
         </h3>
         <p data-hrv="101">
@@ -226,7 +236,7 @@
                 Gap: the model says a commander starts in the command zone, but not that a card is one
               </td>
               <td data-hrv="135">
-                <select data-hrv="136" name="q3-6"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+                <select data-hrv="136" name="q3-6"><option>agree</option><option selected>gap</option><option>not needed</option><option>later</option></select>
               </td>
             </tr>
             <tr data-hrv="137">
@@ -240,14 +250,14 @@
               <td data-hrv="143">Deck titles per seat</td>
               <td data-hrv="144">Unsure: a seat's name, or a player's?</td>
               <td data-hrv="145">
-                <select data-hrv="146" name="q3-8"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+                <select data-hrv="146" name="q3-8"><option>agree</option><option>gap</option><option>not needed</option><option selected>later</option></select>
               </td>
             </tr>
             <tr data-hrv="147">
               <td data-hrv="148">Arrows pointing at cards</td>
               <td data-hrv="149">Unsure: table state, or doodle?</td>
               <td data-hrv="150">
-                <select data-hrv="151" name="q3-9"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+                <select data-hrv="151" name="q3-9"><option>agree</option><option>gap</option><option>not needed</option><option selected>later</option></select>
               </td>
             </tr>
             <tr data-hrv="152">
@@ -261,7 +271,7 @@
               <td data-hrv="158">tldraw's document, page, camera, pointer records</td>
               <td data-hrv="159">Not needed</td>
               <td data-hrv="160">
-                <select data-hrv="161" name="q3-11"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+                <select data-hrv="161" name="q3-11"><option>agree</option><option>gap</option><option selected>not needed</option><option>later</option></select>
               </td>
             </tr>
           </tbody>
