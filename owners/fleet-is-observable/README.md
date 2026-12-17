@@ -82,7 +82,10 @@ Honeycomb shows you why."
 **Cross-ship attribute spellings** (one filter follows a thing across ships — reuse, don't
 invent): `table.name` (bare human name), `player.name`, `seat.id` (Spine-minted),
 `event.name` / `event.id` (from the envelope), `session.id`, `game.browser_tab_id`,
-`app.dev_mode`. Tabletop-only: `table.slug`. Spine: `join.request_id` (the Shuffler sends its
+`app.dev_mode`. Tabletop-only: `table.slug`; `tldraw.tab_id` (tldraw's per-tab id, on the
+browser's global attrs and the server's "ws connect" span: one filter finds both sides of a
+tab and its reconnects); `sync.session_id` (server-minted `session-N`, one per connection,
+unique per room per process, so query it with `table.slug`). Spine: `join.request_id` (the Shuffler sends its
 game id; the Spine doesn't say "game"). `game.id` is on the Shuffler browser resource only;
 the server spells it `http.route.param.gameId`.
 
@@ -208,6 +211,15 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
 25. **A new service or client library**: ask whether auto-instrumentation exists and register
     it in the first commit. A non-fetch transport (the Tabletop's WebSocket URI) carries
     `currentTraceparent()` by hand; fetch/XHR never do.
+26. **The Tabletop's "ws connect" span ends in its `try/finally`**, synchronously; the
+    upgrade callback runs inside `handleUpgrade`, so `ws.upgraded: true` and `sync.session_id`
+    land before the end. A span with `ws.upgraded: false` and no `sync.session_id` is a dropped
+    handshake. Don't make the callback async or move the end into it. The `?sessionId=` query
+    param is tldraw's tab id, a label only (`tldraw.tab_id`), never session identity. Session
+    end is the "room session removed" log (with `sync.session_id`), fired at the socket's close,
+    or ~5 s later by tldraw's prune when a close never arrives. Open: browser reconnect spans
+    (`useReconnectSpans.ts`) don't parent the server's "ws connect"; every reconnect reuses the
+    mount-time `?traceparent=` (a memoized uri), so join reconnects by `tldraw.tab_id`.
 
 ## How tests observe it
 
