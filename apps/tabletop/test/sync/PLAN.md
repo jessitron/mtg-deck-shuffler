@@ -55,8 +55,8 @@ other-language section's "the clients stay tldraw".
 
 Project each client's store and the server's snapshot to a `TableState` (`src/shared/tableState.ts`
 holds a start: which cards are present). Grow it to position, zone, tapped, face, counters,
-notes. Move O1 and O2 onto it. O5 shrinks to presence: time travel, resurrection, and echo
-regression go, since the objectives ask only that clients agree. Freeform shapes (arrows,
+notes. Move O1 and O2 onto it. O5 shrinks to presence plus one flicker check, in place of
+time travel, resurrection, and echo regression. Freeform shapes (arrows,
 scribbles, sticky notes) project as opaque shapes with a position, since the table keeps them.
 
 - **Expect:** the existing seeds give the same verdicts. Pinned findings stay pinned; a pin that

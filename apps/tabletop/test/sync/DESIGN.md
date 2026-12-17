@@ -27,21 +27,13 @@ What players at different computers need from one shared table. Each says what c
 6. **The Spine hears every action, at least once,** naming its player. The Spine drops
    duplicates.
 7. **An out-of-date client is refused cleanly.** It's told to reload, and the table isn't touched.
+8. **No flicker.** A client never shows something back in an old state and then forward again.
 
 Not sync's job, so not here: what a peek shows (the UI hides it; a client may hold the face), and
 whether a player sees their own action before the server answers.
 
 tldraw fails some of these (`FINDINGS.md`). It can't meet 6: it has no actions, only record
 changes. Those checks start as known failures, and the replacement has to pass them.
-
-> **Q for Jess:** the first list came from `PLAN.md`, which a supervisor session wrote out of the
-> bugs in `FINDINGS.md`; that's why three of ten were about cards jumping back. This one starts
-> from what a shared table is for. Joining and presence are new; time travel, echo regression,
-> server-write ordering, and privacy are gone. Is anything missing?
->
-> One consequence to check: with time travel gone, a card that jumps back and returns before the
-> network is quiet passes every objective. The three card-jump paths that lose a move for good
-> still fail 2 and 3. Is a flicker fine for sync?
 
 ## Which oracle checks which objective
 
@@ -54,6 +46,7 @@ changes. Those checks start as known failures, and the replacement has to pass t
 | 5 · Presence                | Presence                                      | A gone player's presence passes; seeing cursors unchecked |
 | 6 · The Spine hears         | nothing yet (step E: a fake Spine)            | Can't: only `card.returned` crosses                     |
 | 7 · Out-of-date refused     | nothing yet                                   | —                                                       |
+| 8 · No flicker              | No flicker                                    | Fails on a reconnect that drops a waiting write (pinned) |
 
 The join check and the refusal check are small: a tab's first loaded table equals the server's;
 an out-of-date client gets a reload message and the table is unchanged.
@@ -215,6 +208,12 @@ These need no knowledge of the correct answer. They're the strongest oracles for
 Once quiet, every client sees the cursor of every other connected player, and none of a gone
 one. Each session's removal is reported once.
 
+### No flicker (objective 8)
+
+Checked after every step, not only at quiesce. A client's view of a card goes back to a value it
+showed before, then forward again, with no action in between: that's a flicker. One check, where
+O5 in the code has three (time travel, resurrection, echo regression).
+
 ### The Spine hears (objective 6)
 
 A fake Spine records the events the table sends. Every accepted action shows up at least once,
@@ -238,6 +237,7 @@ require each one to fail with a shrunk trace:
 | Hands a session to its oldest connection       | Convergence                |
 | Sends a joining client an empty table first    | Join                       |
 | Keeps presence after a session is pruned       | Presence                   |
+| Sends an action back to its sender as news     | No flicker                 |
 | Drops the Spine event on reconnect             | The Spine hears            |
 | Never tells the Spine about server actions     | The Spine hears            |
 | Accepts an out-of-date client                  | Refusal                    |
