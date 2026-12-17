@@ -1,0 +1,54 @@
+# Plan: every connection is its own session
+
+## Why
+tldraw's client sends its TAB_ID as `?sessionId=`; it survives reloads and reconnects, so one tab's
+connections share one id. `TLSocketRoom` lets the latest socket to connect under an id own the
+session, and leaves the old socket's listeners attached. When a tab's connections race (a reload
+on a jittery link, a late close), the wrong socket gets the session: the five faces in
+`apps/tabletop/test/sync/FINDINGS.md`. The server can't tell which of two racing connections the
+client considers current, so any "newest wins" rule (nonce, ordering) still guesses. What it can
+do is never share a session between connections: a session belongs to exactly one socket and ends
+with it. A dead connection then only ends its own session; it can't take or cancel a live one.
+
+## The rule, and where it lives
+`SyncTable` port (`apps/tabletop/src/server/syncTable.ts`): `connect(socket): string`. The table
+mints the session id for each connection and returns it; callers can't name a session. The
+contract (`test/sync/syncTableContract.ts`) states it: two connections are two sessions; one
+connection's close (late or not) never ends another's session. The tldraw adapter mints with a
+per-table counter (`session-1`, `session-2`, ...) — deterministic under the harness, unique within
+a room, and rooms don't outlive the process.
+
+`server.ts` stops reading `sessionId` from the query string. It records the client's TAB_ID as a
+span attribute only (a label to find one tab's reconnects) and the minted session id on the
+"ws connect" span. `rooms.ts`'s "room session removed" log gains the session id.
+
+The harness reaches the rule through the port: `test/sync/network.ts` (which plays the ws
+upgrade) calls `table.connect(serverSocket)`. Its `sessionHolder` bookkeeping and
+`simulatedTable.ts`'s `isDeaf` (a tab whose session the server handed to another connection) go
+away: the port makes that state impossible.
+
+## Consequence
+A reconnecting tab's old session lingers until its close lands plus tldraw's ~5 s prune (or the
+20 s idle timeout if no close ever arrives), so other players can see a frozen duplicate cursor
+for that long. Today that happens too for a new session id; O5's presence check already allows
+it while sessions are live.
+
+## Tests
+- Raw `TLSocketRoom` behavior stays pinned, in `tldrawSyncTable.test.ts`, as tests of
+  `TLSocketRoom` itself: a late close under a reused id cancels the new session; replacing
+  doesn't close the old socket.
+- Through our adapter (turn red with the fix, then rewritten to assert objective 4, same scenarios):
+  - `tldrawSyncTable.test.ts`: an older connection's late close leaves the newer one's session alone.
+  - `tldrawSyncQuirks.test.ts`: the four racing-connection tests (stranded forever; reloaded
+    tab takes its predecessor's push_result; reloaded tab mounts empty; live tab goes deaf)
+    become "not stranded / converges / no empty mount / hears every move".
+  - `cardsJumpToEntryPosition.test.ts` path 1: ann's tab is not stranded; her move reaches the
+    server; the card stays where she put it after a reload.
+  - Contract: "connecting again with the same session id replaces the session" becomes "each
+    connection is its own session; a late close of one leaves the other".
+- Generated runs with `SYNC_OPENS_RACE=1` at 1600 seeds; if clean, `opensRace` turns on by default.
+
+## Docs
+FINDINGS.md: the five faces become "what tldraw does / our table gives each connection its own
+session". REPORT.md: drop `session-id-trust` from Settled. DESIGN.md: objective rows 1, 2, 4 and
+the `handleSocketConnect` usage row. tabletop CLAUDE.md/README if they describe the session id.
