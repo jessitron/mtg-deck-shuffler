@@ -41,9 +41,9 @@ flowchart TD
 ## C · Actions, not records
 
 The generator's domain layer drives a real tldraw `Editor`. Put its ops behind the adapter's
-player face as actions: create a shape, move it, delete it, move the cursor; and the server
-face's: a card arrives, a card returns. That's enough to judge sync. Domain verbs
-(tap, turn over, move between zones) join one at a time, later, as the model names them. The wire
+player face as actions: play a card, move it, tap it; paste an image, move it, resize it,
+rotate it, delete it; move the cursor. The server face's: a card arrives, a card returns. That's
+the basis for judging sync, and it doesn't wait on the domain model. The wire
 layer (arbitrary puts and patches) stays inside the tldraw adapter, because it's how we find
 tldraw's edges.
 

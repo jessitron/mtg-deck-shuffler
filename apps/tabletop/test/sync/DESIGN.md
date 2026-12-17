@@ -144,11 +144,11 @@ Determinism takes no seam in production code. tldraw draws ids from `crypto` thr
 ## Generating the scenarios
 
 **Model-based property tests** with fast-check's `fc.commands`. Each command is a thing that
-can happen at a table. For now the actions are what tldraw already does, and that's enough to
-judge sync; domain verbs (tap, turn over, move between zones) join one at a time as the model
-names them.
+can happen at a table. The actions are a basis for judging sync, and they don't wait on the
+domain model; more join one at a time.
 
-- **Player actions:** create a shape, move it, delete it, move the cursor.
+- **Player actions:** play a card, move it, tap it; paste an image, move it, resize it, rotate
+  it, delete it; move the cursor.
 - **Server actions:** a card arrives, a card returns.
 - **Faults:** `Disconnect`, `Reconnect`, `Reload`, `DelayLink`, `Partition`, `Heal`,
   `DuplicateFrame`, `ClockJump`. (`ServerRestart` joins when persistence does.) Drop and reorder
