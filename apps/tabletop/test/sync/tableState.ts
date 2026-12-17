@@ -16,7 +16,7 @@ export interface TableState {
   /** Counters on bare table, by id. A counter on a card is the card's. */
   counters: Record<string, CounterOnTable>;
   lifeCounters: Record<string, LifeCounterOnTable>;
-  /** Freeform shapes (arrows, scribbles, sticky notes, pictures), by id: opaque but for where they sit. */
+  /** Freeform shapes (arrows, scribbles, sticky notes, pictures), by id: opaque but for where they sit and how big and turned they are. */
   shapes: Record<string, FreeformShape>;
 }
 
@@ -55,6 +55,10 @@ export interface FreeformShape {
   kind: string;
   x: number;
   y: number;
+  /** Null for a shape with no box of its own: a scribble, an arrow. */
+  w: number | null;
+  h: number | null;
+  rotation: number;
   /** Entities an arrow points at. */
   attachedTo: string[];
 }
@@ -171,7 +175,8 @@ export function projectRecords(records: Iterable<TLRecord>): TableState {
         .map((b) => table.entityOf(table.shapes.get(b.toId)!))
         .filter((e): e is string => !!e)
         .sort();
-      state.shapes[s.id] = { kind: s.type, x: at.x, y: at.y, attachedTo };
+      const boxed = typeof s.props.w === "number" && typeof s.props.h === "number";
+      state.shapes[s.id] = { kind: s.type, x: at.x, y: at.y, w: boxed ? s.props.w : null, h: boxed ? s.props.h : null, rotation: s.rotation, attachedTo };
     }
   }
   return state;
