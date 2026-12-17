@@ -6,57 +6,19 @@ open questions are in `REPORT.md`.
 
 ## Bugs in production
 
-### The server trusts the session id the client sends
+### Two paths that put a card back where it arrived
 
-`server.ts` takes `sessionId` from the client's query string, and tldraw's `TLSocketRoom` lets
-whichever socket connected last under an id own the session. That combination has these
-faces. The fix is yak `session-id-trust`.
+Both pinned in `cardsJumpToEntryPosition.test.ts`, which passes while the bugs live. A third
+path, through racing reconnects, would strand the tab under tldraw's session handling; the same
+file pins that the move survives (session ids, below).
 
-1. **A late close kills a reconnected session.** A client reconnects under the same session id.
-   The old socket's close arrives after the new connect. tldraw replaces the session but leaves
-   its listeners on the old socket, so the late close cancels the _new_, live session. About 5 s
-   later it's removed and `onSessionRemoved` fires. Replacing a session doesn't close the old
-   socket either. (`tldrawSyncTable.test.ts`)
-2. **A stale connection takes the session.** A tab reloads while its link jitters. Its older
-   connection reaches the server after its newer one, and the server hands the session to the
-   stale socket. The live client's connect reply goes to the dead socket. tldraw's client has no
-   timeout waiting for a connect reply, so it waits forever: offline for good. Shrunk trace:
-   _ann's link takes 56 ms ± 14; ann reloads the tab ×3._ (`tldrawSyncQuirks.test.ts`;
-   `network.ts` option `opensRace` reaches it, off by default.)
-3. **A reloaded tab receives its dead predecessor's push_result.** A tab reloads under the same
-   session id while the old tab's push is in flight. The server applies the old push and sends
-   its result to the new tab. The new tab takes it as the ack of its own write and never resends
-   that write, so the table and the other players keep the dead tab's value. Plain jitter found
-   it, in `'test'` batching. (`tldrawSyncQuirks.test.ts`; `opensRace` reaches it.)
-
-4. **A reloaded tab shows an empty table.** With racing connections, a reloaded tab receives its
-   predecessor's connect reply. tldraw counts any message as "loaded", so `useSync` mounts the
-   table on an empty store. Then the predecessor's late close cancels the new session. The table
-   stays empty until the redial, about 2 s later. (`tldrawSyncQuirks.test.ts`)
-5. **A live tab goes deaf.** An older connection's open reaches the server after the newer one
-   already has its connect reply. The live tab stays connected, but the server sends to the
-   stale socket. It hears nothing for 10–20 s, until tldraw's health check redials, and shows
-   a pruned session's presence meanwhile. (`tldrawSyncQuirks.test.ts`)
-
-### Three paths that put a card back where it arrived
-
-All pinned in `cardsJumpToEntryPosition.test.ts`, which passes while the bugs live.
-
-**1. A stranded tab, then a reload.** Face 2 above. Ann's reconnects race and the server hands
-her session to a stale socket. Her tab looks online but waits forever for a connect reply; her
-moves stay speculative and are never sent. She reloads, and the cards she moved are back where
-they landed on the Stack. No "card moved by remote change" span, because a reload is a fresh
-load. The `session-id-trust` fix should turn this test red. Shrunk trace: _ann goes away; ann
-picks up card0; ann's link becomes 20 ms ± 5; ann drags 1 point; ann comes back; ann goes away;
-cy goes away, and the server hears it 2161 ms late; ann's tab is stranded, and she reloads it._
-
-**2. A crashed Editor, then a reload.** Ann grabs a card just as the server removes it (returned
+**1. A crashed Editor, then a reload.** Ann grabs a card just as the server removes it (returned
 to its library); the drag-and-drop timer throws (Editor crash below). The crash marks the store
 possibly corrupted, and `TLSyncClient` sends nothing from a corrupted store. Alone at the table
 (1 sync a second), her whole drag is lost; with others present, only the last frame. On reload
 the card is where it arrived. In a browser she'd see tldraw's crash screen first.
 
-**3. A flicker on reconnect, no reload.** Everyone's network drops; ann drops a card. Her last
+**2. A flicker on reconnect, no reload.** Everyone's network drops; ann drops a card. Her last
 write (`onTranslateEnd` nudging the card on top) waits for the next frame, and the connect reply
 lands first. `didReconnect` puts the store back as the server has it and re-applies the changes
 the sync client holds, which leave out the waiting write. The card snaps back to where it
@@ -137,15 +99,39 @@ tldraw behaviors under it that a caller might not expect:
   lists new puts first, so `.find()` order changes.
 - `records()` returns frozen objects, outside production mode.
 - A fresh table holds `document:document` and `page:page`.
-- `connect` counts a session before the client says hello. Connecting again under the same id
-  replaces the session.
-- A client silent for 20 s is cancelled (its socket closed) and removed about 5 s later. Clients
-  must ping. A socket that never says hello is dropped after about 10 s.
-- After a hang-up, a session still counts for about 5 s. Then `onSessionRemoved` fires once, with
-  the right `numSessionsRemaining`.
+- `connect` counts a session before the client says hello.
+- A client silent for 20 s is cancelled (its socket closed). Clients must ping. A socket that
+  never says hello is dropped after about 10 s. A cancelled session whose socket never reports
+  its close is removed about 5 s later.
 - tldraw can commit a push and lose its push_result: results are debounced, and the buffer is
   dropped when the session is cancelled. So a client can't tell every commit from its acks, and
   O2 reads the server instead.
+
+### Session ids: tldraw gives a reused id to the latest socket
+
+tldraw's client sends its tab id as `?sessionId=`, and it survives reloads and reconnects, so
+one tab's connections share it. `TLSocketRoom` lets the latest socket to connect under an id own
+the session, keeps the session about 5 s after its socket closes, and leaves the old socket's
+listeners on. When a tab's connections race, that hands its session to the wrong socket
+(`tldrawSyncTable.test.ts` pins `TLSocketRoom` on its own):
+
+1. **A late close kills a reconnected session.** The old socket's close, arriving after the new
+   connect, cancels the new, live session. Replacing a session doesn't close the old socket.
+2. **A stale connection takes the session.** A tab reloads while its link jitters; its older
+   connection reaches the server last and gets the session. The live tab's connect reply goes to
+   the dead socket, and tldraw's client waits for it forever.
+3. **A reloaded tab receives its dead predecessor's push_result**, takes it as the ack of its own
+   write, and never sends that write.
+4. **A reloaded tab shows an empty table.** It receives its predecessor's connect reply, and
+   tldraw counts any message as loaded.
+5. **A live tab goes deaf.** The server sends to a stale socket until tldraw's health check
+   redials, 10–20 s later.
+
+Our `SyncTable` never passes the client's id to tldraw. It names a session for each connection
+and ends it when that socket closes, so a dead connection can't take or end a live one, and a
+reconnecting tab leaves no lingering presence. `server.ts` records the tab id as
+`tldraw.tab_id` and the session as `sync.session_id`. The harness's connections race;
+`racingConnections.test.ts` keeps each face's shrunk trace and checks that the tab heals.
 
 ### tldraw trusts ws completely
 
@@ -186,7 +172,7 @@ passes the harness as long as drop and reorder stay pinned tests, not properties
   An acknowledgment of its own write isn't news, and neither is presence. That reads tldraw's
   wire format; a replacement's adapter says what news looks like on its wire.
 - **O5 reads each tab after every step.** A change made and undone inside one step goes unseen.
-  A test that needs a tab's view right after its user's write reads the tabs then, as path 3's
+  A test that needs a tab's view right after its user's write reads the tabs then, as the flicker path's
   test does after the drop.
 - **"Are you idle?" reads a private tldraw field**: the client's sync frame queue. A client alone
   at the table syncs once a second, not every frame.

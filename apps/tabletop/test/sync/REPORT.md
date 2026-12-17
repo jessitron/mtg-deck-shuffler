@@ -11,14 +11,13 @@ objectives and the oracles that check them. `PLAN.md` holds steps C–H; none ha
 
 On main: the port, the headless clients, the fake network, domain ops through a real Editor, and
 oracles O1, O2, O5. The oracles read a domain `TableState` (`tableState.ts`), projected from
-tldraw's records. O5 is presence plus one flicker check. They reproduce three ways a card goes
+tldraw's records. O5 is presence plus one flicker check. They reproduce two ways a card goes
 back to where it arrived against tldraw's own server (`FINDINGS.md`).
 
 ## Settled with Jess
 
 - Batching defaults to `'browser'`.
 - Gap detection is open for each replacement (`DESIGN.md`).
-- `session-id-trust` is ready to work. It's objective 4 failing against tldraw.
 - Every tldraw bug the harness finds is worth pinning: it shows the tests reach real bugs.
 - The sync tests don't wait on the domain model. What the table holds that the model doesn't name
   is yak `domain-model-names-table-things`.

@@ -36,10 +36,10 @@ changes. Those checks start as known failures, and the replacement has to pass t
 
 | Objective                   | Checked by                               | Against tldraw today                                      |
 | --------------------------- | ---------------------------------------- | --------------------------------------------------------- |
-| 1 · Joining shows the table | nothing yet                              | Fails: a reload can mount an empty table (pinned)         |
-| 2 · Everyone hears          | Reference model; the Spine check         | Fails on a reloaded tab's stolen push_result (pinned)     |
+| 1 · Joining shows the table | nothing yet                              | A racing reload mounts no empty table                     |
+| 2 · Everyone hears          | Reference model; the Spine check         | Passes                                                    |
 | 3 · One table               | Convergence; metamorphic relations       | Passes, apart from pinned findings                        |
-| 4 · Disconnection heals     | Convergence after reconnect; metamorphic | Fails: stale connections take sessions (pinned)           |
+| 4 · Disconnection heals     | Convergence after reconnect; metamorphic | Passes, apart from pinned findings                        |
 | 5 · Presence                | Presence                                 | Passes                                                    |
 | 6 · The Spine hears         | nothing yet (step E: a fake Spine)       | Can't: only `card.returned` crosses                       |
 | 7 · Out-of-date refused     | nothing yet                              | —                                                         |
