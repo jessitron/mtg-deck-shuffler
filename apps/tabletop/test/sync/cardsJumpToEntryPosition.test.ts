@@ -8,24 +8,6 @@ import { startSimulation, type Simulation } from "./simulation";
 import { FRAME_MS } from "./simulatedTime";
 import { instanceId, playedCardId, zoneId } from "./tableSetting";
 
-/**
- * Cards jumping back to where they arrived, caught by a generated run with test batching and
- * connections racing. Shrunk trace:
- *
- *   ann goes away · ann picks up ann's card0 · ann's link takes 20ms, give or take 5 ·
- *   ann drags along 1 point to +0,-18 · ann comes back · ann goes away ·
- *   cy goes away, the server hears 2161ms late · (the end: everyone comes back, ann's tab is
- *   stranded, and after a few seconds ann reloads it)
- *
- * What happens: ann moves a card while her network is down. Her network comes back, drops, and
- * comes back; her connections race, and the server hands her session to a stale socket. Her tab's
- * socket is open, so it looks online, but its connect reply went to the stale socket and it waits
- * for one forever (session-id trust, `FINDINGS.md`). The move sits in her tab, never sent. Nobody
- * else sees it. When ann reloads, the table loads from the server, and the card is back where it
- * landed on the Stack. A reload is a fresh load, so no "card moved by remote change" span fires.
- *
- * This passes while tldraw and `server.ts` behave this way: a fix makes it fail.
- */
 let sim: Simulation;
 let table: SimulatedTable;
 
@@ -36,7 +18,19 @@ afterEach(() => {
 
 const cardOf = (records: Iterable<any>, id: string) => [...records].find((r) => r.id === id) as MtgCardShape;
 
-it("cards-jump-to-entry-position: a tab stranded without knowing it loses its player's moves on reload, and the card goes back to where it arrived", async () => {
+/**
+ * Connections racing, caught by a generated run with test batching. Shrunk trace:
+ *
+ *   ann goes away · ann picks up ann's card0 · ann's link takes 20ms, give or take 5 ·
+ *   ann drags along 1 point to +0,-18 · ann comes back · ann goes away ·
+ *   cy goes away, the server hears 2161ms late · (the end: everyone comes back, and ann reloads)
+ *
+ * Ann moves a card while her network is down. Her network comes back, drops, and comes back, and
+ * her connections race. tldraw's own session handling would give her session to a stale socket
+ * and strand her tab (`FINDINGS.md`); each connection has its own session here, so her tab
+ * reconnects, her move reaches the table, and a reload shows the card where she put it.
+ */
+it("cards-jump-to-entry-position: a move made offline, through racing reconnects, stays put across a reload", async () => {
   sim = startSimulation({ seed: 0, batching: "test" });
   table = startSimulatedTable(sim, { maxMessageChars: 4_096, opensRace: true });
   await aGameInProgress(table);
@@ -57,17 +51,15 @@ it("cards-jump-to-entry-position: a tab stranded without knowing it loses its pl
   table.comeBack("cy", false);
   expect(table.quiesce()).toBe(true);
 
-  expect(table.stranded()).toEqual(["ann"]);
-  expect(table.client("ann").sync.isConnectedToRoom).toBe(false);
+  expect(table.stranded()).toEqual([]);
   const moved = cardOf(table.client("ann").store.allRecords(), card);
   expect(moved.y).not.toBe(arrived.y);
-  expect(cardOf(table.syncTable.records(), card).y).toBe(arrived.y);
+  expect(cardOf(table.syncTable.records(), card).y).toBe(moved.y);
 
-  table.advance(3_000);
-  expect(table.stranded()).toEqual(["ann"]);
   table.reload("ann");
   expect(table.quiesce()).toBe(true);
-  expect(cardOf(table.client("ann").store.allRecords(), card).y).toBe(arrived.y);
+  expect(cardOf(table.client("ann").store.allRecords(), card).y).toBe(moved.y);
+  expect(table.divergence()).toEqual([]);
 });
 
 /**

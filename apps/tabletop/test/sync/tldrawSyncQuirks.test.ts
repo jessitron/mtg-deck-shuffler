@@ -13,9 +13,9 @@ describe.each<Batching>(["browser", "test"])("tldraw sync quirks, %s batching", 
   let sim: Simulation;
   let table: SimulatedTable;
 
-  function seat(opts: { opensRace?: boolean } = {}) {
+  function seat() {
     sim = startSimulation({ seed: 0, batching });
-    table = startSimulatedTable(sim, opts);
+    table = startSimulatedTable(sim);
     for (const n of ["ann", "bo", "cy"]) table.join(n);
     expect(table.quiesce()).toBe(true);
   }
@@ -23,19 +23,6 @@ describe.each<Batching>(["browser", "test"])("tldraw sync quirks, %s batching", 
   afterEach(() => {
     table.end();
     sim.end();
-  });
-
-  it("SURPRISE: when a tab's older connection reaches the server after its newer one, the older one takes the session, and the live client waits for a connect reply forever", () => {
-    seat({ opensRace: true });
-    table.network.setLatency("ann", 56, 14);
-    table.reload("ann");
-    table.reload("ann");
-    table.reload("ann");
-
-    expect(table.quiesce()).toBe(true);
-    expect(table.stranded()).toEqual(["ann"]);
-    table.advance(60_000);
-    expect(table.stranded()).toEqual(["ann"]);
   });
 
   it("SURPRISE: a lost patch is never noticed: the client stays behind the server for good (tldraw trusts ws to deliver every frame)", async () => {
@@ -123,77 +110,6 @@ describe.each<Batching>(["browser", "test"])("tldraw loses a revert made offline
   });
 });
 
-/** Found in a generated run with an Editor; reproduced headless. Needs racing connections. */
-describe("tldraw sync quirks, racing connections", () => {
-  let sim: Simulation;
-  let table: SimulatedTable;
-
-  afterEach(() => {
-    table.end();
-    sim.end();
-  });
-
-  it("SURPRISE: a reloaded tab can show an empty table: its predecessor's connect reply reaches it, and tldraw takes any message as loaded; then the predecessor's late close cancels its session", async () => {
-    sim = startSimulation({ seed: 0, batching: "test" });
-    table = startSimulatedTable(sim, { opensRace: true });
-    for (const n of ["ann", "bo"]) table.join(n);
-    expect(table.quiesce()).toBe(true);
-    await table.serverWrite([{ op: "put", slot: 0, variant: 1 }]);
-    expect(table.quiesce()).toBe(true);
-
-    table.goAway("ann", 0);
-    table.comeBack("ann", false);
-    table.network.setLatency("ann", 71, 17);
-    table.advance(122);
-    table.reload("ann");
-    table.goAway("ann", 0);
-    table.comeBack("ann", false);
-
-    const ann = table.client("ann");
-    let emptyFrames = 0;
-    for (let i = 0; i < 40; i++) {
-      table.advance(16);
-      if (ann.isLoaded() && ann.documentRecords().length === 0) emptyFrames++;
-    }
-    expect(emptyFrames).toBeGreaterThan(20);
-    expect(table.quiesce()).toBe(true);
-    expect(ann.documentRecords().length).toBeGreaterThan(0);
-    expect(table.divergence()).toEqual([]);
-  });
-  it("SURPRISE: a tab's stale connection takes its session after the live one got its connect reply; the tab looks online but hears nothing, and its pushes go nowhere, until its own health check redials", async () => {
-    sim = startSimulation({ seed: 0, batching: "test" });
-    table = startSimulatedTable(sim, { opensRace: true });
-    for (const n of ["ann", "bo"]) table.join(n);
-    expect(table.quiesce()).toBe(true);
-    await table.serverWrite([{ op: "put", slot: 0, variant: 1 }, { op: "put", slot: 1, variant: 1 }]);
-    expect(table.quiesce()).toBe(true);
-
-    table.goAway("ann", 0);
-    table.network.setLatency("ann", 300);
-    table.comeBack("ann", false);
-    table.network.setLatency("ann", 20);
-    table.goAway("ann", 0);
-    table.comeBack("ann", false);
-    table.advance(400);
-
-    const ann = table.client("ann");
-    const x = (records: Iterable<any>, slot: number) => [...records].find((r) => r.id === slotId(slot))?.x;
-    let deafSeconds = 0;
-    for (let i = 1; ann.sync.isConnectedToRoom && i < 30; i++) {
-      table.edit("bo", [{ op: "move", slot: 0, x: i, y: 0 }]);
-      table.edit("ann", [{ op: "move", slot: 1, x: i, y: 0 }]);
-      table.advance(1_000);
-      if (ann.sync.isConnectedToRoom && x(ann.store.allRecords(), 0) !== i && x(table.syncTable.records(), 1) !== i) deafSeconds++;
-    }
-    expect(deafSeconds).toBeGreaterThan(10);
-    expect(table.logged()).toContain("warn: Haven't heard from the server in a while, resetting connection...");
-
-    expect(table.quiesce()).toBe(true);
-    expect(table.divergence()).toEqual([]);
-    expect(x(table.syncTable.records(), 1)).toBe(x(ann.store.allRecords(), 1));
-  });
-});
-
 /** Found by more seeds of O1, browser batching only: it needs a push waiting for the next frame. */
 describe("tldraw sync quirks, browser batching", () => {
   let sim: Simulation;
@@ -271,37 +187,5 @@ describe("tldraw sync quirks, browser batching", () => {
     expect(table.invariants.isPinned("bo", slotEntity(0))).toBe(true);
     expect(table.divergence()).toEqual([]);
     expect(table.invariants.violations()).toEqual([]);
-  });
-});
-
-/** Found with an Editor in the run; reproduced headless. The window is a few frames wide, in test batching only. */
-describe("tldraw sync quirks, test batching", () => {
-  let sim: Simulation;
-  let table: SimulatedTable;
-
-  afterEach(() => {
-    table.end();
-    sim.end();
-  });
-
-  it("SURPRISE: a tab reloaded under the same session id gets the push_result meant for its dead predecessor's late push, takes it as the ack of its own write, and never sends that write again", async () => {
-    sim = startSimulation({ seed: 0, batching: "test" });
-    table = startSimulatedTable(sim, { opensRace: true });
-    for (const n of ["ann", "bo", "cy"]) table.join(n);
-    expect(table.quiesce()).toBe(true);
-    await table.serverWrite([{ op: "put", slot: 0, variant: 1 }]);
-    table.network.setLatency("cy", 140);
-    expect(table.quiesce()).toBe(true);
-
-    table.edit("cy", [{ op: "move", slot: 0, x: 0, y: 0 }]);
-    table.network.setLatency("cy", 100);
-    table.reload("cy");
-    table.network.setLatency("cy", 1);
-    table.edit("cy", [{ op: "put", slot: 0, variant: 0 }]);
-
-    expect(table.quiesce()).toBe(true);
-    table.advance(60_000);
-    expect(table.divergence()).toEqual([`cy differs from the server on ${slotEntity(0)}`]);
-    expect(table.model.violations()).toEqual([]);
   });
 });

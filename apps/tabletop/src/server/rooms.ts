@@ -102,6 +102,7 @@ export function getOrCreateRoom(tableName: string): RoomEntry {
           "table.name": tableNameFromSlug(tableName),
           "table.slug": tableName,
           "room.sessions_remaining": args.numSessionsRemaining,
+          "sync.session_id": args.sessionId,
         });
         if (args.numSessionsRemaining === 0) {
           log.info("room emptied", { "table.name": tableNameFromSlug(tableName), "table.slug": tableName });

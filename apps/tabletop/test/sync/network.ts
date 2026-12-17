@@ -5,6 +5,7 @@ export type Direction = "client→server" | "server→client";
 
 export interface Frame {
   direction: Direction;
+  client: string;
   sessionId: string;
   text: string;
 }
@@ -38,6 +39,9 @@ export interface WireObserver {
 export interface Connection {
   readonly id: number;
   readonly client: string;
+  /** What the client sent as `?sessionId=`: tldraw's tab id. The table doesn't use it. */
+  readonly tabId: string;
+  /** The session the table gave this connection when it opened; empty until then. */
   readonly sessionId: string;
   /** Client to server. */
   send(text: string): void;
@@ -91,7 +95,9 @@ export interface NetworkOptions {
  * makes comes from `random` (seeded) or from an explicit fault.
  */
 export interface SimulatedNetwork {
-  dial(client: string, sessionId: string, clientEnd: ClientEnd): Connection;
+  dial(client: string, tabId: string, clientEnd: ClientEnd): Connection;
+  /** The session the table gave this connection. */
+  sessionOf(connectionId: number | undefined): string | undefined;
   /** Delivers every frame that is due and not held by a partition, earliest first. Returns how many. */
   deliverDue(): number;
   /** Frames that could be delivered once due: everything in flight on links that aren't partitioned. */
@@ -102,8 +108,6 @@ export interface SimulatedNetwork {
   partition(client: string): void;
   heal(client?: string): void;
   isPartitioned(client: string): boolean;
-  /** The connection the server last handed this session to: the one its replies go out on. */
-  sessionHolder(sessionId: string): number | undefined;
   /** Faults beyond what ws promises. Each returns false when there was nothing to act on. */
   duplicateFrame(client: string, direction: Direction): boolean;
   dropFrame(client: string, direction: Direction): boolean;
@@ -113,7 +117,6 @@ export interface SimulatedNetwork {
 export function startNetwork(table: SyncTable, { random, now, observer = {}, frameLog, defaultLatencyMs = 0, opensRace = false }: NetworkOptions): SimulatedNetwork {
   const links = new Map<string, Link>();
   const connections: ConnectionState[] = [];
-  const holders = new Map<string, number>();
   let nextId = 1;
   let sent = 0;
 
@@ -138,7 +141,7 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
     queue.items.push({ envelope, deliverAt, sentAt: sent++ });
   }
 
-  function dial(client: string, sessionId: string, clientEnd: ClientEnd): Connection {
+  function dial(client: string, tabId: string, clientEnd: ClientEnd): Connection {
     const serverListeners: Record<"message" | "close" | "error", Set<(event: any) => void>> = {
       message: new Set(),
       close: new Set(),
@@ -174,7 +177,8 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
     Object.assign(connection, {
       id: nextId++,
       client,
-      sessionId,
+      tabId,
+      sessionId: "",
       serverSocket,
       clientEnd,
       clientClosed: false,
@@ -194,13 +198,12 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
         switch (envelope.kind) {
           case "open":
             serverSocket.readyState = 1;
-            holders.set(sessionId, connection.id);
-            table.connect(sessionId, serverSocket);
+            (connection as { sessionId: string }).sessionId = table.connect(serverSocket);
             enqueue(connection.toClient, { kind: "open" });
             return;
           case "frame":
             if (serverSocket.readyState === 0 || serverSocket.readyState === 3) return;
-            frameLog?.push({ direction: "client→server", sessionId, text: envelope.text });
+            frameLog?.push({ direction: "client→server", client, sessionId: connection.sessionId, text: envelope.text });
             for (const l of [...serverListeners.message]) l({ data: envelope.text });
             observer.serverReceived?.(connection, envelope.text);
             return;
@@ -219,7 +222,7 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
             clientEnd.opened();
             return;
           case "frame":
-            frameLog?.push({ direction: "server→client", sessionId, text: envelope.text });
+            frameLog?.push({ direction: "server→client", client, sessionId: connection.sessionId, text: envelope.text });
             clientEnd.received(envelope.text);
             observer.clientReceived?.(connection, envelope.text);
             return;
@@ -279,6 +282,7 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
 
   return {
     dial,
+    sessionOf: (id) => connections.find((c) => c.id === id)?.sessionId || undefined,
     deliverDue,
     deliverable: () => count(open),
     held: () => count((q) => !open(q)),
@@ -293,7 +297,6 @@ export function startNetwork(table: SyncTable, { random, now, observer = {}, fra
       for (const [name, link] of links) if (client === undefined || name === client) link.partitioned = false;
     },
     isPartitioned: (client) => linkOf(client).partitioned,
-    sessionHolder: (sessionId) => holders.get(sessionId),
     duplicateFrame(client, direction) {
       const q = queueOf(client, direction);
       if (!q) return false;

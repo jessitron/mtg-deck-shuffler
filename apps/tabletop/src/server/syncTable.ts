@@ -14,7 +14,11 @@ export interface SyncTableWriter {
  * Clients speak tldraw's sync protocol over the socket.
  */
 export interface SyncTable {
-  connect(sessionId: string, socket: WebSocketMinimal): void;
+  /**
+   * Every connection is its own session, named by the table: a session belongs to one socket and
+   * ends with it, so a dead connection can't take or end a live one. Returns the session id.
+   */
+  connect(socket: WebSocketMinimal): string;
   write(transaction: (writer: SyncTableWriter) => void): Promise<void>;
   records(): TLRecord[];
   activeSessionCount(): number;
@@ -32,9 +36,14 @@ export function tldrawSyncTable({ schema, onSessionRemoved }: SyncTableOptions):
       onSessionRemoved({ sessionId, numSessionsRemaining });
     },
   });
+  let connections = 0;
   return {
-    connect(sessionId, socket) {
+    connect(socket) {
+      const sessionId = `session-${++connections}`;
       room.handleSocketConnect({ sessionId, socket });
+      // tldraw keeps a closed session ~5 s for a reconnect under the same id; no connection reuses one here.
+      socket.addEventListener("close", () => room.closeSession(sessionId));
+      return sessionId;
     },
     write(transaction) {
       return room.updateStore((store) => transaction(store));

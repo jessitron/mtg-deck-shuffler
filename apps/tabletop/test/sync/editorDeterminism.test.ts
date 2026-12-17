@@ -68,7 +68,7 @@ describe.each<Batching>(["browser", "test"])("an Editor client vs itself, %s bat
 
     expect(first.converged).toBe(true);
     expect(second.startedAt).toBeGreaterThan(first.startedAt);
-    expect(first.frames.filter((f) => f.sessionId.startsWith("ann") && f.direction === "client→server").length).toBeGreaterThan(3);
+    expect(first.frames.filter((f) => f.client === "ann" && f.direction === "client→server").length).toBeGreaterThan(3);
     expect(firstDivergence(first.frames, second.frames)).toBeUndefined();
   });
 

@@ -69,6 +69,17 @@ describe("room registry", () => {
     two.close();
   });
 
+  it("two connections from one tab, under the same tldraw session id, are two sessions", async () => {
+    const older = await connect("one-tab", "TLDRAW_TAB");
+    const newer = await connect("one-tab", "TLDRAW_TAB");
+    await new Promise((r) => setTimeout(r, 200));
+
+    expect(getRoomRegistry().get("one-tab")!.syncTable.activeSessionCount()).toBe(2);
+
+    older.close();
+    newer.close();
+  });
+
   it("different table names get different rooms", async () => {
     const one = await connect("table-a", "session-a");
     const two = await connect("table-b", "session-b");
