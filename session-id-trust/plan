@@ -18,7 +18,7 @@ connection's close (late or not) never ends another's session. The tldraw adapte
 per-table counter (`session-1`, `session-2`, ...) — deterministic under the harness, unique within
 a room, and rooms don't outlive the process.
 
-`server.ts` stops reading `sessionId` from the query string for session identity (the param stays on the URI; tldraw adds it). Telemetry on the "ws connect" span: `sync.session_id` (the minted id, set from `connect()`'s return inside the upgrade callback) and `tldraw.tab_id` (the query param, only when present: a label to find one tab's reconnects). The span ends inside the upgrade callback, after the attribute is set, and on the error path, so the attribute never lands on an ended span. `room.sessions_before` is still read before connect. `rooms.ts`'s "room session removed" log gains `sync.session_id` (a log, not a span event). The port opens no spans.
+`server.ts` stops reading `sessionId` from the query string for session identity (the param stays on the URI; tldraw adds it). Telemetry on the "ws connect" span: `sync.session_id` (the minted id, set from `connect()`'s return inside the upgrade callback) and `tldraw.tab_id` (the query param, only when present: a label to find one tab's reconnects). The span keeps its try/finally end; the upgrade callback runs synchronously inside handleUpgrade, so `sync.session_id` and `ws.upgraded: true` land before it ends (a span without them shows a dropped handshake). The browser adds `tldraw.tab_id` to its global attrs in `TablePage.tsx`, so one filter finds both sides of a tab. `room.sessions_before` is still read before connect. `rooms.ts`'s "room session removed" log gains `sync.session_id` (a log, not a span event). The port opens no spans.
 
 The harness reaches the rule through the port: `test/sync/network.ts` (which plays the ws
 upgrade) calls `table.connect(serverSocket)`. Its `sessionHolder` bookkeeping and
@@ -50,4 +50,5 @@ it while sessions are live.
 FINDINGS.md: the five faces become "what tldraw does / our table gives each connection its own
 session". REPORT.md: drop `session-id-trust` from Settled. DESIGN.md: objective rows 1, 2, 4 and
 the `handleSocketConnect` usage row. tabletop CLAUDE.md/README if they describe the session id.
+
 
