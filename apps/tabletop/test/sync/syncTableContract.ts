@@ -239,51 +239,77 @@ export function syncTableContract(adapterName: string, factory: SyncTableFactory
 
       it("connect counts a session at once, before the client says hello", () => {
         const { table } = openTable(factory);
-        table.connect("s1", new MinimalSocket());
+        table.connect(new MinimalSocket());
         expect(table.activeSessionCount()).toBe(1);
-        table.connect("s2", new MinimalSocket());
+        table.connect(new MinimalSocket());
         expect(table.activeSessionCount()).toBe(2);
       });
 
-      it("connecting again with the same session id replaces the session rather than adding one", () => {
+      it("every connection is its own session, with its own id", () => {
+        const { table } = openTable(factory);
+        const first = table.connect(new MinimalSocket());
+        const second = table.connect(new MinimalSocket());
+        expect(first).not.toEqual(second);
+      });
+
+      it("a session ends when its connection closes", () => {
         const { table, removed } = openTable(factory);
-        table.connect("s1", new MinimalSocket());
-        table.connect("s1", new MinimalSocket());
+        const a = new MinimalSocket();
+        const aSession = table.connect(a);
+        helloFrom(a);
+        a.hangUp();
+        expect(table.activeSessionCount()).toBe(0);
+        expect(removed).toEqual([{ sessionId: aSession, numSessionsRemaining: 0 }]);
+      });
+
+      it("an earlier connection's late close leaves a later connection's session alone", () => {
+        const { table, removed } = openTable(factory);
+        const earlier = new MinimalSocket();
+        const later = new MinimalSocket();
+        const earlierSession = table.connect(earlier);
+        helloFrom(earlier);
+        table.connect(later);
+        helloFrom(later);
+
+        earlier.hangUp();
+        advanceWhilePinging(SESSION_SETTLE_MS, later);
+
+        expect(later.closeCalls).toBe(0);
+        expect(removed).toEqual([{ sessionId: earlierSession, numSessionsRemaining: 1 }]);
         expect(table.activeSessionCount()).toBe(1);
-        expect(removed).toEqual([]);
       });
 
       it("after a client hangs up, its session goes away and onSessionRemoved fires once, with the count left", () => {
         const { table, removed } = openTable(factory);
         const a = new MinimalSocket();
         const b = new MinimalSocket();
-        table.connect("a", a);
-        table.connect("b", b);
+        const aSession = table.connect(a);
+        table.connect(b);
         helloFrom(a);
         helloFrom(b);
 
         a.hangUp();
         advanceWhilePinging(SESSION_SETTLE_MS, b);
 
-        expect(removed).toEqual([{ sessionId: "a", numSessionsRemaining: 1 }]);
+        expect(removed).toEqual([{ sessionId: aSession, numSessionsRemaining: 1 }]);
         expect(table.activeSessionCount()).toBe(1);
       });
 
       it("the last session leaving reports zero remaining", () => {
         const { table, removed } = openTable(factory);
         const a = new MinimalSocket();
-        table.connect("a", a);
+        const aSession = table.connect(a);
         helloFrom(a);
         a.hangUp();
         vi.advanceTimersByTime(SESSION_SETTLE_MS);
-        expect(removed).toEqual([{ sessionId: "a", numSessionsRemaining: 0 }]);
+        expect(removed).toEqual([{ sessionId: aSession, numSessionsRemaining: 0 }]);
         expect(table.activeSessionCount()).toBe(0);
       });
 
       it("records survive every session leaving", async () => {
         const { table } = openTable(factory);
         const a = new MinimalSocket();
-        table.connect("a", a);
+        table.connect(a);
         helloFrom(a);
         await applyServerWrites(table, [{ kind: "put", record: aCounter("c") }]);
         a.hangUp();

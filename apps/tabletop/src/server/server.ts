@@ -105,11 +105,14 @@ export function startServer(port: number): Promise<http.Server> {
         { kind: SpanKind.SERVER, attributes: { "table.name": tableNameFromSlug(slug), "table.slug": slug } },
         (span) => {
           try {
-            const sessionId = url.searchParams.get("sessionId") ?? `anon-${Math.random().toString(36).slice(2)}`;
+            // tldraw's client sends its tab id as ?sessionId=; it only labels the span. The table names the session.
+            const tabId = url.searchParams.get("sessionId");
+            if (tabId) span.setAttribute("tldraw.tab_id", tabId);
             const entry = getOrCreateRoom(slug);
             span.setAttribute("room.sessions_before", entry.syncTable.activeSessionCount());
+            span.setAttribute("ws.upgraded", false);
             wss.handleUpgrade(request, socket, head, (ws) => {
-              entry.syncTable.connect(sessionId, ws);
+              span.setAttributes({ "ws.upgraded": true, "sync.session_id": entry.syncTable.connect(ws) });
             });
           } finally {
             span.end();

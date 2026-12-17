@@ -8,18 +8,19 @@ const RECONNECT_MAX_MS = 2000;
 /**
  * One client's socket, behaving like tldraw's ClientWebSocketAdapter over the simulated network:
  * it chunks what it sends, goes offline when the connection closes, and redials after a delay
- * under its session id. `restart()` hangs up and redials, as the adapter's does.
+ * under its tab id. `restart()` hangs up and redials, as the adapter's does.
  */
 export interface ClientEndpoint {
   readonly name: string;
   readonly socket: TLPersistentClientSocket;
-  sessionId(): string;
+  /** What it sends as `?sessionId=`: tldraw's tab id, kept across reconnects and reloads. */
+  tabId(): string;
   /** The connection this endpoint is on now, if any. */
   connectionId(): number | undefined;
   /** The user's network goes away: hang up now (the close reaches the server `lateBy` ms late), and don't redial until `comeBack`. */
   goAway(lateBy?: number): void;
-  /** Redial now, under the same session id or a new one. */
-  comeBack(sessionId?: string): void;
+  /** Redial now, under the same tab id or a new one. */
+  comeBack(tabId?: string): void;
   isAway(): boolean;
   /** How many connections this endpoint has dialed. */
   dials(): number;
@@ -33,15 +34,15 @@ export interface ClientEndpoint {
 
 export interface EndpointOptions {
   name: string;
-  sessionId: string;
+  tabId: string;
   network: SimulatedNetwork;
   random: () => number;
   /** The browser's chunk size; smaller makes chunking easy to reach. */
   maxMessageChars?: number;
 }
 
-export function startClientEndpoint({ name, sessionId, network, random, maxMessageChars }: EndpointOptions): ClientEndpoint {
-  let currentSessionId = sessionId;
+export function startClientEndpoint({ name, tabId, network, random, maxMessageChars }: EndpointOptions): ClientEndpoint {
+  let currentTabId = tabId;
   let connection: Connection | null = null;
   let opened = false;
   let away = false;
@@ -64,7 +65,7 @@ export function startClientEndpoint({ name, sessionId, network, random, maxMessa
     if (away || disposed || rejected) return;
     opened = false;
     dials++;
-    const mine: Connection = network.dial(name, currentSessionId, {
+    const mine: Connection = network.dial(name, currentTabId, {
       opened() {
         if (connection !== mine) return;
         opened = true;
@@ -134,7 +135,7 @@ export function startClientEndpoint({ name, sessionId, network, random, maxMessa
   return {
     name,
     socket,
-    sessionId: () => currentSessionId,
+    tabId: () => currentTabId,
     connectionId: () => connection?.id,
     goAway(lateBy = 0) {
       away = true;
@@ -142,10 +143,10 @@ export function startClientEndpoint({ name, sessionId, network, random, maxMessa
       redial = null;
       hangUp(lateBy);
     },
-    comeBack(newSessionId) {
+    comeBack(newTabId) {
       if (disposed || rejected) return;
       away = false;
-      if (newSessionId) currentSessionId = newSessionId;
+      if (newTabId) currentTabId = newTabId;
       if (redial) clearTimeout(redial);
       if (connection) hangUp();
       dial();

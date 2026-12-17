@@ -74,17 +74,17 @@ describe.each<Batching>(["browser", "test"])("a simulated table, %s batching", (
     expect(table.divergence()).toEqual([]);
   });
 
-  it("can reach the late close: the old connection's close lands after the same session reconnects", () => {
+  it("can reach the late close: the old connection's close lands after the tab reconnects, and ends only the old connection's session", () => {
     seat("ann", "bo");
     table.goAway("bo", 3_000);
     table.comeBack("bo", false);
     table.advance(500);
-    expect(table.syncTable.activeSessionCount()).toBe(2);
+    expect(table.syncTable.activeSessionCount()).toBe(3);
 
-    expect(table.dials("bo")).toBe(2);
     table.advance(8_000);
-    expect(table.dials("bo")).toBe(3);
-    expect(table.removedSessions()).toEqual([]);
+    expect(table.dials("bo")).toBe(2);
+    expect(table.removedSessions()).toHaveLength(1);
+    expect(table.syncTable.activeSessionCount()).toBe(2);
     expect(table.quiesce()).toBe(true);
     expect(table.stranded()).toEqual([]);
     expect(table.divergence()).toEqual([]);

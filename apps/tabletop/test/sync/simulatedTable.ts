@@ -99,12 +99,11 @@ export interface SimulatedTable {
 export interface SimulatedTableOptions {
   maxMessageChars?: number;
   frameLog?: Frame[];
-  opensRace?: boolean;
   /** The adapter under test; tldraw's by default. */
   adapter?: (options: SyncTableOptions) => SyncTable;
 }
 
-export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog, opensRace, adapter = tldrawSyncTable }: SimulatedTableOptions = {}): SimulatedTable {
+export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog, adapter = tldrawSyncTable }: SimulatedTableOptions = {}): SimulatedTable {
   const removedSessions: string[] = [];
   const syncTable = adapter({
     schema: tableSchema,
@@ -117,9 +116,10 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
   const invariants: SyncInvariants = startSyncInvariants(() => `${sim.time.now() - sim.startedAt}ms`);
   const watchedTable: SyncTable = {
     ...syncTable,
-    connect(sessionId, socket) {
+    connect(socket) {
+      const sessionId = syncTable.connect(socket);
       invariants.sessionConnected(sessionId);
-      syncTable.connect(sessionId, socket);
+      return sessionId;
     },
   };
   const network = startNetwork(watchedTable, {
@@ -136,7 +136,6 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       },
     },
     frameLog,
-    opensRace,
   });
   const players = new Map<string, Player>();
   const logs: string[] = [];
@@ -159,21 +158,15 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
   console.error = capture("error");
   console.warn = capture("warn");
 
-  /** The server handed this tab's session to another of its connections: its replies and patches go there. */
-  const isDeaf = (endpoint: ClientEndpoint) => {
-    const mine = endpoint.connectionId();
-    return mine !== undefined && network.sessionHolder(endpoint.sessionId()) !== mine;
-  };
-
-  function connect(name: string, sessionId: string, kind: ClientKind): Player {
-    const endpoint = startClientEndpoint({ name, sessionId, network, random: sim.choose, maxMessageChars });
+  function connect(name: string, tabId: string, kind: ClientKind): Player {
+    const endpoint = startClientEndpoint({ name, tabId, network, random: sim.choose, maxMessageChars });
     const client = kind === "editor" ? startEditorClient(endpoint.socket, { userName: name, onUncaughtError: uncaught }) : startHeadlessClient(endpoint.socket);
     let connectedOnce = false;
     const unwatch = invariants.watchTab(name, {
       store: client.store,
       connected: () => client.sync.isConnectedToRoom,
-      reachable: () => !network.isPartitioned(name) && !isDeaf(endpoint),
-      sessionId: () => endpoint.sessionId(),
+      reachable: () => !network.isPartitioned(name),
+      sessionId: () => network.sessionOf(endpoint.connectionId()) ?? "",
       // A tab can mount on an empty store before its connect reply (tldrawSyncQuirks.test.ts); O5 starts watching at the reply.
       loaded: () => client.isLoaded() && (connectedOnce ||= client.sync.isConnectedToRoom),
       // A crashed Editor's store is possibly corrupted, and tldraw sends nothing from it, presence included (tldrawEditorQuirks.test.ts).
@@ -283,11 +276,11 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     },
     reload(name) {
       const p = player(name);
-      const sessionId = p.endpoint.sessionId();
+      const tabId = p.endpoint.tabId();
       p.unwatch();
       p.client.close();
       p.endpoint.dispose();
-      players.set(name, { ...connect(name, sessionId, p.client.kind), sessions: p.sessions });
+      players.set(name, { ...connect(name, tabId, p.client.kind), sessions: p.sessions });
     },
     advance(ms) {
       sim.time.advance(ms);

@@ -5,6 +5,7 @@ import {
   DefaultToolbarContent,
   defaultShapeUtils,
   Editor,
+  TAB_ID,
   Tldraw,
   TLAssetStore,
   TLComponents,
@@ -186,7 +187,7 @@ const inlineAssets: TLAssetStore = {
 export function TablePage({ tableSlug }: { tableSlug: string }) {
   useEffect(() => {
     const tableName = tableNameFromSlug(tableSlug);
-    setGlobalAttrs({ "table.name": tableName, "table.slug": tableSlug });
+    setGlobalAttrs({ "table.name": tableName, "table.slug": tableSlug, "tldraw.tab_id": TAB_ID });
     void inSpan("table page opened", () => {}, { "table.name": tableName, "table.slug": tableSlug });
     document.title = `${tableName} — The Tabletop`;
   }, [tableSlug]);
