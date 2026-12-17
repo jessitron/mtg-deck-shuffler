@@ -11,8 +11,8 @@ We build against tldraw, because it's the only implementation we have. The tests
 new protocol cheaply if they talk about objectives, not about tldraw. So:
 
 - **Oracles read the table, not records.** Each client's view is projected to a domain
-  `TableState`: which cards are where, tapped or not, which face up, with what counters and notes.
-  tldraw's records stay inside its adapter.
+  `TableState` (`tableState.ts`): which cards are where, tapped or not, which face up, with what
+  counters and notes. tldraw's records stay inside its adapter.
 - **Generators speak actions,** tldraw's for now (create, move, delete, cursor); domain verbs
   join one at a time. tldraw's wire ops (put, patch, remove) are one adapter's detail.
 
@@ -22,8 +22,7 @@ The sync objectives are the spec, in `DESIGN.md`. Each step below checks some of
 
 ```mermaid
 flowchart TD
-  S1["Port, clients, fake network,<br/>Editor ops, O1 O2 O5 ✓"] --> B
-  B["B · Oracles read a domain view"] --> C
+  S1["Port, clients, fake network, Editor ops,<br/>O1 O2 O5 on a domain view ✓"] --> C
   C["C · Actions, not records"] --> D
   D["D · Metamorphic relations"] --> E
   E["E · A fake Spine (objective 6)"] --> F
@@ -31,26 +30,13 @@ flowchart TD
   G["G · Real sockets + Playwright"] --> H
   H["H · Load baseline"] --> R(["Ready to judge a replacement"])
 
-  HERE{{"📍 you are here"}} -.-> B
+  HERE{{"📍 you are here"}} -.-> C
 
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
-  class HERE,B here
+  class HERE,C here
   class S1 done
 ```
-
-## B · Oracles read a domain view
-
-Project each client's store and the server's snapshot to a `TableState` (`src/shared/tableState.ts`
-holds a start: which cards are present). Grow it to position, zone, tapped, face, counters,
-notes. Move O1 and O2 onto it. O5 becomes presence plus the one flicker check in `DESIGN.md`.
-Freeform shapes (arrows, scribbles, sticky notes) project as opaque shapes with a position, since
-the table keeps them.
-
-- **Expect:** the existing seeds give the same verdicts. Pinned findings stay pinned; a pinned
-  test that reads O5's history checks asserts what the tab shows.
-- **Learn:** which tldraw records have no place in the domain view. Each one is either a gap in
-  the model or something the new canvas doesn't need.
 
 ## C · Actions, not records
 
