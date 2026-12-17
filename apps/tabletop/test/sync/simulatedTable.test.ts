@@ -91,7 +91,7 @@ describe.each<Batching>(["browser", "test"])("a simulated table, %s batching", (
     expect(table.model.violations()).toEqual([]);
   });
 
-  it("O5 lets a reload lose a write made offline long ago, when the network came back a moment before", async () => {
+  it("a reload loses a write made offline that never reached the table, and the tab shows the table as the server has it", async () => {
     seat("ann", "bo");
     await table.serverWrite([{ op: "put", slot: 2, variant: 0 }]);
     expect(table.quiesce()).toBe(true);
@@ -107,8 +107,8 @@ describe.each<Batching>(["browser", "test"])("a simulated table, %s batching", (
 
     expect(table.quiesce()).toBe(true);
     expect(serverHas(slotId(2))).toBeDefined();
+    expect(table.client("bo").store.get(slotId(2) as never)).toBeDefined();
     expect(table.divergence()).toEqual([]);
-    table.invariants.observeTabs();
     expect(table.invariants.violations()).toEqual([]);
   });
 });

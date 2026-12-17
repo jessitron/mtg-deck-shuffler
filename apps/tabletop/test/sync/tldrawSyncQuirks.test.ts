@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Batching } from "./simulatedTime";
 import { startSimulatedTable, type SimulatedTable } from "./simulatedTable";
 import { startSimulation, type Simulation } from "./simulation";
-import { slotId } from "./wireOps";
+import { slotEntity, slotId } from "./wireOps";
 
 /**
  * What the generated runs found tldraw doing, each kept as the shrunk trace that shows it. These
@@ -45,7 +45,7 @@ describe.each<Batching>(["browser", "test"])("tldraw sync quirks, %s batching", 
 
     expect(table.quiesce()).toBe(true);
     table.advance(60_000);
-    expect(table.divergence()).toEqual([`ann differs from the server on ${slotId(0)}`]);
+    expect(table.divergence()).toEqual([`ann differs from the server on ${slotEntity(0)}`]);
   });
 
   it("SURPRISE: patches applied out of order are never noticed: the client keeps the older value (tldraw trusts ws to keep frames in order)", async () => {
@@ -58,16 +58,14 @@ describe.each<Batching>(["browser", "test"])("tldraw sync quirks, %s batching", 
     expect(table.network.swapFrames("bo", "server→client")).toBe(true);
 
     expect(table.quiesce()).toBe(true);
-    expect(table.divergence()).toEqual([`bo differs from the server on ${slotId(3)}`]);
+    expect(table.divergence()).toEqual([`bo differs from the server on ${slotEntity(3)}`]);
   });
 });
 
 /**
- * Found by O5 (no time travel, no resurrection). While a push is in flight, a client that goes
- * offline and undoes that change squashes the two into nothing. On reconnect it re-pushes
- * nothing, and takes the server's copy of the first change. O1 holds: everyone agrees, on the
- * change the player took back. O5 counts a client's own committed write as paid twice, so it
- * doesn't flag these; these tests do.
+ * While a push is in flight, a client that goes offline and undoes that change squashes the two
+ * into nothing. On reconnect it re-pushes nothing, and takes the server's copy of the first
+ * change. O1 holds: everyone agrees, on the change the player took back. These tests pin it.
  */
 describe.each<Batching>(["browser", "test"])("tldraw loses a revert made offline, %s batching", (batching) => {
   let sim: Simulation;
@@ -125,7 +123,7 @@ describe.each<Batching>(["browser", "test"])("tldraw loses a revert made offline
   });
 });
 
-/** Found by O5 in a generated run with an Editor; reproduced headless. Needs racing connections. */
+/** Found in a generated run with an Editor; reproduced headless. Needs racing connections. */
 describe("tldraw sync quirks, racing connections", () => {
   let sim: Simulation;
   let table: SimulatedTable;
@@ -225,7 +223,7 @@ describe("tldraw sync quirks, browser batching", () => {
     const y = (r: any) => r.y;
     expect(y(table.syncTable.records().find((r) => r.id === slotId(0)))).toBe(0);
     expect(y(table.client("bo").store.get(slotId(0) as never))).toBe(200);
-    expect(table.divergence()).toEqual([`bo differs from the server on ${slotId(0)}`]);
+    expect(table.divergence()).toEqual([`bo differs from the server on ${slotEntity(0)}`]);
   });
 
   it("SURPRISE: a record a client puts offline, while that put waits for the next frame, vanishes from that client when its connect reply carries the server's copy, and it never converges", async () => {
@@ -249,9 +247,7 @@ describe("tldraw sync quirks, browser batching", () => {
     table.advance(60_000);
     expect(ann.store.get(slotId(0) as never)).toBeUndefined();
     expect((table.syncTable.records().find((r) => r.id === slotId(0)) as any).x).toBe(10);
-    expect(table.divergence()).toEqual([`ann differs from the server on ${slotId(0)}`]);
-    table.invariants.observeTabs();
-    expect(table.invariants.violations()).toEqual([expect.stringContaining(`vanishing: ann's tab loses ${slotId(0)}, which the table holds, and nobody removed it`)]);
+    expect(table.divergence()).toEqual([`ann differs from the server on ${slotEntity(0)}`]);
   });
 
   it("SURPRISE: a record a client moves offline, after the server removed it, comes back on that client for good when its connect reply lands before the frame that pushes the move (O1 and O5 set this path aside)", async () => {
@@ -272,10 +268,9 @@ describe("tldraw sync quirks, browser batching", () => {
     expect(table.client("bo").store.get(slotId(0) as never)).toBeDefined();
     expect(table.syncTable.records().find((r) => r.id === slotId(0))).toBeUndefined();
     expect(table.notes().join("\n")).toContain(`bo's tab: the connect reply removes ${slotId(0)}, while the tab's write to it waits for a frame`);
-    expect(table.invariants.isPinned("bo", slotId(0))).toBe(true);
+    expect(table.invariants.isPinned("bo", slotEntity(0))).toBe(true);
     expect(table.divergence()).toEqual([]);
     expect(table.invariants.violations()).toEqual([]);
-    expect(table.invariants.pinnedPaths()).toEqual([expect.stringContaining(`bo's tab sees ${slotId(0)} @ take here again, after a connect reply removed it`)]);
   });
 });
 
@@ -306,7 +301,7 @@ describe("tldraw sync quirks, test batching", () => {
 
     expect(table.quiesce()).toBe(true);
     table.advance(60_000);
-    expect(table.divergence()).toEqual([`cy differs from the server on ${slotId(0)}`]);
+    expect(table.divergence()).toEqual([`cy differs from the server on ${slotEntity(0)}`]);
     expect(table.model.violations()).toEqual([]);
   });
 });

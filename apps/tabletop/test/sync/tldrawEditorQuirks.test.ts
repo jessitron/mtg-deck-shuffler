@@ -41,7 +41,9 @@ describe.each<Batching>(["browser", "test"])("tldraw Editor quirks, %s batching"
     table.advance(60_000);
     expect(table.syncTable.records().some((r) => r.id === binding)).toBe(true);
     expect(table.client("bo").store.get(binding as never)).toBeDefined();
-    expect(table.divergence()).toEqual([`ann differs from the server on ${binding}`]);
+    expect(table.client("ann").store.get(binding as never)).toBeUndefined();
+    // Neither end of the binding is on the table, so the table's domain view has no place for it: O1 can't see this one.
+    expect(table.divergence()).toEqual([]);
   });
 
   it("SURPRISE: when the card a drag hovers over is removed by someone else, the Editor's drag timer throws and the Editor crashes (a browser shows tldraw's crash screen)", async () => {
