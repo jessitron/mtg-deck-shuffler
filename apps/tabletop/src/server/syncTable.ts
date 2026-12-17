@@ -42,7 +42,7 @@ export function tldrawSyncTable({ schema, onSessionRemoved }: SyncTableOptions):
       const sessionId = `session-${++connections}`;
       room.handleSocketConnect({ sessionId, socket });
       // tldraw keeps a closed session ~5 s for a reconnect under the same id; no connection reuses one here.
-      socket.addEventListener("close", () => room.closeSession(sessionId));
+      socket.addEventListener?.("close", () => room.closeSession(sessionId));
       return sessionId;
     },
     write(transaction) {
