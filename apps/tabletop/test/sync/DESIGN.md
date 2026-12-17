@@ -68,8 +68,9 @@ actions. The harness drives a table through an adapter that offers both faces:
 - **Server face:** the Tabletop server performs an action (a card arrives from the Shuffler, a
   card returns) and reads the table.
 
-tldraw's adapter compiles actions down to Editor calls and `updateStore` transactions. The
-replacement's adapter passes them through. Each adapter projects what it holds to a domain
+The actions are in `tableFaces.ts`. tldraw's adapter (`tldrawFaces.ts`) compiles them down to
+pointer events on an Editor, store writes on a headless tab, and `updateStore` transactions on
+the server. The replacement's adapter passes them through. Each adapter projects what it holds to a domain
 `TableState` (`tableState.ts`), and the oracles read only that.
 
 ```mermaid
@@ -147,9 +148,9 @@ Determinism takes no seam in production code. tldraw draws ids from `crypto` thr
 can happen at a table. The actions are a basis for judging sync, and they don't wait on the
 domain model; more join one at a time.
 
-- **Player actions:** play a card, move it, tap it; paste an image, move it, resize it, rotate
-  it, delete it; move the cursor.
-- **Server actions:** a card arrives, a card returns.
+- **Player actions:** move a card (along a path, or into a zone), tap it; paste an image, move
+  it, resize it, rotate it, delete it; move the cursor.
+- **Server actions:** a card arrives (its owner played it), a card returns.
 - **Faults:** `Disconnect`, `Reconnect`, `Reload`, `DelayLink`, `Partition`, `Heal`,
   `DuplicateFrame`, `ClockJump`. (`ServerRestart` joins when persistence does.) Drop and reorder
   inside one connection break what ws promises; tldraw doesn't survive them, by design. The
@@ -158,9 +159,12 @@ domain model; more join one at a time.
 
 Shrunk traces read like a game: "ann drags a card, disconnects, reloads."
 
-**tldraw's adapter has a wire layer:** arbitrary pushes of puts, patches, and removes, odd
-shapes of pushes, record types we don't use. That's how the harness finds tldraw's edges, and it
-lives inside that adapter. It doesn't carry over; the new canvas has no records to put.
+**tldraw's adapter has a wire layer and a gesture layer.** The wire layer: arbitrary pushes of
+puts, patches, and removes, odd shapes of pushes, record types we don't use. The gesture layer
+(`tldrawGestures.ts`): Editor input with no action of its own, such as a drag held open across
+other commands, a selection box, undo and redo, and the verbs that haven't joined the faces.
+That's how the harness finds tldraw's edges, and both live inside that adapter. They don't carry
+over; the new canvas has no records to put.
 
 fast-check shrinks a failing 400-step run down to the 6 steps that matter. That shrunk trace
 is the gift.

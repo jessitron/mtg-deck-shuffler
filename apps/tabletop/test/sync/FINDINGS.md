@@ -63,6 +63,14 @@ Another player's change can crash your Editor, which in a browser means tldraw's
 2. **An arrow in a dragged selection is removed.** A marquee selects cards and an arrow; the
    server removes the arrow; the next drag move throws in `ArrowShapeUtil.onTranslate`. With
    browser batching, the cards' move in that frame never reaches the server.
+3. **A card in a dragged selection is removed.** Ann drags two cards; someone returns one to its
+   library mid-drag. When she lets go, tldraw calls each moved shape's `onTranslateEnd` with no
+   current shape for the removed one, and `MtgCardShapeUtil.onTranslateEnd`'s zone check reads
+   it and throws. The fix is ours (`cardZoneEntry.ts`), not tldraw's.
+
+A crashed Editor's store is possibly corrupted, and `TLSyncClient` sends nothing from it, presence
+included: after a reconnect, the others never see that tab's cursor again. O1 and the presence
+check set crashed tabs aside; the player reloads.
 
 ### A binding can be deleted on one client only
 
@@ -160,8 +168,14 @@ passes the harness as long as drop and reorder stay pinned tests, not properties
 - **The wire carries more than put/patch/remove.** Text growth sends an `append` patch op. The
   browser chunks big messages with sync-core's `chunk()`.
 - **Throughput:** about 240 wire-op runs a second per worker (30 commands, 15 s of simulated
-  time each), and 100–120 with a real Editor in the run. tldraw passed about 20,000 wire-op runs
+  time each), and about 50 for the main property test (an Editor and two headless tabs acting
+  through the faces, up to 60 commands, about 15 s of simulated time each). tldraw passed about 20,000 wire-op runs
   and 10,000 mixed runs, in both batching modes.
+- **An action on a card is a gesture on whatever shows at the pointer.** The adapter presses
+  where tldraw's hit test finds the card (`visiblePoint`); a card covered all over has nothing to
+  act on. A click soon after another is a double-click, so the adapter waits it out. A click in
+  a graveyard or exile raises a card, so the adapter taps from the card menu there. A pasted
+  image file needs its size read, which jsdom can't, so paste writes what tldraw's handler would.
 - **A real Editor runs under jsdom**, driven through `@tldraw/driver`. It needs
   `initialState: "select"`, a viewport and camera set by hand (jsdom lays nothing out), mounting
   one timer turn after load, and animation frames on the simulated clock.

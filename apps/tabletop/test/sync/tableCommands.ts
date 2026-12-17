@@ -1,10 +1,14 @@
 import fc from "fast-check";
 import type { Direction } from "./network";
 import type { SimulatedTable } from "./simulatedTable";
+import type { PlayerAction, Point, ServerAction } from "./tableFaces";
+import { tldrawFaces } from "./tldrawFaces";
 import { SLOTS, type ClientEdit, type ServerEdit } from "./wireOps";
 
 export const PLAYERS = ["ann", "bo", "cy"] as const;
 export type Name = (typeof PLAYERS)[number];
+/** Who sits where: seat 0 is ann's, seat 1 bo's. cy watches. */
+export const SEATED = PLAYERS.slice(0, 2);
 
 /** What the generator needs to know to pick sensible next commands. */
 export interface TableSketch {
@@ -71,10 +75,66 @@ class Edit extends Step {
   toString() { return `${this.name} edits [${this.edits.map(describeEdit).join("; ")}]`; }
 }
 
-class MovePointer extends Step {
-  constructor(readonly name: Name, readonly x: number, readonly y: number) { super(); }
-  act(_m: TableSketch, t: SimulatedTable) { t.movePointer(this.name, this.x, this.y); }
-  toString() { return `${this.name} points at ${this.x},${this.y}`; }
+/** "s1c0" reads "bo's card0"; "s0cmd", "ann's commander". */
+export function describeCard(card: string) {
+  const played = /^s(\d+)c(\d+)$/.exec(card);
+  if (played) return `${SEATED[Number(played[1])]}'s card${played[2]}`;
+  const commander = /^s(\d+)cmd$/.exec(card);
+  return commander ? `${SEATED[Number(commander[1])]}'s commander` : card;
+}
+
+/** "graveyard of seat-1" reads "bo's graveyard"; "stack", "the Stack". */
+function describeZone(zone: string) {
+  const seated = /^(\w+) of seat-(\d+)$/.exec(zone);
+  if (seated) return `${SEATED[Number(seated[2])]}'s ${seated[1] === "command" ? "command zone" : seated[1]}`;
+  return zone === "stack" ? "the Stack" : zone;
+}
+
+function describePath(path: Point[]) {
+  const s = path.reduce((a, p) => ({ x: a.x + p.x, y: a.y + p.y }), { x: 0, y: 0 });
+  return `along ${path.length} point${path.length === 1 ? "" : "s"} to ${s.x >= 0 ? "+" : ""}${s.x},${s.y >= 0 ? "+" : ""}${s.y}`;
+}
+
+export function describePlayerAction(a: PlayerAction) {
+  switch (a.kind) {
+    case "move card": return `moves ${describeCard(a.card)} ${describePath(a.path)}`;
+    case "move card to zone": return `moves ${describeCard(a.card)} to ${describeZone(a.zone)}`;
+    case "tap": return `taps ${describeCard(a.card)} (or untaps it)`;
+    case "paste image": return `pastes ${a.image} at ${a.at.x},${a.at.y}`;
+    case "move image": return `moves ${a.image} ${describePath(a.path)}`;
+    case "resize image": return `resizes ${a.image} ×${a.scale}`;
+    case "rotate image": return `rotates ${a.image} by ${a.degrees}°`;
+    case "delete image": return `deletes ${a.image}`;
+    case "move cursor": return `points at ${a.at.x},${a.at.y}`;
+  }
+}
+
+/** A player acts through the player face. Not while their pointer is down mid-gesture. */
+export class PlayerActs extends Step {
+  constructor(readonly name: Name, readonly action: PlayerAction) { super(); }
+  check(m: Readonly<TableSketch>) { return !m.holding.has(this.name); }
+  act(_m: TableSketch, t: SimulatedTable) {
+    const outcome = tldrawFaces(t).player.act(this.name, this.action);
+    const kind = `${t.client(this.name).kind}: ${this.action.kind}`;
+    if (outcome === "done") return t.count(kind);
+    const why = typeof outcome === "string" ? outcome : `crashed: ${outcome.crashed}`;
+    t.count(`${kind}: ${typeof outcome === "string" ? outcome : "Editor crashed"}`);
+    t.note(`  (${why})`);
+  }
+  toString() { return `${this.name} ${describePlayerAction(this.action)}`; }
+}
+
+export class ServerActs extends Step {
+  constructor(readonly action: ServerAction) { super(); }
+  async act(_m: TableSketch, t: SimulatedTable) {
+    const outcome = await tldrawFaces(t).server.act(this.action);
+    t.count(outcome === "landed" ? this.action.kind : `${this.action.kind}: ${outcome}`);
+    if (outcome !== "landed") t.note(`  (${outcome})`);
+  }
+  toString() {
+    const a = this.action;
+    return a.kind === "card arrives" ? `${SEATED[a.seat]} plays card${a.n}: it lands on the Stack` : `${describeCard(a.card)} goes back to its library`;
+  }
 }
 
 class ServerWrites extends Step {
@@ -212,7 +272,7 @@ export function tableCommandsOver(slot: fc.Arbitrary<number>): fc.Arbitrary<Tabl
     fc.tuple(name, fc.array(clientEdit, { minLength: 1, maxLength: 4 })).map(([n, e]) => new Edit(n, e)),
     fc.tuple(name, fc.array(clientEdit, { minLength: 1, maxLength: 4 })).map(([n, e]) => new Edit(n, e)),
     fc.tuple(name, fc.array(clientEdit, { minLength: 1, maxLength: 4 })).map(([n, e]) => new Edit(n, e)),
-    fc.tuple(name, coord, coord).map(([n, x, y]) => new MovePointer(n, x, y)),
+    fc.tuple(name, coord, coord).map(([n, x, y]) => new PlayerActs(n, { kind: "move cursor", at: { x, y } })),
     fc.array(serverEdit, { minLength: 1, maxLength: 3 }).map((e) => new ServerWrites(e)),
     fc.array(serverEdit, { minLength: 1, maxLength: 3 }).map((e) => new ServerWrites(e)),
     fc.tuple(name, fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 15_000 }))).map(([n, late]) => new GoAway(n, late)),
@@ -228,6 +288,12 @@ export function tableCommandsOver(slot: fc.Arbitrary<number>): fc.Arbitrary<Tabl
     fc.constant(new Quiesce()),
   ];
 }
+
+/** The whole table's network drops at once, and comes back. */
+export const everyoneDropsAndComesBack: fc.Arbitrary<TableCommand>[] = [
+  fc.array(fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 30_000 })), { minLength: PLAYERS.length, maxLength: PLAYERS.length }).map((late) => new EveryoneDrops(late)),
+  fc.constant(new EveryoneComesBack()),
+];
 
 export const tableCommands = tableCommandsOver(fc.integer({ min: 0, max: SLOTS.length - 1 }));
 

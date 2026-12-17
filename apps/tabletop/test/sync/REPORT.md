@@ -7,10 +7,12 @@ settled. Findings live in `FINDINGS.md`; the steps in `PLAN.md`.
 
 We're replacing all of tldraw: editor, shapes, and sync (yak
 `replace-tldraw-with-a-canvas-that-speaks-in-domain-actions-huji`). `DESIGN.md` holds the sync
-objectives and the oracles that check them. `PLAN.md` holds steps C–H; none has started.
+objectives and the oracles that check them. `PLAN.md` holds steps D–H; none has started.
 
-On main: the port, the headless clients, the fake network, domain ops through a real Editor, and
-oracles O1, O2, O5. The oracles read a domain `TableState` (`tableState.ts`), projected from
+On main: the port, the headless clients, the fake network, and oracles O1, O2, O5. Generators
+speak actions through a player face and a server face (`tableFaces.ts`); tldraw's adapter
+compiles them to a real Editor, a headless tab's store, or a server write. Every generator runs
+in the main property test, `gameplay.test.ts`. The oracles read a domain `TableState` (`tableState.ts`), projected from
 tldraw's records. O5 is presence plus one flicker check. They reproduce two ways a card goes
 back to where it arrived against tldraw's own server (`FINDINGS.md`).
 
@@ -25,4 +27,4 @@ back to where it arrived against tldraw's own server (`FINDINGS.md`).
 
 ## Next
 
-Step C in `PLAN.md`: actions, not records.
+Step D in `PLAN.md`: metamorphic relations.
