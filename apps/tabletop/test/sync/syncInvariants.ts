@@ -15,8 +15,9 @@ import { entitiesOf, projectRecords } from "./tableState";
  * simulated frame and every command. A flicker: the tab's view of one thing on the table goes
  * back to a value it showed before, then forward again, with no action in between. An action, to
  * a tab, is its user's write, or news of someone else's: a frame from the server that changes the
- * table (a patch, a rebase, a connect reply with changes). An acknowledgment of the tab's own
- * write is no news.
+ * table (a patch, a rebase, a connect reply with changes). News counts when it arrives, and again
+ * when the tab first shows a change after it: frames that arrive together show one at a time. An
+ * acknowledgment of the tab's own write is no news.
  *
  * One known path is set aside rather than reported: a connect reply that overwrites a write
  * waiting for the tab's next frame (`cardsJumpToEntryPosition.test.ts`). When the reply removes
@@ -78,6 +79,8 @@ interface View {
   /** The records it last read: tldraw's records are immutable, so the same objects show the same table. */
   read: TLRecord[];
   observed: boolean;
+  /** News the tab has heard and not yet shown. */
+  news: number;
 }
 
 /** Whether a frame from the server changes the table: a patch, a rebase, or a connect reply that carries changes. Presence isn't the table. */
@@ -86,9 +89,10 @@ function isNews(text: string): boolean {
   const changesTable = (diff: object | undefined) => !!diff && Object.keys(diff).some((id) => !id.startsWith("instance_presence:"));
   if (msg.type === "connect") return changesTable(msg.diff);
   const events = msg.type === "data" ? msg.data! : [msg as { type: string; diff?: object; action?: unknown }];
-  return events.some((e) =>
-    e.type === "patch" ? changesTable(e.diff) : e.type === "push_result" && typeof e.action === "object" ? changesTable((e.action as { rebaseWithDiff?: object }).rebaseWithDiff) : false
-  );
+  return events.some((e) => {
+    if (e.type === "patch") return changesTable(e.diff);
+    return e.type === "push_result" && typeof e.action === "object" && changesTable((e.action as { rebaseWithDiff?: object }).rebaseWithDiff);
+  });
 }
 
 const isDocument = (store: Store<TLRecord, any>, r: TLRecord) => store.scopedTypes.document.has(r.typeName);
@@ -106,15 +110,23 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
     if (found.length < 20) found.push(`${describeTime()} ${line}`);
   };
 
-  function acted(player: string) {
-    for (const key of [...pinnedUntilAction]) if (key.startsWith(`${player} `)) pinnedUntilAction.delete(key);
-    const view = views.get(player);
-    if (!view) return;
+  const newTrack = (view: View): Track => ({ earlier: new Set(view.observed ? [ABSENT] : []), window: [] });
+
+  function forget(view: View) {
     for (const track of view.tracks.values()) {
       const now = track.window.at(-1);
       for (const v of track.window) track.earlier.add(v);
       track.window = now === undefined ? [] : [now];
     }
+  }
+
+  /** The player's tab acted: its user wrote, or it heard news. */
+  function acted(player: string, news: boolean) {
+    for (const key of [...pinnedUntilAction]) if (key.startsWith(`${player} `)) pinnedUntilAction.delete(key);
+    const view = views.get(player);
+    if (!view) return;
+    forget(view);
+    if (news) view.news++;
   }
 
   function see(view: View, entity: string, value: string, track: Track) {
@@ -141,14 +153,17 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
     const records = store.allRecords().filter((r) => isDocument(store, r));
     if (view.observed && records.length === view.read.length && records.every((r, i) => r === view.read[i])) return;
     view.read = records;
-    const firstLook = !view.observed;
-    view.observed = true;
+    if (view.news > 0) {
+      view.news--;
+      forget(view);
+    }
     const values = new Map([...entitiesOf(projectRecords(records))].map(([k, v]) => [k, JSON.stringify(v)]));
     for (const entity of new Set([...view.tracks.keys(), ...values.keys()])) {
       let track = view.tracks.get(entity);
-      if (!track) view.tracks.set(entity, (track = { earlier: new Set(firstLook ? [] : [ABSENT]), window: [] }));
+      if (!track) view.tracks.set(entity, (track = newTrack(view)));
       see(view, entity, values.get(entity) ?? ABSENT, track);
     }
+    view.observed = true;
   }
 
   function presenceCounts(view: View): Map<string, number> {
@@ -170,7 +185,7 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
         sessionPlayer.set(connection.sessionId, connection.client);
       },
       clientReceived(connection: Connection, text: string) {
-        if (isNews(text)) acted(connection.client);
+        if (isNews(text)) acted(connection.client, true);
       },
     },
     watchTab(player, watched) {
@@ -180,7 +195,7 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
         view.name = `${player}'s tab #${view.tabs}`;
         view.watched = watched;
       } else {
-        view = { player, name: `${player}'s tab`, tabs: 1, watched, tracks: new Map(), read: [], observed: false };
+        view = { player, name: `${player}'s tab`, tabs: 1, watched, tracks: new Map(), read: [], observed: false, news: 0 };
         views.set(player, view);
       }
       const mine = view;
@@ -188,7 +203,7 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
         if (source !== "user") return;
         const { added, updated, removed } = entry.changes;
         const records = [...Object.values(added), ...Object.values(updated).map(([, after]) => after), ...Object.values(removed)] as TLRecord[];
-        if (records.some((r) => isDocument(watched.store, r))) acted(player);
+        if (records.some((r) => isDocument(watched.store, r))) acted(player, false);
       });
       return () => {
         observe(mine);
