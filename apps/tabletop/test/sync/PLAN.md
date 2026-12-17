@@ -13,8 +13,9 @@ new protocol cheaply if they talk about objectives, not about tldraw. So:
 - **Oracles read the table, not records.** Each client's view is projected to a domain
   `TableState` (`tableState.ts`): which cards are where, tapped or not, which face up, with what
   counters and notes. tldraw's records stay inside its adapter.
-- **Generators speak actions,** tldraw's for now (create, move, delete, cursor); domain verbs
-  join one at a time. tldraw's wire ops (put, patch, remove) are one adapter's detail.
+- **Generators speak actions,** through the player face and the server face (`tableFaces.ts`);
+  domain verbs join one at a time. tldraw's gestures and wire ops (put, patch, remove) are its
+  adapter's detail.
 
 ## The sync objectives
 
@@ -22,37 +23,20 @@ The sync objectives are the spec, in `DESIGN.md`. Each step below checks some of
 
 ```mermaid
 flowchart TD
-  S1["Port, clients, fake network, Editor ops,<br/>O1 O2 O5 on a domain view ✓"] --> C
-  C["C · Actions, not records"] --> D
+  S1["Port, clients, fake network, Editor ops,<br/>O1 O2 O5 on a domain view,<br/>actions through two faces ✓"] --> D
   D["D · Metamorphic relations"] --> E
   E["E · A fake Spine (objective 6)"] --> F
   F["F · Evil servers"] --> G
   G["G · Real sockets + Playwright"] --> H
   H["H · Load baseline"] --> R(["Ready to judge a replacement"])
 
-  HERE{{"📍 you are here"}} -.-> C
+  HERE{{"📍 you are here"}} -.-> D
 
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
-  class HERE,C here
+  class HERE,D here
   class S1 done
 ```
-
-## C · Actions, not records
-
-The generator's domain layer drives a real tldraw `Editor`. Put its ops behind the adapter's
-player face as actions: play a card, move it, tap it; paste an image, move it, resize it,
-rotate it, delete it; move the cursor. The server face's: a card arrives, a card returns. That's
-the basis for judging sync, and it doesn't wait on the domain model. The wire
-layer (arbitrary puts and patches) stays inside the tldraw adapter, because it's how we find
-tldraw's edges.
-
-Generators nothing runs yet join the main property test here: `commanderMoves`, `cardsComeAndGo`
-(the server returning a card, other players nudging it) in `domainCommands.ts`, and
-`EveryoneDrops` / `EveryoneComesBack` in `tableCommands.ts`.
-
-- **Expect:** shrunk traces read like a game.
-- **Learn:** which tldraw ops don't fit the two faces.
 
 ## D · Metamorphic relations
 
