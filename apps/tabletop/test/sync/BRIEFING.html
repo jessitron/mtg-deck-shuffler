@@ -1,9 +1,9 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Sync harness — briefing</title>
-<style>
+<!DOCTYPE html>
+<html data-hrv-next="166" lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Sync harness — briefing</title>
+    <style>
   body { font: 16px/1.5 system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; color: #222; }
   h1 { margin-bottom: 0; }
   .sub { color: #666; margin-top: .25rem; }
@@ -24,116 +24,252 @@
   code { background: #f1f1f1; padding: 0 .25rem; border-radius: .2rem; }
   .picture { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: .5rem; align-items: center; text-align: center; margin: 1rem 0; }
   .box { border: 2px solid #555; border-radius: .5rem; padding: .6rem; background: #fafafa; }
+  section section { border: 1px solid #ccc; border-radius: 8px; padding: 16px 20px; }
   .box small { display: block; color: #666; }
 </style>
-</head>
-<body>
-
-<h1>Sync harness</h1>
-<p class="sub">Briefing for Jess, 2026-12-17. Read top-down; the questions are at the bottom.</p>
-
-<h2>1 · The big picture</h2>
-<p>We're replacing all of tldraw: editor, shapes, and sync. Sync is the hard part, so before we
-build the replacement we're building a <b>test harness that judges any sync by what players see</b>.
-We build it against tldraw first, because tldraw is the only sync we have. When the new canvas
-exists, it plugs into the same harness.</p>
-
-<div class="picture">
-  <div class="box">Generators<small>players act, networks misbehave</small></div>
-  <div class="arrow">→</div>
-  <div class="box">Simulated table<small>fake network, fake clock, one seed = one replay</small></div>
-  <div class="arrow">→</div>
-  <div class="box">Oracles<small>read each player's table, say pass or fail</small></div>
-</div>
-<p>A failing run shrinks to the few steps that matter, like “ann drags a card, disconnects, reloads.”</p>
-
-<h2>2 · Where we are</h2>
-<div class="steps">
-  <span class="step done">Port, clients, fake network</span><span class="arrow">→</span>
-  <span class="step done">A · Objectives</span><span class="arrow">→</span>
-  <span class="step done">B · Oracles read the table</span><span class="arrow">→</span>
-  <span class="step here">📍 C · Actions, not records</span><span class="arrow">→</span>
-  <span class="step">D · Metamorphic</span><span class="arrow">→</span>
-  <span class="step">E · Fake Spine</span><span class="arrow">→</span>
-  <span class="step">F · Evil servers</span><span class="arrow">→</span>
-  <span class="step">G · Real sockets</span><span class="arrow">→</span>
-  <span class="step">H · Load</span>
-</div>
-
-<h2>3 · What sync has to do: the eight objectives</h2>
-<p>You and I settled these yesterday. Here's how tldraw scores today.</p>
-<table>
-  <tr><th>Objective</th><th>tldraw today</th></tr>
-  <tr><td>1 · Joining shows the table</td><td class="fail">Fails: a reload can show an empty table</td></tr>
-  <tr><td>2 · Everyone hears every action</td><td class="fail">Fails: a reloaded tab can swallow a dead tab's acknowledgment</td></tr>
-  <tr><td>3 · One table, once the network is quiet</td><td class="pass">Passes, apart from pinned bugs</td></tr>
-  <tr><td>4 · Disconnection heals</td><td class="fail">Fails: a stale connection can take a live player's session</td></tr>
-  <tr><td>5 · Presence (cursors come and go)</td><td class="pass">Passes</td></tr>
-  <tr><td>6 · The Spine hears every action, at least once</td><td class="none">Can't: tldraw has no actions, only record changes</td></tr>
-  <tr><td>7 · An out-of-date client is refused cleanly</td><td class="none">Not checked yet</td></tr>
-  <tr><td>8 · No flicker</td><td class="fail">Fails: a reconnect can drop a waiting move for a moment</td></tr>
-</table>
-<p>Each “fails” is a tldraw bug pinned by a test. Details:
-<a href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>.</p>
-
-<h2>4 · What just landed: step B</h2>
-<ul>
-  <li><b>The oracles read the table, not tldraw's records.</b> A new projection turns what
-    tldraw holds into a table: each card's position, zone, tapped, face, and the counters and
-    notes on it, plus zones, life counters, and freeform shapes.</li>
-  <li><b>Convergence and the reference model compare tables.</b> A failure names the card that differs.</li>
-  <li><b>The old history checks are gone:</b> one flicker check and a presence check replace
-    them. The sync suite runs in 13 s.</li>
-  <li><b>Every pinned tldraw bug is still pinned.</b></li>
-  <li>All green on main: 107 sync tests, 363 Tabletop, 461 root.</li>
-</ul>
-
-<h2>5 · Questions for you</h2>
-
-<div class="q">
-  <h3>Q1 · Send step C now?</h3>
-  <p>Step C puts tldraw's ops behind the harness's two faces as actions: a player creates,
-  moves, or deletes a shape, or moves a cursor; the server lands a card or returns one. Domain
-  verbs (tap, turn over) wait, per your call yesterday.</p>
-  <p class="rec">My recommendation: yes. None of the questions below block it.</p>
-</div>
-
-<div class="q">
-  <h3>Q2 · Is this what you mean by a flicker?</h3>
-  <p>A player's view of a card goes back to a value it showed before, then forward again, with
-  <b>no action in between</b>. The subagent had to define “action” from a tab's point of view:</p>
-  <ul>
-    <li>the player's own move, or</li>
-    <li>news from the server about someone else's move.</li>
-  </ul>
-  <p>The server acknowledging your own move is not news. Without that rule, another player
-  moving a card back and forth reads as a flicker.</p>
-  <p class="rec">My recommendation: yes, keep it.</p>
-</div>
-
-<div class="q">
-  <h3>Q3 · tldraw holds things the domain model doesn't name. Gap in the model, or not needed?</h3>
-  <p>No hurry. Domain concepts join one at a time, so “later” is a fine answer for any of these.</p>
-  <table>
-    <tr><th>Thing</th><th>My guess</th></tr>
-    <tr><td>Counters, on a card or loose</td><td>Gap in the model</td></tr>
-    <tr><td>Life totals and commander damage</td><td>Gap in the model</td></tr>
-    <tr><td>A player's note on a card (the model has only a system note)</td><td>Gap in the model</td></tr>
-    <tr><td>The playmat and exile zones</td><td>Gap in the model</td></tr>
-    <tr><td>Which card is on top, when cards overlap</td><td>Gap in the model</td></tr>
-    <tr><td>A card being a commander (<code>isCommander</code>)</td><td>Gap: the model says a commander starts in the command zone, but not that a card is one</td></tr>
-    <tr><td>The commander's ghost (faded copy in the command zone)</td><td>Not needed: furniture the new canvas draws</td></tr>
-    <tr><td>Deck titles per seat</td><td>Unsure: a seat's name, or a player's?</td></tr>
-    <tr><td>Arrows pointing at cards</td><td>Unsure: table state, or doodle?</td></tr>
-    <tr><td>Playmat pictures</td><td>Not needed: furniture</td></tr>
-    <tr><td>tldraw's document, page, camera, pointer records</td><td>Not needed</td></tr>
-  </table>
-</div>
-
-<p class="sub">Full list with the subagent's notes:
-<a href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/REPORT.md">REPORT.md</a> ·
-the steps: <a href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/PLAN.md">PLAN.md</a> ·
-the spec: <a href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/DESIGN.md">DESIGN.md</a></p>
-
-</body>
+  </head>
+  <body data-hrv="1">
+    <h1 data-hrv="2">Sync harness</h1>
+    <p data-hrv="3" class="sub">
+      Briefing for Jess, 2026-12-17. Read top-down; the questions are at the bottom.
+    </p>
+    <section data-hrv="4" id="picture">
+      <h2 data-hrv="5">1 · The big picture</h2>
+      <p data-hrv="6">
+        We're replacing all of tldraw: editor, shapes, and sync. Sync is the hard part, so before we build the replacement we're building a <strong>test harness that judges any sync by what players see</strong>. We build it against tldraw first, because tldraw is the only sync we have. When the new canvas exists, it plugs into the same harness.
+      </p>
+      <div data-hrv="7" class="picture">
+        <div data-hrv="8" class="box">
+          Generators<small>players act, networks misbehave</small>
+        </div>
+        <div data-hrv="9" class="arrow">→</div>
+        <div data-hrv="10" class="box">
+          Simulated table<small>fake network, fake clock, one seed = one replay</small>
+        </div>
+        <div data-hrv="11" class="arrow">→</div>
+        <div data-hrv="12" class="box">
+          Oracles<small>read each player's table, say pass or fail</small>
+        </div>
+      </div>
+      <p data-hrv="13">
+        A failing run shrinks to the few steps that matter, like “ann drags a card, disconnects, reloads.”
+      </p>
+    </section>
+    <section data-hrv="14" id="where">
+      <h2 data-hrv="15">2 · Where we are</h2>
+      <div data-hrv="16" class="steps">
+        <span data-hrv="17" class="step done">Port, clients, fake network</span><span data-hrv="18" class="arrow">→</span> <span data-hrv="19" class="step done">A · Objectives</span><span data-hrv="20" class="arrow">→</span> <span data-hrv="21" class="step done">B · Oracles read the table</span><span data-hrv="22" class="arrow">→</span> <span data-hrv="23" class="step here">📍 C · Actions, not records</span><span data-hrv="24" class="arrow">→</span> <span data-hrv="25" class="step">D · Metamorphic</span><span data-hrv="26" class="arrow">→</span> <span data-hrv="27" class="step">E · Fake Spine</span><span data-hrv="28" class="arrow">→</span> <span data-hrv="29" class="step">F · Evil servers</span><span data-hrv="30" class="arrow">→</span> <span data-hrv="31" class="step">G · Real sockets</span><span data-hrv="32" class="arrow">→</span> <span data-hrv="33" class="step">H · Load</span>
+      </div>
+    </section>
+    <section data-hrv="34" id="objectives">
+      <h2 data-hrv="35">3 · What sync has to do: the eight objectives</h2>
+      <p data-hrv="36">You and I settled these yesterday. Here's how tldraw scores today.</p>
+      <table data-hrv="37">
+        <thead>
+          <tr data-hrv="38">
+            <th data-hrv="39">Objective</th>
+            <th data-hrv="40">tldraw today</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-hrv="41">
+            <td data-hrv="42">1 · Joining shows the table</td>
+            <td data-hrv="43" class="fail">Fails: a reload can show an empty table</td>
+          </tr>
+          <tr data-hrv="44">
+            <td data-hrv="45">2 · Everyone hears every action</td>
+            <td data-hrv="46" class="fail">
+              Fails: a reloaded tab can swallow a dead tab's acknowledgment
+            </td>
+          </tr>
+          <tr data-hrv="47">
+            <td data-hrv="48">3 · One table, once the network is quiet</td>
+            <td data-hrv="49" class="pass">Passes, apart from pinned bugs</td>
+          </tr>
+          <tr data-hrv="50">
+            <td data-hrv="51">4 · Disconnection heals</td>
+            <td data-hrv="52" class="fail">
+              Fails: a stale connection can take a live player's session
+            </td>
+          </tr>
+          <tr data-hrv="53">
+            <td data-hrv="54">5 · Presence (cursors come and go)</td>
+            <td data-hrv="55" class="pass">Passes</td>
+          </tr>
+          <tr data-hrv="56">
+            <td data-hrv="57">6 · The Spine hears every action, at least once</td>
+            <td data-hrv="58" class="none">Can't: tldraw has no actions, only record changes</td>
+          </tr>
+          <tr data-hrv="59">
+            <td data-hrv="60">7 · An out-of-date client is refused cleanly</td>
+            <td data-hrv="61" class="none">Not checked yet</td>
+          </tr>
+          <tr data-hrv="62">
+            <td data-hrv="63">8 · No flicker</td>
+            <td data-hrv="64" class="fail">
+              Fails: a reconnect can drop a waiting move for a moment
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p data-hrv="65">
+        Each “fails” is a tldraw bug pinned by a test. Details: <a data-hrv="66" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>.
+      </p>
+    </section>
+    <section data-hrv="67" id="landed">
+      <h2 data-hrv="68">4 · What just landed: step B</h2>
+      <ul data-hrv="69">
+        <li data-hrv="70">
+          <strong>The oracles read the table, not tldraw's records.</strong> A new projection turns what tldraw holds into a table: each card's position, zone, tapped, face, and the counters and notes on it, plus zones, life counters, and freeform shapes.
+        </li>
+        <li data-hrv="71">
+          <strong>Convergence and the reference model compare tables.</strong> A failure names the card that differs.
+        </li>
+        <li data-hrv="72">
+          <strong>The old history checks are gone:</strong> one flicker check and a presence check replace them. The sync suite runs in 13 s.
+        </li>
+        <li data-hrv="73"><strong>Every pinned tldraw bug is still pinned.</strong></li>
+        <li data-hrv="74">All green on main: 107 sync tests, 363 Tabletop, 461 root.</li>
+      </ul>
+    </section>
+    <section data-hrv="75" id="questions">
+      <h2 data-hrv="76">5 · Questions for you</h2>
+      <div data-hrv="77" class="q">
+        <h3 data-hrv="78">Q1 · Send step C now?</h3>
+        <p data-hrv="79">
+          Step C puts tldraw's ops behind the harness's two faces as actions: a player creates, moves, or deletes a shape, or moves a cursor; the server lands a card or returns one. Domain verbs (tap, turn over) wait, per your call yesterday.
+        </p>
+        <p data-hrv="80" class="rec">
+          My recommendation: yes. None of the questions below block it.
+        </p>
+        <p data-hrv="81">
+          <label><input data-hrv="82" type="radio" name="q1" value="yes"> Yes, send it</label> <label><input data-hrv="83" type="radio" name="q1" value="wait"> Wait</label>
+        </p>
+        <p data-hrv="84">
+          <textarea data-hrv="85" name="q1-notes" rows="2" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </div>
+      <div data-hrv="86" class="q">
+        <h3 data-hrv="87">Q2 · Is this what you mean by a flicker?</h3>
+        <p data-hrv="88">
+          A player's view of a card goes back to a value it showed before, then forward again, with <strong>no action in between</strong>. The subagent had to define “action” from a tab's point of view:
+        </p>
+        <ul data-hrv="89">
+          <li data-hrv="90">the player's own move, or</li>
+          <li data-hrv="91">news from the server about someone else's move.</li>
+        </ul>
+        <p data-hrv="92">
+          The server acknowledging your own move is not news. Without that rule, another player moving a card back and forth reads as a flicker.
+        </p>
+        <p data-hrv="93" class="rec">My recommendation: yes, keep it.</p>
+        <p data-hrv="94">
+          <label><input data-hrv="95" type="radio" name="q2" value="yes"> Yes</label> <label><input data-hrv="96" type="radio" name="q2" value="no"> No (say what in the notes)</label>
+        </p>
+        <p data-hrv="97">
+          <textarea data-hrv="98" name="q2-notes" rows="2" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </div>
+      <div data-hrv="99" class="q">
+        <h3 data-hrv="100">
+          Q3 · tldraw holds things the domain model doesn't name. Gap in the model, or not needed?
+        </h3>
+        <p data-hrv="101">
+          No hurry. Domain concepts join one at a time, so “later” is a fine answer for any of these.
+        </p>
+        <table data-hrv="102">
+          <thead>
+            <tr data-hrv="103">
+              <th data-hrv="104">Thing</th>
+              <th data-hrv="105">My guess</th>
+              <th data-hrv="106">You</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-hrv="107">
+              <td data-hrv="108">Counters, on a card or loose</td>
+              <td data-hrv="109">Gap in the model</td>
+              <td data-hrv="110">
+                <select data-hrv="111" name="q3-1"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+              </td>
+            </tr>
+            <tr data-hrv="112">
+              <td data-hrv="113">Life totals and commander damage</td>
+              <td data-hrv="114">Gap in the model</td>
+              <td data-hrv="115">
+                <select data-hrv="116" name="q3-2"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+              </td>
+            </tr>
+            <tr data-hrv="117">
+              <td data-hrv="118">A player's note on a card (the model has only a system note)</td>
+              <td data-hrv="119">Gap in the model</td>
+              <td data-hrv="120">
+                <select data-hrv="121" name="q3-3"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+              </td>
+            </tr>
+            <tr data-hrv="122">
+              <td data-hrv="123">The playmat and exile zones</td>
+              <td data-hrv="124">Gap in the model</td>
+              <td data-hrv="125">
+                <select data-hrv="126" name="q3-4"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+              </td>
+            </tr>
+            <tr data-hrv="127">
+              <td data-hrv="128">Which card is on top, when cards overlap</td>
+              <td data-hrv="129">Gap in the model</td>
+              <td data-hrv="130">
+                <select data-hrv="131" name="q3-5"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+              </td>
+            </tr>
+            <tr data-hrv="132">
+              <td data-hrv="133">A card being a commander (<code>isCommander</code>)</td>
+              <td data-hrv="134">
+                Gap: the model says a commander starts in the command zone, but not that a card is one
+              </td>
+              <td data-hrv="135">
+                <select data-hrv="136" name="q3-6"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+              </td>
+            </tr>
+            <tr data-hrv="137">
+              <td data-hrv="138">The commander's ghost (faded copy in the command zone)</td>
+              <td data-hrv="139">Not needed: furniture the new canvas draws</td>
+              <td data-hrv="140">
+                <select data-hrv="141" name="q3-7"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+              </td>
+            </tr>
+            <tr data-hrv="142">
+              <td data-hrv="143">Deck titles per seat</td>
+              <td data-hrv="144">Unsure: a seat's name, or a player's?</td>
+              <td data-hrv="145">
+                <select data-hrv="146" name="q3-8"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+              </td>
+            </tr>
+            <tr data-hrv="147">
+              <td data-hrv="148">Arrows pointing at cards</td>
+              <td data-hrv="149">Unsure: table state, or doodle?</td>
+              <td data-hrv="150">
+                <select data-hrv="151" name="q3-9"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+              </td>
+            </tr>
+            <tr data-hrv="152">
+              <td data-hrv="153">Playmat pictures</td>
+              <td data-hrv="154">Not needed: furniture</td>
+              <td data-hrv="155">
+                <select data-hrv="156" name="q3-10"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+              </td>
+            </tr>
+            <tr data-hrv="157">
+              <td data-hrv="158">tldraw's document, page, camera, pointer records</td>
+              <td data-hrv="159">Not needed</td>
+              <td data-hrv="160">
+                <select data-hrv="161" name="q3-11"><option selected>agree</option><option>gap</option><option>not needed</option><option>later</option></select>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <p data-hrv="162" class="sub">
+      Full list with the subagent's notes: <a data-hrv="163" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/REPORT.md">REPORT.md</a> · the steps: <a data-hrv="164" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/PLAN.md">PLAN.md</a> · the spec: <a data-hrv="165" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/DESIGN.md">DESIGN.md</a>
+    </p>
+  </body>
 </html>
