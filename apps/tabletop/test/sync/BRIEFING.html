@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="205" lang="en">
+<html data-hrv-next="206" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -18,9 +18,6 @@
   .pass { color: #2e7d32; font-weight: 600; }
   .fail { color: #c62828; font-weight: 600; }
   .none { color: #888; }
-  .q { border-left: 5px solid #e65100; background: #fff8e1; padding: .75rem 1rem; margin: 1.25rem 0; border-radius: 0 .4rem .4rem 0; }
-  .q h3 { margin: 0 0 .5rem; }
-  .rec { color: #2e7d32; }
   code { background: #f1f1f1; padding: 0 .25rem; border-radius: .2rem; }
   .picture { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: .5rem; align-items: center; text-align: center; margin: 1rem 0; }
   .box { border: 2px solid #555; border-radius: .5rem; padding: .6rem; background: #fafafa; }
@@ -31,7 +28,7 @@
   <body data-hrv="1">
     <h1 data-hrv="2">Sync harness</h1>
     <p data-hrv="3" class="sub">
-      Briefing for Jess, 2026-12-17. Read top-down; the questions are at the bottom.
+      Briefing for Jess, 2026-12-20. Read top-down; no questions open.
     </p>
     <section data-hrv="4" id="picture">
       <h2 data-hrv="5">1 · The big picture</h2>
@@ -58,7 +55,7 @@
     <section data-hrv="14" id="where">
       <h2 data-hrv="15">2 · Where we are</h2>
       <div data-hrv="16" class="steps">
-        <span data-hrv="17" class="step done">Port, clients, fake network</span><span data-hrv="18" class="arrow">→</span> <span data-hrv="19" class="step done">A · Objectives</span><span data-hrv="20" class="arrow">→</span> <span data-hrv="21" class="step done">B · Oracles read the table</span><span data-hrv="22" class="arrow">→</span> <span data-hrv="23" class="step done">C · Actions, not records</span><span data-hrv="24" class="arrow">→</span> <span data-hrv="25" class="step here">📍 D · Metamorphic</span><span data-hrv="26" class="arrow">→</span> <span data-hrv="27" class="step">E · Fake Spine</span><span data-hrv="28" class="arrow">→</span> <span data-hrv="29" class="step">F · Evil servers</span><span data-hrv="30" class="arrow">→</span> <span data-hrv="31" class="step">G · Real sockets</span><span data-hrv="32" class="arrow">→</span> <span data-hrv="33" class="step">H · Load</span>
+        <span data-hrv="17" class="step done">Port, clients, fake network</span><span data-hrv="18" class="arrow">→</span> <span data-hrv="19" class="step done">A · Objectives</span><span data-hrv="20" class="arrow">→</span> <span data-hrv="21" class="step done">B · Oracles read the table</span><span data-hrv="22" class="arrow">→</span> <span data-hrv="23" class="step done">C · Actions, not records</span><span data-hrv="24" class="arrow">→</span> <span data-hrv="25" class="step done">D · Metamorphic</span><span data-hrv="26" class="arrow">→</span> <span data-hrv="27" class="step here">📍 E · Fake Spine</span><span data-hrv="28" class="arrow">→</span> <span data-hrv="29" class="step">F · Evil servers</span><span data-hrv="30" class="arrow">→</span> <span data-hrv="31" class="step">G · Real sockets</span><span data-hrv="32" class="arrow">→</span> <span data-hrv="33" class="step">H · Load</span>
       </div>
     </section>
     <section data-hrv="34" id="objectives">
@@ -84,7 +81,7 @@
           </tr>
           <tr data-hrv="47">
             <td data-hrv="48">3 · One table, once the network is quiet</td>
-            <td data-hrv="49" class="pass">Passes, apart from pinned bugs</td>
+            <td data-hrv="49" class="pass">Passes, apart from pinned bugs. Metamorphic relations agree</td>
           </tr>
           <tr data-hrv="50">
             <td data-hrv="51">4 · Disconnection heals</td>
@@ -117,56 +114,27 @@
       </p>
     </section>
     <section data-hrv="67" id="landed">
-      <h2 data-hrv="68">4 · What just landed: steps B and C</h2>
+      <h2 data-hrv="68">4 · What just landed: step D, and the session fix in prod</h2>
       <ul data-hrv="182">
         <li data-hrv="183">
-          <strong>B: the oracles read the table,</strong> not tldraw's records. One flicker check and a presence check.
+          <strong>D: one game, played two ways, ends at one table.</strong> Four ways: different network delays and seeds, a disconnect inserted, a message duplicated, every card and image renamed. Each card and image has one owner, so the order things arrive in can't change the ending. Players act through the faces; the oracles compare tables.
         </li>
         <li data-hrv="184">
-          <strong>C: the harness speaks actions.</strong> Player face: move a card (along a path or into a zone), tap it; paste, move, resize, rotate, delete an image; move the cursor. Server face: a card arrives, a card returns. Actions name cards and zones the way the table does, never by tldraw ids.
+          <strong>It catches what O1, O2 and O5 miss.</strong> Every tab can agree with the server on a table that lost a player's move. That's tldraw losing a change set back while offline, and it works field by field: bo moves his card to ann's playmat, his connection blips, he moves it to the Stack, and it lands at the playmat's x and the Stack's y. Every tab shows it there.
         </li>
         <li data-hrv="185">
-          <strong>“Play a card” is the server face's “a card arrives”:</strong> a player plays in the Shuffler, and the card lands on the Stack. The Tabletop player face has no “play.”
+          <strong>A duplicated message isn't harmless.</strong> tldraw answers it twice; the client throws and reconnects, and a change set back during the reconnect is lost the same way.
         </li>
         <li data-hrv="186">
-          <strong>Shrunk traces read like a game:</strong> “ann's card0 goes back to its library · ann drags card0 and card1 · everyone's network drops · everyone's network comes back.”
+          <strong>Pinned, not hidden:</strong> the relations set these aside, say so in the trace, and three <code>SURPRISE</code> tests hold the shrunk cases. Everything else passed 16,000 runs in both batching modes. Details: <a data-hrv="205" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>, “A change set back offline is lost, field by field.”
         </li>
         <li data-hrv="187">
-          <strong>A new tldraw bug, pinned:</strong> ann drags two cards, someone returns one to its library mid-drag, and her Editor crashes on drop. The crash is in our card shape's zone check, which reads the removed card. Same scenario as the Editor crash you said leaves with tldraw, so no yak.
+          <strong>The session fix is in prod.</strong> Our server names every connection's session itself, so a dead connection can end only its own session. Deployed to all three ships; Honeycomb shows the deploy's <code>ws connect</code> span with <code>sync.session_id</code>.
         </li>
         <li data-hrv="188">
-          <strong>Stays in the tldraw layer:</strong> selection boxes, multi-card drags, undo and redo, turn over, life.
+          Left open: a browser's reconnect can't join the server's trace (yak <code>tabletop-reconnect-trace-join</code>). The fleet-is-observable owner's README is over its size budget and wants a trim.
         </li>
-        <li data-hrv="189">All green on main: 128 sync tests, 384 Tabletop, 461 root.</li>
       </ul>
-    </section>
-    <section data-hrv="75" id="questions">
-      <h2 data-hrv="76">5 · Questions for you</h2>
-      <div data-hrv="190" class="q">
-        <h3 data-hrv="191">Done: the session fix</h3>
-        <p data-hrv="203">
-          Our server names every connection's session itself, instead of trusting the id the browser sends. A dead connection can end only its own session. Objectives 1, 2 and 4 pass now. Merged to local main, not deployed. All green: 386 Tabletop, 461 root, 74 Playwright. The fleet-is-observable owner reviewed it: new span attributes <code>sync.session_id</code> and <code>tldraw.tab_id</code> join a tab's browser and server sides.
-        </p>
-        <p data-hrv="204">
-          Left open: a browser's reconnect can't join the server's trace (yak <code>tabletop-reconnect-trace-join</code>). The owner's README is over its size budget and wants a trim.
-        </p>
-      </div>
-      <div data-hrv="193" class="q">
-        <h3 data-hrv="194">Q5 · Start step D (metamorphic relations) now?</h3>
-        <p data-hrv="195">
-          Run the same game with changes that shouldn't change the ending: different network delays, an extra disconnect, a duplicated message, renamed cards. Compare the final tables. A draft exists, never run.
-        </p>
-        <p data-hrv="196">
-          It runs alongside the session fix; both touch the harness, so whichever merges second folds in the first.
-        </p>
-        <p data-hrv="197" class="rec">My recommendation: yes.</p>
-        <p data-hrv="198">
-          <label><input data-hrv="199" type="radio" name="q5" value="yes"> Yes, start it</label> <label><input data-hrv="200" type="radio" name="q5" value="wait"> Wait for the session fix</label>
-        </p>
-        <p data-hrv="201">
-          <textarea data-hrv="202" name="q5-notes" rows="2" cols="60" placeholder="Notes"></textarea>
-        </p>
-      </div>
     </section>
     <p data-hrv="162" class="sub">
       Full list with the subagent's notes: <a data-hrv="163" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/REPORT.md">REPORT.md</a> · the steps: <a data-hrv="164" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/PLAN.md">PLAN.md</a> · the spec: <a data-hrv="165" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/DESIGN.md">DESIGN.md</a>

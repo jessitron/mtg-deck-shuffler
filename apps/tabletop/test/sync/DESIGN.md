@@ -194,15 +194,22 @@ and lose its result when the session is cancelled. It's O2 in the code.
 
 ### Metamorphic relations (objectives 3, 4)
 
-Change the input in a way that shouldn't change the outcome:
+Change the input in a way that shouldn't change the outcome. One game, played two ways, ends at
+one table:
 
-- Same actions, different delivery interleaving → same final table (for actions on different
-  cards).
-- Insert `Disconnect` + `Reconnect` anywhere → same final table as never disconnecting.
-- Duplicate any frame → same final table.
-- Rename every card id by a bijection → same final table, renamed.
+- Different latencies and seeds.
+- A `Disconnect` + `Reconnect` inserted anywhere (a late close, a new session or not).
+- A frame duplicated, either way.
+- Every card and image renamed by a bijection: the same table, renamed.
 
-These need no knowledge of the correct answer. They're the strongest oracles for a new design.
+Each card and image has one owner, and only its owner acts on it, so delivery order can't
+legitimately change the ending. The server's cards belong to a seat nobody sits at: a card lands
+on the Stack stepped along by how many of its owner's cards sit there already.
+
+These need no knowledge of the correct answer. They're the strongest oracles for a new design,
+and they catch what Convergence and the reference model pass: every client agreeing with the
+server on a table that lost an action (`FINDINGS.md`, a change set back offline). In the code:
+`metamorphic.ts`.
 
 ### Presence (objective 5)
 
