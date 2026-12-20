@@ -1,0 +1,18 @@
+Step D of apps/tabletop/test/sync/PLAN.md: metamorphic relations. Test-only; all in apps/tabletop/test/sync/.
+
+The draft (git show f979ed26:apps/tabletop/test/sync/metamorphic.ts) wrote tldraw records through wire ops and compared records. Since then the harness speaks actions through faces (tableFaces.ts) and oracles read a domain TableState (tableState.ts). Rework the draft to match:
+
+- New test/sync/metamorphic.ts (the relation machinery) and test/sync/metamorphic.test.ts (the properties).
+- One list of ops, played twice, both runs settle and hold O1, O2, O5 (as gameplay does), then compare the server's final TableState between the runs. Relations:
+  1. different latencies (per-player link latency+jitter) and seeds → same table
+  2. a disconnect + comeback (late close, new session or not) inserted at any point → same table
+  3. a duplicated frame (either direction) inserted at any point → same table
+  4. every name renamed by a bijection (cards' instance ids, image names) → same table, renamed
+- Ops speak actions through the faces (tldrawFaces), headless players only (an Editor's hit test makes an action's outcome depend on what's on top, which depends on timing).
+- Ownership, so delivery order can't legitimately change the ending: ann acts only on seat-0's cards, bo on seat-1's, each player on their own images; the server's "card arrives"/"card returns" act only on a third seat's cards, which no player touches (a card's landing spot on the Stack depends on how many of its owner's cards sit there, so arrivals must not share an owner with player-moved cards).
+- Setup: table set for 3 seats, opening cards played for seats 0 and 1 under the run's naming.
+- Both batching modes, run count from SYNC_SEEDS like the other property tests.
+- If a relation fails because of a known tldraw bug, pin it the way the harness pins findings (a dedicated test / exclusion with FINDINGS.md entry), not hide it.
+- Then update PLAN.md (delete step D's section, record what it found where it belongs), DESIGN.md's oracle table if it changes, BRIEFING.html (remove Q5, the merged session-fix text, record step D's results), FINDINGS.md for anything new.
+
+No production code, telemetry wiring, run/deploy scripts, or dependency changes.
