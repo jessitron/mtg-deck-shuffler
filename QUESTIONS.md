@@ -45,6 +45,30 @@ it `@shuffler @mountain=overhead`.
 
 **Answer:**
 
-## 5. Questions from step D
+## 5. Step D landed. Is step E next?
 
-(The step D subagent is still running. Anything it needs from you lands here.)
+Step D is merged to main, but not deployed: there's no production change in it. All four relations pass,
+about 16,000 runs in all. It found two things:
+- **A change made offline is lost field by field.** Bo moves a card to Ann's playmat, his connection blips,
+  and he moves it to the Stack. The card lands at the playmat's x and the Stack's y, a spot nobody chose,
+  and every tab shows it there.
+- **A duplicated frame is not harmless.** The client throws and resets its connection, and a change made
+  during that reconnect is lost the same way.
+
+Both are tldraw bugs, pinned in `SURPRISE:` tests.
+
+It also filed a follow-up yak: the harness's `TableState` stores face and face-down as one field. That has to
+change before Transform or Turn Face Down become harness actions.
+
+Step E is "you are here" in the [BRIEFING](apps/tabletop/test/sync/BRIEFING.html). Should we do step E next,
+before anything in question 1? **Recommendation:** yes. The harness is what decides whether a tldraw
+replacement is ready.
+
+**Answer:**
+
+## 6. An owner dropped your words to stay under its size budget
+
+To keep the two-faced-cards owner's README under 200 lines, the owner's update agent shortened decision 10.
+It dropped the aside "(Jess wants it that way)" (commit `bcf9820a`). Is that OK, or should I put it back?
+
+**Answer:**
