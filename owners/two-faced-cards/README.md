@@ -5,8 +5,7 @@ kind: feature
 
 # Two-Faced Cards — a fleet-scoped feature owner
 
-This file is everything this owner knows. It records what is true now and what must stay
-true. History lives in `git log -- owners/two-faced-cards/`.
+What is true now and what must stay true. History: `git log -- owners/two-faced-cards/`.
 
 ## The Charge
 
@@ -76,8 +75,7 @@ and can be commanders. Face rules are unchanged for them.
 9. **Sleeve is never smuggled into `backImageUrl`.** `sleeveColor` is its own prop. "Card
    back" (the generic picture, `CARD_BACK`) is not "back face" (a printed side).
 10. **Shuffler prep-page flip is stateless and one-way.** The page tells the modal which
-    face to open on; flipping inside the modal leaves the page alone (Jess wants it that
-    way). Don't build two-way sync.
+    face to open on; flipping in the modal leaves the page alone. Don't build two-way sync.
 
 ## Where it lives
 
@@ -152,8 +150,10 @@ div.flip-container-with-button
    `cardFaceFields()` (shared by the three builders in `port-tabletop/types.ts`) and
    `buildSeatJoinedCommander()` in `src/port-spine/join/SpineJoinAdapter.ts`. A new
    face-carrying sender calls `cardFaceFields`, not a fresh copy of the gate.
-2. **New card display contexts** must handle `twoFaced`. On the Shuffler, use
-   `formatCardContainer()`. On the Tabletop, honor `face` — never assume front.
+2. **New card display contexts** must handle `twoFaced`. Shuffler: `formatCardContainer()`.
+   Tabletop: honor `face`, never assume front. The sync harness's `TableState`
+   (`apps/tabletop/test/sync/tableState.ts`) folds both axes into `face: front|back|down`;
+   split it before Transform or Turn Face Down joins the harness's actions.
 3. **New prep surfaces** must pass `flipRequest: { page: "prep", prepId }`. `prepId` and
    `gameId` are independent sequences, and `validateStateVersion` accepts a missing
    version, so a prep id sent to a game flip route mutates an unrelated game.
