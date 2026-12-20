@@ -5,6 +5,8 @@ deleted; this file goes away when it's empty.
 
 ## 1. What comes after step D?
 
+@AI you have not told me what step D is. This is not helpful. Every question needs to come with full background, and anything you tell me in the chat scrolls away. Only the documents have communication that sticks around.
+
 None of the 57 open yaks has a priority, so the tracker can't say what's next. These are the ready yaks
 on Spine Tells the Story, in no order:
 
