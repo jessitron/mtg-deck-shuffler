@@ -15,7 +15,7 @@ event the Spine can hear.
    canvas whose actions are Magic's: play, move, tap, flip, counter, note. Each one is a physical
    event the Spine can hear, not a reconstruction from generic record changes. This gates the
    fleet's Spine Tells the Story. The sync harness (`test/sync/`) is how we'll know the new sync
-   is right.
+   is right. The domain model for the new canvas lives in [`domain/`](domain/index.html).
 2. **The physics of Magic** — a card that taps, transforms, holds counters and notes; zones for
    Graveyard, Exile, and the Stack (geography, not rules); the player area drawn at shuffle-up.
    All built on tldraw today (numbers in `DESIGN.md`); it carries over to the new canvas.
