@@ -23,29 +23,19 @@ The sync objectives are the spec, in `DESIGN.md`. Each step below checks some of
 
 ```mermaid
 flowchart TD
-  S1["Port, clients, fake network, Editor ops,<br/>O1 O2 O5 on a domain view,<br/>actions through two faces ✓"] --> D
-  D["D · Metamorphic relations"] --> E
+  S1["Port, clients, fake network, Editor ops,<br/>O1 O2 O5 on a domain view,<br/>actions through two faces,<br/>metamorphic relations ✓"] --> E
   E["E · A fake Spine (objective 6)"] --> F
   F["F · Evil servers"] --> G
   G["G · Real sockets + Playwright"] --> H
   H["H · Load baseline"] --> R(["Ready to judge a replacement"])
 
-  HERE{{"📍 you are here"}} -.-> D
+  HERE{{"📍 you are here"}} -.-> E
 
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
-  class HERE,D here
+  class HERE,E here
   class S1 done
 ```
-
-## D · Metamorphic relations
-
-Change the input in a way that shouldn't change the outcome: different latencies and seeds, an
-inserted disconnect, a duplicated frame, ids renamed by a bijection. Compare domain views. A
-draft is in git: `test/sync/metamorphic.ts` at commit f979ed26, never run.
-
-- **Expect:** tldraw passes, apart from known findings.
-- **Learn:** whether the relations catch anything O1, O2 and O5 miss.
 
 ## E · A fake Spine (objective 6)
 

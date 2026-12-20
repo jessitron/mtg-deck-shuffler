@@ -29,10 +29,15 @@ milliseconds. O5 sets this flicker aside as pinned.
 
 All pinned in `tldrawSyncQuirks.test.ts`; each leaves a client wrong for good or lose a write.
 
-1. **A revert made offline is lost.** A push is in flight; the client goes offline and reverts
-   the change (an undo, or a put then a remove). tldraw squashes the two into nothing. On
-   reconnect the server's copy of the first change wins: the card comes back tapped, the removed
-   record comes back. Both batching modes.
+1. **A change set back offline is lost, field by field.** A push is unacknowledged; the client
+   goes offline and sets a field back to where it was before that push (an undo, a put then a
+   remove, a move to a spot that shares a coordinate with the old one). tldraw squashes its
+   unacknowledged changes into one diff, the field drops out, and the reconnect replays the rest
+   of the diff field by field. The server's copy of the first change wins for that field: the
+   card comes back tapped, the removed record comes back, and a card moved to a playmat, then
+   to the Stack, lands at the playmat's x and the Stack's y. Every tab agrees, so O1, O2 and O5
+   pass; the metamorphic relations catch it, and set it aside as pinned
+   (`metamorphic.test.ts`). Both batching modes.
 2. **A field set back before send is never sent.** In browser batching, a field set back to its
    pre-rebase value while the push waits for the next frame cancels out in `unsentChanges`. The
    client never converges. Plain O1 found it, with no faults in the run.
@@ -145,7 +150,11 @@ reconnecting tab leaves no lingering presence. `server.ts` records the tab id as
 
 A dropped or reordered server-to-client frame leaves that client wrong for good. Patches carry
 `serverClock`, but nothing checks for gaps. ws doesn't drop or reorder within a connection, so
-this is by design. Duplicated frames are harmless. (`tldrawSyncQuirks.test.ts`)
+this is by design. (`tldrawSyncQuirks.test.ts`)
+
+A duplicated client-to-server frame gets a second `push_result`. The client throws ("not at the
+front of the queue") and resets its connection. The tables still converge, but the reset is a
+disconnect, and a change set back while it lasts is lost (above; `metamorphic.test.ts`).
 
 **Open for each replacement:** detect gaps and resync, or trust ws the way tldraw does. Either
 passes the harness as long as drop and reorder stay pinned tests, not properties.
@@ -169,8 +178,9 @@ passes the harness as long as drop and reorder stay pinned tests, not properties
   browser chunks big messages with sync-core's `chunk()`.
 - **Throughput:** about 240 wire-op runs a second per worker (30 commands, 15 s of simulated
   time each), and about 50 for the main property test (an Editor and two headless tabs acting
-  through the faces, up to 60 commands, about 15 s of simulated time each). tldraw passed about 20,000 wire-op runs
-  and 10,000 mixed runs, in both batching modes.
+  through the faces, up to 60 commands, about 15 s of simulated time each). A metamorphic run
+  plays a game twice, headless: about 200 runs a second. tldraw passed about 20,000 wire-op runs,
+  10,000 mixed runs, and 16,000 metamorphic runs, in both batching modes.
 - **An action on a card is a gesture on whatever shows at the pointer.** The adapter presses
   where tldraw's hit test finds the card (`visiblePoint`); a card covered all over has nothing to
   act on. A click soon after another is a double-click, so the adapter waits it out. A click in
