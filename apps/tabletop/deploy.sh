@@ -51,7 +51,7 @@ echo ""
 echo "🐳 Building Docker image..."
 # Build context is the repo root — the npm-workspaces lockfile lives there. See Dockerfile.
 # TLDRAW_LICENSE_KEY is baked into the client bundle by vite at build time.
-docker build --platform=linux/arm64 \
+docker build --pull --platform=linux/arm64 \
     --build-arg TLDRAW_LICENSE_KEY="${TLDRAW_LICENSE_KEY}" \
     -t mtg-tabletop:${IMAGE_TAG} -f Dockerfile ../..
 docker tag mtg-tabletop:${IMAGE_TAG} ${FULL_IMAGE_NAME}
