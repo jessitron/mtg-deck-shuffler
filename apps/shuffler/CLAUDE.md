@@ -133,7 +133,8 @@ The short version:
 - `run` - Shell script that sources `.env` and runs the app. Jess uses this
 
 - `Dockerfile` - Multi-stage build; its build **context is the repo root** (npm workspaces keeps the lockfile there)
-- `deploy.sh` - Build, push to ECR, apply `k8s/`. Run from `apps/shuffler/`
+- `deploy.sh` - Build, push to ECR, apply `k8s/`. Run from `apps/shuffler/`. Ends by checking that the live
+  pages render (`scripts/check-shuffler-pages.sh`), and fails if they don't
 
 **Views** (EJS templates):
 

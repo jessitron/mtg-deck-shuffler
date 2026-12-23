@@ -96,6 +96,19 @@ echo ""
 echo "⏳ Waiting for deployment to complete..."
 kubectl rollout status deployment/mtg-deck-shuffler --timeout=300s
 
+# The outgoing pod can still answer for a moment. Wait it out, so the page check below
+# sees the new one.
+OLD_PODS=$(kubectl get pods -l app=mtg-deck-shuffler \
+    -o jsonpath='{range .items[?(@.metadata.deletionTimestamp)]}{.metadata.name}{" "}{end}')
+if [ -n "$OLD_PODS" ]; then
+    kubectl wait --for=delete pod $OLD_PODS --timeout=60s || true
+fi
+
+echo ""
+echo "🔎 Checking that the deployed pages render..."
+PAGES_OK=true
+"$REPO_ROOT/scripts/check-shuffler-pages.sh" https://mtg.jessitron.honeydemo.io || PAGES_OK=false
+
 # Get service URL
 echo ""
 echo "🎉 Deployment complete!"
@@ -128,3 +141,13 @@ echo "   View logs: kubectl logs -f deployment/mtg-deck-shuffler"
 echo "   Scale app: kubectl scale deployment/mtg-deck-shuffler --replicas=2"
 echo "   Check ingress: kubectl get ingress mtg-deck-shuffler-ingress"
 echo "   Delete app: kubectl delete deployment,service,configmap,secret,pvc,ingress -l app=mtg-deck-shuffler"
+
+# Last, because the broken version IS live: the marker and tag above should record it.
+# Failing here also stops the fleet deploy.sh.
+if [ "$PAGES_OK" != true ]; then
+    echo ""
+    echo "❌ DEPLOYED, BUT BROKEN: pages listed above don't render at https://mtg.jessitron.honeydemo.io"
+    echo "   Why:       kubectl logs deployment/mtg-deck-shuffler"
+    echo "   Roll back: kubectl rollout undo deployment/mtg-deck-shuffler"
+    exit 1
+fi

@@ -51,6 +51,7 @@ This is a polyglot monorepo (npm workspaces — the glob is `apps/*`, `services/
 `scripts/` is for shell helpers shared by the ships' own scripts — `preflight-aws.sh`
 (`check_aws_credentials`) and `deploy-marker.sh`, both used by all three `deploy.sh`,
 plus `check-fleet-tokens.sh` (a fast smoke check that the shared palette reaches both ships)
+and `check-shuffler-pages.sh` (the Shuffler's `deploy.sh` runs it against the live site)
 and `is-anyone-playing.mjs` with its sourced wrapper `preflight-play.sh`: every ship's
 `deploy.sh` stops if anyone played in the last hour (`DEPLOY_WHILE_PLAYING=1` overrides).
 
