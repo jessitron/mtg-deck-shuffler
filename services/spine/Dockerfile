@@ -21,27 +21,29 @@ FROM ruby:3.4.9-slim
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     libsqlite3-0 curl && \
     rm -rf /var/lib/apt/lists/*
+RUN useradd --uid 1000 --create-home spine
 WORKDIR /app
 ENV BUNDLE_DEPLOYMENT=1 BUNDLE_WITHOUT="test" BUNDLE_PATH=/usr/local/bundle \
     CONTRACTS_DIR=/contracts \
     RACK_ENV=production \
     PORT=4600
 
-COPY --from=builder /usr/local/bundle /usr/local/bundle
+COPY --chown=spine:spine --from=builder /usr/local/bundle /usr/local/bundle
 
 # The published language rides along in the image, pinned at build time.
-COPY contracts/ /contracts/
+COPY --chown=spine:spine contracts/ /contracts/
 
 # Explicit COPYs keep dev droppings (spine.db, local .env) out of the image.
-COPY services/spine/Gemfile services/spine/Gemfile.lock services/spine/Rakefile services/spine/config.ru ./
-COPY services/spine/app.rb ./
-COPY services/spine/config/ ./config/
-COPY services/spine/models/ ./models/
-COPY services/spine/lib/ ./lib/
-COPY services/spine/views/ ./views/
-COPY services/spine/public/ ./public/
+COPY --chown=spine:spine services/spine/Gemfile services/spine/Gemfile.lock services/spine/Rakefile services/spine/config.ru ./
+COPY --chown=spine:spine services/spine/app.rb ./
+COPY --chown=spine:spine services/spine/config/ ./config/
+COPY --chown=spine:spine services/spine/models/ ./models/
+COPY --chown=spine:spine services/spine/lib/ ./lib/
+COPY --chown=spine:spine services/spine/views/ ./views/
+COPY --chown=spine:spine services/spine/public/ ./public/
 
-RUN useradd --uid 1000 --create-home spine
+# The COPYs chown to this user because files private to their owner in the checkout
+# stay private in the image.
 USER spine
 
 EXPOSE 4600

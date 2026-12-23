@@ -38,19 +38,19 @@ RUN npm run build
 
 FROM node:24-slim
 WORKDIR /app
-COPY --from=builder /repo/node_modules ./node_modules
+COPY --chown=node:node --from=builder /repo/node_modules ./node_modules
 # MUST accompany the node_modules copy above. npm links the workspace as a
 # RELATIVE symlink (node_modules/@fleet/design-tokens -> ../../packages/design-tokens),
 # so flattening /repo/apps/shuffler to /app leaves it pointing at /app/packages.
 # Without this line the symlink dangles, /fleet/tokens.css 404s, and every page
 # loses its colours — in the container only, never in dev.
-COPY --from=builder /repo/packages ./packages
-COPY --from=builder /repo/apps/shuffler/dist ./dist
-COPY --from=builder /repo/apps/shuffler/views ./views
-COPY --from=builder /repo/apps/shuffler/public ./public
-COPY --from=builder /repo/apps/shuffler/package.json ./
-COPY --from=builder /repo/apps/shuffler/decks ./decks
-COPY --from=builder /repo/apps/shuffler/run-in-docker ./run-in-docker
+COPY --chown=node:node --from=builder /repo/packages ./packages
+COPY --chown=node:node --from=builder /repo/apps/shuffler/dist ./dist
+COPY --chown=node:node --from=builder /repo/apps/shuffler/views ./views
+COPY --chown=node:node --from=builder /repo/apps/shuffler/public ./public
+COPY --chown=node:node --from=builder /repo/apps/shuffler/package.json ./
+COPY --chown=node:node --from=builder /repo/apps/shuffler/decks ./decks
+COPY --chown=node:node --from=builder /repo/apps/shuffler/run-in-docker ./run-in-docker
 # incomingEventValidation.ts reads these at runtime (validating a card.returned event
 # arriving over the Spine subscription). Never needed at build time, so the builder stage
 # never had them — copied straight from the build context. The flattened /app layout
@@ -58,9 +58,11 @@ COPY --from=builder /repo/apps/shuffler/run-in-docker ./run-in-docker
 # directory the way it does in dev, so CONTRACTS_DIR below points it here directly
 # (mirroring the Spine's own CONTRACTS_DIR, services/spine/lib/event_contract.rb, and the
 # Tabletop's equivalent runtime copy of this same directory).
-COPY contracts ./contracts
+COPY --chown=node:node contracts ./contracts
 ENV CONTRACTS_DIR=/app/contracts
 
+# The COPYs chown to this user because files private to their owner in the checkout
+# stay private in the image.
 USER node
 EXPOSE 3333
 CMD ["sh", "-c", "./run-in-docker"]

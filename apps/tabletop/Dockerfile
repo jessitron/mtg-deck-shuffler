@@ -42,24 +42,26 @@ RUN mkdir -p node_modules
 # node_modules) so Node's resolution works exactly as in dev.
 FROM node:24-slim
 WORKDIR /repo/apps/tabletop
-COPY --from=builder /repo/node_modules /repo/node_modules
-COPY --from=builder /repo/package.json /repo/package.json
+COPY --chown=node:node --from=builder /repo/node_modules /repo/node_modules
+COPY --chown=node:node --from=builder /repo/package.json /repo/package.json
 # Not needed to serve the app — Vite already inlined the tokens into the client
 # bundle. Copied anyway so the workspace symlink in /repo/node_modules resolves
 # instead of dangling; a dangling link is a trap for the next thing that reaches
 # for the package at runtime, and it would only show up in the container.
-COPY --from=builder /repo/packages /repo/packages
-COPY --from=builder /repo/apps/tabletop/node_modules ./node_modules
-COPY --from=builder /repo/apps/tabletop/dist ./dist
-COPY --from=builder /repo/apps/tabletop/package.json ./
+COPY --chown=node:node --from=builder /repo/packages /repo/packages
+COPY --chown=node:node --from=builder /repo/apps/tabletop/node_modules ./node_modules
+COPY --chown=node:node --from=builder /repo/apps/tabletop/dist ./dist
+COPY --chown=node:node --from=builder /repo/apps/tabletop/package.json ./
 # contractValidation.ts reads these at runtime, relative to its own compiled
 # location (../../../../contracts from dist/server/) — copied straight from
 # the build context (never used at build time, so the builder stage never
 # needed it). Not a workspace symlink, so no dangling-link failure mode, but
 # a missed copy fails the same way: build succeeds, boot succeeds, only the
 # first real request 500s.
-COPY contracts /repo/contracts
+COPY --chown=node:node contracts /repo/contracts
 
+# The COPYs chown to this user because files private to their owner in the checkout
+# stay private in the image.
 USER node
 EXPOSE 5180
 CMD ["node", "--import", "./dist/server/tracing.js", "dist/server/server.js"]
