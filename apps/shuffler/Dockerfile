@@ -61,5 +61,6 @@ COPY --from=builder /repo/apps/shuffler/run-in-docker ./run-in-docker
 COPY contracts ./contracts
 ENV CONTRACTS_DIR=/app/contracts
 
+USER node
 EXPOSE 3333
 CMD ["sh", "-c", "./run-in-docker"]

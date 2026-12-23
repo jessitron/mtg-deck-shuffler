@@ -14,6 +14,12 @@ spec:
       labels:
         app: mtg-deck-shuffler
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        # Gives the group write access to the volume, whose files root created.
+        fsGroup: 1000
       containers:
         - name: mtg-deck-shuffler
           image: <your-ecr-repo>/mtg-deck-shuffler:latest

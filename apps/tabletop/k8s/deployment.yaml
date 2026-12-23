@@ -18,6 +18,10 @@ spec:
       labels:
         app: mtg-tabletop
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
       containers:
         - name: mtg-tabletop
           image: <your-ecr-repo>/mtg-tabletop:latest

@@ -16,6 +16,12 @@ spec:
       labels:
         app: spine
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        # Gives the group write access to the volume, whose files root created.
+        fsGroup: 1000
       containers:
         - name: spine
           image: <your-ecr-repo>/spine:latest

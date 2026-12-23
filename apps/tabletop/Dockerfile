@@ -60,5 +60,6 @@ COPY --from=builder /repo/apps/tabletop/package.json ./
 # first real request 500s.
 COPY contracts /repo/contracts
 
+USER node
 EXPOSE 5180
 CMD ["node", "--import", "./dist/server/tracing.js", "dist/server/server.js"]

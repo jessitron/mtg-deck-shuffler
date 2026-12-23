@@ -41,6 +41,9 @@ COPY services/spine/lib/ ./lib/
 COPY services/spine/views/ ./views/
 COPY services/spine/public/ ./public/
 
+RUN useradd --uid 1000 --create-home spine
+USER spine
+
 EXPOSE 4600
 
 # config/db.rb creates the SQLite schema (create_table?, idempotent) against
