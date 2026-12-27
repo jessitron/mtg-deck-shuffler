@@ -1,6 +1,6 @@
 #!/bin/bash
 # Merge a finished worktree branch into local main, run the fleet tests, and
-# push main to origin when they pass. No PR. Pre-authorized (see fleet
+# push main and the yaks to origin when they pass. No PR. Pre-authorized (see fleet
 # CLAUDE.md, step 12).
 #
 # Usage: scripts/merge-worktree.sh [--keep-merge-commit] <branch-name> ["merge commit message"]
@@ -114,6 +114,12 @@ if git push origin main; then
 else
   echo "Warning: main is merged locally, but the push to origin failed." >&2
   echo "If origin/main has commits you lack, 'git fetch origin', bring them in, and push again. Never force." >&2
+fi
+
+if yx sync; then
+  echo "Synced yaks with origin."
+else
+  echo "Warning: 'yx sync' failed, so yak changes are still only on this computer. Run it again." >&2
 fi
 
 if [ "$STASHED" -eq 1 ]; then

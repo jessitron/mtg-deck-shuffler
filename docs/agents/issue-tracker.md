@@ -9,9 +9,10 @@ several computers; there is no collaborative ticket system.
 - Yak history lives in git notes (`refs/notes/yaks`). `.yaks/` is a local cache rebuilt from
   them; it is gitignored and read-only. Change yaks through `yx`, never by editing `.yaks/`.
 - Every worktree shares the same refs, so a yak changed in a worktree is changed everywhere.
-- `yx sync --show` names origin as the sync remote, but origin holds no yak refs: the yaks have
-  never been pushed. **Don't run `yx sync` unless Jess asks.** Until she does, the yaks exist on
-  this one computer.
+- `yx sync` pushes and pulls yaks to and from origin; `git push origin main` leaves them out.
+  **Run `yx sync` whenever you change yaks.** Jess has pre-authorized it in this repo, which
+  overrides the working-with-yaks skill's "only when Jess asks". `scripts/merge-worktree.sh`
+  runs it too. The GitHub repo is public, so keep secrets and private details out of yaks.
 
 ## A yak
 
