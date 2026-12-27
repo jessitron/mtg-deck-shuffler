@@ -3,6 +3,8 @@
 Answer inline under each question. Add `@AI: <command>` anywhere. Answered questions get acted on and
 deleted; this file goes away when it's empty.
 
+@AI: put this html with pretty formatting and show me the map. Does that exist yet in this repo? if not, make it and let's iterate on there.
+
 ## Background: the sync harness and its steps
 
 We're replacing tldraw entirely (editor, shapes, and sync) with a canvas that speaks Magic's domain actions,
@@ -33,6 +35,7 @@ tldraw's real bugs, which tells us what the replacement must do better. The plan
 
   This catches the case where every tab agrees with the server, but they all agree on a table that lost a
   player's action.
+
 - **Step E, a fake Spine (next in the plan).** Put a recording Spine in the simulator and check
   objective 6: every accepted action reaches it at least once, naming its player. Against tldraw only
   `card.returned` crosses to the Spine today, so most checks start as known failures. That's the point.
