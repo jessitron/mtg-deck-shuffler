@@ -34,7 +34,7 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
 2. **One token dictionary: `packages/design-tokens/tokens.css`**, both ships. Never
    re-declare a shared token in a ship, not even as a fallback — a copy turns a loud
    broken load into a silent near-miss. If a tldraw shape will need the value, it's fleet.
-   Add a token and sweep its literals in one commit (Jess: *"I'm all for more tokens"*).
+   Add a token and sweep its literals in one commit: more tokens are welcome.
    Ship-only `:root`s: `styles.css`, `docs.css`, `game.css` (`--playmat-one/-two` stay
    Shuffler — whether playmat colours are fleet identity is unratified).
 3. **Three typefaces, named by role.** `var(--font-chrome)` (Orbitron) for nav, buttons,
@@ -42,17 +42,15 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
    `var(--font-display)` (Risque) only for site-page hero words. No fourth face, and never
    write the face name in a rule — only `monospace`/`inherit` survive as literals.
 4. **Corners: "soften what you press."** Chrome is square. Pressables get
-   `var(--radius-soft)` (4px). Jess: *"While I want square corners, there are times when the
-   square gets painfully pointy. So on buttons and stuff, there is a 'not too pointy'
-   minimal border radius. (4px is acceptable.) Of course cards have their border radius,
-   that's how they really are."* The test is "do you touch it", not "is it small" — a zone
+   `var(--radius-soft)` (4px). The rounding is minimal: enough that a
+   button or field is not too pointy to press. The test is "do you touch it", not "is it small" — a zone
    boundary on the canvas is `0`. Physical objects keep real radii: cards (10px on the
    200px card; `w * 0.05` on canvas), count discs (50%), the playmat (80px `/game`, 20px
-   `/prepare` — radius is a matter of scale). **Sleeves are square** (Jess: *"sleeves are
-   rectangular"*); the card image inside a sleeve stays rounded. Don't restore a sleeve
+   `/prepare` — radius is a matter of scale). **Sleeves are square**, like the
+   real thing; the card image inside a sleeve stays rounded. Don't restore a sleeve
    radius citing the physical-objects rule.
-5. **Borders are flat `solid`.** No `groove`/`outset`/`inset` anywhere — Jess retired the
-   chunky 3D vocabulary herself. `black` (the keyword) is the play pages' frame colour:
+5. **Borders are flat `solid`.** No `groove`/`outset`/`inset` anywhere: no
+   chunky 3D vocabulary. `black` (the keyword) is the play pages' frame colour:
    don't substitute `--deep-space` or a near-black hex.
 6. **Buttons.** Press physics is `.pushable-flat` (`styles.css`): rest −4px, hover −6px
    with a springy cubic-bezier, press −2px, a two-layer `box-shadow` bevel; each site keeps
@@ -78,8 +76,8 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
     `primaryColor`/`secondaryColor`, card art), applied as inline style. Sleeve colour is
     the player-identity signal; there is no separate player-colour concept. Sleeve = flat
     hex rectangle, margin `w * 0.03`, no border/sheen; face-down = bare sleeve.
-11. **`/game` chrome reads the seat's colours** — Jess: *"a realization of the original
-    intended purpose of `--playmat-one` etc."* `--seat-primary/-secondary` (+
+11. **`/game` chrome reads the seat's colours**, the
+    purpose of `--playmat-one` etc. `--seat-primary/-secondary` (+
     `--seat-text-on-*`) are inline on `.playmat-game`. Chrome only: never the semantic
     `.card-action-button`/`.modal-action-button`, never `.end-game-actions`.
 12. **The seat label is one line: `${playerName} 〜 ${deckName}`**, player first, deck name
@@ -88,13 +86,12 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
     `var(--deep-space)`. Any future player+deck pairing copies this. `--mana-G` is a false
     friend: a colour-pie identity token, never chrome or text green. No green chrome token
     exists.
-13. **A canvas card keeps resize (aspect-locked) and free-rotate.** Jess: *"I like to make
-    creatures bigger than lands"*; *"people might want to angle a card a little bit to
-    indicate that it's attacking."* This owner argued resize away and was overruled —
+13. **A canvas card keeps resize (aspect-locked) and free-rotate.** Players make
+    creatures bigger than lands, and angle a card a little to show that it's attacking —
     170 is the *default* card width, not every card's. Furniture is locked; cards aren't.
 14. **Table-look picker (`/prepare`):** the custom colour stays native `<input
     type="color">` — don't propose a custom picker. Swatch press physics (rest 0, hover
-    −2px) is a third behaviour Jess approved for swatches only. Mat swatches frame black,
+    −2px) is a third behaviour, for swatches only. Mat swatches frame black,
     sleeve chips dark-pink, on purpose.
 15. **Stage it, don't argue it.** Where two treatments exist, this owner doesn't pick: it
     stages both on `/design` and Jess decides by eye. Blocking an appearance change riding
@@ -117,7 +114,7 @@ Not open questions; don't re-derive them.
   (`#counter-disc`), life-counter corner radius (`#life-counter`; whichever wins also
   applies to the labelled split-radius branch), library order toggle, a card's custom
   `indicator()` (undecided; block it if it rides along), "Look at" vs "Look At" casing.
-- **Deferred by Jess:** converging the `.join-table-fields` panel (looks foreign; expected);
+- **Deferred:** converging the `.join-table-fields` panel (looks foreign; expected);
   removing `.cool-command-zone-surround` entirely.
 - **Known risk:** `--light-pink` ring is ~1.35:1 on white (`.modal-dialog`). A
   `--deep-space` halo would need `box-shadow`, which erases `.pushable-flat`'s bevel. Jess's
@@ -150,8 +147,8 @@ Recorded, not fought. Add new ones here.
   fixed px drifts as the canvas zooms; a CSS `%` radius draws an ellipse on a non-square box.
 - **A self-rendering shape needs its own `toSvg`** or it vanishes from exports.
 - **Canvas `measureText` lies before the webfont loads.** The counter-disc fit estimates
-  width; the round clip nibbling corners is accepted (Jess: *"too much code and not core
-  to this app"*).
+  width; the round clip nibbling corners is accepted: a fix is too much code for
+  something not core to this app.
 - Temporary diagnostic tools are not subject to this owner's supervision.
 
 ## Where it lives

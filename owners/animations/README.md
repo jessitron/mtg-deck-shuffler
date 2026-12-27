@@ -78,7 +78,7 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
    *a lie about where the object is, on the gesture players repeat more than any other*.
    Also rejected: overriding `getGeometry()` (resize then works in a swapped frame) and
    `editor.animateShapes()` (per-frame synced writes plus an undo trail).
-5. **Tap is 0.5s ease-out, not 0.8s.** Jess chose it over this owner's 0.8s lean: tap
+5. **Tap is 0.5s ease-out, not 0.8s.** Tap
    happens often mid-turn and reads better snappy. It matches the Shuffler's slides.
 6. **Tap is a plain click, except on a card centred in a graveyard or exile, where click
    raises** (`onClick` → `handleCardClick` in `cardTapClick.ts`). tldraw's rotate handle and
@@ -86,7 +86,7 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
    become ambiguous. Tap is never read back out of an angle.
 7. **`dropppedFromLeft/Right` keeps its three p's.** Not worth a rename.
 8. **Refused drop zones get native feedback only.** The two zones beside the dragged card
-   don't light up (Jess found that confusing); the browser's no-drop cursor is the feedback.
+   don't light up, which would be confusing; the browser's no-drop cursor is the feedback.
    Don't add a "rejected" style without a design decision. Only the hovered zone gets
    `.drag-over` — lighting its overlapping twin too would double the colour.
 

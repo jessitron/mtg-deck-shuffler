@@ -32,8 +32,8 @@ a wrong *shape moving* is ours.
    in `TablePage.tsx`'s `onTldrawMount`. No per-shape `onTranslateEnd` clears, no clears in
    menu `commit()`s, no `SelectionClearing*` subclasses of stock utils. A new shape type or
    gesture surface needs nothing of its own. See watch point **Stale selection**.
-3. **A multi-select drag has one destination.** Jess: *"select six cards, drag one to the
-   graveyard — I want all of them to go to the graveyard."* Arming is keyed on the pointer
+3. **A multi-select drag has one destination.** Select six cards, drag one to the
+   graveyard, and all six go to the graveyard. Arming is keyed on the pointer
    (`editor.inputs.currentPagePoint`), never one zone per selected card. Gated zones arm only
    if *every* selected shape qualifies; a partial match arms nothing.
 4. **Furniture is locked and has no interaction hooks.** `mtg-zone`, the stock `image`
@@ -43,8 +43,8 @@ a wrong *shape moving* is ours.
 5. **Passenger attachment *is* tldraw parenting.** No attachment prop on either shape.
    `PASSENGER_TYPES` (`src/shared/passengerTypes.ts`) = `mtg-counter`, `note`.
 6. **The Stack does not evict passengers**; graveyard, exile and library do
-   (`NON_BATTLEFIELD_ZONES`), and so does a commander's snap onto its ghost (Jess: *"counters
-   should fall off"*). Cards arrive on the Stack and keep what rides them. The command zone is
+   (`NON_BATTLEFIELD_ZONES`), and so does a commander's snap onto its ghost (counters
+   fall off). Cards arrive on the Stack and keep what rides them. The command zone is
    not in that set: a card that fails the snap's gate keeps its riders.
 7. **Two passenger-eviction implementations, deliberately not shared.** Client
    `evictPassengers` (`cardZoneEntry.ts`) finds open spots near a zone's edge; server
@@ -54,13 +54,13 @@ a wrong *shape moving* is ours.
    keeps at least `GAP` (20) apart, so "topmost zone wins" never has to choose.
 9. **The swallow is send-then-commit.** The card is deleted only after the server confirms
    the Spine accepted `card.returned`; on failure it animates back.
-10. **Typing a counter value means "make this say this number now"** (Jess). On a damage
+10. **Typing a counter value means "make this say this number now"**. On a damage
     counter, only +/− presses move the linked life counter; a typed value never does.
-11. **The card context menu is curated.** Jess chose Transform / Turn face down-up / Tap-Untap,
-    Reorder, and Clipboard only. Lock/Unlock was dropped on purpose — so there is no UI path
+11. **The card context menu is curated.** It holds Transform / Turn face down-up / Tap-Untap,
+    Reorder, and Clipboard only. Lock/Unlock is absent on purpose — there is no UI path
     to unlock furniture. A feature that needs one must ask, not restore it quietly.
 12. **`MtgCardShapeUtil.tsx` is a thin shell**: it declares every override and delegates each
-    body to a sibling file by hook (Jess's organizational call, for navigability).
+    body to a sibling file by hook (for navigability).
 
 ## Where it lives (`apps/tabletop/`)
 

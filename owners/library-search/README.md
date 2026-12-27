@@ -24,8 +24,7 @@ shuffle or mutate anything.
    (0 = top) and must stay that way: draw, Put on Top and Put on Bottom depend on it. The
    routes sort their own mapped copy. Never make `listLibrary()` sort by name.
 2. **Alphabetical is the default; position order is one click away.** `?order=position`
-   shows `listLibrary()`'s order. Jess asked for the toggle directly after alphabetical
-   shipped alone; don't remove either side. Reason for the default: you're finding a card,
+   shows `listLibrary()`'s order. Players need both; don't remove either side. Reason for the default: you're finding a card,
    not reading positions, and you shuffle afterward anyway.
 3. **Sort key is the canonical card name** (`card.name`; `"Front // Back"` for a two-faced
    card), never a face name. A flipped card doesn't move in the list. See

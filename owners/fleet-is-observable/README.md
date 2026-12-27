@@ -17,17 +17,17 @@ Honeycomb shows you why."
 
 ## Standing decisions — do not reopen
 
-1. **Attributes first, always.** _(Jess: "Attributes are ALWAYS better than a log.")_ When
+1. **Attributes first, always.** When
    receiving a request, put every parameter on the span; add return values; put the condition
    of a conditional on the span so code paths show. No PII concerns in this app.
 2. **Never `span.addEvent` — except `span.recordException`**, the standard OTel way to
-   record an exception. _(Jess, authoritative.)_ Whoever calls `recordException` also puts the
+   record an exception. Whoever calls `recordException` also puts the
    exception on the span itself: `error: true`, `exception.type`, `exception.message`, and
    status ERROR — the span event alone is a separate row a query on the span won't see. When there is no span to hang it on (startup, timers,
    callbacks, background streams) or it can happen more than once, write a trace-participating
    log. A log lands on the trace as `meta.annotation_type = span_event`, so nothing is lost,
    and it still works when the span has already ended — where `addEvent` throws.
-3. **Volume is not a cost concern.** _(Jess: "I work at Honeycomb. Ingestion is free.")_ Never
+3. **Volume is not a cost concern.** Ingestion is free here. Never
    argue sampling, thresholds or fewer logs on cost. Ask of a span "what would I learn from
    it?" If nothing by construction, roll it into a count attribute on an existing span. A
    waterfall reads well at ~1,000 spans and badly at ~10,000.
@@ -37,15 +37,15 @@ Honeycomb shows you why."
 5. **Logs are not sampled.** That's affordable only because nothing logs on the hot path.
 6. **No shared OTel library.** Each ship wires its own; the duplicated `log.ts` and
    `shutdownHooks.ts` are deliberate. Don't extract a package.
-7. **Install auto-instrumentation by default** _(Jess, explicit)_ for every library and
+7. **Install auto-instrumentation by default** for every library and
    service. Never hand-set a `traceparent` header on outbound `fetch`/Net::HTTP — the
    instrumentation owns it. A hand-rolled header is a sign an instrumentation package was
    skipped.
 8. **Ingest keys may ship in the page; a collector is better.** The Tabletop's browser
    exports through its own collector (same-origin `/v1/traces`, `/v1/logs`). The Shuffler's
    pages and the Spine's admin page put the key in the page.
-9. **`traceparent` in an event body is optional, never required** _(Jess: "it's rude to fail
-   on tracing")_ — `contracts/envelope.v1.json` pattern-checks it but never rejects for its
+9. **`traceparent` in an event body is optional, never required**: never fail an event over
+   tracing. `contracts/envelope.v1.json` pattern-checks it but never rejects for its
    absence. The Spine never persists it; it attaches a live value only on outbound copies
    (SSE broadcast, `TabletopNotifier`).
 10. **A consumer of a body `traceparent` opens a child span in that trace, not a link**, with
@@ -58,7 +58,7 @@ Honeycomb shows you why."
     open/close are logs with no trace id, and that is correct.
 13. **The Tabletop's prod ALB is plain `http://`** — tldraw's license gate blanks an
     unlicensed canvas on non-loopback HTTPS. Not an oversight; see watch point "scheme".
-14. **Honeycomb query-run URLs and viewed traces never expire** _(Jess, authoritative)_. Cite
+14. **Honeycomb query-run URLs and viewed traces never expire**. Cite
     them in commit messages as evidence; don't hedge or re-run for a "fresh" link.
 
 ## Where it lives

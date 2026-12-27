@@ -52,22 +52,22 @@ and can be commanders. Face rules are unchanged for them.
    Split, adventure, aftermath, flip and `prepare` layouts have two faces in the data and
    one image: `twoFaced = false`, but all parts' types go into `cardTypes`.
 3. **Concealment is depicted, never enforced.** Identity and both URLs stay in tldraw
-   `props` on a face-down card. Jess: *"everything that can be done by one player is
-   doable by any player."* Never gate Transform, turn-over or peek on who controls or owns
+   `props` on a face-down card. Everything one player can do, any
+   player can do. Never gate Transform, turn-over or peek on who controls or owns
    a card. `owner` is a fact, not a permission.
 4. **`face` rides only events that reveal or choose a face.** `card.played`,
    `card.played-face-down`, `card.discarded` carry it. `card.returned`, `undo.*`, and
-   `seat.joined` commanders carry none (Jess: "cards removed from play no longer have a face
-   up"). Ask that question for every new card event kind.
+   `seat.joined` commanders carry none (a card removed from play has no face
+   up). Ask that question for every new card event kind.
 5. **Face-down is its own event kind, `card.played-face-down`**, not a flag on
-   `card.played` (Jess: "a different thing, game-wise"). Duplicate schemas by design; don't
+   `card.played` (it is a different thing in the game). Duplicate schemas by design; don't
    merge them behind a discriminant.
 6. **Tabletop Transform is table-local.** The Shuffler keeps its own `currentFace`; no
    inbound `card.transformed` toward the Shuffler. Divergence accepted.
 7. **Leaving the table resets both axes** to `face: front, faceDown: false`. On the
    Tabletop this happens on library entry (`cardZoneEntry.ts`) and on the command snap
-   (`commanderSnapPartial` in `cardCommandZoneSnap.ts`, on every gated snap: Jess's "face-up"
-   reads as front face up). A commander that reaches the command zone without the snap keeps
+   (`commanderSnapPartial` in `cardCommandZoneSnap.ts`, on every gated snap: "face-up"
+   means front face up). A commander that reaches the command zone without the snap keeps
    its face. The Shuffler does the same in `mulligan()` and `newGame`. No `hand` zone exists
    on the Tabletop; if one is added, it needs the reset too.
 8. **No `twoFaced` flag on the wire or the shape.** `backImageUrl !== null` ⇔ a printed

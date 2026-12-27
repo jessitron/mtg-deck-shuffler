@@ -11,7 +11,7 @@ The README holds what is true now and what must stay true — what you'd need af
 
 - **Rewrite, don't append.** Change the line that's now wrong. Delete what's no longer true.
 - **No history.** No dates, ticket numbers, commit SHAs, "previously", "renamed from", or how a decision was reached. `git log` keeps that; put it in your commit message.
-- **Keep Jess's quotes** that justify a standing decision — they stop agents reopening it.
+- **State the rule, not its source.** Present state and direction only: the rule, and the reason when it has one. No quotes, no names, no who decided.
 - **Add a watch point** only for something a future change could break that isn't obvious from the code.
 - **Budget: 200 lines.** If an addition pushes past it, cut something less important.
 
