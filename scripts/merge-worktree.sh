@@ -1,6 +1,7 @@
 #!/bin/bash
-# Merge a finished worktree branch into local main. No push, no PR — just a
-# local merge commit, pre-authorized (see fleet CLAUDE.md, step 12).
+# Merge a finished worktree branch into local main, run the fleet tests, and
+# push main to origin when they pass. No PR. Pre-authorized (see fleet
+# CLAUDE.md, step 12).
 #
 # Usage: scripts/merge-worktree.sh [--keep-merge-commit] <branch-name> ["merge commit message"]
 #
@@ -107,6 +108,13 @@ if [ "$TESTS_FAILED" -eq 1 ]; then
 fi
 
 echo "All fleet tests passed."
+
+if git push origin main; then
+  echo "Pushed main to origin."
+else
+  echo "Warning: main is merged locally, but the push to origin failed." >&2
+  echo "If origin/main has commits you lack, 'git fetch origin', bring them in, and push again. Never force." >&2
+fi
 
 if [ "$STASHED" -eq 1 ]; then
   if ! git stash pop; then
