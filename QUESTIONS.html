@@ -50,7 +50,7 @@ figure { margin:0; } figcaption { color:var(--muted); margin-top:8px; max-width:
       <header data-hrv="3">
         <h1 data-hrv="4">Questions for Jess</h1>
         <p data-hrv="5">
-          Two open decisions. Answer in the form under each one, or put a directive on anything. Answered questions get acted on and deleted; this page goes away when it's empty.
+          One open decision. Answer in the form under it, or put a directive on anything. Answered questions get acted on and deleted; this page goes away when it's empty.
         </p>
       </header>
       <section data-hrv="6" id="map">
@@ -158,7 +158,7 @@ figure { margin:0; } figcaption { color:var(--muted); margin-top:8px; max-width:
               <g data-hrv="90">
                 <rect data-hrv="91" class="box" x="710" y="516" width="250" height="84"></rect>
                 <text data-hrv="92" class="h" x="835" y="539" text-anchor="middle">Upkeep</text>
-                <text data-hrv="93" class="m" x="835" y="555" text-anchor="middle">28 open yaks, no Mountain</text>
+                <text data-hrv="93" class="m" x="835" y="555" text-anchor="middle">29 open yaks, no Mountain</text>
               </g>
               <a data-hrv="94" href="#q1" data-no-revise>
                 <circle data-hrv="95" class="pin" cx="231" cy="429" r="14"></circle>
@@ -240,30 +240,6 @@ figure { margin:0; } figcaption { color:var(--muted); margin-top:8px; max-width:
             <label><input data-hrv="232" type="radio" name="q1" value="now"> Start now</label> <label><input data-hrv="233" type="radio" name="q1" value="later"> Leave it for later</label>
           </div>
           <label for="q1-words">In your words</label><textarea data-hrv="234" id="q1-words" name="q1-words" rows="3"></textarea>
-        </form>
-      </section>
-      <section data-hrv="235" class="question" id="q2">
-        <h2 data-hrv="236">2. Where does the map live when this page goes away?</h2>
-        <p data-hrv="237">
-          This page gets deleted when its questions are answered, and the map would go with it. You asked for the map, and the repo has no other drawing of the voyage. <code>CLAUDE.md</code> lists <code>OVERVIEW.html</code> under Documentation, but the repo root has no such file. The Tabletop has its own, <code>apps/tabletop/OVERVIEW.html</code>, about that ship alone. <code>SEAMAP.md</code> describes the Mountains in words, and <code>notes/fleet-domain-map.html</code> draws the ships, not the work.
-        </p>
-        <ul data-hrv="238">
-          <li data-hrv="239">
-            <strong>OVERVIEW.html:</strong> move the map there, at the repo root. The mention in <code>CLAUDE.md</code> becomes true. The yak counts and "you are here" go stale unless someone updates them, so I'd leave the counts out.
-          </li>
-          <li data-hrv="240">
-            <strong>Delete it:</strong> git keeps this copy, and a new one can be drawn when you want it.
-          </li>
-        </ul>
-        <p data-hrv="241" class="rec">
-          <strong>Recommendation:</strong> move it to <code>OVERVIEW.html</code>, without the counts.
-        </p>
-        <form data-hrv="242" class="answer">
-          <h3 data-hrv="243">Answer</h3>
-          <div data-hrv="244" class="choices">
-            <label><input data-hrv="245" type="radio" name="q2" value="overview"> Move to OVERVIEW.html</label> <label><input data-hrv="246" type="radio" name="q2" value="delete"> Delete it</label>
-          </div>
-          <label for="q2-words">In your words</label><textarea data-hrv="247" id="q2-words" name="q2-words" rows="3"></textarea>
         </form>
       </section>
     </main>
