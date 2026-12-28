@@ -25,6 +25,30 @@ the sync client holds, which leave out the waiting write. The card snaps back to
 arrived, then returns when the server acknowledges the write: one round trip, tens of
 milliseconds. O5 sets this flicker aside as pinned.
 
+### A card going back to its library
+
+A player drags a card onto its library; the tab animates it away, asks the server to tell the
+Spine, and deletes the card once the Spine says yes (`cardSwallow.ts`). Anyone can drag anyone's
+card, onto its owner's library. All pinned in `spineHears.test.ts`:
+
+1. **The Spine hears the wrong player.** `card.returned` names the library's owner, whoever
+   dragged. A tab doesn't know which player is at it (yak
+   `cardreturned-names-the-player-who-dragged-the-card-60xm`).
+2. **A reload mid-swallow leaves an invisible card,** a 1×1 shape at opacity 0. The server
+   still counts it as on the table, so that card can't arrive again.
+3. **A lost answer makes two events.** The Spine records the return and its answer gets lost; the
+   card stays, and dragging it again sends a second event with a new id. The Spine can't tell
+   it's a duplicate.
+4. **A slow swallow takes the card's next arrival.** The card goes back, is played again, and the
+   first swallow then deletes it. The Spine never hears. Dragging a card twice before the first
+   swallow ends does the same.
+5. **So does a delete sent again on reconnect,** when the tab never heard it acknowledged.
+   Generated play found it after 3,568 games.
+6. **Undo brings back a card the Spine heard go back.**
+
+The Spine hears of no other action: not a move, a tap, or an image. All of these leave with
+tldraw: they come from the tab, not the server, owning the return.
+
 ### tldraw's client loses changes it squashes away
 
 All pinned in `tldrawSyncQuirks.test.ts`; each leaves a client wrong for good or lose a write.
@@ -37,7 +61,9 @@ All pinned in `tldrawSyncQuirks.test.ts`; each leaves a client wrong for good or
    card comes back tapped, the removed record comes back, and a card moved to a playmat, then
    to the Stack, lands at the playmat's x and the Stack's y. Every tab agrees, so O1, O2 and O5
    pass; the metamorphic relations catch it, and set it aside as pinned
-   (`metamorphic.test.ts`). Both batching modes.
+   (`metamorphic.test.ts`). Both batching modes. Going offline first isn't needed: ann taps a
+   card and untaps it, her connection blips before the server hears of the untap, and the card
+   stays tapped.
 2. **A field set back before send is never sent.** In browser batching, a field set back to its
    pre-rebase value while the push waits for the next frame cancels out in `unsentChanges`. The
    client never converges. Plain O1 found it, with no faults in the run.
@@ -158,6 +184,25 @@ disconnect, and a change set back while it lasts is lost (above; `metamorphic.te
 
 **Open for each replacement:** detect gaps and resync, or trust ws the way tldraw does. Either
 passes the harness as long as drop and reorder stay pinned tests, not properties.
+
+## The load baseline
+
+tldraw's numbers to beat, from `load/load.sh` on Jess's laptop, server and driver on one machine:
+
+| Tables | Players | Fan-out p50 / p99 | Ack p99 | Arrival p99 | Reconnect p99 | Server CPU, dragging | CPU per move | Memory |
+| -----: | ------: | ----------------: | ------: | ----------: | ------------: | -------------------: | -----------: | -----: |
+|      1 |       4 |       3.3 / 24 ms |   23 ms |       20 ms |         15 ms |                   4% |       1.1 ms | 178 MB |
+|     10 |      40 |       1.6 / 20 ms |   20 ms |       22 ms |         12 ms |                  11% |      0.27 ms | 228 MB |
+|     40 |     160 |       1.1 / 20 ms |   19 ms |       22 ms |         16 ms |                  17% |      0.11 ms | 226 MB |
+|     60 |     240 |       1.5 / 18 ms |   18 ms |       23 ms |         12 ms |                  22% |      0.09 ms | 288 MB |
+
+- **We didn't find its ceiling.** Latency is flat from 1 table to 60, and no move went unseen.
+- **Arrivals cost the most:** dealing 420 cards as fast as it could took a whole core.
+- **Memory didn't come back** in the 20 s after everyone left: 290 MB with 60 tables, 291 MB
+  after, 168 MB before any. That's at most 2 MB a table. Node holds on to freed memory, so this
+  run can't say how much of it the abandoned tables keep.
+- The tables are small (a few cards each) and the network is localhost, so these are the server's
+  costs, not what a player feels.
 
 ## What it takes to simulate tldraw
 

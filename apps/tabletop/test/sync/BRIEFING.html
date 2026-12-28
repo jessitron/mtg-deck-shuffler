@@ -55,12 +55,12 @@
     <section data-hrv="14" id="where">
       <h2 data-hrv="15">2 · Where we are</h2>
       <div data-hrv="16" class="steps">
-        <span data-hrv="17" class="step done">Port, clients, fake network</span><span data-hrv="18" class="arrow">→</span> <span data-hrv="19" class="step done">A · Objectives</span><span data-hrv="20" class="arrow">→</span> <span data-hrv="21" class="step done">B · Oracles read the table</span><span data-hrv="22" class="arrow">→</span> <span data-hrv="23" class="step done">C · Actions, not records</span><span data-hrv="24" class="arrow">→</span> <span data-hrv="25" class="step done">D · Metamorphic</span><span data-hrv="26" class="arrow">→</span> <span data-hrv="27" class="step here">📍 E · Fake Spine</span><span data-hrv="28" class="arrow">→</span> <span data-hrv="29" class="step">F · Evil servers</span><span data-hrv="30" class="arrow">→</span> <span data-hrv="31" class="step">G · Real sockets</span><span data-hrv="32" class="arrow">→</span> <span data-hrv="33" class="step">H · Load</span>
+        <span class="step done">The harness</span><span class="arrow">→</span> <span class="step here">📍 First slice of the new canvas</span><span class="arrow">→</span> <span class="step">The rest of the verbs</span><span class="arrow">→</span> <span class="step">tldraw is gone</span>
       </div>
     </section>
     <section data-hrv="34" id="objectives">
       <h2 data-hrv="35">3 · What sync has to do: the eight objectives</h2>
-      <p data-hrv="36">You and I settled these yesterday. Here's how tldraw scores today.</p>
+      <p data-hrv="36">The harness checks all eight. Here's how tldraw scores.</p>
       <table data-hrv="37">
         <thead>
           <tr data-hrv="38">
@@ -95,11 +95,11 @@
           </tr>
           <tr data-hrv="56">
             <td data-hrv="57">6 · The Spine hears every action, at least once</td>
-            <td data-hrv="58" class="none">Can't: tldraw has no actions, only record changes</td>
+            <td data-hrv="58" class="fail">Fails: it hears only of cards going back to a library, and names the library's owner, not the player who dragged</td>
           </tr>
           <tr data-hrv="59">
             <td data-hrv="60">7 · An out-of-date client is refused cleanly</td>
-            <td data-hrv="61" class="none">Not checked yet</td>
+            <td data-hrv="61" class="pass">Passes: told to reload, and the table is untouched</td>
           </tr>
           <tr data-hrv="62">
             <td data-hrv="63">8 · No flicker</td>
@@ -113,28 +113,16 @@
         Each “fails” is a tldraw bug pinned by a test. Details: <a data-hrv="66" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>.
       </p>
     </section>
-    <section data-hrv="67" id="landed">
-      <h2 data-hrv="68">4 · What just landed: step D, and the session fix in prod</h2>
+    <section data-hrv="67" id="found">
+      <h2 data-hrv="68">4 · What matters for the new canvas</h2>
       <ul data-hrv="182">
-        <li data-hrv="183">
-          <strong>D: one game, played two ways, ends at one table.</strong> Four ways: different network delays and seeds, a disconnect inserted, a message duplicated, every card and image renamed. Each card and image has one owner, so the order things arrive in can't change the ending. Players act through the faces; the oracles compare tables.
-        </li>
-        <li data-hrv="184">
-          <strong>It catches what O1, O2 and O5 miss.</strong> Every tab can agree with the server on a table that lost a player's move. That's tldraw losing a change set back while offline, and it works field by field: bo moves his card to ann's playmat, his connection blips, he moves it to the Stack, and it lands at the playmat's x and the Stack's y. Every tab shows it there.
-        </li>
-        <li data-hrv="185">
-          <strong>A duplicated message isn't harmless.</strong> tldraw answers it twice; the client throws and reconnects, and a change set back during the reconnect is lost the same way.
-        </li>
-        <li data-hrv="186">
-          <strong>Pinned, not hidden:</strong> the relations set these aside, say so in the trace, and three <code>SURPRISE</code> tests hold the shrunk cases. Everything else passed 16,000 runs in both batching modes. Details: <a data-hrv="205" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>, “A change set back offline is lost, field by field.”
-        </li>
-        <li data-hrv="187">
-          <strong>The session fix is in prod.</strong> Our server names every connection's session itself, so a dead connection can end only its own session. Deployed to all three ships; Honeycomb shows the deploy's <code>ws connect</code> span with <code>sync.session_id</code>.
-        </li>
-        <li data-hrv="188">
-          Left open: a browser's reconnect can't join the server's trace (yak <code>tabletop-reconnect-trace-join</code>). The fleet-is-observable owner's README is over its size budget and wants a trim.
-        </li>
+        <li><strong>Returning a card to its library is the buggiest thing we do.</strong> The tab, not the server, owns it, so a reload, a slow answer, or a lost one leaves an invisible card, tells the Spine twice, or deletes the card the next time it's played.</li>
+        <li><strong>The Tabletop doesn't know who is at the tab.</strong> So the Spine hears that Ann returned a card Bo dragged. The new canvas has to know.</li>
+        <li><strong>tldraw loses an action set back around a disconnect.</strong> Ann taps a card and untaps it, her connection blips, and the card stays tapped, for everyone.</li>
+        <li><strong>The harness can fail.</strong> Ten broken servers, ten caught.</li>
+        <li><strong>tldraw is fast enough.</strong> 60 tables and 240 players on a laptop: a move reaches the last player within 25 ms, 99 times in 100. That's the number to beat.</li>
       </ul>
+      <p><strong>Your call:</strong> what the first slice holds. The options and a recommendation are in the plan, below.</p>
     </section>
     <p data-hrv="162" class="sub">
       Full list with the subagent's notes: <a data-hrv="163" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/REPORT.md">REPORT.md</a> · the steps: <a data-hrv="164" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/PLAN.md">PLAN.md</a> · the spec: <a data-hrv="165" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/DESIGN.md">DESIGN.md</a>

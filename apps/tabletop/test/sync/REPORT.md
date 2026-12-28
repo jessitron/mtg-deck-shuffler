@@ -7,15 +7,14 @@ settled. Findings live in `FINDINGS.md`; the steps in `PLAN.md`.
 
 We're replacing all of tldraw: editor, shapes, and sync (yak
 `replace-tldraw-with-a-canvas-that-speaks-in-domain-actions-huji`). `DESIGN.md` holds the sync
-objectives and the oracles that check them. `PLAN.md` holds steps E–H; none has started.
+objectives and the oracles that check them. The harness checks all eight, and it's ready to judge
+a replacement.
 
-On main: the port, the headless clients, the fake network, oracles O1, O2, O5, and the
-metamorphic relations (`metamorphic.ts`). Generators
-speak actions through a player face and a server face (`tableFaces.ts`); tldraw's adapter
-compiles them to a real Editor, a headless tab's store, or a server write. Every generator runs
-in the main property test, `gameplay.test.ts`. The oracles read a domain `TableState` (`tableState.ts`), projected from
-tldraw's records. O5 is presence plus one flicker check. They reproduce two ways a card goes
-back to where it arrived against tldraw's own server (`FINDINGS.md`).
+- **Simulation:** generated games through a player face and a server face, against every oracle.
+- **Evil servers:** ten broken servers, each caught.
+- **Real sockets:** `realSockets.test.ts` runs the same clients over `ws` through the server's
+  upgrade; `verify-shared-canvas.spec.ts` drags a card between two browsers.
+- **Load:** `load/load.sh`; the baseline is in `FINDINGS.md`.
 
 ## Settled with Jess
 
@@ -25,7 +24,8 @@ back to where it arrived against tldraw's own server (`FINDINGS.md`).
 - The sync tests don't wait on the domain model. What the table holds that the model doesn't name
   is yak `domain-model-names-table-things`.
 - The Editor crash (a card returned under someone's drag) gets no yak: it leaves with tldraw.
+- Bo may drag Ann's card onto Ann's library, and the Spine should hear that Bo did it.
 
 ## Next
 
-Step E in `PLAN.md`: a fake Spine.
+One decision, in `PLAN.md`: what the first slice of the new canvas holds.

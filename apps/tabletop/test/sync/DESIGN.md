@@ -30,23 +30,20 @@ What players at different computers need from one shared table. Each says what c
 8. **No flicker.** A client never shows something back in an old state and then forward again.
 
 tldraw fails some of these (`FINDINGS.md`). It can't meet 6: it has no actions, only record
-changes. Those checks start as known failures, and the replacement has to pass them.
+changes. Those checks are pinned as known failures, and the replacement has to pass them.
 
 ## Which oracle checks which objective
 
-| Objective                   | Checked by                               | Against tldraw today                                      |
-| --------------------------- | ---------------------------------------- | --------------------------------------------------------- |
-| 1 · Joining shows the table | nothing yet                              | A racing reload mounts no empty table                     |
-| 2 · Everyone hears          | Reference model; the Spine check         | Passes                                                    |
-| 3 · One table               | Convergence; metamorphic relations       | Passes, apart from pinned findings                        |
-| 4 · Disconnection heals     | Convergence after reconnect; metamorphic | Passes, apart from pinned findings                        |
-| 5 · Presence                | Presence                                 | Passes                                                    |
-| 6 · The Spine hears         | nothing yet (step E: a fake Spine)       | Can't: only `card.returned` crosses                       |
-| 7 · Out-of-date refused     | nothing yet                              | —                                                         |
-| 8 · No flicker              | No flicker                               | Fails on a reconnect that drops a waiting write (pinned)  |
-
-The join check and the refusal check are small: a tab's first loaded table equals the server's;
-an out-of-date client gets a reload message and the table is unchanged.
+| Objective                   | Checked by                               | Against tldraw today                                     |
+| --------------------------- | ---------------------------------------- | -------------------------------------------------------- |
+| 1 · Joining shows the table | Join                                     | Passes                                                   |
+| 2 · Everyone hears          | Reference model; the Spine hears         | Every client does; the Spine, see 6                      |
+| 3 · One table               | Convergence; metamorphic relations       | Passes, apart from pinned findings                       |
+| 4 · Disconnection heals     | Convergence after reconnect; metamorphic | Passes, apart from pinned findings                       |
+| 5 · Presence                | Presence                                 | Passes                                                   |
+| 6 · The Spine hears         | The Spine hears                          | Fails: only `card.returned` crosses, naming the owner    |
+| 7 · Out-of-date refused     | Refusal                                  | Passes                                                   |
+| 8 · No flicker              | No flicker                               | Fails on a reconnect that drops a waiting write (pinned) |
 
 ## The thing under test
 
@@ -221,35 +218,38 @@ of a gone one. Each session's removal is reported once.
 Checked after every step, not only at quiesce. A client's view of a card goes back to a value it
 showed before, then forward again, with no action in between: that's a flicker. To a client, an
 action is its player's, or news of another's from the server; an acknowledgment of its own
-action is no news.
+action is no news. A tab shows all the news it has heard at once, so one change spends it.
 
 ### The Spine hears (objective 6)
 
 A fake Spine records the events the table sends. Every accepted action shows up at least once,
-naming its player. Duplicates pass.
+naming its player. Duplicates pass. The fake checks each event against the real contract, and it
+can be down, or lose its answers. In the code: `spineHears.ts`.
 
 ### Join and refusal (objectives 1, 7)
 
-The two small checks above.
+A tab's first loaded table equals the server's, on a join and on a reload. An out-of-date client
+gets a reload message, and the table is unchanged. In the code: `joinAndRefusal.ts`.
 
 ## Prove the harness can fail: evil servers
 
 A harness that never fails proves nothing. Keep a gallery of deliberately broken adapters, and
 require each one to fail with a shrunk trace:
 
-| Evil server                                    | Should be caught by    |
-| ---------------------------------------------- | ---------------------- |
-| Drops every 50th action silently               | Convergence, reference |
-| Applies stale actions without rebasing         | Convergence            |
-| Applies server actions without telling clients | Convergence, reference |
-| Resends a stale table on reconnect             | Convergence            |
-| Hands a session to its oldest connection       | Convergence            |
-| Sends a joining client an empty table first    | Join                   |
-| Keeps presence after a session is pruned       | Presence               |
-| Sends an action back to its sender as news     | No flicker             |
-| Drops the Spine event on reconnect             | The Spine hears        |
-| Never tells the Spine about server actions     | The Spine hears        |
-| Accepts an out-of-date client                  | Refusal                |
+| Evil server                                  | Caught by               |
+| -------------------------------------------- | ----------------------- |
+| Drops actions silently                       | Convergence, reference  |
+| Applies stale actions                        | Convergence, reference  |
+| Keeps its own actions quiet                  | Convergence             |
+| Resends a stale table on reconnect           | Convergence, presence   |
+| Talks to a dead connection after a reconnect | Convergence, presence   |
+| Shows a joining client an empty table first  | Join                    |
+| Keeps presence of the gone                   | Presence                |
+| Echoes a player's own action to them as news | No flicker, convergence |
+| Says yes and never tells the Spine           | The Spine hears         |
+| Lets an out-of-date client in                | Refusal                 |
+
+They're in `evilServers.ts`; the Spine one is in `spineHears.test.ts`.
 
 This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.
 
@@ -275,20 +275,21 @@ misses. The same recordings feed the load harness.
 Important, not urgent. It needs instrumentation that records actions, not tldraw frames, in real
 play. How to get it is open.
 
-## The load harness, briefly
+## The load harness
 
-Reuse the Tier 2 client driver, swap the fake socket for real `ws`, and swap the generator for a
-workload model:
+`with-be test/sync/load/load.sh` builds the server, starts it alone, and drives it with the
+simulation's clients over real `ws` (`realNetwork.ts`), all in one driver process:
 
-- A table = 2–4 seats. Most traffic is drag bursts. Presence moves constantly.
-- Server actions in bursts at turn starts (that's when cards arrive).
-- **Reconnect storm:** every client of every table reconnects within seconds of a deploy.
-- **Long tail:** tables never leave the registry today (`rooms.ts`), so run for hours and watch
-  memory per table. A table's resources should go when its last tab does.
+- A table is 4 players. Each drags a card for a second in every three, at 30 moves a second, with
+  a cursor to match.
+- **Arrivals:** every table is dealt a hand of 7, all tables at once.
+- **Reconnect storm:** every client drops, and dials again within two seconds, as after a deploy.
+- Then more tables, and again. At the end everyone leaves.
 
-Measure: fan-out latency (an action → the last peer sees it), p99 ack latency, memory per
-table, CPU per action. Emit OTel spans to Honeycomb `local`, so we read it with the tools we read
-prod with.
+It measures fan-out latency (an action → the last peer shows it), ack latency, the server's CPU
+per move and memory, and the driver's own event-loop delay, which says whether the driver was the
+bottleneck. A line per phase, and spans to Honeycomb `local` (dataset `mtg-fleet-verify`, root
+`sync load run`). The baseline is in `FINDINGS.md`.
 
 ## If the replacement's server is in another language
 

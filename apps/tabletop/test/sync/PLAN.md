@@ -1,7 +1,7 @@
 # Plan: a sync harness to judge tldraw's replacement
 
-The design is in `DESIGN.md`, next to this file. This file holds the steps. Delete each step's
-section once it's done; git keeps the story.
+The design is in `DESIGN.md`, next to this file; what the harness has found is in `FINDINGS.md`.
+This file holds the steps. Delete each step's section once it's done; git keeps the story.
 
 We're replacing all of tldraw: editor, shapes, and sync. The new canvas speaks in the domain's
 actions (`../../domain/`), and each one reaches the Spine as an event. The harness judges the new
@@ -17,53 +17,61 @@ new protocol cheaply if they talk about objectives, not about tldraw. So:
   domain verbs join one at a time. tldraw's gestures and wire ops (put, patch, remove) are its
   adapter's detail.
 
-## The sync objectives
+## Where we are
 
-The sync objectives are the spec, in `DESIGN.md`. Each step below checks some of them.
+The harness checks all eight sync objectives in `DESIGN.md`, catches every evil server in its
+gallery, and has a load baseline. It's ready to judge a replacement.
 
 ```mermaid
 flowchart TD
-  S1["Port, clients, fake network, Editor ops,<br/>O1 O2 O5 on a domain view,<br/>actions through two faces,<br/>metamorphic relations ✓"] --> E
-  E["E · A fake Spine (objective 6)"] --> F
-  F["F · Evil servers"] --> G
-  G["G · Real sockets + Playwright"] --> H
-  H["H · Load baseline"] --> R(["Ready to judge a replacement"])
+  H["The harness: simulation, oracles, fake Spine,<br/>evil servers, real sockets, load baseline ✓"] --> S
+  S["First slice: one table, cards, one action,<br/>end to end on the new canvas"] --> V
+  V["The rest of the verbs, one at a time"] --> R(["tldraw is gone"])
+  H --> L["A load run that lasts hours"]
 
-  HERE{{"📍 you are here"}} -.-> E
+  HERE{{"📍 you are here"}} -.-> S
 
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
-  class HERE,E here
-  class S1 done
+  class HERE,S here
+  class H done
 ```
 
-## E · A fake Spine (objective 6)
+## To decide: what does the first slice of the new canvas hold?
 
-Put a fake Spine in the simulator: it records the events the table sends. The oracle: every
-accepted action shows up at least once, naming its player. The Spine drops duplicates. Against
-tldraw, only `card.returned` crosses, so most of this starts as known failures.
+**Background.** Nothing of the replacement exists yet. The harness drives any table through two
+faces (`tableFaces.ts`): a player acts, the server acts. A replacement plugs in by supplying those
+faces, a projection to `TableState`, and an event to the Spine per accepted action. A small slice
+tells us whether that seam holds before we build a canvas on it.
 
-- **Expect:** `card.returned` passes, or the harness finds a way to lose it.
-- **Learn:** the event shape the new canvas has to produce, checked before it's built.
+**What the harness says the slice needs from day one,** because tldraw can't give it to us:
 
-## F · Evil servers
+- **Actions on the wire.** tldraw sends squashed record changes, and loses a player's action when
+  it's set back around a disconnect. A log of actions, each acknowledged by id, can't lose one
+  that way.
+- **Who is acting.** A Tabletop tab doesn't know which player is at it, so the Spine hears that
+  Ann returned a card Bo dragged. Every action has to name its player (yak
+  `cardreturned-names-the-player-who-dragged-the-card-60xm`).
+- **The server tells the Spine.** Today the tab asks the server to tell the Spine, waits, then
+  deletes the card itself. Most of the library bugs in `FINDINGS.md` live in that gap.
 
-The gallery of broken adapters in `DESIGN.md`. Each must fail with a shrunk trace.
+**Options.**
 
-- **Expect:** every evil server fails.
-- **Learn:** which oracles are missing. An evil server that passes names the oracle to write.
+1. **Sync first, no pixels.** A table server and a headless client that speak two actions: _move a
+   card_ and _return a card to its library_. The simulation judges it, with cards arriving from
+   the server. Then draw it.
+2. **Pixels first.** A canvas that draws cards and drags them in one browser, no sync. We learn
+   how it feels; the harness has nothing to judge.
+3. **Both at once,** one action thick: drag a card in one browser, see it in another.
 
-## G · Real sockets and Playwright
+**Recommendation: 1.** Sync is the hard part, the harness is ready for it, and _return a card_
+exercises every objective, the Spine included. Drawing follows as soon as it passes.
 
-A few scenarios over real `ws` through the `server.ts` upgrade path. Two browsers, one drag.
+## A load run that lasts hours
 
-- **Expect:** the adapter wiring works end to end.
-- **Learn:** whether existing `verify.sh` coverage already does this job.
+`test/sync/load/load.sh` takes about two minutes. Tables never leave the server's registry, so
+the question it can't answer is what a server holds after a day of tables coming and going.
+`LOAD_PHASE_MS` stretches the drag phase; opening and leaving tables over and over needs a phase of its own.
 
-## H · Load baseline
-
-Reuse the simulated clients over real `ws`. Workload: drag bursts, arrival bursts at turn starts,
-reconnect storms, hours-long runs. Spans to Honeycomb `local`.
-
-- **Expect:** numbers for fan-out latency, ack latency, memory per table, CPU per action.
-- **Learn:** tldraw's ceiling on our hardware: the baseline the replacement has to beat.
+- **Learn:** memory per abandoned table. The short run's memory didn't come back down after
+  everyone left (`FINDINGS.md`, "The load baseline").
