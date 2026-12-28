@@ -48,10 +48,10 @@ a wrong *shape moving* is ours.
    not in that set: a card that fails the snap's gate keeps its riders.
 7. **Two passenger-eviction implementations, deliberately not shared.** Client
    `evictPassengers` (`cardZoneEntry.ts`) finds open spots near a zone's edge; server
-   `applyCardRemoval` (`cardRemoval.ts`, no `Editor`) reparents in place as the card leaves the
+   `applyCardRemoval` (`src/server/cardRemoval.ts`, no `Editor`) reparents in place as the card leaves the
    table. Change one, change the other.
 8. **Zone boxes never touch.** Every pair of zone AABBs, across all four seats and the Stack,
-   keeps at least `GAP` (20) apart, so "topmost zone wins" never has to choose.
+   keeps at least `GAP` (20) apart (`src/server/cardLayout.ts`), so "topmost zone wins" never has to choose.
 9. **The swallow is send-then-commit.** The card is deleted only after the server confirms
    the Spine accepted `card.returned`; on failure it animates back.
 10. **Typing a counter value means "make this say this number now"**. On a damage
@@ -59,8 +59,7 @@ a wrong *shape moving* is ours.
 11. **The card context menu is curated.** It holds Transform / Turn face down-up / Tap-Untap,
     Reorder, and Clipboard only. Lock/Unlock is absent on purpose — there is no UI path
     to unlock furniture. A feature that needs one must ask, not restore it quietly.
-12. **`MtgCardShapeUtil.tsx` is a thin shell**: it declares every override and delegates each
-    body to a sibling file by hook (for navigability).
+12. **`MtgCardShapeUtil.tsx` is a thin shell**: each override delegates to a sibling file.
 
 ## Where it lives (`apps/tabletop/`)
 
@@ -81,8 +80,6 @@ a wrong *shape moving* is ours.
 | Server schema | `src/server/rooms.ts` `createTLSchema` |
 | Shape types, props, migrations, card and ghost shape ids | `src/shared/mtg*Shape.ts` |
 | Minting | `mtgCardShape()`, `zoneShape()`, `nextIndex`/`nextFurnitureIndex` in `src/server/tableFurniture.ts`; called from `cardArrival.ts`, `seatJoined.ts` |
-| Server-side removal | `src/server/cardRemoval.ts` (`applyCardRemoval`) |
-| Zone geometry invariant | `src/server/cardLayout.ts` (`checkZonesDisjoint`, `assertLayoutInvariants`, `MAX_SEATS`) |
 
 ## Watch points
 
@@ -225,6 +222,10 @@ a wrong *shape moving* is ours.
       zoom; a pile's strips are 6, so without it a strip click raises a card higher up the pile.
     Context-menu Tap/Untap still works here and is the only in-zone untap: a card tapped on the
     battlefield stays tapped on entering the zone.
+22. **The swallow lives in one tab.** Its shrink and fade are store writes, and its delete goes by
+    shape id, which the card's next arrival reuses. So a reload, a slow or doubled swallow, a lost
+    answer, a reconnect or an undo each goes wrong today: `apps/tabletop/test/sync/FINDINGS.md` →
+    "A card going back to its library", pinned in `spineHears.test.ts`. Run it on swallow changes.
 
 ## How tests observe it
 
@@ -242,7 +243,6 @@ Specs live in `apps/tabletop/test/verification/`; pure seams in `apps/tabletop/t
 - **Wait ~500 ms** after a shape create or marquee before re-pressing there, or it's a double-click.
 - **Marquee** by brushing from a point over locked furniture (locked shapes start a brush), but
   never the title bar: its input takes the pointer, no brush starts, and the old selection stays.
-- `helpers.ts` holds `marqueeSelect`, `discardCard`, `isTapped`, `expectTapped`, `runningAnimationDurations`.
 - **Eviction tweens for 200 ms**: measure a counter's resting spot after it settles.
 - `.nth()` on shape locators is paint order, which changes on reparent — drag from known points.
 - tldraw culls off-viewport shapes: keep the table in view, and never move the camera after mount.
