@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="251" lang="en">
+<html data-hrv-next="280" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -144,64 +144,62 @@
     </section>
     <section data-hrv="219" id="questions">
       <h2 data-hrv="220">5 · Question for you</h2>
-      <section data-hrv="221" class="q" id="q1">
-        <h3 data-hrv="222">Q1 · How does a tab learn which player is at it?</h3>
-        <p data-hrv="223">
-          <strong>Why it matters.</strong> The domain model says every event names the player who did it, and that any player can move anything. So Bo can drag Ann's card to her library, and the Spine should hear “Bo returned Ann's card.” Today it hears “Ann,” because the tab doesn't know it's Bo's. In the new canvas every action names its player, so the tab has to know from the moment it connects.
+      <section data-hrv="251" class="q" id="q2">
+        <h3 data-hrv="252">Q2 · What can a visitor with no seat do?</h3>
+        <p data-hrv="253">
+          <strong>What a visitor is.</strong> Someone who opens a table's address without <code>?seat=</code>: a friend watching, or a player who used a copied or bookmarked address. A tab learns its player from the seat in the link, then takes the seat out of the address bar, so copied addresses always make visitors.
         </p>
-        <p data-hrv="224">
-          <strong>What I found.</strong> The answer already arrives, and we ignore it. When a player joins, the Spine makes their seat and returns a table link ending in <code>?seat=&lt;seatId&gt;</code>. The Shuffler's “Go to Table” button opens that link. Nothing in the Tabletop reads the <code>seat</code> part.
+        <p data-hrv="254">
+          <strong>Why it matters now.</strong> The first slice's server has to accept or refuse each action, and every accepted action goes to the Spine naming its player. I need to know what it does with an action from someone who has no seat.
         </p>
-        <table data-hrv="225">
+        <p data-hrv="255"><strong>What I found.</strong> The sources disagree:</p>
+        <ul data-hrv="256">
+          <li data-hrv="257">The prototype lets a visitor do everything.</li>
+          <li data-hrv="258">
+            The domain model says any player can do everything, and leaves the visitor open.
+          </li>
+          <li data-hrv="259">
+            The glossary says a spectator should be able to draw but not move cards, and that this isn't built.
+          </li>
+          <li data-hrv="260">
+            The Spine's event format has room for a visitor: a name is required, a seat isn't. The Tabletop has unused code that makes up names like <code>anonymous-hippo-otter…</code>
+          </li>
+        </ul>
+        <table data-hrv="261">
           <thead>
-            <tr data-hrv="226">
-              <th data-hrv="227">Option</th>
-              <th data-hrv="228">How it works</th>
-              <th data-hrv="229">What it costs</th>
+            <tr data-hrv="262">
+              <th data-hrv="263">Option</th>
+              <th data-hrv="264">How it works</th>
+              <th data-hrv="265">What it costs</th>
             </tr>
           </thead>
           <tbody>
-            <tr data-hrv="230">
-              <td data-hrv="231"><strong>A · Read the link</strong></td>
-              <td data-hrv="232">
-                The tab sends the seat from its link when it connects. The server checks that the seat is at this table, and puts that player's name on every action from the connection.
+            <tr data-hrv="266">
+              <td data-hrv="267"><strong>A · Watch only</strong></td>
+              <td data-hrv="268">
+                A visitor sees the table live. The server refuses their actions on cards. Drawing can join later, when the canvas has drawing.
               </td>
-              <td data-hrv="233">
-                If Ann copies her address bar and sends it to Bo, Bo's actions say “Ann.”
-              </td>
-            </tr>
-            <tr data-hrv="234">
-              <td data-hrv="235"><strong>B · Read the link, then hide it</strong></td>
-              <td data-hrv="236">
-                As A, and the tab then remembers its seat and takes <code>?seat=</code> out of the address bar. A reload still knows the player.
-              </td>
-              <td data-hrv="237">
-                A copied or bookmarked address has no seat, so whoever opens it is a visitor until they come back through the Shuffler.
+              <td data-hrv="269">
+                A player who comes in by a bookmark can't play until they click “Go to Table” in the Shuffler.
               </td>
             </tr>
-            <tr data-hrv="238">
-              <td data-hrv="239"><strong>C · Ask</strong></td>
-              <td data-hrv="240">The table asks “Which player are you?” and shows the seats.</td>
-              <td data-hrv="241">
-                A step before play for everyone, and a wrong click names the wrong player.
+            <tr data-hrv="270">
+              <td data-hrv="271"><strong>B · Do everything, under a made-up name</strong></td>
+              <td data-hrv="272">The Spine hears “anonymous-hippo-otter moved Ann's card.”</td>
+              <td data-hrv="273">
+                When a player comes in by a bookmark, their moves lose their name and nobody notices. The AI reading the log can't tell who played.
               </td>
             </tr>
           </tbody>
         </table>
-        <p data-hrv="242">
-          None of these proves who someone is: anyone with the link can play as that seat. That fits a table of friends.
+        <p data-hrv="274" class="rec">
+          <strong>My recommendation: A.</strong> Every event then names a real player, and a player with the wrong link finds out at once instead of leaving a log with a stranger in it. It also matches the glossary. It's the easier one to loosen later.
         </p>
-        <p data-hrv="243" class="rec">
-          <strong>My recommendation: B.</strong> It needs no new step for players, and sharing the address can't make one player act as another. This slice has no browser, so I'd build the part A and B share now: the client names its seat on connecting, and the server checks it. Hiding the seat comes when we draw the canvas.
+        <p data-hrv="275">
+          <label><input data-hrv="276" type="radio" name="q2" value="watch"> A · Watch only</label> <label><input data-hrv="277" type="radio" name="q2" value="everything"> B · Do everything</label>
         </p>
-        <p data-hrv="244">
-          What a visitor with no seat can do is a separate question. I'll ask it next.
-        </p>
-        <p data-hrv="245">
-          <label><input data-hrv="246" type="radio" name="q1" value="read"> A · Read the link</label> <label><input checked data-hrv="247" type="radio" name="q1" value="read-hide"> B · Read, then hide</label> <label><input data-hrv="248" type="radio" name="q1" value="ask"> C · Ask</label>
-        </p>
-        <p data-hrv="249">
-          <textarea data-hrv="250" name="q1-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        <p data-hrv="278">
+          <textarea data-hrv="279" name="q2-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
     </section>

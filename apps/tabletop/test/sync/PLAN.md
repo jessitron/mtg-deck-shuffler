@@ -59,7 +59,12 @@ acts), a projection to `TableState`, and an event to the Spine per accepted acti
 - **The server tells the Spine.** Today the tab asks the server to tell the Spine, waits, then
   deletes the card itself. Most of the library bugs in `FINDINGS.md` live in that gap.
 
-**Open, to settle with Jess before building:** how a tab learns which player is at it, and whether
+**How a tab learns its player:** the Spine's table link ends in `?seat=<seatId>`. The client names
+that seat when it connects, and the server checks that the seat is at this table. When there's a
+browser, the tab remembers its seat across reloads and takes `?seat=` out of the address bar, so a
+copied address can't make one player act as another.
+
+**Open, to settle with Jess before building:** what a visitor with no seat can do, and whether
 clients detect gaps in the server's sequence or trust ws (`DESIGN.md`).
 
 - **Expect:** it passes every oracle, including the ones tldraw fails.
