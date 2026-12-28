@@ -76,6 +76,18 @@ is an error in Honeycomb, and one the retry didn't fix is a second error.
 - **Expect:** it passes every oracle, including the ones tldraw fails.
 - **Learn:** whether the harness's seam holds for something that isn't tldraw.
 
+## Before the canvas goes live
+
+- `scripts/is-anyone-playing.mjs` and the "Who is playing?" board count events only tldraw's client
+  sends. They have to count the canvas's actions, or a deploy can land in the middle of a game.
+- A tab reports gaps through `logError()` too, so a gap shows even when the tab never reconnects. A
+  Honeycomb trigger fires on it.
+- The ws endpoint gets a connect span and a session-ended log. Shutdown logs the events the Spine
+  hasn't heard yet.
+- Decide what a player sees while the Spine is down: a returned card is off the table, and the
+  Shuffler doesn't have it yet.
+- Check what each Spine subscriber does with an event name it doesn't know.
+
 ## A load run that lasts hours
 
 `test/sync/load/load.sh` takes about two minutes. Tables never leave the server's registry, so
