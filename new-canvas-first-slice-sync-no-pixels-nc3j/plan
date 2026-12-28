@@ -54,7 +54,7 @@ players: the tests are the only user until the canvas is drawn. tldraw keeps run
 - `log.error` when the Spine rejects an event for good, with status, body, event and seat; `log.warn` for refused actions.
 - Not in this slice: a Honeycomb trigger on the gap error, when the canvas is live.
 
-## Contract (proposed; Jess decides the name and shape)
+## Contract (Jess: one event; before and after zones are what matter, significance is a guess)
 `contracts/payloads/card.moved.v1.json`: card {cardDefinitionId, cardSource?, instanceId}, gameCardIndex, owner,
 from {x, y, zone|null}, to {x, y, zone|null}. `"face": false`: a move reveals no face. gameCardIndex is optional and
 omitted when unknown (commanders have none); everything else is required but cardSource. x,y is the card's CENTRE and zone is
