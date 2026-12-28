@@ -16,8 +16,8 @@ import { entitiesOf, projectRecords } from "./tableState";
  * back to a value it showed before, then forward again, with no action in between. An action, to
  * a tab, is its user's write, or news of someone else's: a frame from the server that changes the
  * table (a patch, a rebase, a connect reply with changes). News counts when it arrives, and again
- * when the tab first shows a change after it: frames that arrive together show one at a time. An
- * acknowledgment of the tab's own write is no news.
+ * when the tab first shows a change after it that isn't its user's own. An acknowledgment of the
+ * tab's own write is no news.
  *
  * One known path is set aside rather than reported: a connect reply that overwrites a write
  * waiting for the tab's next frame (`cardsJumpToEntryPosition.test.ts`). When the reply removes
@@ -79,9 +79,11 @@ interface View {
   /** The records it last read: tldraw's records are immutable, so the same objects show the same table. */
   read: TLRecord[];
   observed: boolean;
-  /** News the tab has heard and not yet shown. */
-  news: number;
-  /** The player wrote since the last read, so the next change shows that, and the news still waits. */
+  /** It has news to show, heard before the last read. One change shows all of it: a tab applies what it has heard at once. */
+  hasNews: boolean;
+  /** It heard news since the last read, perhaps after this frame's change was made: that news still waits. */
+  heardNews: boolean;
+  /** The player wrote since the last read, so the next change shows that, and the news waits on. */
   wrote: boolean;
 }
 
@@ -128,7 +130,7 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
     const view = views.get(player);
     if (!view) return;
     forget(view);
-    if (news) view.news++;
+    if (news) view.heardNews = true;
     else view.wrote = true;
   }
 
@@ -151,14 +153,20 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
   }
 
   function observe(view: View) {
+    readTable(view);
+    view.hasNews ||= view.heardNews;
+    view.heardNews = false;
+  }
+
+  function readTable(view: View) {
     const { store } = view.watched;
     if (!view.watched.loaded()) return;
     const records = store.allRecords().filter((r) => isDocument(store, r));
     if (view.observed && records.length === view.read.length && records.every((r, i) => r === view.read[i])) return;
     view.read = records;
     if (view.wrote) view.wrote = false;
-    else if (view.news > 0) {
-      view.news--;
+    else if (view.hasNews) {
+      view.hasNews = false;
       forget(view);
     }
     const values = new Map([...entitiesOf(projectRecords(records))].map(([k, v]) => [k, JSON.stringify(v)]));
@@ -199,7 +207,7 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
         view.name = `${player}'s tab #${view.tabs}`;
         view.watched = watched;
       } else {
-        view = { player, name: `${player}'s tab`, tabs: 1, watched, tracks: new Map(), read: [], observed: false, news: 0, wrote: false };
+        view = { player, name: `${player}'s tab`, tabs: 1, watched, tracks: new Map(), read: [], observed: false, hasNews: false, heardNews: false, wrote: false };
         views.set(player, view);
       }
       const mine = view;

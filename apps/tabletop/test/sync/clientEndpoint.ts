@@ -1,12 +1,12 @@
 import { chunk, TLSyncErrorCloseEventCode, type TLPersistentClientSocket, type TLSocketStatusChangeEvent } from "@tldraw/sync-core";
-import type { Connection, SimulatedNetwork } from "./network";
+import type { ClientNetwork, Connection } from "./network";
 
 /** The browser's reconnect delay, as tldraw's ReconnectManager sets it while the tab is active. */
 const RECONNECT_MIN_MS = 500;
 const RECONNECT_MAX_MS = 2000;
 
 /**
- * One client's socket, behaving like tldraw's ClientWebSocketAdapter over the simulated network:
+ * One client's socket, behaving like tldraw's ClientWebSocketAdapter over a network, simulated or real:
  * it chunks what it sends, goes offline when the connection closes, and redials after a delay
  * under its tab id. `restart()` hangs up and redials, as the adapter's does.
  */
@@ -35,7 +35,7 @@ export interface ClientEndpoint {
 export interface EndpointOptions {
   name: string;
   tabId: string;
-  network: SimulatedNetwork;
+  network: ClientNetwork;
   random: () => number;
   /** The browser's chunk size; smaller makes chunking easy to reach. */
   maxMessageChars?: number;

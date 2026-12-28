@@ -81,13 +81,17 @@ export interface NetworkOptions {
   defaultLatencyMs?: number;
 }
 
+/** All a client needs of a network. */
+export interface ClientNetwork {
+  dial(client: string, tabId: string, clientEnd: ClientEnd): Connection;
+}
+
 /**
  * The simulated network between clients and one SyncTable. It reaches the table only through the
  * port and JSON text frames, so it could stand in front of a real socket later. Every choice it
  * makes comes from `random` (seeded) or from an explicit fault.
  */
-export interface SimulatedNetwork {
-  dial(client: string, tabId: string, clientEnd: ClientEnd): Connection;
+export interface SimulatedNetwork extends ClientNetwork {
   /** The session the table gave this connection. */
   sessionOf(connectionId: number | undefined): string | undefined;
   /** Delivers every frame that is due and not held by a partition, earliest first. Returns how many. */

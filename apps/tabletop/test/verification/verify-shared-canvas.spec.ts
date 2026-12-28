@@ -1,4 +1,6 @@
 import { test, expect, Browser } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { center, dragBy, placeCard, zoomToFit } from "./helpers";
 
 async function openTable(browser: Browser, tableSlug: string) {
   const context = await browser.newContext();
@@ -28,6 +30,39 @@ test("two contexts share a room: draw in one, see it in the other", async ({ bro
   await expect(alice.page.locator(".tl-shape")).toHaveCount(1, { timeout: 10000 });
   // ...and Bob sees it arrive over the sync server
   await expect(bob.page.locator(".tl-shape")).toHaveCount(1, { timeout: 10000 });
+
+  await alice.context.close();
+  await bob.context.close();
+});
+
+test("two contexts share a room: drag a card in one, see it land in the other, and still there after a reload", async ({ browser, baseURL }) => {
+  const tableSlug = `verify-shared-card-${Date.now()}`;
+  const alice = await openTable(browser, tableSlug);
+  const bob = await openTable(browser, tableSlug);
+  const instanceId = randomUUID();
+  const alicesView = await placeCard(alice.page, baseURL, tableSlug, instanceId);
+  const bobsView = bob.page.locator(`#shape\\:card-${instanceId}`);
+  await expect(bobsView).toBeAttached();
+  for (const { page } of [alice, bob]) await zoomToFit(page);
+
+  const before = await center(bobsView);
+  await dragBy(alice.page, alicesView, 150, 90);
+
+  // Same window size and zoom, so the card shows at the same place in both.
+  const landed = await center(alicesView);
+  expect(Math.abs(landed.x - before.x)).toBeGreaterThan(50);
+  const bobSeesIt = () =>
+    expect(async () => {
+      const seen = await center(bobsView);
+      expect(Math.abs(seen.x - landed.x)).toBeLessThan(3);
+      expect(Math.abs(seen.y - landed.y)).toBeLessThan(3);
+    }).toPass({ timeout: 5_000 });
+  await bobSeesIt();
+
+  await bob.page.reload();
+  await expect(bobsView).toBeAttached({ timeout: 15_000 });
+  await zoomToFit(bob.page);
+  await bobSeesIt();
 
   await alice.context.close();
   await bob.context.close();
