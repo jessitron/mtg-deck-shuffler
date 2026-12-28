@@ -64,8 +64,14 @@ that seat when it connects, and the server checks that the seat is at this table
 browser, the tab remembers its seat across reloads and takes `?seat=` out of the address bar, so a
 copied address can't make one player act as another.
 
-**Open, to settle with Jess before building:** what a visitor with no seat can do, and whether
-clients detect gaps in the server's sequence or trust ws (`DESIGN.md`).
+**A visitor with no seat watches.** The server refuses their actions on cards. When the canvas has
+drawing and pasted images, visitors can do those.
+
+**A tab checks that it missed nothing.** The server numbers its actions. A tab that sees a gap
+reconnects once and gets the whole table. If that doesn't fix it, the player keeps playing. Every gap
+is an error in Honeycomb, and one the retry didn't fix is a second error.
+
+**Open, to settle with Jess before building:** the event the Spine hears when a card moves.
 
 - **Expect:** it passes every oracle, including the ones tldraw fails.
 - **Learn:** whether the harness's seam holds for something that isn't tldraw.

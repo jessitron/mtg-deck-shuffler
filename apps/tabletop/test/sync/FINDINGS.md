@@ -182,8 +182,8 @@ A duplicated client-to-server frame gets a second `push_result`. The client thro
 front of the queue") and resets its connection. The tables still converge, but the reset is a
 disconnect, and a change set back while it lasts is lost (above; `metamorphic.test.ts`).
 
-**Open for each replacement:** detect gaps and resync, or trust ws the way tldraw does. Either
-passes the harness as long as drop and reorder stay pinned tests, not properties.
+The replacement numbers its actions and detects gaps (`DESIGN.md`). For tldraw, drop and reorder stay
+pinned tests, not properties.
 
 ## The load baseline
 

@@ -333,6 +333,6 @@ flowchart LR
 - A clean refusal of an out-of-date client (objective 7).
 - An event to the Spine per accepted action, at least once (objective 6).
 
-Open for each replacement to decide: detect gaps in the server's sequence and resync, or trust
-ws not to drop or reorder frames, the way tldraw does (`FINDINGS.md`, "tldraw trusts ws
-completely").
+- Gap detection: the server numbers its actions, and a client that misses one reconnects once, then
+  plays on. tldraw trusts ws not to drop or reorder frames (`FINDINGS.md`, "tldraw trusts ws
+  completely").
