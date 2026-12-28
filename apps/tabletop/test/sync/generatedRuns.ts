@@ -29,7 +29,7 @@ export interface GeneratedRuns {
   /** More for the table, beyond what every run gets. */
   tableOptions?: SimulatedTableOptions;
   /** After the commands: settle the table and hold it to the oracles. `settleAndCheck` by default. */
-  settle?(table: SimulatedTable, sketch: TableSketch): void;
+  settle?(table: SimulatedTable, sketch: TableSketch): void | Promise<void>;
 }
 
 const add = (into: Record<string, number>, from: Record<string, number>) => {
@@ -45,7 +45,7 @@ export async function checkGeneratedRuns({ label, batching, stepsPerFrame, comma
       await setUp(table);
       const sketch: TableSketch = { away: new Set(), partitioned: new Set(), holding: new Set() };
       await fc.asyncModelRun(() => ({ model: sketch, real: { table } }), cmds);
-      settle(table, sketch);
+      await settle(table, sketch);
       totals.runs++;
       totals.commands += [...cmds].length;
       totals.simulatedMs += sim.time.now() - sim.startedAt;

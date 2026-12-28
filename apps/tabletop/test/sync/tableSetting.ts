@@ -34,6 +34,9 @@ export const STACK_ID = createShapeId("zone-stack");
 export const instanceId = (seatIndex: number, n: number) => `s${seatIndex}c${n}`;
 export const playedCardId = (seatIndex: number, n: number) => cardShapeId(instanceId(seatIndex, n));
 
+/** A UUID, as the contracts ask of a card definition. */
+const definitionId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
 function furnitureIndexes(): () => IndexKey {
   let lowest: IndexKey | null = null;
   return () => (lowest = getIndexBelow(lowest));
@@ -90,7 +93,7 @@ export function cardPlayed(records: TLRecord[], seatIndex: number, n: number): S
       h: CARD_H,
       index: getIndexAbove(top),
       instanceId: instanceId(seatIndex, n),
-      cardDefinitionId: `def-${n}`,
+      cardDefinitionId: definitionId(n),
       cardSource: "scryfall",
       cardName: `Card ${n}`,
       frontImageUrl: "https://example.test/front.jpg",
@@ -126,7 +129,7 @@ export function seatTheCommanders(records: TLRecord[], seats: number): ServerWri
       ...commandZoneCardPosition(i, 0, 1),
       w: CARD_W,
       h: CARD_H,
-      cardDefinitionId: `def-cmd${i}`,
+      cardDefinitionId: definitionId(100 + i),
       cardSource: "scryfall" as const,
       cardName: `Commander ${i}`,
       frontImageUrl: "https://example.test/front.jpg",

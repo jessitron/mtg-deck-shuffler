@@ -45,7 +45,8 @@ function holdsWork(client: TableClient): boolean {
   return (client.sync as unknown as { fpsScheduler: { fpsQueue: unknown[] } }).fpsScheduler.fpsQueue.length > 0;
 }
 
-const flushMicrotasks = () => new Promise<void>((resolve) => setImmediate(resolve));
+/** Lets every promise that can settle do so: they run on real microtasks, not the simulated clock. */
+export const flushMicrotasks = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 /**
  * One table under simulation: a SyncTable, the network in front of it, the players, and the
@@ -75,6 +76,7 @@ export interface SimulatedTable {
   /** A server write the app makes: furniture, a card arriving. */
   writeOnServer(writes: ServerWrite[]): Promise<"landed" | "refused">;
   goAway(name: string, closeLateBy: number): void;
+  isAway(name: string): boolean;
   comeBack(name: string, newSession: boolean): void;
   reload(name: string): void;
   advance(ms: number): void;
@@ -270,6 +272,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     goAway(name, closeLateBy) {
       player(name).endpoint.goAway(closeLateBy);
     },
+    isAway: (name) => player(name).endpoint.isAway(),
     comeBack(name, newSession) {
       const p = player(name);
       p.endpoint.comeBack(newSession ? `${name}-tab-${++p.sessions}` : undefined);

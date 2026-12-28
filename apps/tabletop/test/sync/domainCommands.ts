@@ -53,7 +53,7 @@ const anyCard = fc.oneof({ weight: 4, arbitrary: card }, { weight: 1, arbitrary:
 const step = fc.record({ x: fc.integer({ min: -120, max: 120 }), y: fc.integer({ min: -120, max: 120 }) });
 export const path = fc.array(step, { minLength: 1, maxLength: 8 });
 export const tablePoint: fc.Arbitrary<Point> = fc.record({ x: fc.integer({ min: -1400, max: 1400 }), y: fc.integer({ min: -1500, max: 1500 }) });
-/** Zones a card can be dropped in. A library swallows the card and calls the Spine, which the harness has no fake of yet. */
+/** Zones a card can be dropped in. Libraries swallow the card and call the Spine: `spineHears.test.ts` plays with those. */
 const zone = fc.oneof(
   fc.constant("stack"),
   fc.tuple(fc.constantFrom("playmat", "graveyard", "command"), seat).map(([z, s]) => `${z} of seat-${s}`)

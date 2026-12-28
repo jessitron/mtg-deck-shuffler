@@ -4,7 +4,7 @@ import { ZoneHit } from "./zoneHitTest";
 import { evictPassengers } from "./cardZoneEntry";
 import { CardSource, cardSourceOf } from "../../shared/cardSource";
 
-const SWALLOW_DURATION_MS = 500;
+export const SWALLOW_DURATION_MS = 500;
 const SWALLOW_SPINS = 2;
 
 interface ReturnSend {

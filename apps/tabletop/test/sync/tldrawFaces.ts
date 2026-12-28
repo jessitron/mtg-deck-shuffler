@@ -39,6 +39,10 @@ export const imageShapeId = (image: string) => createShapeId(`image-${image}`);
 const imageAssetId = (image: string) => AssetRecordType.createId(image) as TLAssetId;
 const IMAGE = { w: 300, h: 200 };
 const DISCARD_ZONES = /^(graveyard|exile) /;
+const LIBRARY = /^library /;
+/** Page units. */
+const SHORT_DRAG = 40;
+const OUT_OF_THE_ZONE = 200;
 
 const sum = (path: VecLike[]) => path.reduce<VecLike>((a, p) => ({ x: a.x + p.x, y: a.y + p.y }), { x: 0, y: 0 });
 const xy = (v: VecLike) => ({ x: v.x, y: v.y });
@@ -95,8 +99,15 @@ function atTheEditor(client: EditorClient, action: Exclude<PlayerAction, { kind:
       const zone = projectRecords(client.documentRecords()).zones[action.zone];
       const from = editor.getShapePageBounds(id)?.center;
       if (!zone || !from) return "nothing to act on";
-      const step = Vec.Div(Vec.Sub({ x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 }, from), 4);
-      return done(drag(id, [step, step, step, step]));
+      const target = { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 };
+      const leg = (a: VecLike, b: VecLike) => Array.from({ length: 4 }, () => Vec.Div(Vec.Sub(b, a), 4));
+      // A card already there goes out and back: a pointer that goes nowhere is a click, and taps the card.
+      const outside = { x: from.x, y: zone.y - OUT_OF_THE_ZONE };
+      const path = Vec.Dist(from, target) < SHORT_DRAG ? [...leg(from, outside), ...leg(outside, target)] : leg(from, target);
+      const acted = drag(id, path);
+      // The swallow asks the server on the tab's next timer: let it run before anything else happens to the tab.
+      if (LIBRARY.test(action.zone)) nextFrame();
+      return done(acted);
     }
     case "tap": {
       const id = cardShapeId(action.card);
@@ -163,7 +174,8 @@ function inTheStore(client: HeadlessClient, action: Exclude<PlayerAction, { kind
     case "move card to zone": {
       const s = shape(cardShapeId(action.card));
       const zone = projectRecords(client.documentRecords()).zones[action.zone];
-      if (!s || !zone || s.parentId !== PAGE_ID) return "nothing to act on";
+      // A library swallows the card, and that is the Editor's code.
+      if (!s || !zone || s.parentId !== PAGE_ID || LIBRARY.test(action.zone)) return "nothing to act on";
       return put([placeCentre(s, { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 }, s.rotation)]);
     }
     case "tap": {
