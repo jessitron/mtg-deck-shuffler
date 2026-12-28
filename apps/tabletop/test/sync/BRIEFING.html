@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="280" lang="en">
+<html data-hrv-next="304" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -196,10 +196,58 @@
           <strong>My recommendation: A.</strong> Every event then names a real player, and a player with the wrong link finds out at once instead of leaving a log with a stranger in it. It also matches the glossary. It's the easier one to loosen later.
         </p>
         <p data-hrv="275">
-          <label><input data-hrv="276" type="radio" name="q2" value="watch"> A · Watch only</label> <label><input data-hrv="277" type="radio" name="q2" value="everything"> B · Do everything</label>
+          <label><input checked data-hrv="276" type="radio" name="q2" value="watch"> A · Watch only</label> <label><input data-hrv="277" type="radio" name="q2" value="everything"> B · Do everything</label>
         </p>
         <p data-hrv="278">
           <textarea data-hrv="279" name="q2-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section data-hrv="280" class="q" id="q3">
+        <h3 data-hrv="281">Q3 · Should a tab check that it missed nothing?</h3>
+        <p data-hrv="282">
+          <strong>Background.</strong> The new server keeps a numbered list of the actions it accepts at a table: 1, 2, 3… Each tab hears them in order and applies them. A tab that misses one shows the wrong table from then on.
+        </p>
+        <p data-hrv="283">
+          <strong>Can it miss one?</strong> While a connection lasts, the websocket delivers everything in order, so a miss means a bug: ours, or something between the browser and the server. When a connection drops, the tab reconnects and needs what it missed. For that, it already has to say “the last one I heard was 41.”
+        </p>
+        <p data-hrv="284">
+          <strong>What I found.</strong> tldraw trusts the websocket. Its messages carry a number, but nothing checks it. When the harness drops one message, that tab stays wrong for good, with no sign of it.
+        </p>
+        <table data-hrv="285">
+          <thead>
+            <tr data-hrv="286">
+              <th data-hrv="287">Option</th>
+              <th data-hrv="288">How it works</th>
+              <th data-hrv="289">What it costs</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-hrv="290">
+              <td data-hrv="291"><strong>A · Check the numbers</strong></td>
+              <td data-hrv="292">
+                A tab at 41 that hears 43 logs an error and reconnects, asking for everything after 41.
+              </td>
+              <td data-hrv="293">
+                One comparison per message. The recovery is the reconnect we have to build anyway.
+              </td>
+            </tr>
+            <tr data-hrv="294">
+              <td data-hrv="295"><strong>B · Trust the websocket</strong></td>
+              <td data-hrv="296">The tab applies whatever arrives.</td>
+              <td data-hrv="297">
+                A bug that loses a message leaves one player with a wrong table until they reload, and we don't hear about it.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p data-hrv="298" class="rec">
+          <strong>My recommendation: A.</strong> It costs almost nothing once reconnect works, and it turns a silent wrong table into a logged error that heals. The harness could then drop messages at random in its generated games, which tldraw can't survive.
+        </p>
+        <p data-hrv="299">
+          <label><input data-hrv="300" type="radio" name="q3" value="check"> A · Check the numbers</label> <label><input data-hrv="301" type="radio" name="q3" value="trust"> B · Trust the websocket</label>
+        </p>
+        <p data-hrv="302">
+          <textarea data-hrv="303" name="q3-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
     </section>
