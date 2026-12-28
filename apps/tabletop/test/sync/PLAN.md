@@ -71,7 +71,10 @@ drawing and pasted images, visitors can do those.
 reconnects once and gets the whole table. If that doesn't fix it, the player keeps playing. Every gap
 is an error in Honeycomb, and one the retry didn't fix is a second error.
 
-**Open, to settle with Jess before building:** the event the Spine hears when a card moves.
+**The Spine hears one event when a card moves,** `card.moved`, with the spot and the zone before and
+after. `significance` says `domain` when the zone changed and `physical` when it didn't. That's a
+guess: a card can cross zones and mean nothing, or move within one and mean something. The zones on
+the event let a reader judge again.
 
 - **Expect:** it passes every oracle, including the ones tldraw fails.
 - **Learn:** whether the harness's seam holds for something that isn't tldraw.
