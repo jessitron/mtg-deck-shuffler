@@ -1,0 +1,60 @@
+# Plan: new canvas, first slice. Sync, no pixels.
+
+Ship: Tabletop, plus one new file in `contracts/`. Nothing is mounted in `server.ts` or deployed to
+players: the tests are the only user until the canvas is drawn. tldraw keeps running the live table.
+
+## Settled with Jess
+- The client names its seat on connecting (from `?seat=` in the table link); the server checks the seat is at the table.
+- A visitor with no seat watches: the server refuses their card actions. (Later they can draw and paste.)
+- The server numbers its actions. A client that sees a gap reconnects ONCE and gets the whole table. If
+  that doesn't fix it, the player keeps playing. Every gap is a loud error in Honeycomb; an unhealed one is a second error.
+
+## Shape (new code in apps/tabletop/src/canvas/, no tldraw imports)
+- `domain/` (Tier II, pure, shared by server and client): the Table (cards, zones), the Actions
+  (move card, return card, card arrives, card taken back), `apply(table, action)`, `whatADropMeans`
+  (a drop centred on the owner's library is a return; anything else is a move). A card carries its
+  `arrival` (1st, 2nd... time on the table), and actions name it, so a late action can't hit the card's next arrival.
+- `protocol.ts`: message types, version number, a strict parser for what clients send.
+- `tableServer.ts` (Tier I): accepts or refuses actions, numbers them, broadcasts, dedupes, presence, idle timeout.
+- `tableClient.ts`: confirmed table + own pending actions replayed on top = what the player sees.
+- `spineOutbox.ts` + a `SpineGateway` port (Tier III): each accepted player action goes to the Spine, in
+  order, retried under the same event id until the Spine answers. `spineEnvelope.ts` translates to the contract.
+  The HTTP adapter waits until the canvas is mounted.
+
+## Protocol
+- client → server: `hello {protocol, client, dial, seat?, visitorName?, missed?}`, `act {n, action}`, `cursor {at}`, `ping`.
+- server → client: `welcome {seq, table, yourLast, cursors}`, `happened {seq, action, by, client, n}` (also the actor's ack),
+  `refused {n, reason}`, `cursor {...}`, `pong {seq}`, and a close code that means "reload the page" for an old protocol.
+- A client numbers its actions; the server keeps the last number per client. Repeats are ignored, a skip closes the connection.
+- On every welcome the client drops what `yourLast` covers and sends the rest again. One recovery path: reconnect, whole table.
+- `pong` carries the latest seq, so a gap shows even when nobody acts. An action or hello unanswered for 5 s reconnects too.
+- After a gap reconnect, a second gap before any in-order news means the retry failed: report it, accept what comes, play on.
+- `dial` counts one client's connections: a late older connection can't take over from a newer one.
+
+## Telemetry
+- The client reports a gap over the wire (`missed {expected, got, retried}` in its next hello, or a message when it plays on),
+  and the SERVER logs it with `log.error`: table, seat, player, expected, got. No new browser telemetry wiring.
+- `log.error` when the Spine rejects an event for good (4xx); `log.warn` for refused actions.
+- Not in this slice: a Honeycomb trigger on the gap error, when the canvas is live.
+
+## Contract (proposed; Jess decides the name and shape)
+`contracts/payloads/card.moved.v1.json`: card {cardDefinitionId, cardSource?, instanceId}, gameCardIndex, owner,
+from {x, y, zone|null}, to {x, y, zone|null}. No `face`. Envelope significance is `domain` when the zone changed,
+`physical` when it didn't. One event per drop; positions during a drag are not actions.
+`card.returned` stays v2: initiator is the player who dragged, payload.seat the library's owner.
+Register card.moved in the Tabletop's `contractValidation.ts`. The Spine picks up the file by name.
+Before the canvas goes live: check how each Spine subscriber treats an event name it doesn't know.
+
+## Harness (apps/tabletop/test/sync)
+1. Refactor with no behavior change: pull a table-neutral interface out of `SimulatedTable` (faces, faults, quiesce,
+   divergence, notes), so `tableCommands`, `generatedRuns` and `syncInvariants` stop reading tldraw's store and frames.
+   The tldraw adapter supplies those. All tldraw tests stay as they are and pass.
+2. `canvas/` adapter: a simulated canvas table over the same simulated network, faces, `TableState` projection.
+3. Oracles on it: join, refusal, convergence, reference model, metamorphic (latency, disconnect, duplicate, rename, and
+   one dropped frame), presence, no flicker, the Spine hears (missed, misnamed and untrue must all be empty). Determinism.
+4. Evil canvas servers, each caught. One test over real ws.
+5. Unit tests for the gap policy (retry once, report, play on), visitors refused, domain rules.
+
+## Not here
+Drawing, drag positions in flight, tap and other verbs, the departing card waiting for card.arrived (the event doesn't exist),
+persistence: the outbox and tables are in memory, as today's are.
