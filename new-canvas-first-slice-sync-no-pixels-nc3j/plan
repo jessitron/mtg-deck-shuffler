@@ -82,3 +82,17 @@ Before the canvas goes live: check how each Spine subscriber treats an event nam
 ## Not here
 Drawing, drag positions in flight, tap and other verbs, the departing card waiting for card.arrived (the event doesn't exist),
 persistence: the outbox and tables are in memory, as today's are.
+
+## Progress and design notes for whoever continues
+Done: Harness step 1 (`harnessTable.ts`, `tldrawTab.ts`; `checkGeneratedRuns` takes `startTable`). Seeded totals and evil-server
+results matched before and after. Next: contract, canvas, canvas adapter, evil servers, real ws test, owner updates (all three).
+- Files follow the tsconfig split: `src/shared/canvas/` (table, protocol), `src/server/canvas/` (tableServer, spineOutbox,
+  spineEnvelope), `src/client/canvas/` (tableClient).
+- Significance: null and playmat are both battlefield, so a move between them is physical; playmat to another's playmat is domain. The payload keeps the raw zone.
+- `SpineGateway.tell(event, answered)` takes a callback, not a promise: the simulation advances its clock synchronously.
+- A client id is per page load, from an injected `newId`; actions are numbered per client. A reload loses unsent actions.
+- Client timers: ping every 5 s, 5 s for an answer, redial after 0.5 to 2 s. After a gap, redial at once.
+- Canvas tabs set `showsNewsAtOnce` on WatchedTab. A refusal counts as news for the flicker check.
+- Moved cards reach the wire as final positions; the server fills in `from`.
+- Harness card names map to UUIDs (s0c1 and back). cy has no seat. Run past one ping before quiesce when a frame was dropped.
+- The canvas's Spine oracle checks every accepted action against the model, so moves are held to it too; a refused return must come back once.
