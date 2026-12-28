@@ -1,0 +1,43 @@
+# Plan: sync harness step E, a fake Spine (objective 6)
+
+Test code only, in `apps/tabletop/test/sync/`. No production change. Spec: `DESIGN.md` there, objective 6:
+the Spine hears every action, at least once, naming its player; the Spine drops duplicates.
+
+## What crosses today
+One player action reaches the Spine: dropping a card on its owner's library. Tab: `cardSwallow.ts` POSTs
+`/api/tables/:slug/cards/return`. Server: `cardReturned.ts` builds the send, `sendCardReturned.ts` POSTs the
+envelope to the Spine. The tab deletes the card once the server answers 200.
+
+## Pieces
+1. `fakeSpine.ts`: a recording Spine. Takes an envelope, validates it against `contracts/` (envelope and payload),
+   drops a repeated id as the real one does, and keeps the log. It can be down, or accept and lose its answer.
+2. `simulatedHttp.ts`: stands in for `fetch` while a table runs. Two hops, tab to Tabletop server and server to
+   Spine, each delivered on the simulated clock. A tab that is away can't send, and loses the answer if it goes
+   away or reloads meanwhile. The server hop runs the real `handleCardReturned` and the real
+   `sendCardReturnedToSpineBestEffort`, against a room registry entry that holds the simulated table.
+3. "move card to zone" accepts `library of seat-N`, for the Editor player only: the swallow is Editor code.
+   A card that comes from the library again is a new arrival.
+4. The oracle, `spineHears.ts`. An adapter projects the Spine's log to heard actions, `{ player, action, card }`,
+   so the oracle knows no event names. Each action a player did and the table accepted must be heard at least
+   once, naming that player. Duplicates pass. Cursor moves must never be heard (objective 5).
+5. tldraw can tell the Spine only about library returns. The adapter declares which action kinds it tells; the
+   others are set aside, counted, and one test pins the list as known failures. A replacement declares them all.
+6. Generated runs: a game with library drops, tabs going away, reloads, and a Spine that goes down or loses answers.
+   Settling must be async, because the swallow finishes in promises. The other properties keep their sync settle.
+
+## Expected findings, each pinned by a SURPRISE test if the harness confirms it
+- `card.returned` names the library's seat as its initiator, not the player who dragged the card.
+  (Everybody can do everything, so Ann may drag Bo's card to Bo's library.)
+- A tab that reloads mid-swallow leaves a card on the table that the Spine says went back.
+- A lost answer makes the player drag again; the second send has a new event id, so the Spine can't drop it.
+
+Production bugs found here get reported, not fixed, in this step.
+
+## Not decided here
+Names and payloads of the events the new canvas will send. Those are Jess's, in `domain/` and `contracts/`.
+What the oracle needs from any of them: an id that survives a retry, the player who did it, the action, the card.
+
+## Verify
+Write the oracle's tests first: it fails on a Spine that misses an action and on one told the wrong player.
+Then `npx vitest run` in `apps/tabletop`, and determinism still holds (same seed, same Spine log).
+Update DESIGN.md, FINDINGS.md, PLAN.md, REPORT.md, BRIEFING.html.
