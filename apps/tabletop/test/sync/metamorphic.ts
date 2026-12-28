@@ -132,8 +132,44 @@ function stillChanging(table: SimulatedTable, player: Name, record: string): Set
   if (record in removed) return new Set(["removed"]);
   if (!(record in updated)) return new Set();
   const [from, to] = updated[record];
+  return differingFields(from, to);
+}
+
+function differingFields(from: any, to: any): Set<string> {
   const differ = (a: any, b: any, prefix = "") => Object.keys({ ...a, ...b }).filter((k) => !isDeepStrictEqual(a?.[k], b?.[k])).map((k) => prefix + k);
   return new Set([...differ(from, to).filter((k) => k !== "props"), ...differ(from.props, to.props, "props.")]);
+}
+
+/**
+ * The records a tab has sent a change to, unacknowledged, and set back since: when the
+ * connection drops now, the server keeps the change and never hears of the setting back.
+ */
+function setBackSinceSent(table: SimulatedTable, player: Name): string[] {
+  const { sync, store } = table.client(player);
+  const { pendingPushRequests, speculativeChanges } = sync as unknown as { pendingPushRequests: Array<{ diff?: Record<string, any[]> }>; speculativeChanges: SquashedDiff };
+  return pendingPushRequests
+    .flatMap((push) => Object.entries(push.diff ?? {}))
+    .filter(([record, [op, change]]) => {
+      const now = store.get(record as never);
+      if (op === "remove") return now !== undefined;
+      if (now === undefined) return true;
+      const from = speculativeChanges.updated[record]?.[0];
+      if (op !== "patch" || !from) return false;
+      const sent = Object.keys(change).flatMap((k) => (k === "props" ? Object.keys(change.props[1]).map((p) => `props.${p}`) : [k]));
+      const still = differingFields(from, now);
+      return sent.some((field) => !still.has(field));
+    })
+    .map(([record]) => record);
+}
+
+/** Calls back when a tab gives up on its connection, before it forgets what it had sent. */
+function beforeEachReset(table: SimulatedTable, player: Name, callback: () => void) {
+  const sync = table.client(player).sync as any;
+  const reset = sync.resetConnection;
+  sync.resetConnection = (...args: unknown[]) => {
+    callback();
+    return reset.apply(sync, args);
+  };
 }
 
 export const describeOp = (op: PlayOp) =>
@@ -154,6 +190,15 @@ export async function play(ops: PlayOp[], { seed, batching, naming, links = {}, 
     for (const [n, [ms, jitter]] of Object.entries(links) as Array<[Name, [number, number]]>) table.network.setLatency(n, ms, jitter);
     const faces = tldrawFaces(table);
     const pinned = new Set<string>();
+    const entities = new Map(NAMES.map((n) => [n.includes("-img") ? imageShapeId(naming(n)) : cardShapeId(naming(n)), n.includes("-img") ? `shape ${imageShapeId(n)}` : `card ${n}`] as [string, string]));
+    for (const n of PLAYERS)
+      beforeEachReset(table, n, () => {
+        for (const entity of setBackSinceSent(table, n).map((record) => entities.get(record))) {
+          if (!entity || pinned.has(entity)) continue;
+          pinned.add(entity);
+          table.note(`  (${n}'s connection drops before the server's word on ${entity}, set back since: tldraw won't send that again. Pinned.)`);
+        }
+      });
     for (let i = 0; i <= ops.length; i++) {
       if (fault?.at === i) injectFault(table, fault.fault);
       const op = ops[i];

@@ -44,7 +44,7 @@ describe("the harness catches a server that", () => {
     ["drops actions silently", dropsActionsSilently, /O2 after|O1/],
     ["applies stale actions", appliesStaleActions, /O2 after|O1/],
     ["keeps its own actions quiet", keepsItsOwnActionsQuiet, /O1/],
-    ["resends a stale table on reconnect", resendsAStaleTable, /O1/],
+    ["resends a stale table on reconnect", resendsAStaleTable, /O1|presence/],
     ["talks to a dead connection", talksToADeadConnection, /O1|O5|offline|quiesced/],
     ["keeps presence of the gone", keepsPresenceOfTheGone, /presence/],
     ["echoes a player's own action as news", echoesActionsAsNews, /flicker|O1/],

@@ -95,6 +95,20 @@ describe("the relations catch tldraw losing a revert made offline", () => {
     expect(second.pinned).toEqual(["card s1c0"]);
   });
 
+  it("SURPRISE: ann taps a card and untaps it, her connection blips before the server hears, and the card stays tapped", async () => {
+    const ops: PlayOp[] = [
+      { kind: "player", player: "ann", action: { kind: "tap", card: "s0c2" } },
+      { kind: "advance", ms: 33 },
+      { kind: "player", player: "ann", action: { kind: "tap", card: "s0c2" } },
+    ];
+    const plain: Playing = { seed: 0, batching: "browser", naming: plainNames, links: still };
+    const blip: Playing = { ...plain, fault: { at: 3, fault: { kind: "disconnect", player: "ann", closeLateBy: 0, awayMs: 0, newSession: false } } };
+    const first = await play(ops, plain);
+    const second = await play(ops, blip);
+    expect(differences(first, plain, second, blip)).toEqual(["card s0c2"]);
+    expect(second.pinned).toEqual(["card s0c2"]);
+  });
+
   it("SURPRISE: a duplicated client→server frame gets a second push_result; cy's client resets its connection, and an image she pastes and deletes comes back", async () => {
     const ops: PlayOp[] = [
       { kind: "player", player: "cy", action: { kind: "move cursor", at: { x: -166, y: 2 } } },
