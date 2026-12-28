@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="206" lang="en">
+<html data-hrv-next="251" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -23,12 +23,14 @@
   .box { border: 2px solid #555; border-radius: .5rem; padding: .6rem; background: #fafafa; }
   section section { border: 1px solid #ccc; border-radius: 8px; padding: 16px 20px; }
   .box small { display: block; color: #666; }
+  .q { border-left: 5px solid #e65100; background: #fff8e1; }
+  .rec { color: #2e7d32; }
 </style>
   </head>
   <body data-hrv="1">
     <h1 data-hrv="2">Sync harness</h1>
     <p data-hrv="3" class="sub">
-      Briefing for Jess, 2026-12-20. Read top-down; no questions open.
+      Briefing for Jess, 2026-12-28. Read top-down; one question open, at the bottom.
     </p>
     <section data-hrv="4" id="picture">
       <h2 data-hrv="5">1 · The big picture</h2>
@@ -55,7 +57,7 @@
     <section data-hrv="14" id="where">
       <h2 data-hrv="15">2 · Where we are</h2>
       <div data-hrv="16" class="steps">
-        <span class="step done">The harness</span><span class="arrow">→</span> <span class="step here">📍 First slice of the new canvas</span><span class="arrow">→</span> <span class="step">The rest of the verbs</span><span class="arrow">→</span> <span class="step">tldraw is gone</span>
+        <span data-hrv="206" class="step done">The harness</span><span data-hrv="207" class="arrow">→</span> <span data-hrv="208" class="step here">📍 First slice of the new canvas</span><span data-hrv="209" class="arrow">→</span> <span data-hrv="210" class="step">The rest of the verbs</span><span data-hrv="211" class="arrow">→</span> <span data-hrv="212" class="step">tldraw is gone</span>
       </div>
     </section>
     <section data-hrv="34" id="objectives">
@@ -81,7 +83,9 @@
           </tr>
           <tr data-hrv="47">
             <td data-hrv="48">3 · One table, once the network is quiet</td>
-            <td data-hrv="49" class="pass">Passes, apart from pinned bugs. Metamorphic relations agree</td>
+            <td data-hrv="49" class="pass">
+              Passes, apart from pinned bugs. Metamorphic relations agree
+            </td>
           </tr>
           <tr data-hrv="50">
             <td data-hrv="51">4 · Disconnection heals</td>
@@ -95,7 +99,9 @@
           </tr>
           <tr data-hrv="56">
             <td data-hrv="57">6 · The Spine hears every action, at least once</td>
-            <td data-hrv="58" class="fail">Fails: it hears only of cards going back to a library, and names the library's owner, not the player who dragged</td>
+            <td data-hrv="58" class="fail">
+              Fails: it hears only of cards going back to a library, and names the library's owner, not the player who dragged
+            </td>
           </tr>
           <tr data-hrv="59">
             <td data-hrv="60">7 · An out-of-date client is refused cleanly</td>
@@ -116,13 +122,88 @@
     <section data-hrv="67" id="found">
       <h2 data-hrv="68">4 · What matters for the new canvas</h2>
       <ul data-hrv="182">
-        <li><strong>Returning a card to its library is the buggiest thing we do.</strong> The tab, not the server, owns it, so a reload, a slow answer, or a lost one leaves an invisible card, tells the Spine twice, or deletes the card the next time it's played.</li>
-        <li><strong>The Tabletop doesn't know who is at the tab.</strong> So the Spine hears that Ann returned a card Bo dragged. The new canvas has to know.</li>
-        <li><strong>tldraw loses an action set back around a disconnect.</strong> Ann taps a card and untaps it, her connection blips, and the card stays tapped, for everyone.</li>
-        <li><strong>The harness can fail.</strong> Ten broken servers, ten caught.</li>
-        <li><strong>tldraw is fast enough.</strong> 60 tables and 240 players on a laptop: a move reaches the last player within 25 ms, 99 times in 100. That's the number to beat.</li>
+        <li data-hrv="213">
+          <strong>Returning a card to its library is the buggiest thing we do.</strong> The tab, not the server, owns it, so a reload, a slow answer, or a lost one leaves an invisible card, tells the Spine twice, or deletes the card the next time it's played.
+        </li>
+        <li data-hrv="214">
+          <strong>The Tabletop doesn't know who is at the tab.</strong> So the Spine hears that Ann returned a card Bo dragged. The new canvas has to know.
+        </li>
+        <li data-hrv="215">
+          <strong>tldraw loses an action set back around a disconnect.</strong> Ann taps a card and untaps it, her connection blips, and the card stays tapped, for everyone.
+        </li>
+        <li data-hrv="216">
+          <strong>The harness can fail.</strong> Ten broken servers, ten caught.
+        </li>
+        <li data-hrv="217">
+          <strong>tldraw is fast enough.</strong> 60 tables and 240 players on a laptop: a move reaches the last player within 25 ms, 99 times in 100. That's the number to beat.
+        </li>
       </ul>
-      <p><strong>Next:</strong> sync first, no pixels. A table server and a client with two actions: move a card, and return a card to its library.</p>
+      <p data-hrv="218">
+        <strong>Next:</strong> sync first, no pixels. A table server and a client with two actions: move a card, and return a card to its library.
+      </p>
+    </section>
+    <section data-hrv="219" id="questions">
+      <h2 data-hrv="220">5 · Question for you</h2>
+      <section data-hrv="221" class="q" id="q1">
+        <h3 data-hrv="222">Q1 · How does a tab learn which player is at it?</h3>
+        <p data-hrv="223">
+          <strong>Why it matters.</strong> The domain model says every event names the player who did it, and that any player can move anything. So Bo can drag Ann's card to her library, and the Spine should hear “Bo returned Ann's card.” Today it hears “Ann,” because the tab doesn't know it's Bo's. In the new canvas every action names its player, so the tab has to know from the moment it connects.
+        </p>
+        <p data-hrv="224">
+          <strong>What I found.</strong> The answer already arrives, and we ignore it. When a player joins, the Spine makes their seat and returns a table link ending in <code>?seat=&lt;seatId&gt;</code>. The Shuffler's “Go to Table” button opens that link. Nothing in the Tabletop reads the <code>seat</code> part.
+        </p>
+        <table data-hrv="225">
+          <thead>
+            <tr data-hrv="226">
+              <th data-hrv="227">Option</th>
+              <th data-hrv="228">How it works</th>
+              <th data-hrv="229">What it costs</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-hrv="230">
+              <td data-hrv="231"><strong>A · Read the link</strong></td>
+              <td data-hrv="232">
+                The tab sends the seat from its link when it connects. The server checks that the seat is at this table, and puts that player's name on every action from the connection.
+              </td>
+              <td data-hrv="233">
+                If Ann copies her address bar and sends it to Bo, Bo's actions say “Ann.”
+              </td>
+            </tr>
+            <tr data-hrv="234">
+              <td data-hrv="235"><strong>B · Read the link, then hide it</strong></td>
+              <td data-hrv="236">
+                As A, and the tab then remembers its seat and takes <code>?seat=</code> out of the address bar. A reload still knows the player.
+              </td>
+              <td data-hrv="237">
+                A copied or bookmarked address has no seat, so whoever opens it is a visitor until they come back through the Shuffler.
+              </td>
+            </tr>
+            <tr data-hrv="238">
+              <td data-hrv="239"><strong>C · Ask</strong></td>
+              <td data-hrv="240">The table asks “Which player are you?” and shows the seats.</td>
+              <td data-hrv="241">
+                A step before play for everyone, and a wrong click names the wrong player.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p data-hrv="242">
+          None of these proves who someone is: anyone with the link can play as that seat. That fits a table of friends.
+        </p>
+        <p data-hrv="243" class="rec">
+          <strong>My recommendation: B.</strong> It needs no new step for players, and sharing the address can't make one player act as another. This slice has no browser, so I'd build the part A and B share now: the client names its seat on connecting, and the server checks it. Hiding the seat comes when we draw the canvas.
+        </p>
+        <p data-hrv="244">
+          What a visitor with no seat can do is a separate question. I'll ask it next.
+        </p>
+        <p data-hrv="245">
+          <label><input data-hrv="246" type="radio" name="q1" value="read"> A · Read the link</label> <label><input data-hrv="247" type="radio" name="q1" value="read-hide"> B · Read, then hide</label> <label><input data-hrv="248" type="radio" name="q1" value="ask"> C · Ask</label>
+        </p>
+        <p data-hrv="249">
+          <textarea data-hrv="250" name="q1-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
     </section>
     <p data-hrv="162" class="sub">
       Full list with the subagent's notes: <a data-hrv="163" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/REPORT.md">REPORT.md</a> · the steps: <a data-hrv="164" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/PLAN.md">PLAN.md</a> · the spec: <a data-hrv="165" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/DESIGN.md">DESIGN.md</a>
