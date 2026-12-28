@@ -25,8 +25,8 @@ gallery, and has a load baseline. It's ready to judge a replacement.
 ```mermaid
 flowchart TD
   H["The harness: simulation, oracles, fake Spine,<br/>evil servers, real sockets, load baseline ✓"] --> S
-  S["First slice: one table, cards, one action,<br/>end to end on the new canvas"] --> V
-  V["The rest of the verbs, one at a time"] --> R(["tldraw is gone"])
+  S["First slice: sync, no pixels<br/>move a card, return a card"] --> V
+  V["Draw it, then the rest of the verbs,<br/>one at a time"] --> R(["tldraw is gone"])
   H --> L["A load run that lasts hours"]
 
   HERE{{"📍 you are here"}} -.-> S
@@ -37,12 +37,16 @@ flowchart TD
   class H done
 ```
 
-## To decide: what does the first slice of the new canvas hold?
+## First slice: sync, no pixels
 
-**Background.** Nothing of the replacement exists yet. The harness drives any table through two
-faces (`tableFaces.ts`): a player acts, the server acts. A replacement plugs in by supplying those
-faces, a projection to `TableState`, and an event to the Spine per accepted action. A small slice
-tells us whether that seam holds before we build a canvas on it.
+A table server and a headless client that speak two actions: _move a card_ and _return a card to
+its library_. Cards arrive from the server. The simulation judges it; drawing follows as soon as
+it passes. Sync is the hard part, and _return a card_ exercises every objective, the Spine
+included.
+
+It plugs into the harness by supplying the two faces (`tableFaces.ts`: a player acts, the server
+acts), a projection to `TableState`, and an event to the Spine per accepted action.
+`DESIGN.md`, "What any replacement must bring", has the full list.
 
 **What the harness says the slice needs from day one,** because tldraw can't give it to us:
 
@@ -55,17 +59,11 @@ tells us whether that seam holds before we build a canvas on it.
 - **The server tells the Spine.** Today the tab asks the server to tell the Spine, waits, then
   deletes the card itself. Most of the library bugs in `FINDINGS.md` live in that gap.
 
-**Options.**
+**Open, to settle with Jess before building:** how a tab learns which player is at it, and whether
+clients detect gaps in the server's sequence or trust ws (`DESIGN.md`).
 
-1. **Sync first, no pixels.** A table server and a headless client that speak two actions: _move a
-   card_ and _return a card to its library_. The simulation judges it, with cards arriving from
-   the server. Then draw it.
-2. **Pixels first.** A canvas that draws cards and drags them in one browser, no sync. We learn
-   how it feels; the harness has nothing to judge.
-3. **Both at once,** one action thick: drag a card in one browser, see it in another.
-
-**Recommendation: 1.** Sync is the hard part, the harness is ready for it, and _return a card_
-exercises every objective, the Spine included. Drawing follows as soon as it passes.
+- **Expect:** it passes every oracle, including the ones tldraw fails.
+- **Learn:** whether the harness's seam holds for something that isn't tldraw.
 
 ## A load run that lasts hours
 

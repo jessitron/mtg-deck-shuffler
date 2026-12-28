@@ -28,4 +28,4 @@ a replacement.
 
 ## Next
 
-One decision, in `PLAN.md`: what the first slice of the new canvas holds.
+The first slice of the new canvas, in `PLAN.md`: sync, no pixels.
