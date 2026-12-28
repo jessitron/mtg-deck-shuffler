@@ -74,7 +74,12 @@ is an error in Honeycomb, and one the retry didn't fix is a second error.
 **The Spine hears one event when a card moves,** `card.moved`, with the spot and the zone before and
 after. `significance` says `domain` when the zone changed and `physical` when it didn't. That's a
 guess: a card can cross zones and mean nothing, or move within one and mean something. The zones on
-the event let a reader judge again.
+the event let a reader judge again. Bare table counts as battlefield, like a playmat: a move between
+the two is `physical` (a guess, in `BRIEFING.html` for Jess to check).
+
+**Where it is:** the harness is table-neutral. `harnessTable.ts` is what generated play and the oracles
+need of a table, and tldraw's `SimulatedTable` is one. Next: the contract, the canvas itself, then its
+adapter in `test/sync/canvas/`. The full plan is the yak's `plan` field.
 
 - **Expect:** it passes every oracle, including the ones tldraw fails.
 - **Learn:** whether the harness's seam holds for something that isn't tldraw.

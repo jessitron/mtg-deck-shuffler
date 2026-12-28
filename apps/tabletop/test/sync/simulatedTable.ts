@@ -4,13 +4,16 @@ import { tableSchema } from "../../src/server/tableSchema";
 import { startClientEndpoint, type ClientEndpoint } from "./clientEndpoint";
 import { startEditorClient, type EditorClient } from "./editorClient";
 import { startHeadlessClient, type HeadlessClient } from "./headlessClient";
-import { startNetwork, type Frame, type SimulatedNetwork } from "./network";
+import type { HarnessTable } from "./harnessTable";
+import { startNetwork, type Frame } from "./network";
 import { startReferenceModel, type ReferenceModel } from "./referenceModel";
 import { pointAt } from "./playerActions";
 import { applyServerWrites, type ServerWrite } from "./serverWrite";
 import { startSyncInvariants, type SyncInvariants } from "./syncInvariants";
 import { FRAME_MS } from "./simulatedTime";
 import { differingEntities, projectRecords } from "./tableState";
+import { tldrawFaces } from "./tldrawFaces";
+import { isTldrawNews, watchedStore } from "./tldrawTab";
 import { watchTabTelemetry } from "./tabTelemetry";
 import type { Simulation } from "./simulation";
 import { applyClientEdit, compileServerEdit, PAGE_ID, type ClientEdit, type ServerEdit } from "./wireOps";
@@ -52,19 +55,9 @@ export const flushMicrotasks = () => new Promise<void>((resolve) => setImmediate
  * One table under simulation: a SyncTable, the network in front of it, the players, and the
  * reference model watching the wire. Commands drive it; oracles read it.
  */
-export interface SimulatedTable {
-  readonly seed: number;
-  /** Adds a line to the readable trace of the run. */
-  note(line: string): void;
-  notes(): string[];
-  /** Counts something that happened, for the run's stats. */
-  count(what: string): void;
-  counts(): Record<string, number>;
+export interface SimulatedTable extends HarnessTable {
   readonly syncTable: SyncTable;
-  readonly network: SimulatedNetwork;
   readonly model: ReferenceModel;
-  /** O5, presence and no flicker, watching every tab. */
-  readonly invariants: SyncInvariants;
   players(): string[];
   client(name: string): TableClient;
   /** An Editor client, once its table has loaded. */
@@ -75,27 +68,10 @@ export interface SimulatedTable {
   serverWrite(edits: ServerEdit[]): Promise<"landed" | "refused">;
   /** A server write the app makes: furniture, a card arriving. */
   writeOnServer(writes: ServerWrite[]): Promise<"landed" | "refused">;
-  goAway(name: string, closeLateBy: number): void;
   isAway(name: string): boolean;
-  comeBack(name: string, newSession: boolean): void;
-  reload(name: string): void;
-  advance(ms: number): void;
-  /** Delivers everything deliverable and runs timers until nothing is in flight. False if it never settles. */
-  quiesce(): boolean;
-  /** O1: every client that's connected shows the server's table. Returns what differs. */
-  divergence(): string[];
-  /** Players whose Editor has crashed: a browser shows tldraw's crash screen, and the player reloads. O1 doesn't hold them to the server. */
-  crashed(): string[];
-  /** Clients the server refused for good, with the reason their client was given. */
-  rejected(): string[];
-  /** Clients that should be connected but aren't. */
-  stranded(): string[];
   dials(name: string): number;
   /** Session ids the table let go of, in order. */
   removedSessions(): string[];
-  /** What tldraw logged while running: errors and warnings. */
-  logged(): string[];
-  end(): void;
 }
 
 export interface SimulatedTableOptions {
@@ -115,7 +91,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     },
   });
   const model = startReferenceModel(syncTable);
-  const invariants: SyncInvariants = startSyncInvariants(() => `${sim.time.now() - sim.startedAt}ms`);
+  const invariants: SyncInvariants = startSyncInvariants(() => `${sim.time.now() - sim.startedAt}ms`, isTldrawNews);
   const watchedTable: SyncTable = {
     ...syncTable,
     connect(socket) {
@@ -165,7 +141,7 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
     const client = kind === "editor" ? startEditorClient(endpoint.socket, { userName: name, onUncaughtError: uncaught }) : startHeadlessClient(endpoint.socket);
     let connectedOnce = false;
     const unwatch = invariants.watchTab(name, {
-      store: client.store,
+      ...watchedStore(client.store),
       connected: () => client.sync.isConnectedToRoom,
       reachable: () => !network.isPartitioned(name),
       sessionId: () => network.sessionOf(endpoint.connectionId()) ?? "",
@@ -225,8 +201,12 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
 
   const expectedOnline = (p: Player) => !p.endpoint.isAway() && !p.endpoint.isRejected() && !network.isPartitioned(p.endpoint.name);
 
-  return {
+  const table: SimulatedTable = {
     seed: sim.seed,
+    get faces() {
+      return tldrawFaces(table);
+    },
+    clientKind: (name) => player(name).client.kind,
     note: (line) => notes.push(`${sim.time.now() - sim.startedAt}ms ${line}`),
     notes: () => [...notes],
     count(what) {
@@ -315,4 +295,5 @@ export function startSimulatedTable(sim: Simulation, { maxMessageChars, frameLog
       console.warn = realWarn;
     },
   };
+  return table;
 }

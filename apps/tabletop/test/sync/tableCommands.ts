@@ -1,8 +1,8 @@
 import fc from "fast-check";
+import type { HarnessTable } from "./harnessTable";
 import type { Direction } from "./network";
 import type { SimulatedTable } from "./simulatedTable";
 import type { PlayerAction, Point, ServerAction } from "./tableFaces";
-import { tldrawFaces } from "./tldrawFaces";
 import { SLOTS, type ClientEdit, type ServerEdit } from "./wireOps";
 
 export const PLAYERS = ["ann", "bo", "cy"] as const;
@@ -19,13 +19,13 @@ export interface TableSketch {
 }
 
 export interface TableUnderTest {
-  table: SimulatedTable;
+  table: HarnessTable;
 }
 
 export type TableCommand = fc.AsyncCommand<TableSketch, TableUnderTest, true>;
 
 /** Every command ends by holding the server to the reference model (O2) and every tab to O5. */
-export function failOnViolations(table: SimulatedTable, after: string) {
+export function failOnViolations(table: HarnessTable, after: string) {
   table.model.checkTable(after);
   const violations = table.model.violations();
   if (violations.length) throw new Error(`O2 after ${after}:\n  ${violations.join("\n  ")}${tail(table)}`);
@@ -34,12 +34,12 @@ export function failOnViolations(table: SimulatedTable, after: string) {
   if (broken.length) throw new Error(`O5 after ${after}:\n  ${broken.join("\n  ")}${tail(table)}`);
 }
 
-export function tail(table: SimulatedTable) {
+export function tail(table: HarnessTable) {
   const logs = table.logged();
   const notes = table.notes();
   return (
     `\nwhat happened (seed ${table.seed}):\n  ${notes.slice(-40).join("\n  ")}` +
-    (logs.length ? `\ntldraw logged (last 8 of ${logs.length}):\n  ${logs.slice(-8).join("\n  ")}` : "")
+    (logs.length ? `\nlogged (last 8 of ${logs.length}):\n  ${logs.slice(-8).join("\n  ")}` : "")
   );
 }
 
@@ -57,7 +57,7 @@ export abstract class Step implements TableCommand {
     await this.act(m, r.table);
     failOnViolations(r.table, this.toString());
   }
-  abstract act(m: TableSketch, table: SimulatedTable): void | Promise<void>;
+  abstract act(m: TableSketch, table: HarnessTable): void | Promise<void>;
   abstract toString(): string;
 }
 
@@ -113,9 +113,9 @@ export function describePlayerAction(a: PlayerAction) {
 export class PlayerActs extends Step {
   constructor(readonly name: Name, readonly action: PlayerAction) { super(); }
   check(m: Readonly<TableSketch>) { return !m.holding.has(this.name); }
-  act(_m: TableSketch, t: SimulatedTable) {
-    const outcome = tldrawFaces(t).player.act(this.name, this.action);
-    const kind = `${t.client(this.name).kind}: ${this.action.kind}`;
+  act(_m: TableSketch, t: HarnessTable) {
+    const outcome = t.faces.player.act(this.name, this.action);
+    const kind = `${t.clientKind(this.name)}: ${this.action.kind}`;
     if (outcome === "done") return t.count(kind);
     const why = typeof outcome === "string" ? outcome : `crashed: ${outcome.crashed}`;
     t.count(`${kind}: ${typeof outcome === "string" ? outcome : "Editor crashed"}`);
@@ -126,8 +126,8 @@ export class PlayerActs extends Step {
 
 export class ServerActs extends Step {
   constructor(readonly action: ServerAction) { super(); }
-  async act(_m: TableSketch, t: SimulatedTable) {
-    const outcome = await tldrawFaces(t).server.act(this.action);
+  async act(_m: TableSketch, t: HarnessTable) {
+    const outcome = await t.faces.server.act(this.action);
     t.count(outcome === "landed" ? this.action.kind : `${this.action.kind}: ${outcome}`);
     if (outcome !== "landed") t.note(`  (${outcome})`);
   }
@@ -146,14 +146,14 @@ class ServerWrites extends Step {
 export class GoAway extends Step {
   constructor(readonly name: Name, readonly closeLateBy: number) { super(); }
   check(m: Readonly<TableSketch>) { return !m.away.has(this.name); }
-  act(m: TableSketch, t: SimulatedTable) { m.away.add(this.name); t.goAway(this.name, this.closeLateBy); }
+  act(m: TableSketch, t: HarnessTable) { m.away.add(this.name); t.goAway(this.name, this.closeLateBy); }
   toString() { return `${this.name} goes away${this.closeLateBy ? `, the server hears ${this.closeLateBy}ms late` : ""}`; }
 }
 
 export class ComeBack extends Step {
   constructor(readonly name: Name, readonly newSession: boolean) { super(); }
   check(m: Readonly<TableSketch>) { return m.away.has(this.name); }
-  act(m: TableSketch, t: SimulatedTable) { m.away.delete(this.name); t.comeBack(this.name, this.newSession); }
+  act(m: TableSketch, t: HarnessTable) { m.away.delete(this.name); t.comeBack(this.name, this.newSession); }
   toString() { return `${this.name} comes back${this.newSession ? " as a new session" : ""}`; }
 }
 
@@ -165,7 +165,7 @@ export class ComeBack extends Step {
 export class EveryoneDrops extends Step {
   constructor(readonly closesLateBy: number[]) { super(); }
   check(m: Readonly<TableSketch>) { return m.away.size < PLAYERS.length; }
-  act(m: TableSketch, t: SimulatedTable) {
+  act(m: TableSketch, t: HarnessTable) {
     PLAYERS.forEach((n, i) => {
       if (m.away.has(n)) return;
       m.away.add(n);
@@ -177,7 +177,7 @@ export class EveryoneDrops extends Step {
 
 export class EveryoneComesBack extends Step {
   check(m: Readonly<TableSketch>) { return m.away.size > 0; }
-  act(m: TableSketch, t: SimulatedTable) {
+  act(m: TableSketch, t: HarnessTable) {
     for (const n of m.away) t.comeBack(n, false);
     m.away.clear();
   }
@@ -187,37 +187,37 @@ export class EveryoneComesBack extends Step {
 export class Reload extends Step {
   constructor(readonly name: Name) { super(); }
   check(m: Readonly<TableSketch>) { return !m.away.has(this.name); }
-  act(m: TableSketch, t: SimulatedTable) { m.holding.delete(this.name); t.reload(this.name); }
+  act(m: TableSketch, t: HarnessTable) { m.holding.delete(this.name); t.reload(this.name); }
   toString() { return `${this.name} reloads the tab`; }
 }
 
 class Partition extends Step {
   constructor(readonly name: Name) { super(); }
   check(m: Readonly<TableSketch>) { return !m.partitioned.has(this.name); }
-  act(m: TableSketch, t: SimulatedTable) { m.partitioned.add(this.name); t.network.partition(this.name); }
+  act(m: TableSketch, t: HarnessTable) { m.partitioned.add(this.name); t.network.partition(this.name); }
   toString() { return `partition ${this.name}`; }
 }
 
 class Heal extends Step {
   check(m: Readonly<TableSketch>) { return m.partitioned.size > 0; }
-  act(m: TableSketch, t: SimulatedTable) { m.partitioned.clear(); t.network.heal(); }
+  act(m: TableSketch, t: HarnessTable) { m.partitioned.clear(); t.network.heal(); }
   toString() { return "heal"; }
 }
 
 export class Delay extends Step {
   constructor(readonly name: Name, readonly ms: number) { super(); }
-  act(_m: TableSketch, t: SimulatedTable) { t.network.setLatency(this.name, this.ms, Math.floor(this.ms / 4)); }
+  act(_m: TableSketch, t: HarnessTable) { t.network.setLatency(this.name, this.ms, Math.floor(this.ms / 4)); }
   toString() { return `${this.name}'s link takes ${this.ms}ms, give or take ${Math.floor(this.ms / 4)}`; }
 }
 
 export class Advance extends Step {
   constructor(readonly ms: number) { super(); }
-  act(_m: TableSketch, t: SimulatedTable) { t.advance(this.ms); }
+  act(_m: TableSketch, t: HarnessTable) { t.advance(this.ms); }
   toString() { return `advance ${this.ms}ms`; }
 }
 
 export class Quiesce extends Step {
-  act(_m: TableSketch, t: SimulatedTable) {
+  act(_m: TableSketch, t: HarnessTable) {
     if (!t.quiesce()) throw new Error(`never quiesced${tail(t)}`);
     t.invariants.checkPresence("after quiesce");
     const diverged = t.divergence();
@@ -229,7 +229,7 @@ export class Quiesce extends Step {
 /** Faults ws never commits: it doesn't duplicate, drop, or reorder frames inside a connection. */
 class WireFault extends Step {
   constructor(readonly fault: WireFaultKind, readonly name: Name, readonly direction: Direction) { super(); }
-  act(_m: TableSketch, t: SimulatedTable) {
+  act(_m: TableSketch, t: HarnessTable) {
     const n = t.network;
     const hit = this.fault === "duplicate" ? n.duplicateFrame(this.name, this.direction) : this.fault === "drop" ? n.dropFrame(this.name, this.direction) : n.swapFrames(this.name, this.direction);
     if (!hit) t.note("  (no frame in flight)");
@@ -305,7 +305,7 @@ export const wireFaultCommands = (fault: WireFaultKind): fc.Arbitrary<TableComma
 ];
 
 /** After the commands: heal, bring everyone back, reload crashed tabs, quiesce, then O1 for every client and O2 once more. */
-export function settleAndCheck(table: SimulatedTable, sketch: TableSketch) {
+export function settleAndCheck(table: HarnessTable, sketch: TableSketch) {
   table.network.heal();
   for (const n of sketch.away) table.comeBack(n, false);
   for (const n of table.crashed()) {

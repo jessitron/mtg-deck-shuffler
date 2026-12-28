@@ -1,7 +1,5 @@
-import type { Store } from "@tldraw/store";
-import type { TLRecord } from "@tldraw/tlschema";
 import type { Connection, WireObserver } from "./network";
-import { entitiesOf, projectRecords } from "./tableState";
+import { entitiesOf, type TableState } from "./tableState";
 
 /**
  * O5: presence, and no flicker.
@@ -15,7 +13,7 @@ import { entitiesOf, projectRecords } from "./tableState";
  * simulated frame and every command. A flicker: the tab's view of one thing on the table goes
  * back to a value it showed before, then forward again, with no action in between. An action, to
  * a tab, is its user's write, or news of someone else's: a frame from the server that changes the
- * table (a patch, a rebase, a connect reply with changes). News counts when it arrives, and again
+ * table, as the adapter's `isNews` tells it. News counts when it arrives, and again
  * when the tab first shows a change after it that isn't its user's own. An acknowledgment of the
  * tab's own write is no news.
  *
@@ -45,8 +43,22 @@ export interface SyncInvariants {
   violations(): string[];
 }
 
+/** What a tab shows at one moment. */
+export interface TabView {
+  /** Immutable pieces: the same pieces show the same table. */
+  readonly pieces: readonly unknown[];
+  table(): TableState;
+}
+
+/** A player's tab, as its adapter describes it. */
 export interface WatchedTab {
-  readonly store: Store<TLRecord, any>;
+  view(): TabView;
+  /** Whose cursors it shows: a name per cursor. */
+  cursors(): string[];
+  /** Calls back when its user changes the table. Returns a stop. */
+  onUserWrite(wrote: () => void): () => void;
+  /** It shows news as it hears it, never a frame later. */
+  readonly showsNewsAtOnce?: boolean;
   /** Connected to the table: the sync client has its connect reply. */
   connected(): boolean;
   /** Frames reach it: no partition holds them, and the server sends its session's frames to this connection. */
@@ -76,8 +88,8 @@ interface View {
   tabs: number;
   watched: WatchedTab;
   tracks: Map<string, Track>;
-  /** The records it last read: tldraw's records are immutable, so the same objects show the same table. */
-  read: TLRecord[];
+  /** The pieces of the view it last read. */
+  read: readonly unknown[];
   observed: boolean;
   /** It has news to show, heard before the last read. One change shows all of it: a tab applies what it has heard at once. */
   hasNews: boolean;
@@ -87,21 +99,8 @@ interface View {
   wrote: boolean;
 }
 
-/** Whether a frame from the server changes the table: a patch, a rebase, or a connect reply that carries changes. Presence isn't the table. */
-function isNews(text: string): boolean {
-  const msg = JSON.parse(text) as { type: string; diff?: object; data?: Array<{ type: string; diff?: object; action?: unknown }> };
-  const changesTable = (diff: object | undefined) => !!diff && Object.keys(diff).some((id) => !id.startsWith("instance_presence:"));
-  if (msg.type === "connect") return changesTable(msg.diff);
-  const events = msg.type === "data" ? msg.data! : [msg as { type: string; diff?: object; action?: unknown }];
-  return events.some((e) => {
-    if (e.type === "patch") return changesTable(e.diff);
-    return e.type === "push_result" && typeof e.action === "object" && changesTable((e.action as { rebaseWithDiff?: object }).rebaseWithDiff);
-  });
-}
-
-const isDocument = (store: Store<TLRecord, any>, r: TLRecord) => store.scopedTypes.document.has(r.typeName);
-
-export function startSyncInvariants(describeTime: () => string): SyncInvariants {
+/** `isNews`: whether a frame from the server tells a tab of someone else's action. Presence and an acknowledgment aren't news. */
+export function startSyncInvariants(describeTime: () => string, isNews: (text: string) => boolean): SyncInvariants {
   const found: string[] = [];
   const views = new Map<string, View>();
   const live = new Set<string>();
@@ -130,8 +129,8 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
     const view = views.get(player);
     if (!view) return;
     forget(view);
-    if (news) view.heardNews = true;
-    else view.wrote = true;
+    if (!news) view.wrote = true;
+    else if (!view.watched.showsNewsAtOnce) view.heardNews = true;
   }
 
   function see(view: View, entity: string, value: string, track: Track) {
@@ -159,17 +158,16 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
   }
 
   function readTable(view: View) {
-    const { store } = view.watched;
     if (!view.watched.loaded()) return;
-    const records = store.allRecords().filter((r) => isDocument(store, r));
-    if (view.observed && records.length === view.read.length && records.every((r, i) => r === view.read[i])) return;
-    view.read = records;
+    const { pieces, table } = view.watched.view();
+    if (view.observed && pieces.length === view.read.length && pieces.every((p, i) => p === view.read[i])) return;
+    view.read = pieces;
     if (view.wrote) view.wrote = false;
     else if (view.hasNews) {
       view.hasNews = false;
       forget(view);
     }
-    const values = new Map([...entitiesOf(projectRecords(records))].map(([k, v]) => [k, JSON.stringify(v)]));
+    const values = new Map([...entitiesOf(table())].map(([k, v]) => [k, JSON.stringify(v)]));
     for (const entity of new Set([...view.tracks.keys(), ...values.keys()])) {
       let track = view.tracks.get(entity);
       if (!track) view.tracks.set(entity, (track = newTrack(view)));
@@ -180,11 +178,7 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
 
   function presenceCounts(view: View): Map<string, number> {
     const counts = new Map<string, number>();
-    for (const r of view.watched.store.allRecords()) {
-      if (r.typeName !== "instance_presence") continue;
-      const who = (r as any).userName as string;
-      counts.set(who, (counts.get(who) ?? 0) + 1);
-    }
+    for (const who of view.watched.cursors()) counts.set(who, (counts.get(who) ?? 0) + 1);
     return counts;
   }
 
@@ -211,15 +205,10 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
         views.set(player, view);
       }
       const mine = view;
-      const stopIntercepting = (watched.store as any).addHistoryInterceptor((entry: { changes: { added: object; updated: Record<string, [TLRecord, TLRecord]>; removed: object } }, source: string) => {
-        if (source !== "user") return;
-        const { added, updated, removed } = entry.changes;
-        const records = [...Object.values(added), ...Object.values(updated).map(([, after]) => after), ...Object.values(removed)] as TLRecord[];
-        if (records.some((r) => isDocument(watched.store, r))) acted(player, false);
-      });
+      const stopWatchingWrites = watched.onUserWrite(() => acted(player, false));
       return () => {
         observe(mine);
-        stopIntercepting();
+        stopWatchingWrites();
       };
     },
     sessionConnected(sessionId) {

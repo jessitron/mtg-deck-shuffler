@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="329" lang="en">
+<html data-hrv-next="345" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -30,7 +30,7 @@
   <body data-hrv="1">
     <h1 data-hrv="2">Sync harness</h1>
     <p data-hrv="3" class="sub">
-      Briefing for Jess, 2026-12-28. Read top-down; one question open, at the bottom.
+      Briefing for Jess, 2026-12-28. Read top-down; one guess to check, at the bottom.
     </p>
     <section data-hrv="4" id="picture">
       <h2 data-hrv="5">1 · The big picture</h2>
@@ -143,58 +143,38 @@
       </p>
     </section>
     <section data-hrv="219" id="questions">
-      <h2 data-hrv="220">5 · Question for you</h2>
-      <section data-hrv="304" class="q" id="q4">
-        <h3 data-hrv="305">Q4 · What does the Spine hear when a player moves a card?</h3>
-        <p data-hrv="306">
-          <strong>Why it's open.</strong> I found this while planning the first slice. Every accepted action goes to the Spine, and the slice has two: return a card, and move a card. <code>card.returned</code> has a contract. A move has none, and the Spine refuses any event without one. The contracts are your language, so you decide this one.
+      <h2 data-hrv="220">5 · A guess for you to check</h2>
+      <section data-hrv="329" class="q" id="g1">
+        <h3 data-hrv="330">Guess to check · Is bare table a zone?</h3>
+        <p data-hrv="331">
+          <strong>Background.</strong> The Spine hears one <code>card.moved</code> per drop, with the zone before and after. Its <code>significance</code> says <code>domain</code> when the card changed zones and <code>physical</code> when it didn't. Your domain model leaves open what happens when a card leaves the Stack for bare table, in no zone. You were away, so a subagent researched it and I'm building on its guess.
         </p>
-        <p data-hrv="307">
-          <strong>What's already agreed.</strong> The domain model says a move between zones is a domain event, and a move within a zone is a physical event. Every event already carries a <code>significance</code> field that says <code>domain</code> or <code>physical</code>.
+        <p data-hrv="332">
+          <strong>The guess.</strong> Bare table counts as battlefield, the same as a playmat:
         </p>
-        <p data-hrv="308">
-          <strong>In every option:</strong> the event names the player who moved the card. It says which card, whose it is, and where it went from and to: the spot and the zone. There's one event per drop, not one per pixel of the drag.
+        <ul data-hrv="333">
+          <li data-hrv="334">
+            From the Stack, graveyard, exile, command zone or library to bare table, or back: <code>domain</code>.
+          </li>
+          <li data-hrv="335">
+            From a playmat to bare table, or back: <code>physical</code>. A nudge off the playmat's edge isn't a game event.
+          </li>
+          <li data-hrv="336">From one player's playmat to another's: <code>domain</code>.</li>
+        </ul>
+        <p data-hrv="337">
+          <strong>Why.</strong> The tokens page, under Agreed, says the battlefield “overflows into all space on the table that is not an interactive zone.”
         </p>
-        <table data-hrv="309">
-          <thead>
-            <tr data-hrv="310">
-              <th data-hrv="311">Option</th>
-              <th data-hrv="312">How it works</th>
-              <th data-hrv="313">What it costs</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr data-hrv="314">
-              <td data-hrv="315"><strong>A · One event, <code>card.moved</code></strong></td>
-              <td data-hrv="316">
-                <code>significance</code> is <code>domain</code> when the zone changed, and <code>physical</code> when it didn't.
-              </td>
-              <td data-hrv="317">
-                A reader who wants only zone changes has to check <code>significance</code>.
-              </td>
-            </tr>
-            <tr data-hrv="318">
-              <td data-hrv="319"><strong>B · Two events</strong></td>
-              <td data-hrv="320">
-                Something like <code>card.changed-zone</code> for a move between zones, and <code>card.moved</code> within one.
-              </td>
-              <td data-hrv="321">
-                Two contracts with the same fields. A reader following a card has to know both names.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p data-hrv="322">
-          The model leaves one case open: a card dragged off the Stack onto bare table, in no zone. I'd count that as a zone change, so <code>domain</code>, because leaving the Stack means something in the game.
+        <p data-hrv="338">
+          <strong>The case against.</strong> The same sentence says cards dragged onto the Stack are “still on the battlefield,” because players attack there. By that reading, a card leaving the Stack after combat is only <code>physical</code>.
         </p>
-        <p data-hrv="323" class="rec">
-          <strong>My recommendation: A.</strong> The player did one thing, and the envelope already has the field that tells the two apart.
+        <p data-hrv="339">
+          It's one function, so it's easy to change. The event says “no zone” either way, so a reader can judge for itself.
         </p>
-        <p data-hrv="324">
-          <label><input checked data-hrv="325" type="radio" name="q4" value="one"> A · One event</label> <label><input data-hrv="326" type="radio" name="q4" value="two"> B · Two events</label>
+        <p data-hrv="340">
+          <label><input data-hrv="341" type="radio" name="g1" value="keep"> Keep the guess</label> <label><input data-hrv="342" type="radio" name="g1" value="raw"> Any zone change is domain</label>
         </p>
-        <p data-hrv="327">
-          <textarea data-hrv="328" name="q4-notes" rows="3" cols="60" placeholder="Notes">A makes sense because sometimes the card moves between zones without the player meaning anything by it, and sometimes the card moves in a zone and it means something. So our significance is a guess. As long as we have before/after zones on the move event</textarea>
+        <p data-hrv="343">
+          <textarea data-hrv="344" name="g1-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
     </section>

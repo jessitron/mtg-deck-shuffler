@@ -1,5 +1,4 @@
 import type { WebSocketMinimal } from "@tldraw/sync-core";
-import type { SyncTable } from "../../src/server/syncTable";
 
 export type Direction = "client→server" | "server→client";
 
@@ -81,13 +80,18 @@ export interface NetworkOptions {
   defaultLatencyMs?: number;
 }
 
+/** All the network needs of a table: a socket connects, and the table names its session. */
+export interface TableEdge {
+  connect(socket: WebSocketMinimal): string;
+}
+
 /** All a client needs of a network. */
 export interface ClientNetwork {
   dial(client: string, tabId: string, clientEnd: ClientEnd): Connection;
 }
 
 /**
- * The simulated network between clients and one SyncTable. It reaches the table only through the
+ * The simulated network between clients and one table. It reaches the table only through the
  * port and JSON text frames, so it could stand in front of a real socket later. Every choice it
  * makes comes from `random` (seeded) or from an explicit fault.
  */
@@ -110,7 +114,7 @@ export interface SimulatedNetwork extends ClientNetwork {
   swapFrames(client: string, direction: Direction): boolean;
 }
 
-export function startNetwork(table: SyncTable, { random, now, observer = {}, frameLog, defaultLatencyMs = 0 }: NetworkOptions): SimulatedNetwork {
+export function startNetwork(table: TableEdge, { random, now, observer = {}, frameLog, defaultLatencyMs = 0 }: NetworkOptions): SimulatedNetwork {
   const links = new Map<string, Link>();
   const connections: ConnectionState[] = [];
   let nextId = 1;

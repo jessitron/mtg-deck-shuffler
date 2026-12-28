@@ -1,7 +1,8 @@
 import fc from "fast-check";
+import type { HarnessTable } from "./harnessTable";
 import type { Batching } from "./simulatedTime";
 import { startSimulatedTable, type SimulatedTable, type SimulatedTableOptions } from "./simulatedTable";
-import { startSimulation } from "./simulation";
+import { startSimulation, type Simulation } from "./simulation";
 import { settleAndCheck, type TableCommand, type TableSketch } from "./tableCommands";
 
 /**
@@ -17,30 +18,42 @@ const { replayPath, ...replay } = process.env.SYNC_REPLAY
 /** Smaller than the browser's 256K so big pushes reach chunking without huge records. */
 const MAX_MESSAGE_CHARS = 4_096;
 
-export interface GeneratedRuns {
+export interface GeneratedRuns<T extends HarnessTable = SimulatedTable> {
   label: string;
   batching: Batching;
   commands: fc.Arbitrary<TableCommand>[];
   runs: number;
   /** Seats the players and sets the table, before the commands. */
-  setUp(table: SimulatedTable): Promise<void>;
+  setUp(table: T): Promise<void>;
   /** The network delivers this many times a frame; 1 by default. */
   stepsPerFrame?: number;
-  /** More for the table, beyond what every run gets. */
+  /** The table under test; tldraw's by default. */
+  startTable?(sim: Simulation): T;
+  /** More for tldraw's table, beyond what every run gets. */
   tableOptions?: SimulatedTableOptions;
   /** After the commands: settle the table and hold it to the oracles. `settleAndCheck` by default. */
-  settle?(table: SimulatedTable, sketch: TableSketch): void | Promise<void>;
+  settle?(table: T, sketch: TableSketch): void | Promise<void>;
 }
 
 const add = (into: Record<string, number>, from: Record<string, number>) => {
   for (const [k, v] of Object.entries(from)) into[k] = (into[k] ?? 0) + v;
 };
 
-export async function checkGeneratedRuns({ label, batching, stepsPerFrame, commands, runs, setUp, tableOptions = {}, settle = settleAndCheck }: GeneratedRuns) {
-  const totals = { runs: 0, commands: 0, simulatedMs: 0, pushes: {} as Record<string, number>, acknowledgments: {} as Record<string, number>, happened: {} as Record<string, number>, logged: {} as Record<string, number> };
+export async function checkGeneratedRuns<T extends HarnessTable = SimulatedTable>({
+  label,
+  batching,
+  stepsPerFrame,
+  commands,
+  runs,
+  setUp,
+  tableOptions = {},
+  startTable = (sim) => startSimulatedTable(sim, { maxMessageChars: MAX_MESSAGE_CHARS, ...tableOptions }) as HarnessTable as T,
+  settle = settleAndCheck,
+}: GeneratedRuns<T>) {
+  const totals = { runs: 0, commands: 0, simulatedMs: 0, model: {} as Record<string, Record<string, number>>, happened: {} as Record<string, number>, logged: {} as Record<string, number> };
   const property = fc.asyncProperty(fc.integer(), fc.commands(commands, { maxCommands: 60, size: "medium", replayPath }), async (seed, cmds) => {
     const sim = startSimulation({ seed, batching, stepsPerFrame });
-    const table = startSimulatedTable(sim, { maxMessageChars: MAX_MESSAGE_CHARS, ...tableOptions });
+    const table = startTable(sim);
     try {
       await setUp(table);
       const sketch: TableSketch = { away: new Set(), partitioned: new Set(), holding: new Set() };
@@ -49,8 +62,7 @@ export async function checkGeneratedRuns({ label, batching, stepsPerFrame, comma
       totals.runs++;
       totals.commands += [...cmds].length;
       totals.simulatedMs += sim.time.now() - sim.startedAt;
-      add(totals.pushes, table.model.stats().pushes);
-      add(totals.acknowledgments, table.model.stats().acknowledgments);
+      for (const [group, counts] of Object.entries(table.model.stats())) add((totals.model[group] ??= {}), counts);
       add(totals.happened, table.counts());
       for (const line of table.logged()) add(totals.logged, { [line.slice(0, 90)]: 1 });
     } finally {
@@ -64,7 +76,7 @@ export async function checkGeneratedRuns({ label, batching, stepsPerFrame, comma
   } finally {
     if (process.env.SYNC_STATS) {
       const seconds = (performance.now() - started) / 1000;
-      process.stderr.write(`[${label}, ${batching}] ${JSON.stringify({ ...totals, runsPerSecond: Math.round(totals.runs / seconds) })}\n`);
+      process.stderr.write(`[${label}, ${batching}] ${JSON.stringify({ runs: totals.runs, commands: totals.commands, simulatedMs: totals.simulatedMs, ...totals.model, happened: totals.happened, logged: totals.logged, runsPerSecond: Math.round(totals.runs / seconds) })}\n`);
     }
   }
 }
