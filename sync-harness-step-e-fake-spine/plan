@@ -41,3 +41,16 @@ What the oracle needs from any of them: an id that survives a retry, the player 
 Write the oracle's tests first: it fails on a Spine that misses an action and on one told the wrong player.
 Then `npx vitest run` in `apps/tabletop`, and determinism still holds (same seed, same Spine log).
 Update DESIGN.md, FINDINGS.md, PLAN.md, REPORT.md, BRIEFING.html.
+
+## Changes from the tabletop-shape-mechanics review
+- The harness sets the tab's URL to `/t/<slug>` and registers the table with seats and a Spine table id; it restores both.
+- "Move card to zone" for a card already there goes out and back, so it drags instead of clicking. This holds for every zone.
+- A tab request belongs to one tab incarnation. After a reload its answer never arrives; a tab that goes away gets a failure.
+- Runs with a Spine advance asynchronously, a frame at a time, so promises run between frames.
+- The oracle also checks the converse: a card the Spine heard go back is no longer on the table. Returns count per arrival.
+- Headless tabs have "nothing to act on" at a library. Acceptance is read from the server's table, not from the action.
+- The Spine's 5 s timeout runs on the simulated clock. Spine logs are compared with ids and times normalized.
+- Riders get one directed test; undo stays out of generated runs.
+- More expected findings: the ghost card is 1x1 and transparent and blocks the card's next arrival; a stale swallow
+  deletes a card that arrived again meanwhile.
+- The recording Spine is `recordingSpine.ts`; `test/verification/support/fakeSpine.ts` is the Playwright one, which accepts everything.
