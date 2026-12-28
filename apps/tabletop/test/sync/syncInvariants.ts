@@ -81,6 +81,8 @@ interface View {
   observed: boolean;
   /** News the tab has heard and not yet shown. */
   news: number;
+  /** The player wrote since the last read, so the next change shows that, and the news still waits. */
+  wrote: boolean;
 }
 
 /** Whether a frame from the server changes the table: a patch, a rebase, or a connect reply that carries changes. Presence isn't the table. */
@@ -127,6 +129,7 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
     if (!view) return;
     forget(view);
     if (news) view.news++;
+    else view.wrote = true;
   }
 
   function see(view: View, entity: string, value: string, track: Track) {
@@ -153,7 +156,8 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
     const records = store.allRecords().filter((r) => isDocument(store, r));
     if (view.observed && records.length === view.read.length && records.every((r, i) => r === view.read[i])) return;
     view.read = records;
-    if (view.news > 0) {
+    if (view.wrote) view.wrote = false;
+    else if (view.news > 0) {
       view.news--;
       forget(view);
     }
@@ -195,7 +199,7 @@ export function startSyncInvariants(describeTime: () => string): SyncInvariants 
         view.name = `${player}'s tab #${view.tabs}`;
         view.watched = watched;
       } else {
-        view = { player, name: `${player}'s tab`, tabs: 1, watched, tracks: new Map(), read: [], observed: false, news: 0 };
+        view = { player, name: `${player}'s tab`, tabs: 1, watched, tracks: new Map(), read: [], observed: false, news: 0, wrote: false };
         views.set(player, view);
       }
       const mine = view;

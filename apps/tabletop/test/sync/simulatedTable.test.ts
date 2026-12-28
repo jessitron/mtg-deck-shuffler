@@ -112,3 +112,26 @@ describe.each<Batching>(["browser", "test"])("a simulated table, %s batching", (
     expect(table.invariants.violations()).toEqual([]);
   });
 });
+
+/** Caught by a generated run: ann's own move, shown first, isn't the news her tab is still waiting to show. */
+it("a card taken away and put back while ann moves it is news to her tab, not a flicker", async () => {
+  const sim = startSimulation({ seed: 0, batching: "browser" });
+  const table = startSimulatedTable(sim);
+  try {
+    for (const n of ["ann", "bo", "cy"]) table.join(n);
+    table.quiesce();
+    table.edit("ann", [{ op: "put", slot: 1, variant: 0 }]);
+    table.quiesce();
+    table.edit("bo", [{ op: "remove", slot: 1 }]);
+    table.advance(33);
+    await table.serverWrite([{ op: "put", slot: 4, variant: 0 }]);
+    await table.serverWrite([{ op: "put", slot: 1, variant: 0 }]);
+    table.edit("ann", [{ op: "move", slot: 1, x: 0, y: 0 }]);
+    table.invariants.observeTabs();
+    expect(table.quiesce()).toBe(true);
+    expect(table.invariants.violations()).toEqual([]);
+  } finally {
+    table.end();
+    sim.end();
+  }
+});
