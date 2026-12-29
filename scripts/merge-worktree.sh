@@ -3,23 +3,28 @@
 # push main and the yaks to origin when they pass. No PR. Pre-authorized (see fleet
 # CLAUDE.md, step 12).
 #
-# Usage: scripts/merge-worktree.sh [--keep-merge-commit] <branch-name> ["merge commit message"]
+# Usage: scripts/merge-worktree.sh [--keep-merge-commit] [--keep-worktree] <branch-name> ["merge commit message"]
 #
 # By default main fast-forwards when it can. Pass --keep-merge-commit to force a
 # merge commit (--no-ff) so the branch's commits stay grouped in the history.
+#
+# Pass --keep-worktree to leave the worktree and its branch in place: when a
+# session is still running in it, or another tool (Kepler) manages it.
 #
 # Run this from the main checkout (repo root), not from inside the worktree.
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 [--keep-merge-commit] <branch-name> [\"merge commit message\"]" >&2
+  echo "Usage: $0 [--keep-merge-commit] [--keep-worktree] <branch-name> [\"merge commit message\"]" >&2
 }
 
 KEEP_MERGE_COMMIT=0
+KEEP_WORKTREE=0
 POSITIONAL=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --keep-merge-commit) KEEP_MERGE_COMMIT=1 ;;
+    --keep-worktree) KEEP_WORKTREE=1 ;;
     -h|--help) usage; exit 0 ;;
     --) shift; POSITIONAL+=("$@"); break ;;
     -*) echo "Error: unknown option '$1'." >&2; usage; exit 1 ;;
@@ -129,6 +134,11 @@ if [ "$STASHED" -eq 1 ]; then
     echo "Skipping worktree removal until that's sorted out." >&2
     exit 1
   fi
+fi
+
+if [ "$KEEP_WORKTREE" -eq 1 ]; then
+  echo "Kept the worktree and branch '$BRANCH'."
+  exit 0
 fi
 
 WORKTREE_PATH=$(git worktree list --porcelain | awk -v b="refs/heads/$BRANCH" '
