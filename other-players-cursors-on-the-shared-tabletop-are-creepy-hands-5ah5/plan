@@ -1,0 +1,17 @@
+Another player's cursor on the shared tabletop (/tt/) is a creepy hand.
+
+Why: it is an arrow, and Jess keeps taking it for her own cursor. Jess chose "a much creepier
+hand, not like the friendly cursor hand".
+
+Plan:
+- apps/tabletop/src/client/sharedTabletop/Cursors.tsx: the arrow path becomes an open, bony,
+  clawed hand (about 48x62px; five gnarled fingers and a wrist). The index claw's tip is the exact
+  point. Drawing: /tmp/creepy-hand/out.png, far left; path data /tmp/creepy-hand/beckon.txt.
+- Colors stay as built: --deep-space fill, --light-pink outline, same for every player. Whether
+  a cursor takes the player's sleeve color stays an open question on /design.
+- The name tag keeps its look and moves to the wrist (left 30, top 54), so it doesn't cover the hand.
+- No motion.
+- The /design mocks (design.ejs #shared-tabletop-cursors-status, design-candidates.css .cursor-mock)
+  copy the new shape and tag position, and the word "arrow" becomes "hand".
+- Playwright, verify-shared-tabletop.spec.ts: the other player's cursor is a hand whose index claw
+  tip sits where they point.
