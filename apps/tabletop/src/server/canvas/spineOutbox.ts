@@ -60,6 +60,8 @@ export function startSpineOutbox(gateway: SpineGateway, reports: Reports, table:
       entry.nextComplaintAt = entry.firstTriedAt + STUCK_AFTER_MS;
     }
     const span = tracer.startSpan("tell the Spine", { kind: SpanKind.INTERNAL, attributes: about(entry) }, entry.cause);
+    /** What this try logs belongs to its span. */
+    const inItsSpan = (work: () => void) => context.with(trace.setSpan(entry.cause, span), work);
     let over = false;
 
     function finish(failure?: string) {
@@ -77,21 +79,22 @@ export function startSpineOutbox(gateway: SpineGateway, reports: Reports, table:
       if (over) return;
       finish(reason);
       if (queue[0] !== entry) return;
-      complain(entry, reason);
+      inItsSpan(() => complain(entry, reason));
       setTimeout(() => queue[0] === entry && tellNext(), Math.min(FIRST_RETRY_MS * 2 ** (entry.attempts - 1), SLOWEST_RETRY_MS));
     }
 
     const givingUp = setTimeout(() => fail("timeout"), ANSWER_WITHIN_MS);
-    context.with(trace.setSpan(entry.cause, span), () =>
+    inItsSpan(() =>
       gateway.tell(entry.envelope, (answer) => {
         if (answer.kind === "unreachable") return fail(answer.reason);
         // A yes or no counts even when it comes after we stopped waiting.
         finish(answer.kind === "refused" ? "refused" : undefined);
         if (queue[0] !== entry) return;
+        const stuckMs = Date.now() - entry.firstTriedAt;
         if (answer.kind === "refused") {
-          reports.error("the Spine refused an event for good; it is lost", { ...about(entry), error: true, "http.response.status_code": answer.status, "spine_send.response_body": answer.body });
+          inItsSpan(() => reports.error("the Spine refused an event for good; it is lost", { ...about(entry), error: true, "http.response.status_code": answer.status, "spine_send.response_body": answer.body }));
         } else if (entry.attempts > 1) {
-          reports.info("the Spine heard an event after retries", { ...about(entry), "outbox.stuck_ms": Date.now() - entry.firstTriedAt });
+          inItsSpan(() => reports.info("the Spine heard an event after retries", { ...about(entry), "outbox.stuck_ms": stuckMs }));
         }
         queue.shift();
         entry.settled(answer.kind);

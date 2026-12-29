@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { propagation, ROOT_CONTEXT, SpanKind, trace, type Attributes, type Span } from "@opentelemetry/api";
+import { context, propagation, ROOT_CONTEXT, SpanKind, trace, type Attributes, type Span } from "@opentelemetry/api";
 import {
   apply,
   canGoBack,
@@ -204,6 +204,7 @@ export function startCanvasTable({ slug, spine, reports = log, newId = randomUUI
     const envelope = spineEnvelope(action, card, table, player, slug, newId());
     const valid = validateIncomingEvent(envelope, envelope.name);
     if (!valid.ok) {
+      span.setAttributes({ error: true, "contract.error": valid.error });
       reports.error("a player's action makes an event the contract refuses", { ...aboutTheSession(session), error: true, "event.name": envelope.name, "contract.error": valid.error });
       return { outcome: "refused", reason: "the Spine wouldn't understand it" };
     }
@@ -239,6 +240,12 @@ export function startCanvasTable({ slug, spine, reports = log, newId = randomUUI
       { kind: SpanKind.SERVER, attributes: { ...aboutTheSession(session), "action.name": action.kind, "action.n": n, "card.instance_id": action.card, "card.arrival": action.arrival } },
       cause
     );
+    context.with(trace.setSpan(cause, span), () => answer(session, message, span));
+    span.end();
+  }
+
+  function answer(session: Session, message: Act, span: Span) {
+    const { action, n } = message;
     const decision = decide(session, message, span);
     span.setAttribute("action.outcome", decision.outcome);
     if (decision.outcome === "accepted") span.setAttribute("action.seq", decision.seq);
@@ -247,7 +254,6 @@ export function startCanvasTable({ slug, spine, reports = log, newId = randomUUI
       reports.warn("refused a player's action", { ...aboutTheSession(session), "action.name": action.kind, "action.n": n, "action.refused_because": decision.reason, "card.instance_id": action.card });
       send(session, { type: "refused", n, reason: decision.reason });
     }
-    span.end();
   }
 
   function hear(session: Session, text: string) {
