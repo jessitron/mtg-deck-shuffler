@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { slugifyTableName } from "../shared/slugify.js";
 import { applyCardArrival, applyCardDiscard } from "./cardArrival.js";
 import { applyCardRemoval } from "./cardRemoval.js";
+import { canvasHears } from "./canvas/canvasTables.js";
 import { MAX_SEATS } from "./cardLayout.js";
 
 /** Express route pattern for the test-only seed seam — register this, don't hand-type it. */
@@ -27,6 +28,7 @@ export async function handleTestCardSeed(req: Request, res: Response): Promise<v
     return;
   }
 
+  canvasHears(tableName, req.body);
   const isDiscard = typeof req.body === "object" && req.body !== null && (req.body as { name?: unknown }).name === "card.discarded";
   const outcome = isDiscard ? await applyCardDiscard(tableName, req.body) : await applyCardArrival(tableName, req.body);
   switch (outcome.status) {
@@ -67,6 +69,7 @@ export async function handleTestCardRemoval(req: Request, res: Response): Promis
     return;
   }
 
+  canvasHears(tableName, req.body);
   const outcome = await applyCardRemoval(tableName, req.body);
   switch (outcome.status) {
     case "invalid":
