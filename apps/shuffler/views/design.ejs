@@ -50,6 +50,7 @@
           <a href="#cards">Cards &amp; playmat</a>
           <a href="#zones">Tabletop zones</a>
           <a href="#sleeved-card">Tabletop sleeved card</a>
+          <a href="#canvas-cursors-status">Tabletop canvas: cursors and status</a>
           <a href="#rules">House rules</a>
         </nav>
       </div>
@@ -1241,6 +1242,83 @@
           </div>
         </div>
         <div class="option-where">design-candidates.css → .card-mock-sleeved-face; real shape: apps/tabletop/src/client/shapes/MtgCardShapeUtil.tsx</div>
+      </section>
+
+      <!-- ================================================================ -->
+      <section class="gallery-section" id="canvas-cursors-status">
+        <h2>Tabletop canvas: cursors and status <span class="badge badge-candidate">candidate</span></h2>
+        <p class="section-note">
+          <strong>Mock rendering of two components on the Tabletop's canvas page, awaiting
+          sign-off.</strong> The cursors show where the other players point. The status notice
+          tells a player about their connection to the table; when all is well, there is none.
+          The real components style themselves inline with the fleet's tokens, and these mocks
+          copy their values.
+        </p>
+
+        <h3>Cursors</h3>
+        <%
+          const sleeveCursors = [
+            { name: 'Avery', fill: '#f0e68c', text: 'var(--deep-space)' },
+            { name: 'Robin', fill: '#530aae', text: 'white' },
+          ];
+          const cursorOptions = [
+            {
+              label: "A — Same for everyone (built)",
+              cursors: [{ name: 'Avery' }, { name: 'Robin' }],
+              where: '.cursor-mock: --deep-space arrow and tag, --light-pink outline and text',
+              note: 'The name tag alone tells players apart. The outline separates the arrow from a dark mat; the tag has no outline.',
+            },
+            {
+              label: "B — The player's sleeve color",
+              cursors: sleeveCursors,
+              where: ".cursor-mock with the sleeve color inline on the arrow and tag",
+              note: "The cursor matches the player's sleeves. The outline stays --light-pink; the name is white on a dark sleeve color and --deep-space on a light one. A sleeve color can be close to white or to the mat.",
+            },
+          ];
+        %>
+        <div class="choice">
+          <div class="choice-question">What color is another player's cursor?</div>
+          <div class="options">
+            <% for (const option of cursorOptions) { %>
+            <div class="option">
+              <div class="option-label"><%= option.label %></div>
+              <div class="stage stage-white">
+                <% for (const surface of ['', 'cursor-mock-surface--mat']) { %>
+                <div class="cursor-mock-surface <%= surface %>">
+                  <% for (const { name, fill, text } of option.cursors) { %>
+                  <div class="cursor-mock">
+                    <svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true">
+                      <path d="M1 1 L1 17 L5.5 13 L8.5 20 L11.5 18.7 L8.5 12 L15 12 Z" <% if (fill) { %>style="fill: <%= fill %>"<% } %> />
+                    </svg>
+                    <div class="cursor-mock__name" <% if (fill) { %>style="background: <%= fill %>; color: <%= text %>"<% } %>><%= name %></div>
+                  </div>
+                  <% } %>
+                </div>
+                <% } %>
+              </div>
+              <div class="option-where"><%= option.where %></div>
+              <div class="option-note"><%= option.note %></div>
+            </div>
+            <% } %>
+          </div>
+        </div>
+        <div class="option-where">design-candidates.css → .cursor-mock; real component: apps/tabletop/src/client/canvas/Cursors.tsx</div>
+
+        <h3>Status notices</h3>
+        <p class="section-note">
+          One notice shows at a time. "Joining" sits in the middle of the page; the others sit
+          12px from the top, centered.
+        </p>
+        <div class="stage stage-white">
+          <div class="table-status-mock">Joining kitchen…</div>
+          <div class="table-status-mock">Reconnecting…</div>
+          <div class="table-status-mock">You're watching. To play, open the table from the Shuffler.</div>
+          <div class="table-status-mock">
+            The Tabletop has changed. Reload to keep playing.
+            <button type="button" class="table-status-mock__reload">Reload</button>
+          </div>
+        </div>
+        <div class="option-where">design-candidates.css → .table-status-mock; real component: apps/tabletop/src/client/canvas/TableStatus.tsx</div>
       </section>
 
       <!-- ================================================================ -->
