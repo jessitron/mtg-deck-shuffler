@@ -137,10 +137,10 @@ div.flip-container-with-button
   down/up" applies to any card. Menu mechanics belong to `owners/tabletop-shape-mechanics/`.
 - Dedup and removal look cards up by `props.instanceId`, never by
   `cardDefinitionId + face`. One MDFC transformed is still one instance.
-- tldraw's replacement (`src/shared/canvas/table.ts`, mounted nowhere) keeps `face` and
-  `faceDown` apart on `Card`, set on arrival. Before it serves players it needs image URLs
-  and sleeve on the card, Transform and Turn Face Down actions, and decision 7's resets.
-  A return the Spine refuses is no exit: the card comes back with the face it had.
+- The canvas without tldraw (`/canvas/<name>`) keeps `face`, `faceDown` and both URLs on `Card`, set in
+  `server/canvas/spineFeed.ts`; sleeve and card back on `Seat`. `client/canvas/CardPicture.tsx` draws
+  cards, and the library pile through the same `CardBack`. It owes Transform, Turn Face Down and decision
+  7's reset: a card left lying on a library keeps its face. A refused return is no exit: same face.
 
 ## Watch points
 
@@ -151,7 +151,7 @@ div.flip-container-with-button
    `buildSeatJoinedCommander()` in `src/port-spine/join/SpineJoinAdapter.ts`. A new
    face-carrying sender calls `cardFaceFields`, not a fresh copy of the gate.
 2. **New card display contexts** must handle `twoFaced`. Shuffler: `formatCardContainer()`.
-   Tabletop: honor `face`, never assume front. The sync harness's `TableState`
+   Tabletop: honor `face`, never assume front, on both canvases. The sync harness's `TableState`
    (`apps/tabletop/test/sync/tableState.ts`; `canvas/simulatedCanvas.ts` fills it too) folds both
    axes into `face: front|back|down`; split it before either gesture joins the harness's actions.
 3. **New prep surfaces** must pass `flipRequest: { page: "prep", prepId }`. `prepId` and

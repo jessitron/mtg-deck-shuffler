@@ -89,6 +89,7 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
 13. **A canvas card keeps resize (aspect-locked) and free-rotate.** Players make
     creatures bigger than lands, and angle a card a little to show that it's attacking —
     170 is the *default* card width, not every card's. Furniture is locked; cards aren't.
+    The Tabletop's `/canvas/` page owes both.
 14. **Table-look picker (`/prepare`):** the custom colour stays native `<input
     type="color">` — don't propose a custom picker. Swatch press physics (rest 0, hover
     −2px) is a third behaviour, for swatches only. Mat swatches frame black,
@@ -113,7 +114,8 @@ Not open questions; don't re-derive them.
 - **Staged on `/design`, awaiting sign-off — don't cite as precedent:** counter disc
   (`#counter-disc`), life-counter corner radius (`#life-counter`; whichever wins also
   applies to the labelled split-radius branch), library order toggle, a card's custom
-  `indicator()` (undecided; block it if it rides along), "Look at" vs "Look At" casing.
+  `indicator()` (undecided; block it if it rides along), the `/canvas/` page's cursors and status
+  notices (`#canvas-cursors-status`; built with `--deep-space` cursors for everyone), "Look at" vs "Look At" casing.
 - **Deferred:** converging the `.join-table-fields` panel (looks foreign; expected);
   removing `.cool-command-zone-surround` entirely.
 - **Known risk:** `--light-pink` ring is ~1.35:1 on white (`.modal-dialog`). A
@@ -122,7 +124,7 @@ Not open questions; don't re-derive them.
 
 ## tldraw limits
 
-Recorded, not fought. Add new ones here.
+Recorded, not fought. Add new ones here. They bind `/t/`; the `/canvas/` page has no tldraw.
 
 - **Stock `geo`/`text` `font` is an enum with no Orbitron.** On-brand canvas text needs a
   self-rendering shape; `var(--font-chrome)` in an inline style inside `HTMLContainer`
@@ -164,6 +166,7 @@ Recorded, not fought. Add new ones here.
 | Gallery | `/design` → `views/design.ejs`; specimens use app stylesheets; `design-candidates.css` (proposals only), `design-gallery.css` (museum chrome, never copied into the app) |
 | Table look | `src/table-look.ts`: `colorsForPlaymat`, `luminance` (BT.601, the one Shuffler copy), `SLEEVE_QUICK_PICKS` (mirror `--mana-*`), `loadPlaymats()` scans `public/images/playmats/`, `DEFAULT_PLAYMAT_PATH`. `sleeveTintStyle` in `shared-components.ts` |
 | Canvas shapes | `apps/tabletop/src/client/shapes/`: `cardRender.tsx` (card + sleeve), `MtgZoneShapeUtil.tsx` (zones, sleeve pile), `MtgCounterShapeUtil.tsx`, `MtgLifeCounterShapeUtil.tsx`, `MtgTitleShapeUtil.tsx`, `LibraryPortalOverlay.tsx` |
+| Canvas page | `apps/tabletop/src/client/canvas/`: `CardPicture.tsx`, `ZonePicture.tsx` (zones, glow, portal), `Cursors.tsx`, `TableStatus.tsx`, titles in `CanvasPage.tsx`. Values match `/t/`'s shapes |
 | Public rule | `apps/shuffler/CLAUDE.md` → "UI Style"; `apps/tabletop/CLAUDE.md` → "UI Style" |
 
 The Tabletop has **no ship-local stylesheet**. Its looks are inline `CSSProperties` with
@@ -190,8 +193,10 @@ by starting a `:root` there.
    `.stage-dark`.
 6. **Recipes hand-copied across files drift silently:** counter-disc chip (`game.css`
    `.hand-count`, `.counter-mock`, `MtgCounterShapeUtil.tsx`); sleeve (`cardRender.tsx`,
-   `MtgZoneShapeUtil.tsx`, `.card-mock-sleeved-face`); focus values (`styles.css` plus
-   inline `<style>` in `MtgLifeCounterShapeUtil`, `MtgTitleShapeUtil`, `DiagnosticButton`);
+   `MtgZoneShapeUtil.tsx`, `canvas/CardPicture.tsx`, `.card-mock-sleeved-face`); zone box, armed glow
+   and portal (`MtgZoneShapeUtil.tsx`, `LibraryPortalOverlay.tsx`, `canvas/ZonePicture.tsx`); cursor and
+   status (`Cursors.tsx`, `TableStatus.tsx`, their mocks in `design-candidates.css`); focus values (`styles.css` plus
+   inline `<style>` in `MtgLifeCounterShapeUtil`, `MtgTitleShapeUtil`, `DiagnosticButton`, `TableStatus`);
    BT.601 dark test (`table-look.ts` `luminance` and `isDarkHex` in
    `MtgLifeCounterShapeUtil.tsx`); `#bb5277` as the colour input default; identity hexes in
    `notes/fleet-domain-map.html`'s `:root`; the default mat art (`playmat.css` `.playmat`

@@ -220,12 +220,13 @@ a wrong *shape moving* is ours.
       zoom; a pile's strips are 6, so without it a strip click raises a card higher up the pile.
     Context-menu Tap/Untap is the only in-zone untap; a card tapped on the battlefield stays tapped.
 22. **The swallow lives in one tab.** Its shrink and fade are store writes, and its delete goes by
-    shape id, which the card's next arrival reuses. So a reload, a slow or doubled swallow, a lost
-    answer, a reconnect or an undo each goes wrong today: `apps/tabletop/test/sync/FINDINGS.md` →
-    "A card going back to its library", pinned in `spineHears.test.ts`. Run it on swallow changes.
-23. **Two canvases.** tldraw's replacement (`src/{shared,server,client}/canvas/`) has its own drop
-    rules in `whatADropMeans`; the swallow's gate must match there. It stores card *centres*, not
-    corners, and a return leaves at once: a refused card comes back above its library (`tableServer.ts`).
+    shape id, which the card's next arrival reuses. What goes wrong: `test/sync/FINDINGS.md`,
+    pinned in `spineHears.test.ts`. Run it on swallow changes.
+23. **Two canvases.** `/canvas/<name>` (`src/{shared,server,client}/canvas/`) has no tldraw and its own drag
+    (`useDrag.ts`, `hold.ts`); the swallow's gate must match its `whatADropMeans`. Keep: the container, not
+    the card, captures the pointer; a hold names the card's *arrival*; card elements keep their DOM order.
+    The pointer picks the return; the *centre* (`at`) picks the zone. A return
+    leaves at once; if the Spine refuses it, the card comes back above its library.
 
 ## How tests observe it
 
