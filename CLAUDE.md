@@ -86,7 +86,8 @@ only the route is broken. Curl the running image.
 - `./run` **from the repo root** — starts the fleet with prefixed logs: Tabletop
   (:5180, tables at `/t/<name>`), Shuffler (:3344), and Spine (:4600, admin at
   `/admin/tables`) — Sources `.be` once for telemetry (Honeycomb env `local`).
-  Ctrl-C stops everything. Override ports with `SHUFFLER_PORT`/`TABLETOP_PORT`/`SPINE_PORT`.
+  Restarts the fleet if one is already on those ports. Ctrl-C stops everything
+  (`scripts/kill-fleet.sh` does too, from anywhere). Override ports with `SHUFFLER_PORT`/`TABLETOP_PORT`/`SPINE_PORT`.
 - `./deploy.sh` **from the repo root** — deploys all three ships in order (Spine,
   Shuffler, Tabletop), each via its own ship-level `deploy.sh`, stopping at the
   first failure.

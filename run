@@ -1,5 +1,6 @@
 #!/bin/bash
 # Run the whole fleet locally: Spine, Tabletop, and Shuffler.
+# If a fleet is already on these ports, stop it first.
 #
 #   ./run                 all three, default ports
 #   SHUFFLER_PORT=3355 ./run    override any port
@@ -37,6 +38,8 @@ export TABLETOP_URL="http://localhost:$TABLETOP_PORT"
 # SSE subscriber) talk to the local Spine — there's no direct Shuffler→Tabletop
 # call for card.played anymore.
 export SPINE_URL="http://localhost:$SPINE_PORT"
+
+scripts/kill-fleet.sh "$SPINE_PORT" "$TABLETOP_PORT" "$SHUFFLER_PORT"
 
 prefix() {
   local label="$1"

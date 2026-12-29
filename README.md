@@ -27,7 +27,7 @@ npm test             # pass-through to the Shuffler
 ```
 
 ```bash
-./run                # the whole fleet: Tabletop :5180, Shuffler :3344, Spine :4600
+./run                # the whole fleet: Tabletop :5180, Shuffler :3344, Spine :4600 (restarts it if running)
 ./deploy.sh          # deploy all three ships
 ```
 
