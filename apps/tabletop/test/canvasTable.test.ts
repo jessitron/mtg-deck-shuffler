@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { spineEnvelope } from "../src/server/canvas/spineEnvelope";
-import { CARD_H, CARD_W, libraryBounds, playmatBounds } from "../src/server/cardLayout";
+import { CARD_H, CARD_W, graveyardBounds, libraryBounds, playmatBounds } from "../src/server/cardLayout";
 import { validateIncomingEvent } from "../src/server/contractValidation";
 import { startCanvasTable } from "../src/server/canvas/tableServer";
-import { apply, changesZone, whatADropMeans, zoneAt, type Card, type PlayerAction, type Table } from "../src/shared/canvas/table";
+import { apply, changesZone, whatADropMeans, zoneAt, zoneOf, type Card, type PlayerAction, type Table } from "../src/shared/canvas/table";
 import { parseClientMessage } from "../src/shared/canvas/protocol";
 
 const quiet = { info() {}, warn() {}, error() {} };
@@ -54,6 +54,22 @@ it("an action on an earlier arrival of a card changes nothing", () => {
   expect(apply(table, { kind: "return card", card: bolt.instanceId, arrival: 2 })).toBe(table);
 });
 
+describe("the Stack is where cards come from, never where they go", () => {
+  const table = aTable();
+  const onTheStack = { x: 30, y: 30 };
+  const move = (from: Table, to: { x: number; y: number }) => apply(from, { kind: "move card", card: bolt.instanceId, arrival: 1, to });
+  const zoneOfBolt = (t: Table) => zoneOf(t, cardOn(t, bolt))?.kind ?? "bare table";
+
+  it("a card that just arrived is on it", () => expect(zoneOfBolt(table)).toBe("stack"));
+  it("a nudge within it leaves the card on it", () => expect(zoneOfBolt(move(table, onTheStack))).toBe("stack"));
+  it("a card dropped there from the battlefield is still on the battlefield", () => {
+    const onTheMat = move(table, middle(playmatBounds(0)));
+    expect(zoneOfBolt(onTheMat)).toBe("playmat");
+    expect(zoneOfBolt(move(onTheMat, onTheStack))).toBe("bare table");
+  });
+  it("a card that leaves it for bare table and comes back is not on it", () => expect(zoneOfBolt(move(move(table, { x: 560, y: 0 }), onTheStack))).toBe("bare table"));
+});
+
 describe("whether a move likely means something", () => {
   const table = aTable();
   const zone = (kind: string, seatId: string | null) => table.zones.find((z) => z.kind === kind && z.seatId === seatId)!;
@@ -84,6 +100,15 @@ describe("what the Spine hears", () => {
     expect(initiator).toEqual({ seatId: "bo-1", playerName: "Bo" });
     expect(significance).toBe("domain");
     expect(payload).toMatchObject({ owner: "ann-1", gameCardIndex: 4, from: { zone: { kind: "stack" } }, to: { ...to, zone: { kind: "playmat", seat: "ann-1" } } });
+  });
+
+  it("a nudge within the Stack is physical; a drop there from a graveyard lands on the battlefield", () => {
+    const nudge = tell({ kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 30, y: 30 } }, bolt);
+    expect([nudge.significance, nudge.payload]).toEqual(["physical", expect.objectContaining({ to: { x: 30, y: 30, zone: { kind: "stack" } } })]);
+
+    const inTheGraveyard = apply(table, { kind: "move card", card: bolt.instanceId, arrival: 1, to: middle(graveyardBounds(0)) });
+    const back = spineEnvelope({ kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 30, y: 30 } }, cardOn(inTheGraveyard, bolt), inTheGraveyard, BO, "kitchen-1a2b3c4d", "44444444-4444-4444-8444-444444444444");
+    expect([back.significance, back.payload]).toEqual(["domain", expect.objectContaining({ from: expect.objectContaining({ zone: { kind: "graveyard", seat: "ann-1" } }), to: { x: 30, y: 30, zone: null } })]);
   });
 
   it("a commander's move leaves out the index it doesn't have", () =>

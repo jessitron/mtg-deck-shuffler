@@ -36,6 +36,8 @@ export interface Card extends ArrivingCard {
   readonly arrival: number;
   /** The card's centre. */
   readonly at: Point;
+  /** It was played and hasn't left the Stack since. Lying over the Stack isn't enough: players fight there. */
+  readonly onTheStack: boolean;
 }
 
 export interface Table {
@@ -68,6 +70,9 @@ export function cardNamed(table: Table, { card, arrival }: CardOnce): Card | und
   return found?.arrival === arrival ? found : undefined;
 }
 
+/** The card once it lands here. Off the Stack is for good; within it, a nudge. */
+export const landed = (table: Table, card: Card, to: Point): Card => ({ ...card, at: to, onTheStack: card.onTheStack && isOverTheStack(table, to) });
+
 /** The table after the action. An action on a card that has left changes nothing. */
 export function apply(table: Table, action: Action): Table {
   switch (action.kind) {
@@ -78,7 +83,7 @@ export function apply(table: Table, action: Action): Table {
       return { ...table, cards: new Map(table.cards).set(action.card.instanceId, action.card) };
     case "move card": {
       const card = cardNamed(table, action);
-      return card ? { ...table, cards: new Map(table.cards).set(action.card, { ...card, at: action.to }) } : table;
+      return card ? { ...table, cards: new Map(table.cards).set(action.card, landed(table, card, action.to)) } : table;
     }
     case "return card":
     case "card taken back": {
@@ -92,8 +97,17 @@ export function apply(table: Table, action: Action): Table {
 
 export const contains = (zone: Zone, { x, y }: Point) => x >= zone.x && x <= zone.x + zone.w && y >= zone.y && y <= zone.y + zone.h;
 
-/** Zones never overlap (`cardLayout.ts` checks). Null on bare table. */
-export const zoneAt = (table: Table, point: Point): Zone | null => table.zones.find((z) => contains(z, point)) ?? null;
+const theStack = (table: Table) => table.zones.find((z) => z.kind === "stack");
+
+export function isOverTheStack(table: Table, point: Point): boolean {
+  const stack = theStack(table);
+  return stack !== undefined && contains(stack, point);
+}
+
+/** The zone a card dropped here lands in: never the Stack, which only a played card is on. Null on bare table. Zones never overlap (`cardLayout.ts` checks). */
+export const zoneAt = (table: Table, point: Point): Zone | null => table.zones.find((z) => z.kind !== "stack" && contains(z, point)) ?? null;
+
+export const zoneOf = (table: Table, card: Card): Zone | null => (card.onTheStack && theStack(table)) || zoneAt(table, card.at);
 
 export const canGoBack = (card: Card) => card.gameCardIndex !== null;
 
@@ -117,7 +131,7 @@ export function whatADropMeans(table: Table, dropped: readonly DroppedCard[], po
   });
 }
 
-/** The battlefield is every playmat, and all the bare table no other zone claims. */
+/** The battlefield is every playmat, and all the table no other zone claims, over the Stack included. */
 const isBattlefield = (zone: Zone | null) => zone === null || zone.kind === "playmat";
 
 /** Whether a move between these spots likely means something in the game. Off the edge of a playmat is still the battlefield. */

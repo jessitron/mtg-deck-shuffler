@@ -3,7 +3,7 @@ import type { SpineGateway } from "../../../src/server/canvas/spineOutbox";
 import { startCanvasTable, type CanvasTable } from "../../../src/server/canvas/tableServer";
 import type { Reports } from "../../../src/server/canvas/reports";
 import { startCanvasClient, type CanvasClient } from "../../../src/client/canvas/tableClient";
-import { zoneAt, type ArrivingCard, type Table, type Zone } from "../../../src/shared/canvas/table";
+import { zoneOf, type ArrivingCard, type Table, type Zone } from "../../../src/shared/canvas/table";
 import type { Missed } from "../../../src/shared/canvas/protocol";
 import { CARD_H, CARD_W } from "../../../src/server/cardLayout";
 import { tamperWithTheWire, type Tampering } from "../evilServers";
@@ -38,7 +38,7 @@ export function projectTable(table: Table): TableState {
   return {
     cards: Object.fromEntries(
       [...table.cards.values()].map((c) => {
-        const zone = zoneAt(table, c.at);
+        const zone = zoneOf(table, c);
         return [
           nameOf(c.instanceId),
           { owner: c.owner, definition: c.cardDefinitionId, x: c.at.x - CARD_W / 2, y: c.at.y - CARD_H / 2, zone: zone && zoneName(zone), tapped: false, face: c.faceDown ? "down" : c.face, counters: [], notes: [] },

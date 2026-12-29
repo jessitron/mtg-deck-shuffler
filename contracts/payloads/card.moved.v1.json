@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jessitron/mtg-deck-shuffler/contracts/payloads/card.moved.v1.json",
   "title": "card.moved payload, schemaVersion 1",
-  "description": "A player dropped a card somewhere else on the table. One event per drop: positions along the drag aren't told. Who moved it lives on the envelope's initiator; `owner` is whose card it is. The envelope's `significance` is a guess: `domain` when the card changed zones, `physical` when it didn't, and bare table counts as battlefield, like a playmat. A card can cross zones and mean nothing, or move within one and mean something, so `from` and `to` carry the zones for a reader to judge. A move reveals no face, so `face` is refused: a sender copying card.played's shape is the likely mistake. A card whose `to` is a library is still on the table; only card.returned means it went back.",
+  "description": "A player dropped a card somewhere else on the table. One event per drop: positions along the drag aren't told. Who moved it lives on the envelope's initiator; `owner` is whose card it is. The envelope's `significance` is a guess: `domain` when the card changed zones, `physical` when it didn't, and bare table counts as battlefield, like a playmat. The Stack is only ever where a card comes from: `to` names it when a played card was nudged and hasn't left it yet, and a card dropped there from anywhere else is on bare table. A card can cross zones and mean nothing, or move within one and mean something, so `from` and `to` carry the zones for a reader to judge. A move reveals no face, so `face` is refused: a sender copying card.played's shape is the likely mistake. A card whose `to` is a library is still on the table; only card.returned means it went back.",
   "type": "object",
   "properties": {
     "card": {
@@ -51,7 +51,7 @@
         "x": { "type": "number" },
         "y": { "type": "number" },
         "zone": {
-          "description": "The zone under the card's centre, or null on bare table.",
+          "description": "The zone the card is in, or null on bare table. A card lying over the Stack is in it only if it was played there and hasn't left since.",
           "anyOf": [
             { "type": "null" },
             {

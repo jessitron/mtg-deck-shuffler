@@ -40,6 +40,7 @@ class SpineTakes extends Step {
 const seat = fc.integer({ min: 0, max: SEATED.length - 1 });
 const nth = fc.integer({ min: 0, max: 2 });
 const card = fc.oneof({ weight: 5, arbitrary: fc.tuple(seat, nth).map(([s, n]) => instanceId(s, n)) }, { weight: 1, arbitrary: seat.map(commanderInstanceId) });
+/** "stack" is a spot to drop on, where the card is on the battlefield unless it never left the Stack. */
 const zone = fc.oneof(
   fc.constant("stack"),
   fc.tuple(fc.constantFrom("playmat", "graveyard", "exile", "command", "library", "library"), seat).map(([z, s]) => `${z} of seat-${s}`)

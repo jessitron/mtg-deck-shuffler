@@ -1,4 +1,5 @@
 import type { Card, Point, Table } from "../../../src/shared/canvas/table";
+import { STACK_SIZE } from "../../../src/server/cardLayout";
 import { aboveTheLibrary } from "../../../src/server/canvas/tableServer";
 import type { Envelope } from "../../../src/server/contractValidation";
 import type { TableModel } from "../harnessTable";
@@ -25,6 +26,8 @@ export interface CanvasModel extends TableModel {
 interface Spot {
   arrival: number;
   at: Point;
+  /** Played, and not dropped outside the Stack since. */
+  onTheStack: boolean;
 }
 
 interface Accepted {
@@ -33,6 +36,8 @@ interface Accepted {
   card: string;
   from: Point;
   to?: Point;
+  /** Whether it was on the Stack before, and is after. */
+  onTheStack: [boolean, boolean];
   /** The Shuffler has had the card since. */
   overtaken?: boolean;
 }
@@ -53,7 +58,7 @@ export function startCanvasModel(server: () => Table, seated: (seatId: string | 
   const answers: Record<string, number> = {};
   const count = (into: Record<string, number>, what: string) => (into[what] = (into[what] ?? 0) + 1);
 
-  const show = (all: Iterable<[string, { arrival: number; at: Point }]>) => new Map([...all].map(([k, c]) => [k, `arrival ${c.arrival} at ${c.at.x},${c.at.y}`]));
+  const show = (all: Iterable<[string, Spot]>) => new Map([...all].map(([k, c]) => [k, `arrival ${c.arrival} at ${c.at.x},${c.at.y}${c.onTheStack ? " on the Stack" : ""}`]));
   function differing(): string[] {
     const mine = show(cards);
     const theirs = show(server().cards);
@@ -61,7 +66,7 @@ export function startCanvasModel(server: () => Table, seated: (seatId: string | 
   }
   function adopt() {
     cards.clear();
-    for (const [k, c] of server().cards) cards.set(k, { arrival: c.arrival, at: c.at });
+    for (const [k, c] of server().cards) cards.set(k, { arrival: c.arrival, at: c.at, onTheStack: c.onTheStack });
   }
   function hold(when: string) {
     const wrong = differing();
@@ -88,9 +93,10 @@ export function startCanvasModel(server: () => Table, seated: (seatId: string | 
       } else {
         handled.set(`${from.client}#${n}`, "accepted");
         count(acts, action.kind);
-        accepted.push({ player, kind: action.kind, card: action.card, from: here.at, to: action.to });
+        const stays = here.onTheStack && action.to !== undefined && Math.abs(action.to.x) <= STACK_SIZE / 2 && Math.abs(action.to.y) <= STACK_SIZE / 2;
+        accepted.push({ player, kind: action.kind, card: action.card, from: here.at, to: action.to, onTheStack: [here.onTheStack, stays] });
         if (action.kind === "return card") cards.delete(action.card);
-        else cards.set(action.card, { ...here, at: action.to! });
+        else cards.set(action.card, { ...here, at: action.to!, onTheStack: stays });
       }
     }
     hold(label);
@@ -127,7 +133,7 @@ export function startCanvasModel(server: () => Table, seated: (seatId: string | 
       arrivals.set(card, arrival);
       if (!theirs || cards.has(card)) violations.push(`${card} arrived, and the server ${theirs ? "had it already" : "doesn't have it"}`);
       else {
-        cards.set(card, { arrival, at: theirs.at });
+        cards.set(card, { arrival, at: theirs.at, onTheStack: true });
         owners.set(card, theirs.owner);
       }
       hold(`${card} arrives`);
@@ -145,12 +151,13 @@ export function startCanvasModel(server: () => Table, seated: (seatId: string | 
       const library = server().zones.find((z) => z.kind === "library" && z.seatId === owner)!;
       const arrival = (arrivals.get(a.card) ?? 0) + 1;
       arrivals.set(a.card, arrival);
-      cards.set(a.card, { arrival, at: aboveTheLibrary(library) });
+      cards.set(a.card, { arrival, at: aboveTheLibrary(library), onTheStack: false });
     },
     untrueToTheSpine(reached) {
-      const words = (player: string, name: string, card: string, from?: Point, to?: Point) => `${player}: ${name} ${card}${to ? ` from ${from!.x},${from!.y} to ${to.x},${to.y}` : ""}`;
-      const should = accepted.map((a) => words(a.player, a.kind === "move card" ? "card.moved" : "card.returned", a.card, a.from, a.to));
-      const did = reached.map((e) => words(e.initiator.playerName, e.name, e.payload.card.instanceId, e.payload.from, e.payload.to));
+      const words = (player: string, name: string, card: string, from: Point | undefined, to: Point | undefined, stack: [boolean, boolean]) =>
+        `${player}: ${name} ${card}${to ? ` from ${from!.x},${from!.y} to ${to.x},${to.y}` : ""}, ${stack.map((on) => (on ? "on the Stack" : "off it")).join(" then ")}`;
+      const should = accepted.map((a) => words(a.player, a.kind === "move card" ? "card.moved" : "card.returned", a.card, a.from, a.to, a.onTheStack));
+      const did = reached.map((e) => words(e.initiator.playerName, e.name, e.payload.card.instanceId, e.payload.from, e.payload.to, [(e.payload.from?.zone?.kind ?? e.payload.fromZone) === "stack", e.payload.to?.zone?.kind === "stack"]));
       return Array.from({ length: Math.max(should.length, did.length) }, (_, i) => i)
         .filter((i) => should[i] !== did[i])
         .map((i) => `event ${i}: the table accepted "${should[i] ?? "nothing"}", and the Spine got "${did[i] ?? "nothing"}"`);

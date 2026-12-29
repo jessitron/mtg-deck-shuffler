@@ -5,7 +5,7 @@ import {
   canGoBack,
   cardNamed,
   EMPTY_TABLE,
-  zoneAt,
+  isOverTheStack,
   type Action,
   type ArrivingCard,
   type Card,
@@ -222,7 +222,7 @@ export function startCanvasTable({ slug, spine, reports = log, newId = randomUUI
     departing.delete(key(once));
     if (outcome === "heard" || !card || table.cards.has(once.card)) return;
     const library = table.zones.find((z) => z.kind === "library" && z.seatId === card.owner);
-    happen({ kind: "return failed", card: { ...card, arrival: nextArrival(once.card), at: library ? aboveTheLibrary(library) : card.at } });
+    happen({ kind: "return failed", card: { ...card, arrival: nextArrival(once.card), at: library ? aboveTheLibrary(library) : card.at, onTheStack: false } });
   }
 
   function act(session: Session, message: Act) {
@@ -325,9 +325,9 @@ export function startCanvasTable({ slug, spine, reports = log, newId = randomUUI
       const seat = seats.get(card.owner);
       if (!seat || table.cards.has(card.instanceId)) return false;
       forgetDepartures(card.instanceId);
-      const onTheStack = [...table.cards.values()].filter((c) => c.owner === card.owner && zoneAt(table, c.at)?.kind === "stack").length;
-      const corner = stackCardPosition(seat.seatIndex, onTheStack);
-      happen({ kind: "card arrives", card: { ...card, arrival: nextArrival(card.instanceId), at: { x: corner.x + CARD_W / 2, y: corner.y + CARD_H / 2 } } });
+      const alreadyThere = [...table.cards.values()].filter((c) => c.owner === card.owner && isOverTheStack(table, c.at)).length;
+      const corner = stackCardPosition(seat.seatIndex, alreadyThere);
+      happen({ kind: "card arrives", card: { ...card, arrival: nextArrival(card.instanceId), at: { x: corner.x + CARD_W / 2, y: corner.y + CARD_H / 2 }, onTheStack: true } });
       return true;
     },
     cardTakenBack(instanceId) {

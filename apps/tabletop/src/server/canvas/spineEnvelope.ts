@@ -1,4 +1,4 @@
-import { changesZone, zoneAt, type Card, type PlayerAction, type Point, type Table, type Zone } from "../../shared/canvas/table.js";
+import { changesZone, landed, zoneOf, type Card, type PlayerAction, type Table, type Zone } from "../../shared/canvas/table.js";
 import type { Envelope } from "../contractValidation.js";
 
 export interface SeatedPlayer {
@@ -7,7 +7,7 @@ export interface SeatedPlayer {
 }
 
 const zoneInWords = (zone: Zone | null) => zone && { kind: zone.kind, ...(zone.seatId !== null ? { seat: zone.seatId } : {}) };
-const spot = (table: Table, at: Point) => ({ x: at.x, y: at.y, zone: zoneInWords(zoneAt(table, at)) });
+const spot = (table: Table, card: Card) => ({ x: card.at.x, y: card.at.y, zone: zoneInWords(zoneOf(table, card)) });
 
 const cardIdentity = (card: Card) => ({
   cardDefinitionId: card.cardDefinitionId,
@@ -27,16 +27,18 @@ export function spineEnvelope(action: PlayerAction, card: Card, table: Table, pl
     occurredIn: "tabletop",
     origin: "tabletop.canvas",
   };
-  const from = zoneAt(table, card.at);
+  const from = zoneOf(table, card);
   switch (action.kind) {
-    case "move card":
+    case "move card": {
+      const after = landed(table, card, action.to);
       return {
         ...envelope,
         name: "card.moved",
         schemaVersion: 1,
-        significance: changesZone(from, zoneAt(table, action.to)) ? "domain" : "physical",
-        payload: { card: cardIdentity(card), owner: card.owner, ...indexOf(card), from: spot(table, card.at), to: spot(table, action.to) },
+        significance: changesZone(from, zoneOf(table, after)) ? "domain" : "physical",
+        payload: { card: cardIdentity(card), owner: card.owner, ...indexOf(card), from: spot(table, card), to: spot(table, after) },
       };
+    }
     case "return card":
       return {
         ...envelope,
