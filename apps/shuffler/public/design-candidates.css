@@ -197,24 +197,29 @@
 
 .cursor-mock {
   position: relative;
-  width: 80px; /* room for the name, which hangs outside the arrow */
-  height: 42px;
+  width: 80px; /* room for the name, which hangs outside the hand */
+  height: 74px;
 }
 
 .cursor-mock svg {
-  display: block;
+  position: absolute;
+  left: 6px;
+  bottom: 0;
+  overflow: visible;
 }
 
 .cursor-mock path {
   fill: var(--deep-space);
   stroke: var(--light-pink);
-  stroke-width: 1.5;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 .cursor-mock__name {
   position: absolute;
-  left: 14px;
-  top: 18px;
+  left: 0;
+  bottom: 54px;
   box-sizing: content-box;
   max-width: 160px;
   padding: 2px 6px;

@@ -49,6 +49,16 @@ test("one player drags a card: it follows the pointer, and the other sees it lan
   await expect(zone(ann, "playmat", ANN)).toHaveAttribute("data-lit", "true");
   // Bo sees Ann's pointer go, and the card stay.
   await expect(bo.getByTestId("cursor")).toHaveText("Ann");
+  await expect(async () => {
+    const { tip, box } = await bo.getByTestId("cursor").locator("path").evaluate((path: SVGPathElement) => {
+      const { x, y } = path.getPointAtLength(0).matrixTransform(path.getScreenCTM()!);
+      const { left, right, top, bottom } = path.getBoundingClientRect();
+      return { tip: { x, y }, box: { left, right, top, bottom } };
+    });
+    expect(Math.hypot(tip.x - onTheMat.x, tip.y - onTheMat.y), "the fingertip is where Ann points").toBeLessThan(2);
+    expect(box.right - tip.x, "the hand reaches in from the left").toBeLessThan(tip.x - box.left);
+    expect(box.bottom - tip.y, "the hand reaches in from above").toBeLessThan(tip.y - box.top);
+  }).toPass({ timeout: 5_000 });
   await near(bo, id, start);
 
   await ann.mouse.up();
