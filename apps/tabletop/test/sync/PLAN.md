@@ -48,6 +48,8 @@ Tap, transform, turn face down, counter, note, image. Each one brings its action
 - **What tldraw's table does and the page doesn't:** life and commander tax, a commander that snaps
   home and leaves a ghost behind, selecting several cards, resizing and turning a card, editing a
   title, and the swirl swallowing a returned card.
+- **A card dropped on a library that doesn't take it** (another player's, say) stays on the table and
+  keeps its face. The two-faced-cards owner says entering a library turns a card front side up.
 
 ## Before the canvas goes live
 
@@ -56,6 +58,7 @@ Tap, transform, turn face down, counter, note, image. Each one brings its action
 - Decide what a player sees while the Spine is down: a returned card is off the table, and the
   Shuffler doesn't have it yet.
 - Check what each Spine subscriber does with an event name it doesn't know.
+- A reconnect's "ws connect" span says which tab it is. It has no `sync.client_id` today.
 - Run the load harness against the canvas. tldraw's baseline is in `FINDINGS.md`.
 
 ## A load run that lasts hours
