@@ -1,0 +1,94 @@
+import { afterEach, describe, expect, it } from "vitest";
+import type { ServerMessage } from "../../../src/shared/canvas/protocol";
+import { startSimulation, type Simulation } from "../simulation";
+import { aCanvasGame, startSimulatedCanvas, type Evil, type SimulatedCanvas } from "./simulatedCanvas";
+
+/** A tab that misses something reconnects once, says so loudly, and never stops the player. */
+let sim: Simulation;
+let table: SimulatedCanvas;
+
+async function aGame(evil?: Evil) {
+  sim = startSimulation({ seed: 1 });
+  table = startSimulatedCanvas(sim, { evil });
+  await aCanvasGame(table);
+}
+afterEach(() => {
+  table.end();
+  sim.end();
+});
+
+const bosTurn = () => table.faces.player.act("bo", { kind: "move card", card: "s1c0", path: [{ x: 10, y: 0 }] });
+const errors = () => table.reports("error").map((r) => r.message);
+
+describe("a tab that misses something", () => {
+  it("shows the whole table again after one reconnect, and the server logs one error", async () => {
+    await aGame();
+    table.network.setLatency("ann", 50);
+    bosTurn();
+    table.advance(32);
+    expect(table.network.dropFrame("ann", "server→client")).toBe(true);
+    bosTurn();
+    table.advance(500);
+
+    expect(table.quiesce()).toBe(true);
+    expect(table.divergence()).toEqual([]);
+    expect(table.gaps()).toEqual([expect.objectContaining({ retried: false, noticedBy: "happened" })]);
+    expect(table.reports("error")).toEqual([
+      {
+        message: expect.stringContaining("gap seen"),
+        level: "error",
+        attributes: expect.objectContaining({ error: true, "table.slug": "simulated-table", "seat.id": "seat-0", "player.name": "ann", "sync.dial": 2, "gap.retried": false, "gap.noticed_by": "happened" }),
+      },
+    ]);
+  });
+
+  it("notices within a ping when nothing else happens", async () => {
+    await aGame();
+    table.network.setLatency("ann", 50);
+    bosTurn();
+    table.advance(32);
+    table.network.dropFrame("ann", "server→client");
+    table.advance(7_000);
+    expect(table.gaps()).toEqual([expect.objectContaining({ retried: false, noticedBy: "pong" })]);
+    expect(table.divergence()).toEqual([]);
+  });
+
+  it("plays on when the retry doesn't help, with a second error and no third connection", async () => {
+    let skipping = false;
+    let anns: number[] = [1];
+    // Everything ann hears happen is numbered one ahead.
+    const skips: Evil = () => ({
+      outgoing(message, wire) {
+        if (wire.nth > 3 && !anns.includes(wire.nth)) anns.push(wire.nth);
+        const m = message as unknown as ServerMessage;
+        if (!skipping || !anns.includes(wire.nth) || m.type !== "happened") return message;
+        return { ...message, seq: m.seq + 1 };
+      },
+    });
+    await aGame(skips);
+    skipping = true;
+    bosTurn();
+    table.advance(200);
+    bosTurn();
+    table.advance(200);
+
+    expect(table.gaps().map((g) => g.retried)).toEqual([false, true]);
+    expect(errors()).toEqual([expect.stringContaining("gap seen"), expect.stringContaining("retry did not heal the gap")]);
+    expect(table.client("ann").isConnected()).toBe(true);
+    expect(table.faces.player.act("ann", { kind: "move card", card: "s0c0", path: [{ x: 7, y: 0 }] })).toBe("done");
+    table.advance(200);
+    expect(table.faces.server.table().cards.s0c0.x).toBe(table.faces.player.table("ann").cards.s0c0.x);
+    expect(table.canvas.activeSessionCount()).toBe(3);
+  });
+
+  it("sends its actions again when one is lost on the way", async () => {
+    await aGame();
+    table.network.setLatency("ann", 50);
+    const before = table.faces.server.table().cards.s0c0.x;
+    table.faces.player.act("ann", { kind: "move card", card: "s0c0", path: [{ x: 10, y: 0 }] });
+    table.network.dropFrame("ann", "client→server");
+    table.advance(9_000);
+    expect(table.quiesce()).toBe(true);
+    expect(table.faces.server.table().cards.s0c0.x).toBe(before + 10);
+  });
+});

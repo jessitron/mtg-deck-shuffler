@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import { fromWire, toWire } from "../../../src/shared/canvas/protocol";
+import { apply, type Table } from "../../../src/shared/canvas/table";
+import { checkGeneratedRuns } from "../generatedRuns";
+import { checkJoin, checkRefusal } from "./canvasJoin";
+import { canvasCommands, settleTheCanvas } from "./canvasCommands";
+import { aCanvasGame, startSimulatedCanvas, type Evil } from "./simulatedCanvas";
+
+/** Broken canvas servers, each a real one with something wrong. Every one must fail a check. */
+const RUNS = 400;
+
+async function failureOf(evil: Evil): Promise<string | undefined> {
+  try {
+    await checkGeneratedRuns({ label: "evil canvas", batching: "browser", commands: canvasCommands, runs: RUNS, startTable: (sim) => startSimulatedCanvas(sim, { evil }), setUp: aCanvasGame, settle: settleTheCanvas });
+    return undefined;
+  } catch (error) {
+    return String((error as Error).cause ?? error);
+  }
+}
+
+const everyThird = () => {
+  let n = 0;
+  return () => ++n % 3 === 0;
+};
+
+/** Says no to an action it could have done. */
+const dropsActionsSilently: Evil = () => {
+  const now = everyThird();
+  return {
+    incoming(message, wire) {
+      if (message.type !== "act" || !now()) return message;
+      wire.toClient({ type: "refused", n: message.n, reason: "" });
+      return null;
+    },
+  };
+};
+
+/** Applies an action to whatever arrival of the card is here now. */
+const ignoresTheArrival: Evil = () => {
+  const here = new Map<string, number>();
+  return {
+    outgoing(message) {
+      for (const card of message.table?.cards ?? []) here.set(card.instanceId, card.arrival);
+      if (message.action?.card?.arrival) here.set(message.action.card.instanceId, message.action.card.arrival);
+      return message;
+    },
+    incoming: (message) => (message.type === "act" ? { ...message, action: { ...message.action, arrival: here.get(message.action.card) ?? 1 } } : message),
+  };
+};
+
+/** Announces that it did something, and not what. */
+const keepsItsOwnActionsQuiet: Evil = () => ({
+  outgoing: (message) => (message.type === "happened" && !message.by ? { ...message, action: { kind: "seat joins", zones: [] } } : message),
+});
+
+/** Greets a returning tab with the first table anyone saw. */
+const greetsWithAStaleTable: Evil = () => {
+  let first: { table: unknown } | undefined;
+  return {
+    outgoing(message) {
+      if (message.type !== "welcome") return message;
+      first ??= message as never;
+      return { ...message, table: first!.table };
+    },
+  };
+};
+
+const keepsPresenceOfTheGone: Evil = () => ({ outgoing: (message) => (message.type === "gone" ? null : message) });
+
+/** After each move, shows the table from before it for a moment, then the right one again. */
+const flickers: Evil = () => {
+  const views = new Map<number, { seq: number; table: Table }>();
+  const cursors = new Map<number, Map<string, unknown>>();
+  return {
+    outgoing(message, wire) {
+      if (message.type === "welcome") {
+        views.set(wire.nth, { seq: message.seq, table: fromWire(message.table) });
+        cursors.set(wire.nth, new Map(message.cursors.map((c: { session: string }) => [c.session, c])));
+      }
+      if (message.type === "cursor") cursors.get(wire.nth)?.set(message.session, message);
+      if (message.type === "gone") cursors.get(wire.nth)?.delete(message.session);
+      const before = views.get(wire.nth);
+      if (message.type !== "happened" || !before) return message;
+      views.set(wire.nth, { seq: message.seq, table: apply(before.table, message.action) });
+      const show = ({ table }: { table: Table }) => {
+        const { seq } = views.get(wire.nth)!;
+        if (wire.isOpen()) wire.toClient({ type: "welcome", seq, table: toWire(table), yourLast: 0, cursors: [...cursors.get(wire.nth)!.values()] });
+      };
+      if (message.action.kind === "move card") {
+        setTimeout(() => show(before), 32);
+        setTimeout(() => show(views.get(wire.nth)!), 64);
+      }
+      return message;
+    },
+  };
+};
+
+/** Never tells a returning tab which of its actions are done. */
+const forgetsWhatItHasDone: Evil = () => ({ outgoing: (message) => (message.type === "welcome" ? { ...message, yourLast: 0 } : message) });
+
+const neverTellsTheSpine: Evil = () => ({ spine: () => ({ tell: (_envelope, answered) => answered({ kind: "heard" }) }) });
+
+const namesTheOwner: Evil = () => ({
+  spine: (real) => ({ tell: (envelope: any, answered) => real.tell({ ...envelope, initiator: { ...envelope.initiator, playerName: "ann" } }, answered) }),
+});
+
+/** Hears no for an answer, and tells the table yes. */
+const losesTheCardTheSpineRefused: Evil = () => ({
+  spine: (real) => ({ tell: (envelope, answered) => real.tell(envelope, (a) => answered(a.kind === "refused" ? { kind: "heard" } : a)) }),
+});
+
+describe("the harness catches a canvas that", () => {
+  it.each<[string, Evil, RegExp]>([
+    ["drops actions silently", dropsActionsSilently, /O2|O1/],
+    ["ignores which arrival of a card an action names", ignoresTheArrival, /O2|O1/],
+    ["keeps its own actions quiet", keepsItsOwnActionsQuiet, /O1/],
+    ["greets with a stale table", greetsWithAStaleTable, /O1/],
+    ["keeps presence of the gone", keepsPresenceOfTheGone, /presence/],
+    ["flickers", flickers, /flicker/],
+    ["forgets what it has done", forgetsWhatItHasDone, /quiesced|O1|O5/],
+    ["never tells the Spine", neverTellsTheSpine, /The Spine hears/],
+    ["tells the Spine the wrong player", namesTheOwner, /The Spine hears/],
+    ["loses a card the Spine refused to return", losesTheCardTheSpineRefused, /O2/],
+  ])("%s", async (what, evil, caughtBy) => {
+    const failure = await failureOf(evil);
+    if (process.env.SYNC_STATS) process.stderr.write(`[${what}] ${failure}\n`);
+    expect(failure).toMatch(caughtBy);
+  }, 300_000);
+
+  it("shows a joining tab an empty table first", async () => {
+    const emptyFirst: Evil = () => ({ outgoing: (m) => (m.type === "welcome" ? { ...m, table: { ...m.table, cards: [] } } : m) });
+    expect(await checkJoin(emptyFirst)).toEqual([expect.stringContaining("cy joins"), expect.stringContaining("bo reloads")]);
+  });
+
+  it("lets an out-of-date tab in", async () => {
+    const letsAnyoneIn: Evil = () => ({ incoming: (m) => (m.type === "hello" ? { ...m, protocol: 1 } : m) });
+    expect(await checkRefusal(letsAnyoneIn)).toEqual([expect.stringContaining("isn't told to reload"), expect.stringContaining("changed card s0c0")]);
+  });
+});
+
+describe("the canvas", () => {
+  it("shows a joining or reloading tab the server's table first", async () => expect(await checkJoin()).toEqual([]));
+  it("refuses an out-of-date tab, and the table is untouched", async () => expect(await checkRefusal()).toEqual([]));
+});

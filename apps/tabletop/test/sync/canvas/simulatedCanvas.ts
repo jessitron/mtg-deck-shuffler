@@ -152,10 +152,16 @@ export function startSimulatedCanvas(sim: Simulation, { frameLog, evil }: { fram
   });
   const model = startCanvasModel(canvas.table, (seat) => SEATED.find((n) => seatOf(n) === seat));
 
-  /** The table as someone sees it now. A refusal is news too: the player's own card goes back. */
+  /** The last thing that happened, as each player's tab has heard. A reload starts over, without the actions the server never heard. */
+  const heard = new Map<string, number>();
+  /** Someone else's action, a refusal (the player's own card goes back), or a welcome after something the tab hadn't heard of. */
   const isNews = (text: string, player: string) => {
     const m = JSON.parse(text);
-    return m.type === "welcome" || m.type === "refused" || (m.type === "happened" && m.by?.client !== players.get(player)?.clientId);
+    if (m.type === "refused") return true;
+    if (m.type !== "welcome" && m.type !== "happened") return false;
+    const before = heard.get(player) ?? -1;
+    heard.set(player, Math.max(before, m.seq));
+    return m.type === "welcome" ? m.seq > before : m.by?.client !== players.get(player)?.clientId;
   };
   const invariants = startSyncInvariants(now, isNews);
   const connect = tricks ? tamperWithTheWire(canvas.connect as never, tricks) : canvas.connect;
@@ -199,6 +205,7 @@ export function startSimulatedCanvas(sim: Simulation, { frameLog, evil }: { fram
   function join(name: string, as?: { seatId?: string }) {
     const me = { away: false, pointing: false, wrote: new Set(), as } as unknown as Player;
     players.set(name, me);
+    heard.delete(name);
     const seat = as ? as.seatId : seatOf(name);
     me.client = startCanvasClient({
       seatId: seat,
