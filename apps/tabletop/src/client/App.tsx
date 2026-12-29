@@ -1,6 +1,6 @@
 import React from "react";
 import { TablePage } from "./TablePage";
-import { CanvasPage } from "./canvas/CanvasPage";
+import { SharedTabletopPage } from "./sharedTabletop/SharedTabletopPage";
 
 export function App() {
   const path = window.location.pathname;
@@ -8,9 +8,9 @@ export function App() {
   if (tableMatch) {
     return <TablePage tableSlug={decodeURIComponent(tableMatch[1])} />;
   }
-  const canvasMatch = path.match(/^\/canvas\/([^/]+)$/);
-  if (canvasMatch) {
-    return <CanvasPage tableSlug={decodeURIComponent(canvasMatch[1])} />;
+  const sharedTabletopMatch = path.match(/^\/tt\/([^/]+)$/);
+  if (sharedTabletopMatch) {
+    return <SharedTabletopPage tableSlug={decodeURIComponent(sharedTabletopMatch[1])} />;
   }
   return null;
 }

@@ -13,7 +13,7 @@ export interface TableModel {
 
 /**
  * A table under simulation, whatever keeps it in sync: what generated play and the oracles need
- * of it. Each adapter brings one. tldraw's is `SimulatedTable`; the canvas's, `canvas/simulatedCanvas.ts`.
+ * of it. Each adapter brings one. tldraw's is `SimulatedTable`; the shared tabletop's, `sharedTabletop/simulatedSharedTabletop.ts`.
  */
 export interface HarnessTable {
   readonly seed: number;

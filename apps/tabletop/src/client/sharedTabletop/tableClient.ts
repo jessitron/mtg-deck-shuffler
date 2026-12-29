@@ -1,0 +1,245 @@
+import { apply, cardNamed, whatADropMeans, type CardOnce, type PlayerAction, type Point, type Table } from "../../shared/sharedTabletop/table.js";
+import { fromWire, PING_EVERY_MS, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ClientMessage, type Cursor, type Missed, type ServerMessage } from "../../shared/sharedTabletop/protocol.js";
+
+/** The port to the network: one call dials one connection. */
+export interface SharedTabletopNetwork {
+  dial(handlers: { opened(): void; received(text: string): void; closed(code?: number): void }): SharedTabletopConnection;
+}
+
+export interface SharedTabletopConnection {
+  send(text: string): void;
+  /** Hangs up. Nothing more comes from it. */
+  hangUp(): void;
+}
+
+export interface SharedTabletopClientOptions {
+  network: SharedTabletopNetwork;
+  /** From the table link's `?seat=`. Without one, this is a visitor, who watches. */
+  seatId?: string;
+  visitorName?: string;
+  newId?: () => string;
+  /** This tab missed something that happened. */
+  onGap?: (missed: Missed) => void;
+  /** Something its player sees has changed. */
+  onChange?: () => void;
+  /** The trace an action belongs to, if any. */
+  traceparent?: () => string | undefined;
+}
+
+export type DropOutcome = "done" | "not loaded" | "watching" | "nothing to act on";
+
+/** A tab's side of the table: what its player sees, and what they do. */
+export interface SharedTabletopClient {
+  /** The table as the player sees it: the server's, with this player's own waiting actions on top. Undefined until it loads. */
+  table(): Table | undefined;
+  cursors(): readonly Cursor[];
+  /** The player lets go of these cards, their centres landing at `to`, with the pointer here. */
+  drop(cards: readonly (CardOnce & { to: Point })[], pointer: Point): DropOutcome;
+  pointAt(at: Point): void;
+  /** The server has welcomed this connection. */
+  isConnected(): boolean;
+  /** The page is out of date, and the server won't have it. */
+  mustReload(): boolean;
+  /** Actions the server hasn't answered. */
+  waiting(): number;
+  close(): void;
+}
+
+interface Waiting {
+  readonly n: number;
+  readonly action: PlayerAction;
+  readonly traceparent?: string;
+  sentAt: number;
+}
+
+interface Dialed {
+  connection?: SharedTabletopConnection;
+  dialedAt: number;
+  welcomed: boolean;
+  heardAt: number;
+  pingedAt: number;
+}
+
+const ANSWER_WITHIN_MS = 5_000;
+const CHECK_EVERY_MS = 1_000;
+const REDIAL_MIN_MS = 500;
+const REDIAL_MAX_MS = 2_000;
+
+export function startSharedTabletopClient({ network, seatId, visitorName, newId = () => crypto.randomUUID(), onGap = () => {}, onChange = () => {}, traceparent = () => undefined }: SharedTabletopClientOptions): SharedTabletopClient {
+  const client = newId();
+  let confirmed: Table | undefined;
+  let shown: Table | undefined;
+  /** The last thing that happened, as this tab heard. */
+  let seq = 0;
+  let waiting: Waiting[] = [];
+  let lastN = 0;
+  let cursors = new Map<string, Cursor>();
+  let myCursor: Point | undefined;
+  let line: Dialed | undefined;
+  let dials = 0;
+  let redial: ReturnType<typeof setTimeout> | undefined;
+  let over = false;
+  let outOfDate = false;
+  /** The gap this tab reconnects for, told to the server until it welcomes the tab. */
+  let missed: Missed | undefined;
+  /** It has reconnected for a gap, and heard nothing in order since. */
+  let retrying = false;
+
+  function show() {
+    shown = confirmed && waiting.reduce<Table>((t, w) => apply(t, w.action), confirmed);
+    onChange();
+  }
+
+  const say = (message: ClientMessage) => line?.connection?.send(JSON.stringify(message));
+
+  function sendAct(w: Waiting) {
+    w.sentAt = Date.now();
+    say({ type: "act", n: w.n, action: w.action, traceparent: w.traceparent });
+  }
+
+  function dial() {
+    redial = undefined;
+    const mine: Dialed = { dialedAt: Date.now(), welcomed: false, heardAt: Date.now(), pingedAt: Date.now() };
+    line = mine;
+    dials++;
+    mine.connection = network.dial({
+      opened() {
+        if (line === mine) say({ type: "hello", protocol: PROTOCOL_VERSION, client, dial: dials, seatId, visitorName, missed, traceparent: traceparent() });
+      },
+      received(text) {
+        if (line !== mine) return;
+        mine.heardAt = Date.now();
+        hear(mine, JSON.parse(text) as ServerMessage);
+      },
+      closed(code) {
+        if (line !== mine) return;
+        line = undefined;
+        onChange();
+        if (code === RELOAD_CLOSE_CODE) {
+          outOfDate = true;
+          close();
+        } else dialSoon();
+      },
+    });
+  }
+
+  function dialSoon() {
+    if (over || redial) return;
+    redial = setTimeout(dial, REDIAL_MIN_MS + Math.random() * (REDIAL_MAX_MS - REDIAL_MIN_MS));
+  }
+
+  function hangUp() {
+    const { connection } = line ?? {};
+    line = undefined;
+    connection?.hangUp();
+    onChange();
+  }
+
+  function hear(from: Dialed, message: ServerMessage) {
+    if (message.type === "welcome") {
+      from.welcomed = true;
+      missed = undefined;
+      seq = message.seq;
+      confirmed = fromWire(message.table);
+      cursors = new Map(message.cursors.map((c) => [c.session, c]));
+      waiting = waiting.filter((w) => w.n > message.yourLast);
+      waiting.forEach(sendAct);
+      if (myCursor) say({ type: "cursor", at: myCursor });
+      return show();
+    }
+    if (!from.welcomed) return;
+    switch (message.type) {
+      case "happened": {
+        if (message.seq <= seq) return;
+        if (message.seq > seq + 1 && !carryOnAfterGap(message.seq, "happened")) return;
+        if (message.seq === seq + 1) retrying = false;
+        seq = message.seq;
+        confirmed = apply(confirmed!, message.action);
+        if (message.by?.client === client) waiting = waiting.filter((w) => w.n !== message.by!.n);
+        return show();
+      }
+      case "refused":
+        waiting = waiting.filter((w) => w.n !== message.n);
+        return show();
+      case "cursor":
+        cursors.set(message.session, { session: message.session, name: message.name, at: message.at });
+        return onChange();
+      case "gone":
+        cursors.delete(message.session);
+        return onChange();
+      case "pong":
+        if (message.seq <= seq) retrying = false;
+        else if (carryOnAfterGap(message.seq, "pong")) seq = message.seq;
+    }
+  }
+
+  /** The first gap gets a fresh connection, and with it the whole table. When that didn't help, true: report it, and play on. */
+  function carryOnAfterGap(got: number, noticedBy: Missed["noticedBy"]): boolean {
+    const gap: Missed = { expected: seq + 1, got, retried: retrying, noticedBy };
+    onGap(gap);
+    if (retrying) {
+      say({ type: "missed", missed: gap });
+      return true;
+    }
+    retrying = true;
+    missed = gap;
+    hangUp();
+    dial();
+    return false;
+  }
+
+  /** A quiet line is a dead one: nothing it was asked has been answered. */
+  function checkTheLine() {
+    if (!line) return;
+    const now = Date.now();
+    const unanswered = line.welcomed ? waiting.some((w) => now - w.sentAt >= ANSWER_WITHIN_MS) : now - line.dialedAt >= ANSWER_WITHIN_MS;
+    if (unanswered || now - line.heardAt >= PING_EVERY_MS + ANSWER_WITHIN_MS) {
+      hangUp();
+      return dialSoon();
+    }
+    if (line.welcomed && now - line.pingedAt >= PING_EVERY_MS) {
+      line.pingedAt = now;
+      say({ type: "ping" });
+    }
+  }
+
+  function close() {
+    over = true;
+    clearTimeout(redial);
+    clearInterval(checking);
+    hangUp();
+  }
+
+  const checking = setInterval(checkTheLine, CHECK_EVERY_MS);
+  dial();
+
+  return {
+    table: () => shown,
+    cursors: () => [...cursors.values()],
+    drop(cards, pointer) {
+      const table = shown;
+      if (!table) return "not loaded";
+      if (seatId === undefined) return "watching";
+      const dropped = cards.flatMap(({ to, ...once }) => {
+        const found = cardNamed(table, once);
+        return found ? [{ card: found, to }] : [];
+      });
+      if (dropped.length === 0) return "nothing to act on";
+      for (const action of whatADropMeans(table, dropped, pointer)) {
+        const mine: Waiting = { n: ++lastN, action, traceparent: traceparent(), sentAt: 0 };
+        waiting.push(mine);
+        if (line?.welcomed) sendAct(mine);
+      }
+      show();
+      return "done";
+    },
+    pointAt(at) {
+      myCursor = at;
+      if (line?.welcomed) say({ type: "cursor", at });
+    },
+    isConnected: () => !!line?.welcomed,
+    mustReload: () => outOfDate,
+    waiting: () => waiting.length,
+    close,
+  };
+}

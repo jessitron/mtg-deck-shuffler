@@ -8,7 +8,7 @@ Architecture, context boundaries and invariants are in [notes/fleet-domain-map.h
 ## The ships
 
 - [Shuffler](apps/shuffler/): your library and hand
-- [Tabletop](apps/tabletop/): the shared tldraw canvas where play happens
+- [Tabletop](apps/tabletop/): the shared tabletop where play happens
 - [Spine](services/spine/): tables, seats, the event log
 
 All three are deployed. Each has its own `README.md` and `SEAMAP.md`.

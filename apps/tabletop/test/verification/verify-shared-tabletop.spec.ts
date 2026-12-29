@@ -1,0 +1,167 @@
+import { test, expect, type Browser, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { cardPlayed, center, dragPointTo, joinSeat } from "./helpers";
+import { graveyardBounds, libraryBounds, playmatBounds, type Bounds } from "../../src/server/cardLayout";
+
+const SVG = (color: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="170" height="238"><rect width="170" height="238" fill="${color}"/></svg>`)}`;
+const FRONT = SVG("teal");
+const BACK = SVG("orange");
+const [ANN, BO] = ["ann-1", "bo-1"];
+
+let table: string;
+test.beforeEach(async ({ page, baseURL }, { title }) => {
+  table = `verify-shared-tabletop-${title.length}-${Date.now()}`;
+  await joinSeat(page, baseURL, table, ANN, "Ann", { sleeveColor: "#336699" });
+  await joinSeat(page, baseURL, table, BO, "Bo");
+});
+
+async function sitDown(browser: Browser, seatId?: string): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`/tt/${table}${seatId ? `?seat=${seatId}` : ""}`);
+  await expect(page.locator('[data-zone="stack"]')).toBeVisible();
+  return page;
+}
+async function play(page: Page, owner: string, payload: object = {}, name = "card.played") {
+  const instanceId = randomUUID();
+  const event = { ...cardPlayed(table, { cardName: "Delver", card: { cardDefinitionId: randomUUID(), instanceId }, owner, gameCardIndex: 3, frontImageUrl: FRONT, ...payload }), name };
+  expect((await page.request.post(`/test/tables/${table}/cards`, { data: { ...event, initiator: { seatId: owner, playerName: owner } } })).status()).toBe(201);
+  return instanceId;
+}
+const card = (page: Page, id: string) => page.locator(`[data-card="${id}"]`);
+const zone = (page: Page, kind: string, seat: string) => page.locator(`[data-zone="${kind}"][data-seat="${seat}"]`);
+const near = async (page: Page, id: string, spot: { x: number; y: number }) =>
+  expect(async () => {
+    const { x, y } = await center(card(page, id));
+    expect(Math.hypot(x - spot.x, y - spot.y)).toBeLessThan(2);
+  }).toPass({ timeout: 5_000 });
+
+test("one player drags a card: it follows the pointer, and the other sees it land", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN);
+  await expect(card(bo, id)).toBeVisible();
+  const start = await center(card(ann, id));
+  const onTheMat = await center(zone(ann, "playmat", ANN));
+
+  await ann.mouse.move(start.x, start.y);
+  await ann.mouse.down();
+  await ann.mouse.move(onTheMat.x, onTheMat.y, { steps: 5 });
+  await near(ann, id, onTheMat);
+  await expect(zone(ann, "playmat", ANN)).toHaveAttribute("data-lit", "true");
+  // Bo sees Ann's pointer go, and the card stay.
+  await expect(bo.getByTestId("cursor")).toHaveText("Ann");
+  await near(bo, id, start);
+
+  await ann.mouse.up();
+  await near(bo, id, onTheMat);
+  await near(ann, id, onTheMat);
+  await expect(zone(ann, "playmat", ANN)).not.toHaveAttribute("data-lit");
+});
+
+test("a card dropped on its owner's library goes back, for everyone", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN);
+  const start = await center(card(bo, id));
+  const library = await center(zone(bo, "library", ANN));
+  await bo.mouse.move(start.x, start.y);
+  await bo.mouse.down();
+  await bo.mouse.move(library.x, library.y, { steps: 5 });
+  await expect(bo.getByTestId("portal")).toBeVisible();
+  await bo.mouse.up();
+  await expect(card(bo, id)).toHaveCount(0);
+  await expect(card(ann, id)).toHaveCount(0);
+});
+
+test("a tab keeps its seat over a reload, out of the address, and a copied address only watches", async ({ browser }) => {
+  const ann = await sitDown(browser, ANN);
+  expect(ann.url()).not.toContain("seat");
+  await ann.reload();
+  const id = await play(ann, ANN);
+  await expect(card(ann, id)).toBeVisible();
+  await expect(ann.getByTestId("table-status")).toHaveCount(0);
+
+  const visitor = await sitDown(browser);
+  await expect(visitor.getByTestId("table-status")).toContainText("watching");
+  const start = await center(card(visitor, id));
+  await dragPointTo(visitor, start, { x: start.x + 200, y: start.y });
+  await near(visitor, id, start);
+
+  await dragPointTo(ann, start, { x: start.x + 90, y: start.y - 40 });
+  await near(visitor, id, { x: start.x + 90, y: start.y - 40 });
+});
+
+test("Escape and a click leave a card where it was", async ({ browser }) => {
+  const ann = await sitDown(browser, ANN);
+  const id = await play(ann, ANN);
+  const start = await center(card(ann, id));
+  await ann.mouse.move(start.x, start.y);
+  await ann.mouse.down();
+  await ann.mouse.move(start.x + 100, start.y, { steps: 3 });
+  await ann.keyboard.press("Escape");
+  await near(ann, id, start);
+  await ann.mouse.up();
+  await near(ann, id, start);
+  await ann.mouse.click(start.x + 2, start.y);
+  await near(ann, id, start);
+});
+
+test("a card taken back while it's held just goes, and the next one can be dragged", async ({ browser }) => {
+  const ann = await sitDown(browser, ANN);
+  const id = await play(ann, ANN);
+  const other = await play(ann, ANN);
+  const start = await center(card(ann, id));
+  await ann.mouse.move(start.x - 8, start.y);
+  await ann.mouse.down();
+  await ann.mouse.move(start.x - 200, start.y, { steps: 3 });
+  const returned = { ...cardPlayed(table), name: "card.returned", payload: { card: { cardDefinitionId: randomUUID(), instanceId: id }, gameCardIndex: 3, seat: ANN } };
+  await ann.request.post(`/test/tables/${table}/cards/remove`, { data: returned });
+  await expect(card(ann, id)).toHaveCount(0);
+  await ann.mouse.up();
+  const from = await center(card(ann, other));
+  await dragPointTo(ann, from, { x: from.x + 60, y: from.y });
+  await near(ann, other, { x: from.x + 60, y: from.y });
+});
+
+test("both players see the same side of a card, before and after a drag", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const backUp = await play(ann, BO, { face: "back", backImageUrl: BACK });
+  const faceDown = await play(ann, ANN, { face: "back", backImageUrl: BACK }, "card.played-face-down");
+  const looksRight = async () => {
+    for (const page of [ann, bo]) {
+      await expect(card(page, backUp).locator("img")).toHaveAttribute("src", BACK);
+      await expect(card(page, faceDown).locator("img")).toHaveCount(0);
+      await expect(card(page, faceDown).getByTestId("card-back")).toHaveCSS("background-color", "rgb(51, 102, 153)");
+    }
+  };
+  await looksRight();
+  for (const id of [backUp, faceDown]) {
+    const from = await center(card(ann, id));
+    await dragPointTo(ann, from, { x: from.x + 70, y: from.y });
+    await near(bo, id, { x: from.x + 70, y: from.y });
+  }
+  await looksRight();
+});
+
+test("the zones are where today's table has them, and the wheel zooms and pans", async ({ browser }) => {
+  const ann = await sitDown(browser, ANN);
+  const drawn = async (kind: string) => (await zone(ann, kind, ANN).boundingBox())!;
+  const looksLike = async (bounds: Bounds, box: Bounds | { width: number; height: number }) => expect((box as any).width / (box as any).height).toBeCloseTo(bounds.w / bounds.h, 1);
+  await looksLike(playmatBounds(0), await drawn("playmat"));
+  await looksLike(libraryBounds(0), await drawn("library"));
+  await looksLike(graveyardBounds(0), await drawn("graveyard"));
+
+  const before = await drawn("playmat");
+  await ann.mouse.move(640, 360);
+  await ann.keyboard.down("Control");
+  await ann.mouse.wheel(0, -25);
+  await ann.keyboard.up("Control");
+  await expect(async () => expect((await drawn("playmat")).width).toBeGreaterThan(before.width * 1.2)).toPass();
+  const zoomed = await drawn("playmat");
+  await ann.mouse.wheel(0, 50);
+  await expect(async () => expect((await drawn("playmat")).y).toBeCloseTo(zoomed.y - 50, 0)).toPass();
+});
+
+test("the tldraw page still serves its own copy of the same table", async ({ page }) => {
+  await page.goto(`/t/${table}?seat=${ANN}`);
+  await expect(page.locator(".tl-canvas")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("table")).toHaveCount(0);
+});

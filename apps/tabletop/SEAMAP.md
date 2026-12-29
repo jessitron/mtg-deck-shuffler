@@ -1,6 +1,6 @@
 # SEAMAP — Tabletop (ship)
 
-One ship in [the fleet](../../SEAMAP.md). The Tabletop is the shared canvas where play
+One ship in [the fleet](../../SEAMAP.md). The Tabletop is the shared tabletop where play
 happens — Mural's freedom with Magic's physics. How it fits with the other ships:
 the [fleet domain map](../../notes/fleet-domain-map.html).
 
@@ -11,14 +11,14 @@ event the Spine can hear.
 
 ## The Mountains
 
-1. **A canvas that speaks Magic** ← _active_ — replace tldraw (editor, shapes, and sync) with a
-   canvas whose actions are Magic's: play, move, tap, flip, counter, note. Each one is a physical
+1. **A shared tabletop that speaks Magic** ← _active_ — replace tldraw (editor, shapes, and sync) with a
+   shared tabletop whose actions are Magic's: play, move, tap, flip, counter, note. Each one is a physical
    event the Spine can hear, not a reconstruction from generic record changes. This gates the
    fleet's Spine Tells the Story. The sync harness (`test/sync/`) is how we'll know the new sync
-   is right. The domain model for the new canvas lives in [`domain/`](domain/index.html).
+   is right. The domain model for the shared tabletop lives in [`domain/`](domain/index.html).
 2. **The physics of Magic** — a card that taps, transforms, holds counters and notes; zones for
    Graveyard, Exile, and the Stack (geography, not rules); the player area drawn at shuffle-up.
-   All built on tldraw today (numbers in `DESIGN.md`); it carries over to the new canvas.
+   All built on tldraw today (numbers in `DESIGN.md`); it carries over to the shared tabletop.
    Persistence comes after Spine Tells the Story: a redeploy wipes the board.
 3. **The window on the game** — the collapsible narration/chat panel: the running
    interpretation, the interpreter's questions, players' answers and corrections.

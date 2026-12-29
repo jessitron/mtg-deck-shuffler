@@ -87,7 +87,7 @@ test.describe('Developer Mode', () => {
   test('a link to the new tabletop appears beside Go to Table, only in dev mode', async ({ page }) => {
     const gameId = await seedGame(page, undefined, { tableName: 'Dev Links', playerName: 'Jess' });
     const oldTabletopLink = page.locator('.go-to-table-button');
-    const newTabletopLink = page.locator('.go-to-canvas-button');
+    const newTabletopLink = page.locator('.go-to-shared-tabletop-button');
 
     await page.goto(`${BASE_URL}/game/${gameId}`);
     await expect(oldTabletopLink).toBeVisible();
@@ -100,7 +100,7 @@ test.describe('Developer Mode', () => {
 
     const oldHref = await oldTabletopLink.getAttribute('href');
     expect(oldHref).toContain('/t/');
-    await expect(newTabletopLink).toHaveAttribute('href', oldHref!.replace('/t/', '/canvas/'));
+    await expect(newTabletopLink).toHaveAttribute('href', oldHref!.replace('/t/', '/tt/'));
 
     const drawn = page.waitForResponse((response) => response.url().includes('/draw/'));
     await page.locator('button.draw-button').click();

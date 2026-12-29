@@ -1,8 +1,8 @@
 import { afterEach, expect, it } from "vitest";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { httpSpineGateway } from "../src/server/canvas/httpSpineGateway";
-import type { SpineAnswer } from "../src/server/canvas/spineOutbox";
+import { httpSpineGateway } from "../src/server/sharedTabletop/httpSpineGateway";
+import type { SpineAnswer } from "../src/server/sharedTabletop/spineOutbox";
 import type { Envelope } from "../src/server/contractValidation";
 
 let spine: http.Server | undefined;

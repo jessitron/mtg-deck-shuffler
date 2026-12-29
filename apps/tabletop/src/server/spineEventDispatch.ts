@@ -1,6 +1,6 @@
 import { context, propagation, ROOT_CONTEXT, trace, SpanKind, SpanStatusCode } from "@opentelemetry/api";
 import { applyCardArrival, applyCardDiscard } from "./cardArrival.js";
-import { canvasHears } from "./canvas/canvasTables.js";
+import { sharedTabletopHears } from "./sharedTabletop/sharedTabletops.js";
 import { applyCardRemoval } from "./cardRemoval.js";
 import { tableNameFromSlug } from "../shared/slugify.js";
 import { log } from "./log.js";
@@ -49,7 +49,7 @@ export function dispatchSpineEvent(tableName: string, event: unknown): Promise<v
       },
       async (span) => {
         try {
-          canvasHears(tableName, event);
+          sharedTabletopHears(tableName, event);
           if (CARD_ARRIVAL_EVENT_NAMES.has(event.name)) {
             const outcome = await applyCardArrival(tableName, event);
             span.setAttribute("arrival.outcome", outcome.status);

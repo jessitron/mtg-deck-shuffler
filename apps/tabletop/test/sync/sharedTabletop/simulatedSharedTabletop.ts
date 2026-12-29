@@ -1,0 +1,382 @@
+import { PRINTED } from "../../support/aCard";
+import type { Envelope } from "../../../src/server/contractValidation";
+import type { SpineGateway } from "../../../src/server/sharedTabletop/spineOutbox";
+import { startSharedTabletop, type SharedTabletop } from "../../../src/server/sharedTabletop/tableServer";
+import type { Reports } from "../../../src/server/sharedTabletop/reports";
+import { startSharedTabletopClient, type SharedTabletopClient } from "../../../src/client/sharedTabletop/tableClient";
+import { zoneOf, type ArrivingCard, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
+import type { Missed } from "../../../src/shared/sharedTabletop/protocol";
+import { CARD_H, CARD_W } from "../../../src/server/cardLayout";
+import { tamperWithTheWire, type Tampering } from "../evilServers";
+import type { HarnessTable } from "../harnessTable";
+import { startNetwork, type Connection, type Frame } from "../network";
+import { startRecordingSpine, type SpineMood } from "../recordingSpine";
+import { FRAME_MS } from "../simulatedTime";
+import type { Simulation } from "../simulation";
+import { startSyncInvariants } from "../syncInvariants";
+import { PLAYERS, SEATED } from "../tableCommands";
+import type { PlayerAction, PlayerOutcome, ServerAction, ServerOutcome, TableFaces } from "../tableFaces";
+import { commanderInstanceId, instanceId, seatId } from "../tableSetting";
+import { differingEntities, type TableState } from "../tableState";
+import { startSharedTabletopModel, type SharedTabletopModel } from "./sharedTabletopModel";
+
+/** The contracts want UUIDs; the harness says "s0c1". */
+const UUID = "00000000-0000-4000-8000-";
+export function uuidOf(name: string): string {
+  const [, seat, nth] = /^s(\d)(?:c(\d+)|cmd)$/.exec(name) ?? [];
+  if (seat === undefined) throw new Error(`no card is named ${name}`);
+  return `${UUID}${seat}${(nth ?? "999").padStart(11, "0")}`;
+}
+export function nameOf(uuid: string): string {
+  const seat = Number(uuid[UUID.length]);
+  const nth = Number(uuid.slice(UUID.length + 1));
+  return nth === 999 ? commanderInstanceId(seat) : instanceId(seat, nth);
+}
+
+export const zoneName = ({ kind, seatId }: Pick<Zone, "kind" | "seatId">) => (seatId === null ? kind : `${kind} of ${seatId}`);
+
+export function projectTable(table: Table): TableState {
+  return {
+    cards: Object.fromEntries(
+      [...table.cards.values()].map((c) => {
+        const zone = zoneOf(table, c);
+        return [
+          nameOf(c.instanceId),
+          { owner: c.owner, definition: c.cardDefinitionId, x: c.at.x - CARD_W / 2, y: c.at.y - CARD_H / 2, zone: zone && zoneName(zone), tapped: false, face: c.faceDown ? "down" : c.face, counters: [], notes: [] },
+        ];
+      })
+    ),
+    zones: Object.fromEntries(table.zones.map((z) => [zoneName(z), { x: z.x, y: z.y, w: z.w, h: z.h }])),
+    counters: {},
+    lifeCounters: {},
+    shapes: {},
+  };
+}
+
+export type SharedTabletopSpineMood = SpineMood | "refuses";
+
+/** What a broken shared tabletop server does wrong. Called once per table. */
+export type Evil = () => Tampering & { spine?(gateway: SpineGateway): SpineGateway };
+
+export interface SimulatedSharedTabletop extends HarnessTable {
+  readonly tabletop: SharedTabletop;
+  readonly model: SharedTabletopModel;
+  readonly spine: { mood: SharedTabletopSpineMood; latencyMs: number };
+  /** Every event that reached the Spine, once each, refused ones too. */
+  reachedTheSpine(): Array<Envelope<any>>;
+  client(name: string): SharedTabletopClient;
+  join(name: string, as?: { seatId?: string }): void;
+  /** What the server reported. */
+  reports(level: "error" | "warn" | "info"): Array<{ message: string; attributes: Record<string, unknown> }>;
+  /** The gaps players' tabs saw. */
+  gaps(): Missed[];
+}
+
+/** Steps with nothing in flight before Quiesce calls the table idle. */
+const QUIET_STEPS = 6;
+const QUIESCE_LIMIT_MS = 60_000;
+
+interface Player {
+  client: SharedTabletopClient;
+  clientId: string;
+  as?: { seatId?: string };
+  connection?: Connection;
+  /** The client's own handler, for a network that goes away. */
+  dropped?(): void;
+  away: boolean;
+  pointing: boolean;
+  wrote: Set<() => void>;
+  unwatch(): void;
+}
+
+const seatOf = (name: string) => {
+  const seat = (SEATED as readonly string[]).indexOf(name);
+  return seat < 0 ? undefined : seatId(seat);
+};
+
+export function arrivingCard(name: string): ArrivingCard {
+  const [, seat, nth] = /^s(\d)(?:c(\d+)|cmd)$/.exec(name)!;
+  return { instanceId: uuidOf(name), cardDefinitionId: uuidOf(name), cardSource: "scryfall", owner: seatId(Number(seat)), gameCardIndex: nth === undefined ? null : Number(nth), face: "front", faceDown: false, ...PRINTED };
+}
+
+export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }: { frameLog?: Frame[]; evil?: Evil } = {}): SimulatedSharedTabletop {
+  const notes: string[] = [];
+  const counts: Record<string, number> = {};
+  const reported: Array<{ level: string; message: string; attributes: Record<string, unknown> }> = [];
+  const gaps: Missed[] = [];
+  const players = new Map<string, Player>();
+  const now = () => `${sim.time.now() - sim.startedAt}ms`;
+  const note = (line: string) => void notes.push(`${now()} ${line}`);
+  const count = (what: string) => void (counts[what] = (counts[what] ?? 0) + 1);
+  let ids = 0;
+  const newId = () => `${UUID.replace("8000", "9000")}${String(++ids * 1000 + Math.floor(Math.random() * 1000)).padStart(12, "0")}`;
+
+  const report = (level: string) => (message: string, attributes: object = {}) => {
+    reported.push({ level, message, attributes: attributes as Record<string, unknown> });
+    count(`${level}: ${message}`);
+  };
+  const reports: Reports = { info: report("info"), warn: report("warn"), error: report("error") };
+
+  const spine: SimulatedSharedTabletop["spine"] = { mood: "listening", latencyMs: 0 };
+  const recording = startRecordingSpine();
+  const reached: Array<Envelope<any>> = [];
+  const gateway: SpineGateway = {
+    tell(envelope, answered) {
+      setTimeout(() => {
+        const { mood } = spine;
+        if (mood === "down") return answered({ kind: "unreachable", reason: "network_error" });
+        const isNew = !reached.some((e) => e.id === envelope.id);
+        if (isNew) reached.push(envelope);
+        if (mood === "refuses" && isNew) {
+          model.spineRefuses(reached.length - 1);
+          count("the Spine refuses");
+          return answered({ kind: "refused", status: 422, body: "no" });
+        }
+        const { status, body } = recording.receive(envelope, undefined);
+        if (mood === "answers get lost") return;
+        if (status >= 400) answered({ kind: "refused", status, body: JSON.stringify(body) });
+        else answered({ kind: "heard" });
+      }, spine.latencyMs);
+    },
+  };
+
+  const tricks = evil?.();
+  const tabletop = startSharedTabletop({
+    slug: "simulated-table",
+    spine: tricks?.spine?.(gateway) ?? gateway,
+    reports,
+    newId,
+    onSessionRemoved({ sessionId, numSessionsRemaining }) {
+      model.sessionEnded(sessionId);
+      invariants.sessionRemoved(sessionId, numSessionsRemaining);
+    },
+  });
+  const model = startSharedTabletopModel(tabletop.table, (seat) => SEATED.find((n) => seatOf(n) === seat));
+
+  /** The last thing that happened, as each player's tab has heard. A reload starts over, without the actions the server never heard. */
+  const heard = new Map<string, number>();
+  /** Someone else's action, a refusal (the player's own card goes back), or a welcome after something the tab hadn't heard of. */
+  const isNews = (text: string, player: string) => {
+    const m = JSON.parse(text);
+    if (m.type === "refused") return true;
+    if (m.type !== "welcome" && m.type !== "happened") return false;
+    const before = heard.get(player) ?? -1;
+    heard.set(player, Math.max(before, m.seq));
+    return m.type === "welcome" ? m.seq > before : m.by?.client !== players.get(player)?.clientId;
+  };
+  const invariants = startSyncInvariants(now, isNews);
+  const connect = tricks ? tamperWithTheWire(tabletop.connect as never, tricks) : tabletop.connect;
+  const network = startNetwork(
+    {
+      connect(socket) {
+        const id = connect(socket as never);
+        invariants.sessionConnected(id);
+        return id;
+      },
+    },
+    {
+      random: sim.choose,
+      now: () => sim.time.now(),
+      frameLog,
+      observer: {
+        serverReceived(c, text) {
+          model.observer.serverReceived?.(c, text);
+          invariants.observer.serverReceived?.(c, text);
+        },
+        clientReceived(c, text) {
+          model.observer.clientReceived?.(c, text);
+          invariants.observer.clientReceived?.(c, text);
+        },
+      },
+    }
+  );
+
+  let delivered = 0;
+  sim.time.afterEachStep(() => {
+    delivered += network.deliverDue();
+    invariants.observeTabs();
+  });
+
+  const player = (name: string) => {
+    const p = players.get(name);
+    if (!p) throw new Error(`no player ${name}`);
+    return p;
+  };
+
+  function join(name: string, as?: { seatId?: string }) {
+    const me = { away: false, pointing: false, wrote: new Set(), as } as unknown as Player;
+    players.set(name, me);
+    heard.delete(name);
+    const seat = as ? as.seatId : seatOf(name);
+    me.client = startSharedTabletopClient({
+      seatId: seat,
+      visitorName: seat === undefined ? name : undefined,
+      newId: () => (me.clientId = newId()),
+      onGap: (missed) => {
+        gaps.push(missed);
+        note(`${name}'s tab sees a gap: expected ${missed.expected}, got ${missed.got}${missed.retried ? ", after a retry" : ""}`);
+        count(missed.retried ? "gap after a retry" : "gap");
+      },
+      network: {
+        dial(handlers) {
+          if (me.away) {
+            const refused = setTimeout(() => handlers.closed(), 0);
+            return { send() {}, hangUp: () => clearTimeout(refused) };
+          }
+          const connection = network.dial(name, `${name}-tab`, handlers);
+          me.connection = connection;
+          me.dropped = () => handlers.closed();
+          return connection;
+        },
+      },
+    });
+    me.unwatch = invariants.watchTab(name, {
+      view() {
+        const table = me.client.table()!;
+        return { pieces: [table], table: () => projectTable(table) };
+      },
+      cursors: () => me.client.cursors().map((c) => c.name),
+      onUserWrite(wrote) {
+        me.wrote.add(wrote);
+        return () => me.wrote.delete(wrote);
+      },
+      showsNewsAtOnce: true,
+      connected: () => me.client.isConnected(),
+      reachable: () => !network.isPartitioned(name),
+      sessionId: () => network.sessionOf(me.connection?.id) ?? "",
+      loaded: () => me.client.table() !== undefined,
+      sharesCursor: () => me.pointing,
+    });
+  }
+
+  function playerActs(name: string, action: PlayerAction): PlayerOutcome {
+    const p = player(name);
+    if (action.kind === "move cursor") {
+      p.pointing = true;
+      p.client.pointAt(action.at);
+      return "done";
+    }
+    if (action.kind !== "move card" && action.kind !== "move card to zone") return "nothing to act on";
+    const table = p.client.table();
+    const card = table?.cards.get(uuidOf(action.card));
+    if (!table) return "not loaded";
+    if (!card) return "nothing to act on";
+    let to = card.at;
+    if (action.kind === "move card") for (const step of action.path) to = { x: to.x + step.x, y: to.y + step.y };
+    else {
+      const zone = table.zones.find((z) => zoneName(z) === action.zone);
+      if (!zone) return "nothing to act on";
+      to = { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 };
+    }
+    // The hand holds the card by its middle.
+    const outcome = p.client.drop([{ card: card.instanceId, arrival: card.arrival, to }], to);
+    if (outcome === "done") for (const wrote of p.wrote) wrote();
+    return outcome;
+  }
+
+  function serverActs(action: ServerAction): ServerOutcome {
+    if (action.kind === "card arrives") {
+      const card = arrivingCard(instanceId(action.seat, action.n));
+      if (tabletop.cardArrives(card) !== "landed") return "nothing to act on";
+      model.cardArrived(card.instanceId);
+    } else {
+      const wasHere = tabletop.cardTakenBack(uuidOf(action.card));
+      // The Shuffler has it now, even when a player's return got it off the table first.
+      model.cardTakenBack(uuidOf(action.card));
+      if (!wasHere) return "nothing to act on";
+    }
+    return "landed";
+  }
+
+  const faces: TableFaces = {
+    player: { act: playerActs, table: (name) => projectTable(player(name).client.table()!) },
+    server: { act: async (action) => serverActs(action), table: () => projectTable(tabletop.table()) },
+  };
+
+  const expectedOnline = (name: string) => !player(name).away && !player(name).client.mustReload() && !network.isPartitioned(name);
+
+  function quiesce(): boolean {
+    let quiet = 0;
+    for (let elapsed = 0; elapsed < QUIESCE_LIMIT_MS; elapsed += FRAME_MS) {
+      delivered = 0;
+      sim.time.advance(FRAME_MS);
+      const busy = [...players].some(([name, p]) => expectedOnline(name) && (!p.client.isConnected() || p.client.waiting() > 0));
+      const telling = tabletop.untold() > 0 && (spine.mood === "listening" || spine.mood === "refuses");
+      quiet = delivered === 0 && network.deliverable() === 0 && !busy && !telling ? quiet + 1 : 0;
+      if (quiet >= QUIET_STEPS) return true;
+    }
+    return false;
+  }
+
+  return {
+    seed: sim.seed,
+    tabletop,
+    faces,
+    network,
+    model,
+    invariants,
+    spine,
+    reachedTheSpine: () => [...reached],
+    client: (name) => player(name).client,
+    join,
+    reports: (level) => reported.filter((r) => r.level === level),
+    gaps: () => [...gaps],
+    note,
+    notes: () => [...notes],
+    count,
+    counts: () => ({ ...counts }),
+    clientKind: () => "shared-tabletop",
+    goAway(name, closeLateBy) {
+      const p = player(name);
+      p.away = true;
+      p.connection?.hangUp(closeLateBy);
+      p.dropped?.();
+    },
+    comeBack(name) {
+      player(name).away = false;
+    },
+    reload(name) {
+      const p = player(name);
+      p.unwatch();
+      p.client.close();
+      join(name, p.as);
+    },
+    advance: (ms) => sim.time.advance(ms),
+    quiesce,
+    divergence() {
+      const server = projectTable(tabletop.table());
+      return [...players].flatMap(([name, p]) => {
+        const shown = p.client.table();
+        if (!expectedOnline(name) || !p.client.isConnected() || !shown) return [];
+        const entities = differingEntities(server, projectTable(shown));
+        const onTop = (t: Table) => [...t.cards.keys()].join();
+        if (onTop(shown) !== onTop(tabletop.table())) entities.push("which card lies on top");
+        return entities.length ? [`${name} differs from the server on ${entities.join(", ")}`] : [];
+      });
+    },
+    crashed: () => [],
+    rejected: () => [...players].filter(([, p]) => p.client.mustReload()).map(([name]) => `${name}: reload the page`),
+    stranded: () => [...players].filter(([name, p]) => expectedOnline(name) && !p.client.isConnected()).map(([name]) => name),
+    logged: () => reported.filter((r) => r.level === "error").map((r) => r.message),
+    end() {
+      for (const p of players.values()) {
+        p.unwatch();
+        p.client.close();
+      }
+    },
+  };
+}
+
+/** Two seated players and a visitor, their first cards on the Stack, and a commander each. */
+export async function aSharedTabletopGame(table: SimulatedSharedTabletop) {
+  SEATED.forEach((playerName, seatIndex) => table.tabletop.seatJoins({ seatId: seatId(seatIndex), seatIndex, playerName }));
+  for (const n of PLAYERS) table.join(n);
+  table.quiesce();
+  for (let seat = 0; seat < SEATED.length; seat++) {
+    for (let n = 0; n < 2; n++) await table.faces.server.act({ kind: "card arrives", seat, n });
+    const commander = arrivingCard(commanderInstanceId(seat));
+    table.tabletop.cardArrives(commander);
+    table.model.cardArrived(commander.instanceId);
+  }
+  table.quiesce();
+}

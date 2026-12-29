@@ -3,7 +3,7 @@
 The design is in `DESIGN.md`, next to this file; what the harness has found is in `FINDINGS.md`.
 This file holds the steps. Delete each step's section once it's done; git keeps the story.
 
-We're replacing all of tldraw: editor, shapes, and sync. The new canvas speaks in the domain's
+We're replacing all of tldraw: editor, shapes, and sync. The shared tabletop speaks in the domain's
 actions (`../../domain/`), and each one reaches the Spine as an event. The harness judges the new
 sync by what sync is for, not by tldraw's protocol.
 
@@ -19,15 +19,15 @@ new protocol cheaply if they talk about objectives, not about tldraw. So:
 
 ## Where we are
 
-The canvas passes all eight sync objectives in `DESIGN.md`, and it has a page: `/canvas/<name>`
+The shared tabletop passes all eight sync objectives in `DESIGN.md`, and it has a page: `/tt/<name>`
 draws a table, and a player drags a card. `/t/<name>` serves tldraw, for the same table.
 
 ```mermaid
 flowchart TD
-  H["The harness"] --> S["The canvas syncs<br/>move a card, return a card"]
+  H["The harness"] --> S["The shared tabletop syncs<br/>move a card, return a card"]
   S --> D["A page draws it<br/>drag a card, everyone sees it land"]
   D --> V["The rest of the verbs, one at a time"]
-  V --> G["The canvas goes live"] --> R(["tldraw is gone"])
+  V --> G["The shared tabletop goes live"] --> R(["tldraw is gone"])
   H --> L["A load run that lasts hours"]
 
   HERE{{"📍 you are here"}} -.-> V
@@ -41,25 +41,25 @@ flowchart TD
 ## The rest of the verbs, one at a time
 
 Tap, transform, turn face down, counter, note, image. Each one brings its action to
-`src/shared/canvas/table.ts`, its event to `contracts/`, and its command to
-`canvas/canvasCommands.ts`.
+`src/shared/sharedTabletop/table.ts`, its event to `contracts/`, and its command to
+`sharedTabletop/sharedTabletopCommands.ts`.
 
-- **Visitors** can draw and paste images, once the canvas has those.
+- **Visitors** can draw and paste images, once the shared tabletop has those.
 - **What tldraw's table does and the page doesn't:** life and commander tax, a commander that snaps
   home and leaves a ghost behind, selecting several cards, resizing and turning a card, editing a
   title, and the swirl swallowing a returned card.
 - **A card dropped on a library that doesn't take it** (another player's, say) stays on the table and
   keeps its face. The two-faced-cards owner says entering a library turns a card front side up.
 
-## Before the canvas goes live
+## Before the shared tabletop goes live
 
 - A Honeycomb trigger fires when a tab or the server reports a gap.
-- The "Who is playing?" board counts the canvas's actions.
+- The "Who is playing?" board counts the shared tabletop's actions.
 - Decide what a player sees while the Spine is down: a returned card is off the table, and the
   Shuffler doesn't have it yet.
 - Check what each Spine subscriber does with an event name it doesn't know.
 - A reconnect's "ws connect" span says which tab it is. It has no `sync.client_id` today.
-- Run the load harness against the canvas. tldraw's baseline is in `FINDINGS.md`.
+- Run the load harness against the shared tabletop. tldraw's baseline is in `FINDINGS.md`.
 
 ## A load run that lasts hours
 

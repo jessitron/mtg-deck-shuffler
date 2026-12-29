@@ -2,7 +2,7 @@
 
 This README describes the current implementation, which is a working prototype.
 
-The shared canvas where play happens — Mural's freedom with Magic's physics. A synced
+The shared tabletop where play happens — Mural's freedom with Magic's physics. A synced
 [tldraw](https://tldraw.dev) board (watermark worn happily) where cards arrive from the
 Shuffler instead of the clipboard. See `SEAMAP.md` for where this ship is headed, and the
 [fleet domain map](../../notes/fleet-domain-map.html) for how it fits with the other ships.
@@ -33,10 +33,10 @@ Shuffler instead of the clipboard. See `SEAMAP.md` for where this ship is headed
   spectator-share link.
 - `/connect/:roomSlug` — the tldraw sync websocket (accepts `traceparent` on the
   connection URL — propagation belongs to the connection request only).
-- `/canvas/:tableName` — the same table on the canvas that will replace tldraw. The Shuffler's
-  game page links to it in dev mode (visit the Shuffler's `/dontdie`), or put `/canvas/` where a
+- `/tt/:tableName` — the same table on the shared tabletop that will replace tldraw. The Shuffler's
+  game page links to it in dev mode (visit the Shuffler's `/dontdie`), or put `/tt/` where a
   player's link says `/t/`, `?seat=` and all. Without a seat you watch. Its websocket is
-  `/canvas/:tableName/connect`. The two pages don't see each other's drags.
+  `/tt/:tableName/connect`. The two pages don't see each other's drags.
 - `/health` — liveness.
 
 `card.played` has no HTTP route — it only arrives over the Spine SSE subscription (see below).

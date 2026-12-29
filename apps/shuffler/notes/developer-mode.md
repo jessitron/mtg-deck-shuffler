@@ -17,7 +17,7 @@ to users** — you just have to know the URL. This note is for us (devs), not pl
 - The debug block in the game hamburger menu (`.menu-debug`: game id, state
   version, browser tab id, and the "State" button). Hidden by default.
 - On a game at a table, a "New Tabletop" link under "Go to Table". It opens the same
-  table and seat at the Tabletop's `/canvas/` route; "Go to Table" opens `/t/`.
+  table and seat at the Tabletop's `/tt/` route; "Go to Table" opens `/t/`.
 
 ## How it works
 

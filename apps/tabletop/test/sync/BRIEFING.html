@@ -35,7 +35,7 @@
     <section data-hrv="4" id="picture">
       <h2 data-hrv="5">1 · The big picture</h2>
       <p data-hrv="6">
-        We're replacing all of tldraw: editor, shapes, and sync. Sync is the hard part, so before we build the replacement we're building a <strong>test harness that judges any sync by what players see</strong>. We build it against tldraw first, because tldraw is the only sync we have. The new canvas plugs into the same harness.
+        We're replacing all of tldraw: editor, shapes, and sync. Sync is the hard part, so before we build the replacement we're building a <strong>test harness that judges any sync by what players see</strong>. We build it against tldraw first, because tldraw is the only sync we have. The shared tabletop plugs into the same harness.
       </p>
       <div data-hrv="7" class="picture">
         <div data-hrv="8" class="box">
@@ -57,20 +57,20 @@
     <section data-hrv="14" id="where">
       <h2 data-hrv="15">2 · Where we are</h2>
       <div data-hrv="16" class="steps">
-        <span data-hrv="206" class="step done">The harness</span><span data-hrv="207" class="arrow">→</span> <span data-hrv="208" class="step done">The canvas syncs: move, return</span><span data-hrv="209" class="arrow">→</span> <span data-hrv="375" class="step done">A page draws it: drag a card</span><span data-hrv="376" class="arrow">→</span> <span data-hrv="210" class="step here">📍 The rest of the verbs</span><span data-hrv="211" class="arrow">→</span> <span data-hrv="212" class="step">tldraw is gone</span>
+        <span data-hrv="206" class="step done">The harness</span><span data-hrv="207" class="arrow">→</span> <span data-hrv="208" class="step done">The shared tabletop syncs: move, return</span><span data-hrv="209" class="arrow">→</span> <span data-hrv="375" class="step done">A page draws it: drag a card</span><span data-hrv="376" class="arrow">→</span> <span data-hrv="210" class="step here">📍 The rest of the verbs</span><span data-hrv="211" class="arrow">→</span> <span data-hrv="212" class="step">tldraw is gone</span>
       </div>
     </section>
     <section data-hrv="34" id="objectives">
       <h2 data-hrv="35">3 · What sync has to do: the eight objectives</h2>
       <p data-hrv="36">
-        The harness checks all eight. Here's how tldraw and the new canvas score.
+        The harness checks all eight. Here's how tldraw and the shared tabletop score.
       </p>
       <table data-hrv="37">
         <thead>
           <tr data-hrv="38">
             <th data-hrv="39">Objective</th>
             <th data-hrv="40">tldraw today</th>
-            <th data-hrv="345">The new canvas</th>
+            <th data-hrv="345">The shared tabletop</th>
           </tr>
         </thead>
         <tbody>
@@ -131,7 +131,7 @@
         </tbody>
       </table>
       <p data-hrv="65">
-        The canvas holds these over thousands of generated games, with two actions. Each “fails” is a tldraw bug pinned by a test. Details: <a data-hrv="66" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>.
+        The shared tabletop holds these over thousands of generated games, with two actions. Each “fails” is a tldraw bug pinned by a test. Details: <a data-hrv="66" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>.
       </p>
     </section>
     <section data-hrv="67" id="found">
@@ -141,20 +141,20 @@
           <strong>Returning a card to its library is the buggiest thing we do.</strong> The tab, not the server, owns it, so a reload, a slow answer, or a lost one leaves an invisible card, tells the Spine twice, or deletes the card the next time it's played.
         </li>
         <li data-hrv="214">
-          <strong>The Tabletop doesn't know who is at the tab.</strong> So the Spine hears that Ann returned a card Bo dragged. On the new canvas, every action names its player.
+          <strong>The Tabletop doesn't know who is at the tab.</strong> So the Spine hears that Ann returned a card Bo dragged. On the shared tabletop, every action names its player.
         </li>
         <li data-hrv="215">
           <strong>tldraw loses an action set back around a disconnect.</strong> Ann taps a card and untaps it, her connection blips, and the card stays tapped, for everyone.
         </li>
         <li data-hrv="216">
-          <strong>The harness can fail.</strong> Ten broken tldraw servers and twelve broken canvases, all caught.
+          <strong>The harness can fail.</strong> Ten broken tldraw servers and twelve broken shared tabletops, all caught.
         </li>
         <li data-hrv="217">
           <strong>tldraw is fast enough.</strong> 60 tables and 240 players on a laptop: a move reaches the last player within 25 ms, 99 times in 100. That's the number to beat.
         </li>
       </ul>
       <p data-hrv="218">
-        <strong>To see it:</strong> run <code>./run</code> from the repo root, start a game at a table in the Shuffler, and change <code>/t/</code> to <code>/canvas/</code> in the “Go to Table” link, keeping the <code>?seat=</code>. Do it for a second player in another window, and drag. Players still get tldraw from the links.
+        <strong>To see it:</strong> run <code>./run</code> from the repo root, start a game at a table in the Shuffler, and change <code>/t/</code> to <code>/tt/</code> in the “Go to Table” link, keeping the <code>?seat=</code>. Do it for a second player in another window, and drag. Players still get tldraw from the links.
       </p>
       <p data-hrv="377">
         <strong>What it doesn't do yet:</strong> tap, transform, turn face down, counters, notes, life, commander tax, the commander's snap home and ghost, selecting several cards, resizing, editing titles, and the swirl swallowing a returned card.
@@ -164,21 +164,21 @@
     <section data-hrv="219" id="questions">
       <h2 data-hrv="220">5 · Seven for you to check</h2>
       <section data-hrv="379" class="q" id="pick">
-        <h3 data-hrv="380">Guess to check · How does a table pick its canvas?</h3>
+        <h3 data-hrv="380">Guess to check · How does a table pick its tabletop?</h3>
         <p data-hrv="381">
-          <strong>Background.</strong> Players get tldraw today, and the new canvas can only move and return cards, so both have to run for a while. Something has to say which one a table opens.
+          <strong>Background.</strong> Players get tldraw today, and the shared tabletop can only move and return cards, so both have to run for a while. Something has to say which one a table opens.
         </p>
         <p data-hrv="382">
-          <strong>The guess: the address.</strong> <code>/t/&lt;name&gt;</code> is tldraw and <code>/canvas/&lt;name&gt;</code> is the new one, for any table. The Shuffler's links go to tldraw. To try the new one, change <code>/t/</code> to <code>/canvas/</code> in a player's link. The server listens to the Spine once per table and hands each event to both.
+          <strong>The guess: the address.</strong> <code>/t/&lt;name&gt;</code> is tldraw and <code>/tt/&lt;name&gt;</code> is the new one, for any table. The Shuffler's links go to tldraw. To try the new one, change <code>/t/</code> to <code>/tt/</code> in a player's link. The server listens to the Spine once per table and hands each event to both.
         </p>
         <p data-hrv="383">
-          <strong>The case against.</strong> One table then has two copies. Seats and played cards reach both, but if Ann drags a card on the new canvas while Bo is on tldraw, Bo doesn't see it move. A card Ann returns to her library leaves both. So everyone at a table has to use the same page.
+          <strong>The case against.</strong> One table then has two copies. Seats and played cards reach both, but if Ann drags a card on the shared tabletop while Bo is on tldraw, Bo doesn't see it move. A card Ann returns to her library leaves both. So everyone at a table has to use the same page.
         </p>
         <p data-hrv="384">
-          <strong>The other way.</strong> The Spine says which canvas a table has when the table is made, and links go there. Then nobody can split a table, but the choice reaches into the Spine and the Shuffler, for something that ends when tldraw does.
+          <strong>The other way.</strong> The Spine says which tabletop a table has when the table is made, and links go there. Then nobody can split a table, but the choice reaches into the Spine and the Shuffler, for something that ends when tldraw does.
         </p>
         <p data-hrv="385">
-          <strong class="rec">Recommendation:</strong> keep the address until you want to play a real game on the new canvas. Then switch the Shuffler's links for every table at once.
+          <strong class="rec">Recommendation:</strong> keep the address until you want to play a real game on the shared tabletop. Then switch the Shuffler's links for every table at once.
         </p>
         <p data-hrv="386">
           <label><input data-hrv="387" checked type="radio" name="pick" value="address"> Keep the guess: the address</label> <label><input data-hrv="388" type="radio" name="pick" value="table"> The table chooses, in the Spine</label>
@@ -190,7 +190,7 @@
       <section data-hrv="391" class="q" id="drop">
         <h3 data-hrv="392">Question · Should others see the card move while it's dragged?</h3>
         <p data-hrv="393">
-          <strong>Background.</strong> On tldraw, everyone sees a dragged card slide. On the new canvas only the drop is an action. The others see your cursor cross the table with your name on it while the card stays put, and then the card jumps to where you let go. The Spine hears one <code>card.moved</code>.
+          <strong>Background.</strong> On tldraw, everyone sees a dragged card slide. On the shared tabletop only the drop is an action. The others see your cursor cross the table with your name on it while the card stays put, and then the card jumps to where you let go. The Spine hears one <code>card.moved</code>.
         </p>
         <p data-hrv="394">
           <strong>How it feels.</strong> I tried it with two browsers driven by a script, not with two people. For the one dragging, it feels the same as before. For the one watching, a short nudge is fine. A long drag reads as someone pointing at things, and then a card teleports. When a card comes off a pile, you can't tell which one they took until it lands.
@@ -280,7 +280,7 @@
           <strong>Background and grey cards:</strong> the page is tldraw's off-white. A face-down card with no sleeve and no card-back picture is plain dark grey.
         </p>
         <p data-hrv="441">
-          Cursors and messages are on the <a data-hrv="442" href="http://localhost:3344/design#canvas-cursors-status">/design page</a>, under “Tabletop canvas: cursors and status”, once <code>./run</code> is up.
+          Cursors and messages are on the <a data-hrv="442" href="http://localhost:3344/design#shared-tabletop-cursors-status">/design page</a>, under “Shared tabletop: cursors and status”, once <code>./run</code> is up.
         </p>
         <p data-hrv="443">
           <label><input data-hrv="444" checked type="radio" name="look" value="keep"> Keep it all</label> <label><input data-hrv="445" type="radio" name="look" value="sleeve"> Cursors in the sleeve colour</label> <label><input data-hrv="446" type="radio" name="look" value="other"> Something else (say what)</label>
