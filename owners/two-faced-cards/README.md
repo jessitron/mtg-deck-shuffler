@@ -5,8 +5,6 @@ kind: feature
 
 # Two-Faced Cards — a fleet-scoped feature owner
 
-What is true now and what must stay true. History: `git log -- owners/two-faced-cards/`.
-
 ## The Charge
 
 **A card has faces; face is state, not identity.** Identity is `cardDefinitionId` — the
@@ -23,7 +21,6 @@ never part of identity.
 - `face: "back"` is unreachable on a one-faced card. A one-faced card turned over is
   face-down.
 - A two-faced card can be played face down; the chosen `face` rides underneath.
-- A one-bit "which side is up" model was proposed and rejected. Don't re-derive it.
 
 **Vocabulary differs by ship — the asymmetry is the point:**
 
@@ -57,8 +54,8 @@ and can be commanders. Face rules are unchanged for them.
    a card. `owner` is a fact, not a permission.
 4. **`face` rides only events that reveal or choose a face.** `card.played`,
    `card.played-face-down`, `card.discarded` carry it. `card.returned`, `undo.*`, and
-   `seat.joined` commanders carry none (a card removed from play has no face
-   up). Ask that question for every new card event kind.
+   `seat.joined` commanders carry none (a card removed from play has no face up), nor does
+   `card.moved` (a move reveals nothing). Ask that question for every new card event kind.
 5. **Face-down is its own event kind, `card.played-face-down`**, not a flag on
    `card.played` (it is a different thing in the game). Duplicate schemas by design; don't
    merge them behind a discriminant.
@@ -115,8 +112,8 @@ div.flip-container-with-button
   when not scryfall (`cardSourceField()`); absent means scryfall.
 - Face-carrying payloads require `face`, `frontImageUrl`, `backImageUrl` (string or null),
   `cardName`, `owner`, `isCommander`.
-- `card.returned.v2` declares `"face": false` — a blacklist, so a sender copying
-  `card.played`'s shape fails validation. Use the same pattern for future removal schemas.
+- `card.returned.v2` and `card.moved.v1` declare `"face": false`, so a sender copying
+  `card.played`'s shape fails validation. Use the same pattern for every faceless card event.
 - Concealment is not in any payload field; it is the event kind.
 
 ### Tabletop (`apps/tabletop/`)
@@ -141,6 +138,10 @@ div.flip-container-with-button
   down/up" applies to any card. Menu mechanics belong to `owners/tabletop-shape-mechanics/`.
 - Dedup and removal look cards up by `props.instanceId`, never by
   `cardDefinitionId + face`. One MDFC transformed is still one instance.
+- tldraw's replacement (`src/shared/canvas/table.ts`, mounted nowhere) keeps `face` and
+  `faceDown` apart on `Card`, set on arrival. Before it serves players it needs image URLs
+  and sleeve on the card, Transform and Turn Face Down actions, and decision 7's resets.
+  A return the Spine refuses is no exit: the card comes back with the face it had.
 
 ## Watch points
 
@@ -152,8 +153,8 @@ div.flip-container-with-button
    face-carrying sender calls `cardFaceFields`, not a fresh copy of the gate.
 2. **New card display contexts** must handle `twoFaced`. Shuffler: `formatCardContainer()`.
    Tabletop: honor `face`, never assume front. The sync harness's `TableState`
-   (`apps/tabletop/test/sync/tableState.ts`) folds both axes into `face: front|back|down`;
-   split it before Transform or Turn Face Down joins the harness's actions.
+   (`apps/tabletop/test/sync/tableState.ts`; `canvas/simulatedCanvas.ts` fills it too) folds both
+   axes into `face: front|back|down`; split it before either gesture joins the harness's actions.
 3. **New prep surfaces** must pass `flipRequest: { page: "prep", prepId }`. `prepId` and
    `gameId` are independent sequences, and `validateStateVersion` accepts a missing
    version, so a prep id sent to a game flip route mutates an unrelated game.
