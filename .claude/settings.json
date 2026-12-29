@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(scripts/snapshot-linear.sh *)"
+      "Bash(scripts/snapshot-linear.sh *)",
+      "Bash(scripts/merge-worktree.sh *)"
     ]
   },
   "hooks": {},
