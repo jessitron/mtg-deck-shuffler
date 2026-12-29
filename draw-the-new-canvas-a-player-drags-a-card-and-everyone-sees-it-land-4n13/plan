@@ -40,3 +40,14 @@ Tap, flip, commander snap, commander ghosts, counters, life totals, editable tit
 - Server: `/canvas/x` serves the page; ws at /canvas/x/connect greets; /t and /connect as before.
 - Playwright `verify-canvas.spec.ts`: two browsers, one drags, the other sees it land; drop on its library returns it; reload keeps the seat and the address has none; a visitor can't drag; Escape; drop over the Stack; face-down and back-face pictures in both tabs; browser span's traceparent.
 - Harness: card fixtures gain the new fields; all still pass. Honeycomb `local`: one trace from drop to Spine.
+
+## Settled in review (these win over the text above)
+- Seat feed: one call in handleSeatJoined, before both dedupe returns, with tldraw's seatIndex for that seat (or the next one); skipped when the table is full. The canvas ignores a seat it already has, commanders included. An event id counts as applied only after it succeeds.
+- `cardArrives` tells "already here" from "no seat"; "no seat" is an error. A feed failure sets canvas.outcome=failed, error, exception.*, and logs an error. An event the contract refuses logs a warning.
+- Discards and commanders are not on the Stack. Order is delete-then-set, asserted across server and tabs.
+- Command zone glows only when the commander's centre lands there too. Swirl draws over the held card, along with the ring. Glow and held card recompute on wheel and on table changes.
+- Library pile and face-down cards are one component: sleeve, else card back, else grey.
+- Mixed pages show as an attribute on the canvas's "ws connect" span, not a log.
+- Now, not later: `canvas action` joins PLAY_SPAN_NAMES in scripts/is-anyone-playing.mjs; events the Spine hasn't heard are logged at shutdown; the domain map shows card.moved as sent.
+- sync.client_id is minted by the page. The first dial runs inside "table page opened".
+- Not here, and Jess hears so: resize and free rotation of cards.
