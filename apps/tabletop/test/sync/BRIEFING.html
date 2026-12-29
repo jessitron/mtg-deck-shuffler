@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="375" lang="en">
+<html data-hrv-next="449" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -57,7 +57,7 @@
     <section data-hrv="14" id="where">
       <h2 data-hrv="15">2 · Where we are</h2>
       <div data-hrv="16" class="steps">
-        <span data-hrv="206" class="step done">The harness</span><span data-hrv="207" class="arrow">→</span> <span data-hrv="208" class="step done">The canvas syncs: move, return</span><span data-hrv="209" class="arrow">→</span> <span class="step done">A page draws it: drag a card</span><span class="arrow">→</span> <span data-hrv="210" class="step here">📍 The rest of the verbs</span><span data-hrv="211" class="arrow">→</span> <span data-hrv="212" class="step">tldraw is gone</span>
+        <span data-hrv="206" class="step done">The harness</span><span data-hrv="207" class="arrow">→</span> <span data-hrv="208" class="step done">The canvas syncs: move, return</span><span data-hrv="209" class="arrow">→</span> <span data-hrv="375" class="step done">A page draws it: drag a card</span><span data-hrv="376" class="arrow">→</span> <span data-hrv="210" class="step here">📍 The rest of the verbs</span><span data-hrv="211" class="arrow">→</span> <span data-hrv="212" class="step">tldraw is gone</span>
       </div>
     </section>
     <section data-hrv="34" id="objectives">
@@ -154,139 +154,139 @@
         </li>
       </ul>
       <p data-hrv="218">
-        <strong>To see it:</strong> run <code>./run</code> from the repo root, start a game at a table in the Shuffler, and change <code>/t/</code> to <code>/canvas/</code> in the “Go to Table” link, keeping the <code>?seat=</code>. Do it for a second player in another window, and drag. Players still get tldraw from the links.</p>
-      <p>
-        <strong>What it doesn't do yet:</strong> tap, transform, turn face down, counters, notes, life, commander tax, the commander's snap home and ghost, selecting several cards, resizing, editing titles, and the swirl swallowing a returned card.</p>
-      <p>
-        <strong>Next:</strong> those verbs, one at a time.
+        <strong>To see it:</strong> run <code>./run</code> from the repo root, start a game at a table in the Shuffler, and change <code>/t/</code> to <code>/canvas/</code> in the “Go to Table” link, keeping the <code>?seat=</code>. Do it for a second player in another window, and drag. Players still get tldraw from the links.
       </p>
+      <p data-hrv="377">
+        <strong>What it doesn't do yet:</strong> tap, transform, turn face down, counters, notes, life, commander tax, the commander's snap home and ghost, selecting several cards, resizing, editing titles, and the swirl swallowing a returned card.
+      </p>
+      <p data-hrv="378"><strong>Next:</strong> those verbs, one at a time.</p>
     </section>
     <section data-hrv="219" id="questions">
       <h2 data-hrv="220">5 · Seven for you to check</h2>
-      <section class="q" id="pick">
-        <h3>Guess to check · How does a table pick its canvas?</h3>
-        <p>
+      <section data-hrv="379" class="q" id="pick">
+        <h3 data-hrv="380">Guess to check · How does a table pick its canvas?</h3>
+        <p data-hrv="381">
           <strong>Background.</strong> Players get tldraw today, and the new canvas can only move and return cards, so both have to run for a while. Something has to say which one a table opens.
         </p>
-        <p>
+        <p data-hrv="382">
           <strong>The guess: the address.</strong> <code>/t/&lt;name&gt;</code> is tldraw and <code>/canvas/&lt;name&gt;</code> is the new one, for any table. The Shuffler's links go to tldraw. To try the new one, change <code>/t/</code> to <code>/canvas/</code> in a player's link. The server listens to the Spine once per table and hands each event to both.
         </p>
-        <p>
+        <p data-hrv="383">
           <strong>The case against.</strong> One table then has two copies. Seats and played cards reach both, but if Ann drags a card on the new canvas while Bo is on tldraw, Bo doesn't see it move. A card Ann returns to her library leaves both. So everyone at a table has to use the same page.
         </p>
-        <p>
+        <p data-hrv="384">
           <strong>The other way.</strong> The Spine says which canvas a table has when the table is made, and links go there. Then nobody can split a table, but the choice reaches into the Spine and the Shuffler, for something that ends when tldraw does.
         </p>
-        <p>
+        <p data-hrv="385">
           <strong class="rec">Recommendation:</strong> keep the address until you want to play a real game on the new canvas. Then switch the Shuffler's links for every table at once.
         </p>
-        <p>
-          <label><input checked type="radio" name="pick" value="address"> Keep the guess: the address</label> <label><input type="radio" name="pick" value="table"> The table chooses, in the Spine</label>
+        <p data-hrv="386">
+          <label><input data-hrv="387" checked type="radio" name="pick" value="address"> Keep the guess: the address</label> <label><input data-hrv="388" type="radio" name="pick" value="table"> The table chooses, in the Spine</label>
         </p>
-        <p>
-          <textarea name="pick-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        <p data-hrv="389">
+          <textarea data-hrv="390" name="pick-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
-      <section class="q" id="drop">
-        <h3>Question · Should others see the card move while it's dragged?</h3>
-        <p>
+      <section data-hrv="391" class="q" id="drop">
+        <h3 data-hrv="392">Question · Should others see the card move while it's dragged?</h3>
+        <p data-hrv="393">
           <strong>Background.</strong> On tldraw, everyone sees a dragged card slide. On the new canvas only the drop is an action. The others see your cursor cross the table with your name on it while the card stays put, and then the card jumps to where you let go. The Spine hears one <code>card.moved</code>.
         </p>
-        <p>
+        <p data-hrv="394">
           <strong>How it feels.</strong> I tried it with two browsers driven by a script, not with two people. For the one dragging, it feels the same as before. For the one watching, a short nudge is fine. A long drag reads as someone pointing at things, and then a card teleports. When a card comes off a pile, you can't tell which one they took until it lands.
         </p>
-        <p>
+        <p data-hrv="395">
           <strong class="rec">Recommendation: show the drag, and keep the drop as the only action.</strong> The cursor message would also say “holding this card”, and the other tabs would draw the card under the cursor. The table doesn't change until the drop, the Spine hears the same one event, and a lost message costs nothing. It's small, because cursors already travel this way. It isn't built; I'd do it before the next verb.
         </p>
-        <p>
+        <p data-hrv="396">
           <strong>The other way.</strong> Leave it, and slide the card to its new place over a fifth of a second. That softens the jump, but you still can't see what's being dragged.
         </p>
-        <p>
-          <label><input checked type="radio" name="drop" value="show"> Show the held card under the cursor</label> <label><input type="radio" name="drop" value="slide"> Slide it when it lands</label> <label><input type="radio" name="drop" value="jump"> Leave it: the card jumps</label>
+        <p data-hrv="397">
+          <label><input data-hrv="398" checked type="radio" name="drop" value="show"> Show the held card under the cursor</label> <label><input data-hrv="399" type="radio" name="drop" value="slide"> Slide it when it lands</label> <label><input data-hrv="400" type="radio" name="drop" value="jump"> Leave it: the card jumps</label>
         </p>
-        <p>
-          <textarea name="drop-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        <p data-hrv="401">
+          <textarea data-hrv="402" name="drop-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
-      <section class="q" id="nudge">
-        <h3>Guess to check · What does a nudge within the Stack mean?</h3>
-        <p>
+      <section data-hrv="403" class="q" id="nudge">
+        <h3 data-hrv="404">Guess to check · What does a nudge within the Stack mean?</h3>
+        <p data-hrv="405">
           <strong>Background.</strong> You said the Stack is only a source: cards arrive there from hands, and nothing gets dropped there. So a card dragged from the battlefield over the Stack counts as battlefield, wherever it lies. That leaves a card that <em>is</em> on the Stack, dragged a little way and let go still inside it, say to see the one beneath.
         </p>
-        <p>
+        <p data-hrv="406">
           <strong>The guess.</strong> It stays on the Stack. The Spine hears <code>card.moved</code> from the Stack to the Stack, marked <code>physical</code>, not a game event. Once the card has left, dragging it back over the Stack doesn't put it back on.
         </p>
-        <p>
+        <p data-hrv="407">
           <strong>The other way.</strong> Any drag takes a card off the Stack. That's simpler to say, but tidying the Stack would tell the Spine that spells had resolved.
         </p>
-        <p>
-          <label><input checked type="radio" name="nudge" value="stays"> Keep the guess: it stays on the Stack</label> <label><input type="radio" name="nudge" value="leaves"> Any drag takes it off</label>
+        <p data-hrv="408">
+          <label><input data-hrv="409" checked type="radio" name="nudge" value="stays"> Keep the guess: it stays on the Stack</label> <label><input data-hrv="410" type="radio" name="nudge" value="leaves"> Any drag takes it off</label>
         </p>
-        <p>
-          <textarea name="nudge-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        <p data-hrv="411">
+          <textarea data-hrv="412" name="nudge-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
-      <section class="q" id="top">
-        <h3>Guess to check · Does a dropped card land on top?</h3>
-        <p>
+      <section data-hrv="413" class="q" id="top">
+        <h3 data-hrv="414">Guess to check · Does a dropped card land on top?</h3>
+        <p data-hrv="415">
           <strong>Background.</strong> When cards overlap, one is in front. tldraw keeps the order the cards arrived in, so a dropped card can slide underneath an older-looking pile. There you can reorder by hand, from a menu.
         </p>
-        <p>
+        <p data-hrv="416">
           <strong>The guess.</strong> The card you drop lies on top, as it would on a real table. Everyone sees the same order.
         </p>
-        <p>
+        <p data-hrv="417">
           <strong>What it costs.</strong> To tuck an aura under a creature, you put the aura down first, then move the creature over it. There's no “send to back”.
         </p>
-        <p>
-          <label><input checked type="radio" name="top" value="top"> Keep the guess: it lands on top</label> <label><input type="radio" name="top" value="arrival"> Keep the order they arrived in</label>
+        <p data-hrv="418">
+          <label><input data-hrv="419" checked type="radio" name="top" value="top"> Keep the guess: it lands on top</label> <label><input data-hrv="420" type="radio" name="top" value="arrival"> Keep the order they arrived in</label>
         </p>
-        <p>
-          <textarea name="top-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        <p data-hrv="421">
+          <textarea data-hrv="422" name="top-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
-      <section class="q" id="glow">
-        <h3>Guess to check · Which zone does a card land in, at an edge?</h3>
-        <p>
+      <section data-hrv="423" class="q" id="glow">
+        <h3 data-hrv="424">Guess to check · Which zone does a card land in, at an edge?</h3>
+        <p data-hrv="425">
           <strong>Background.</strong> While you drag, the zone that would take the card glows. A card is big, so your pointer can be in one zone while the middle of the card is in the next.
         </p>
-        <p>
+        <p data-hrv="426">
           <strong>The guess.</strong> Two rules, the same as on tldraw. The glow follows your pointer, and so does returning a card to its library. For every other zone, the Spine hears the zone under the middle of the card.
         </p>
-        <p>
+        <p data-hrv="427">
           <strong>The case against.</strong> Hold a card by its corner, let go at the edge of the graveyard, and the graveyard can glow while the Spine hears “battlefield”. Nobody would see that at the table; it shows only in the event log.
         </p>
-        <p>
+        <p data-hrv="428">
           <strong class="rec">Recommendation:</strong> make the glow follow the middle of the card for every zone but the library. I left it because it changes how today's table feels.
         </p>
-        <p>
-          <label><input checked type="radio" name="glow" value="middle"> Glow follows the middle of the card, except the library</label> <label><input type="radio" name="glow" value="asis"> Keep it as it is</label> <label><input type="radio" name="glow" value="pointer"> The pointer decides everything</label>
+        <p data-hrv="429">
+          <label><input data-hrv="430" checked type="radio" name="glow" value="middle"> Glow follows the middle of the card, except the library</label> <label><input data-hrv="431" type="radio" name="glow" value="asis"> Keep it as it is</label> <label><input data-hrv="432" type="radio" name="glow" value="pointer"> The pointer decides everything</label>
         </p>
-        <p>
-          <textarea name="glow-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        <p data-hrv="433">
+          <textarea data-hrv="434" name="glow-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
-      <section class="q" id="look">
-        <h3>Guess to check · The look of what's new</h3>
-        <p>
+      <section data-hrv="435" class="q" id="look">
+        <h3 data-hrv="436">Guess to check · The look of what's new</h3>
+        <p data-hrv="437">
           <strong>Background.</strong> Mats, zones, cards and titles copy today's table. tldraw's own cursors and messages are gone, so these needed a look:
         </p>
-        <p>
+        <p data-hrv="438">
           <strong>Cursors:</strong> a dark arrow with a pink outline and a dark name tag, the same for every player. The other choice is each player's sleeve colour, but sleeves can match each other or vanish against a mat.
         </p>
-        <p>
+        <p data-hrv="439">
           <strong>Messages:</strong> a dark box at the top of the page, for “Reconnecting…”, “You're watching. To play, open the table from the Shuffler.” and “The Tabletop has changed. Reload to keep playing.” “Joining…” sits in the middle.
         </p>
-        <p>
+        <p data-hrv="440">
           <strong>Background and grey cards:</strong> the page is tldraw's off-white. A face-down card with no sleeve and no card-back picture is plain dark grey.
         </p>
-        <p>
-          Cursors and messages are on the <a href="http://localhost:3344/design#canvas-cursors-status">/design page</a>, under “Tabletop canvas: cursors and status”, once <code>./run</code> is up.
+        <p data-hrv="441">
+          Cursors and messages are on the <a data-hrv="442" href="http://localhost:3344/design#canvas-cursors-status">/design page</a>, under “Tabletop canvas: cursors and status”, once <code>./run</code> is up.
         </p>
-        <p>
-          <label><input checked type="radio" name="look" value="keep"> Keep it all</label> <label><input type="radio" name="look" value="sleeve"> Cursors in the sleeve colour</label> <label><input type="radio" name="look" value="other"> Something else (say what)</label>
+        <p data-hrv="443">
+          <label><input data-hrv="444" checked type="radio" name="look" value="keep"> Keep it all</label> <label><input data-hrv="445" type="radio" name="look" value="sleeve"> Cursors in the sleeve colour</label> <label><input data-hrv="446" type="radio" name="look" value="other"> Something else (say what)</label>
         </p>
-        <p>
-          <textarea name="look-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        <p data-hrv="447">
+          <textarea data-hrv="448" name="look-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
       <section data-hrv="364" class="q" id="g3">
