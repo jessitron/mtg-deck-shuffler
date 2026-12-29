@@ -23,7 +23,8 @@ Honeycomb shows you why."
 2. **Never `span.addEvent` — except `span.recordException`**, the standard OTel way to
    record an exception. Whoever calls `recordException` also puts the
    exception on the span itself: `error: true`, `exception.type`, `exception.message`, and
-   status ERROR — the span event alone is a separate row a query on the span won't see. When there is no span to hang it on (startup, timers,
+   status ERROR — the span event alone is a separate row a query on the span won't see
+   (copy the four lines in `spineEventDispatch.ts`'s catch block or the Tabletop's `inSpan()`). When there is no span to hang it on (startup, timers,
    callbacks, background streams) or it can happen more than once, write a trace-participating
    log. A log lands on the trace as `meta.annotation_type = span_event`, so nothing is lost,
    and it still works when the span has already ended — where `addEvent` throws.
@@ -67,7 +68,7 @@ Honeycomb shows you why."
 |---|---|
 | Shuffler server | `apps/shuffler/src/tracing.ts` (NodeSDK, ESM `register(...hook.mjs)` + `node --import`; `fs` off; Express middleware spans off; `ignoreIncomingRequestHook` via `game-events-route-filter.ts`; `ParentBasedSampler` over `telemetry-sampler.ts`; `logRecordProcessors`; `installShutdownHandlers` from `shutdownHooks.ts`). Log: `src/log.ts`. Helpers in `src/tracing_util.ts`: `setCommonSpanAttributes` (`CommonAttributes`), `stampRouteParamsOnSpan`, `markCurrentSpanAsError`. All game-mutation routes go through `apply-game-command.ts`, which stamps errors and `table.name`/`player.name`. |
 | Shuffler browser | One bootstrap: `formatHtmlHead()` in `src/view/common/html-layout.ts` (EJS pages via `views/partials/head.ejs`). Vendored `public/hny.js` (auto-instruments fetch, XHR, document load, clicks). Service `mtg-deck-shuffler-web`. Manual span: `window.Hny.inSpanAsync(...)` (sets status ERROR + `recordException`; the caller stamps the three attributes, as in `src/view/debug/state-copy.ts`). |
-| Tabletop server | `apps/tabletop/src/server/tracing.ts` (same shape as the Shuffler: ESM hook, middleware spans off, own `telemetry-sampler.ts`, logs, shutdown hook). Log: `src/server/log.ts`. Manual spans in `seatJoined.ts`, `cardArrival.ts`, `server.ts` (`ws connect`), `spineEventDispatch.ts`. |
+| Tabletop server | `apps/tabletop/src/server/tracing.ts` (same shape as the Shuffler: ESM hook, middleware spans off, own `telemetry-sampler.ts`, logs, shutdown hook). Log: `src/server/log.ts`. Manual spans in `seatJoined.ts`, `cardArrival.ts`, `server.ts` (`ws connect`), `spineEventDispatch.ts`, `canvas/` (unmounted). |
 | Tabletop browser | `src/client/observability/index.ts` — the fleet's one wrapper: `initTracing()` (config from `/otel-config.json`; registers fetch/XHR instrumentation with `ignoreUrls` from `buildExportDestinationIgnoreUrls`), `inSpan()`, `setGlobalAttrs()`, `currentTraceparent()` (for the WebSocket URI only), `logError()`. Collector: `k8s/collector.yaml`; locally `otel-collector-local.yaml` or `ALLOW_BROWSER_DIRECT_HONEYCOMB=true`. Store-diff spans: `usePhysicsAnnouncements.ts`, `useCardArrivalSpans.ts`, `useReconnectSpans.ts`. |
 | Spine | `services/spine/config/telemetry.rb` (Rack + Net::HTTP instrumentation, inline `KeepItDownSampler`). `app.rb` mounts Rack middleware explicitly and stamps attributes via `current_span` / `mark_span_failed`. No logs pipeline (`OTEL_LOGS_EXPORTER: none`). Admin page vendors `public/hny.js`, service `mtg-spine-admin`. |
 | Dev tooling | `apps/shuffler/test/harness-telemetry/` — the verify suite traces itself to `mtg-fleet-verify` (own `BasicTracerProvider`, `RunAttributesSpanProcessor`, `NeverThrowingExporter`). The model for instrumenting a tool. |
@@ -85,7 +86,8 @@ invent): `table.name` (bare human name), `player.name`, `seat.id` (Spine-minted)
 `app.dev_mode`. Tabletop-only: `table.slug`; `tldraw.tab_id` (tldraw's per-tab id, on the
 browser's global attrs and the server's "ws connect" span: one filter finds both sides of a
 tab and its reconnects); `sync.session_id` (server-minted `session-N`, one per connection,
-unique per room per process, so query it with `table.slug`). Spine: `join.request_id` (the Shuffler sends its
+unique per room per process, so query it with `table.slug`); `sync.client_id` (canvas: one
+per page load, across its connections). Spine: `join.request_id` (the Shuffler sends its
 game id; the Spine doesn't say "game"). `game.id` is on the Shuffler browser resource only;
 the server spells it `http.route.param.gameId`.
 
@@ -171,7 +173,7 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
     `AbortSignal.timeout`; don't reuse the stream dispatcher. Every Shuffler→Spine failure is
     `exception.type: SpineGatewayError`, so filter on the span attributes (`spine_join.failed`,
     `spine_send.send_failed`) or log message. A new error-wrapping gateway should add a
-    bounded `*.failure_reason` (`timeout`/`non_2xx`/`network_error`) — none exists yet. The
+    bounded `*.failure_reason` (`timeout`/`non_2xx`/`network_error`), as `spineOutbox.ts` does. The
     Spine's `tabletop.send.result` is the model; a delivery failure never fails `/join`.
 16. **Long-lived streams: bounded timeouts plus a heartbeat, never disabled timeouts.** The
     Spine's `SseStream` sends `: heartbeat` on connect and every 15s; both Node subscribers use
@@ -201,10 +203,15 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
     new Rack service too). `SPINE_BASE_PATH` wraps every route in `r.on(prefix)`; if prod
     `http.route` looks doubled or missing, start there. Prod `HONEYCOMB_ENV_SLUG` in the
     configmap drives the admin page's trace links.
-23. **`recordException` sites stamp the span too**: `spineEventDispatch.ts`'s catch block and
-    `inSpan()` in the Tabletop's `observability/index.ts`. A new one copies their four lines
-    (`recordException`, the three attributes, status ERROR) — the event alone is invisible to
-    a query on the span.
+23. **The Tabletop's canvas server (`src/server/canvas/`) is mounted nowhere**, so Honeycomb
+    has none of its data; `test/canvasTelemetry.test.ts` checks its spans. What it needs before
+    it goes live: `apps/tabletop/test/sync/PLAN.md`, "Before the canvas goes live". Keep:
+    one "canvas action" span per act, parented by the act's own `traceparent` (one WebSocket
+    carries many traces), and no span for cursors or pings. A refusal is `action.outcome` +
+    `action.refused_because`, not an error. The outbox holds the act's context, so each
+    "tell the Spine" try, however late, joins the player's trace. Gaps, seen by the client,
+    are logged by the server (`gap.*`, `sync.client_id`, `sync.dial`): alert on `gap.retried`,
+    not on message text. Reports go through the injected `Reports`; pass `log` in production.
 24. **No ship stamps its build yet.** A new init path should put the short sha on its
     resource as `service.version` (the harness does). Until then, deploy markers are the only
     build signal.
