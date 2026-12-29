@@ -231,6 +231,9 @@ by starting a `:root` there.
 17. **Animations share `game.css`** — consult the animations owner too. Canvas tap motion
     is 0.5s ease-out, matching the Shuffler's card-motion tempo (flip is 0.8s); don't
     invent a third tempo.
+18. **`.dev-only` hides, it doesn't style**: dev-mode UI wears the ordinary component plus this
+    class. The rule is in `game.css` alone, so on other pages the element shows to everyone. Keep
+    its `body:not(.dev-mode)` form; a bare `.dev-only` loses to `.table-section .pushable-flat`.
 
 ## How tests observe it
 
