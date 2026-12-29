@@ -100,7 +100,7 @@ interface View {
 }
 
 /** `isNews`: whether a frame from the server tells a tab of someone else's action. Presence and an acknowledgment aren't news. */
-export function startSyncInvariants(describeTime: () => string, isNews: (text: string) => boolean): SyncInvariants {
+export function startSyncInvariants(describeTime: () => string, isNews: (text: string, player: string) => boolean): SyncInvariants {
   const found: string[] = [];
   const views = new Map<string, View>();
   const live = new Set<string>();
@@ -191,7 +191,7 @@ export function startSyncInvariants(describeTime: () => string, isNews: (text: s
         sessionPlayer.set(connection.sessionId, connection.client);
       },
       clientReceived(connection: Connection, text: string) {
-        if (isNews(text)) acted(connection.client, true);
+        if (isNews(text, connection.client)) acted(connection.client, true);
       },
     },
     watchTab(player, watched) {

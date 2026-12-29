@@ -7,10 +7,10 @@ import { tldrawSyncTable, type SyncTable, type SyncTableOptions } from "../../sr
  * proves nothing: every one of these must fail a check. One that passes names a check to write.
  */
 type Adapter = (options: SyncTableOptions) => SyncTable;
-type Message = { type: string; [k: string]: any };
+export type Message = { type: string; [k: string]: any };
 
 /** One connection, seen from between the client and the server. */
-interface Wire {
+export interface Wire {
   /** Which connection to this table, from 1. */
   readonly nth: number;
   toClient(message: Message): void;
@@ -18,7 +18,7 @@ interface Wire {
   isOpen(): boolean;
 }
 
-interface Tampering {
+export interface Tampering {
   /** What the server gets in place of a client's message; null for nothing. */
   incoming?(message: Message, wire: Wire): Message | null;
   /** What the client gets in place of a server's message; null for nothing. */
@@ -27,52 +27,57 @@ interface Tampering {
   beforeWrite?(): void;
 }
 
-/** Wraps an adapter. `tampering` is called once per table, so what it remembers is one run's. Messages must come unchunked. */
+/** Stands between a table and its sockets. Messages must come unchunked. */
+export function tamperWithTheWire(connect: (socket: WebSocketMinimal) => string, { incoming, outgoing }: Tampering): (socket: WebSocketMinimal) => string {
+  let connections = 0;
+  return (socket) => {
+    let hear: (event: any) => void = () => {};
+    const wire: Wire = {
+      nth: ++connections,
+      toClient: (m) => socket.send(JSON.stringify(m)),
+      toServer: (m) => hear({ data: JSON.stringify(m) }),
+      isOpen: () => socket.readyState === 1,
+    };
+    const wrapped = new Map<unknown, (event: any) => void>();
+    const between: WebSocketMinimal = {
+      get readyState() {
+        return socket.readyState;
+      },
+      close: (code, reason) => socket.close(code, reason),
+      send(text) {
+        const message = outgoing ? outgoing(JSON.parse(text), wire) : JSON.parse(text);
+        if (message) wire.toClient(message);
+      },
+      addEventListener(type, listener) {
+        const listen =
+          type !== "message" || !incoming
+            ? listener
+            : (event: any) => {
+                const message = incoming(JSON.parse(event.data), wire);
+                if (message) (listener as (event: any) => void)({ data: JSON.stringify(message) });
+              };
+        if (type === "message") hear = listener as (event: any) => void;
+        wrapped.set(listener, listen);
+        socket.addEventListener?.(type, listen);
+      },
+      removeEventListener(type, listener) {
+        socket.removeEventListener?.(type, wrapped.get(listener) ?? (listener as any));
+      },
+    };
+    return connect(between);
+  };
+}
+
+/** Wraps an adapter. `tampering` is called once per table, so what it remembers is one run's. */
 function tamperWith(adapter: Adapter, tampering: () => Tampering): Adapter {
   return (options) => {
     const table = adapter(options);
-    const { incoming, outgoing, beforeWrite } = tampering();
-    let connections = 0;
+    const tricks = tampering();
     return {
       ...table,
-      connect(socket) {
-        let hear: (event: any) => void = () => {};
-        const wire: Wire = {
-          nth: ++connections,
-          toClient: (m) => socket.send(JSON.stringify(m)),
-          toServer: (m) => hear({ data: JSON.stringify(m) }),
-          isOpen: () => socket.readyState === 1,
-        };
-        const wrapped = new Map<unknown, (event: any) => void>();
-        const between: WebSocketMinimal = {
-          get readyState() {
-            return socket.readyState;
-          },
-          close: (code, reason) => socket.close(code, reason),
-          send(text) {
-            const message = outgoing ? outgoing(JSON.parse(text), wire) : JSON.parse(text);
-            if (message) wire.toClient(message);
-          },
-          addEventListener(type, listener) {
-            const listen =
-              type !== "message" || !incoming
-                ? listener
-                : (event: any) => {
-                    const message = incoming(JSON.parse(event.data), wire);
-                    if (message) (listener as (event: any) => void)({ data: JSON.stringify(message) });
-                  };
-            if (type === "message") hear = listener as (event: any) => void;
-            wrapped.set(listener, listen);
-            socket.addEventListener?.(type, listen);
-          },
-          removeEventListener(type, listener) {
-            socket.removeEventListener?.(type, wrapped.get(listener) ?? (listener as any));
-          },
-        };
-        return table.connect(between);
-      },
+      connect: tamperWithTheWire(table.connect, tricks),
       write(transaction) {
-        beforeWrite?.();
+        tricks.beforeWrite?.();
         return table.write(transaction);
       },
     };

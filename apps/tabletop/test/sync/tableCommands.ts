@@ -191,14 +191,14 @@ export class Reload extends Step {
   toString() { return `${this.name} reloads the tab`; }
 }
 
-class Partition extends Step {
+export class Partition extends Step {
   constructor(readonly name: Name) { super(); }
   check(m: Readonly<TableSketch>) { return !m.partitioned.has(this.name); }
   act(m: TableSketch, t: HarnessTable) { m.partitioned.add(this.name); t.network.partition(this.name); }
   toString() { return `partition ${this.name}`; }
 }
 
-class Heal extends Step {
+export class Heal extends Step {
   check(m: Readonly<TableSketch>) { return m.partitioned.size > 0; }
   act(m: TableSketch, t: HarnessTable) { m.partitioned.clear(); t.network.heal(); }
   toString() { return "heal"; }

@@ -1,0 +1,145 @@
+import type { Action, Card, PlayerAction, Point, Table, Zone } from "./table.js";
+
+/**
+ * What a tab and the table server say to each other. The server numbers what happens (`seq`), so a
+ * tab can tell it missed something; a tab numbers its own actions (`n`), so the server applies each
+ * once however often it's sent. Every connection starts with the whole table, which is the one way
+ * to recover from anything.
+ */
+export const PROTOCOL_VERSION = 1;
+
+/** The server closes with this to say: this page is out of date, reload it. */
+export const RELOAD_CLOSE_CODE = 4001;
+
+/** A client that hears nothing is cut off after this long, so it pings. */
+export const PING_EVERY_MS = 5_000;
+
+/** A gap a tab saw in the server's numbers. */
+export interface Missed {
+  readonly expected: number;
+  readonly got: number;
+  /** It had already reconnected for a gap, and that didn't fix it. */
+  readonly retried: boolean;
+  readonly noticedBy: "happened" | "pong";
+}
+
+export interface Hello {
+  readonly type: "hello";
+  readonly protocol: number;
+  /** One page load. */
+  readonly client: string;
+  /** Counts this client's connections, so a late older one can't take over. */
+  readonly dial: number;
+  readonly seatId?: string;
+  readonly visitorName?: string;
+  /** Why it reconnected, if a gap. Sent until a welcome arrives. */
+  readonly missed?: Missed;
+  readonly traceparent?: string;
+}
+
+export interface Act {
+  readonly type: "act";
+  readonly n: number;
+  readonly action: PlayerAction;
+  readonly traceparent?: string;
+}
+
+export type ClientMessage =
+  | Hello
+  | Act
+  | { readonly type: "cursor"; readonly at: Point }
+  /** It reconnected once for a gap, sees another, and plays on. */
+  | { readonly type: "missed"; readonly missed: Missed }
+  | { readonly type: "ping" };
+
+export interface Cursor {
+  readonly session: string;
+  readonly name: string;
+  readonly at: Point;
+}
+
+export type ServerMessage =
+  | {
+      readonly type: "welcome";
+      readonly seq: number;
+      readonly table: TableOnTheWire;
+      /** The last of this client's actions the server has dealt with. */
+      readonly yourLast: number;
+      readonly cursors: readonly Cursor[];
+    }
+  /** Everyone hears this, the player who acted included: `by` is how they know it's theirs. */
+  | { readonly type: "happened"; readonly seq: number; readonly action: Action; readonly by?: { readonly client: string; readonly n: number } }
+  | { readonly type: "refused"; readonly n: number; readonly reason: string }
+  | ({ readonly type: "cursor" } & Cursor)
+  | { readonly type: "gone"; readonly session: string }
+  | { readonly type: "pong"; readonly seq: number };
+
+export interface TableOnTheWire {
+  readonly cards: readonly Card[];
+  readonly zones: readonly Zone[];
+}
+
+export const toWire = (table: Table): TableOnTheWire => ({ cards: [...table.cards.values()], zones: table.zones });
+export const fromWire = ({ cards, zones }: TableOnTheWire): Table => ({ cards: new Map(cards.map((c) => [c.instanceId, c])), zones });
+
+/** `out of date`: a hello in another version, of which only the gap report is read. */
+export type ParsedMessage = ClientMessage | { readonly type: "out of date"; readonly missed?: Missed } | { readonly type: "malformed" };
+
+const MALFORMED = { type: "malformed" } as const;
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+const isName = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 200;
+const optionalName = (v: unknown): string | undefined => (isName(v) ? v : undefined);
+
+function pointIn(v: unknown): Point | undefined {
+  return isRecord(v) && Number.isFinite(v.x) && Number.isFinite(v.y) ? { x: v.x as number, y: v.y as number } : undefined;
+}
+
+function missedIn(v: unknown): Missed | undefined {
+  if (!isRecord(v) || !isCount(v.expected) || !isCount(v.got)) return undefined;
+  return { expected: v.expected, got: v.got, retried: v.retried === true, noticedBy: v.noticedBy === "pong" ? "pong" : "happened" };
+}
+
+function actionIn(v: unknown): PlayerAction | undefined {
+  if (!isRecord(v) || !isName(v.card) || !isCount(v.arrival)) return undefined;
+  const once = { card: v.card, arrival: v.arrival };
+  if (v.kind === "return card") return { kind: "return card", ...once };
+  const to = pointIn(v.to);
+  return v.kind === "move card" && to ? { kind: "move card", ...once, to } : undefined;
+}
+
+/** Reads what a client sent, trusting none of it. */
+export function parseClientMessage(text: string): ParsedMessage {
+  let m: unknown;
+  try {
+    m = JSON.parse(text);
+  } catch {
+    return MALFORMED;
+  }
+  if (!isRecord(m)) return MALFORMED;
+  switch (m.type) {
+    case "hello": {
+      const missed = missedIn(m.missed);
+      if (m.protocol !== PROTOCOL_VERSION) return { type: "out of date", missed };
+      if (!isName(m.client) || !isCount(m.dial)) return MALFORMED;
+      return { type: "hello", protocol: PROTOCOL_VERSION, client: m.client, dial: m.dial, seatId: optionalName(m.seatId), visitorName: optionalName(m.visitorName), missed, traceparent: optionalName(m.traceparent) };
+    }
+    case "act": {
+      const action = actionIn(m.action);
+      return isCount(m.n) && action ? { type: "act", n: m.n, action, traceparent: optionalName(m.traceparent) } : MALFORMED;
+    }
+    case "cursor": {
+      const at = pointIn(m.at);
+      return at ? { type: "cursor", at } : MALFORMED;
+    }
+    case "missed": {
+      const missed = missedIn(m.missed);
+      return missed ? { type: "missed", missed } : MALFORMED;
+    }
+    case "ping":
+      return { type: "ping" };
+    default:
+      return MALFORMED;
+  }
+}

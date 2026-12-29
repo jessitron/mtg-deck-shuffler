@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jessitron/mtg-deck-shuffler/contracts/payloads/card.moved.v1.json",
+  "title": "card.moved payload, schemaVersion 1",
+  "description": "A player dropped a card somewhere else on the table. One event per drop: positions along the drag aren't told. Who moved it lives on the envelope's initiator; `owner` is whose card it is. The envelope's `significance` is a guess: `domain` when the card changed zones, `physical` when it didn't, and bare table counts as battlefield, like a playmat. A card can cross zones and mean nothing, or move within one and mean something, so `from` and `to` carry the zones for a reader to judge. A move reveals no face, so `face` is refused: a sender copying card.played's shape is the likely mistake. A card whose `to` is a library is still on the table; only card.returned means it went back.",
+  "type": "object",
+  "properties": {
+    "card": {
+      "type": "object",
+      "properties": {
+        "cardDefinitionId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The card definition: the exact printing. A UUID; for a Scryfall card it is the Scryfall id, for an Archidekt custom card a UUIDv5 of `archidekt-custom:<archidekt id>`."
+        },
+        "cardSource": {
+          "type": "string",
+          "enum": ["scryfall", "archidekt-custom"],
+          "description": "Where the card definition comes from. Absent means scryfall."
+        },
+        "instanceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Instance: this particular physical-ish card, the same value card.played carries."
+        }
+      },
+      "required": ["cardDefinitionId", "instanceId"],
+      "additionalProperties": true
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The seatId of the player this card belongs to. Any player can move any card."
+    },
+    "gameCardIndex": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The card's index in the Shuffler's initial decklist array. Omitted when the table doesn't know it, as for a commander."
+    },
+    "from": { "$ref": "#/$defs/spot" },
+    "to": { "$ref": "#/$defs/spot" },
+    "face": false
+  },
+  "required": ["card", "owner", "from", "to"],
+  "additionalProperties": true,
+  "$defs": {
+    "spot": {
+      "type": "object",
+      "description": "Where the card's centre is, in the table's own units, and the zone under it.",
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "zone": {
+          "description": "The zone under the card's centre, or null on bare table.",
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "stack, playmat, library, graveyard, exile, or command."
+                },
+                "seat": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The seatId of the player whose zone it is. Absent for the Stack, which is everyone's."
+                }
+              },
+              "required": ["kind"],
+              "additionalProperties": true
+            }
+          ]
+        }
+      },
+      "required": ["x", "y", "zone"],
+      "additionalProperties": true
+    }
+  }
+}

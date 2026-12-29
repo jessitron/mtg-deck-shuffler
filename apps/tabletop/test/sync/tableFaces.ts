@@ -30,8 +30,8 @@ export type PlayerAction =
 /** What the Tabletop server does on its own: a card arrives when its owner plays it, and goes back to its library. */
 export type ServerAction = { kind: "card arrives"; seat: number; n: number } | { kind: "card returns"; card: string };
 
-/** "not loaded": the tab has no table to act on yet. "crashed": the tab shows a crash screen. */
-export type PlayerOutcome = "done" | "nothing to act on" | "not loaded" | { crashed: string };
+/** "not loaded": the tab has no table to act on yet. "watching": a visitor with no seat can't. "crashed": the tab shows a crash screen. */
+export type PlayerOutcome = "done" | "watching" | "nothing to act on" | "not loaded" | { crashed: string };
 export type ServerOutcome = "landed" | "refused" | "nothing to act on";
 
 export interface PlayerFace {
