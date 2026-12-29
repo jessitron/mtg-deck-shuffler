@@ -94,6 +94,28 @@ flowchart LR
 
 Persistence waits until later: a restart forgets every table.
 
+## The canvas
+
+The replacement speaks actions, in `src/shared/canvas/` (the table and its actions, the wire),
+`src/server/canvas/` and `src/client/canvas/`.
+
+- **The server decides and numbers.** Each accepted action gets the next `seq` and goes to every
+  tab. A refused one goes back to its player with a reason.
+- **A tab shows its own actions at once,** replayed on top of the server's table until the server
+  answers. It numbers them and sends the unanswered ones again when it reconnects; the server does
+  each once.
+- **Each action names its card and which arrival of it,** so an action on a card that left and came
+  back is refused, not applied to the new one.
+- **The seat comes from the table link's `?seat=`.** The server checks the seat is at this table. A
+  visitor with no seat watches.
+- **The Spine hears from the server,** one event per accepted action, in order, sent again under the
+  same id until it answers. A returned card leaves the table at once. If the Spine refuses the
+  return for good, the card comes back above its library.
+- **Any reconnect gets the whole table.** A tab that sees a gap in `seq`, in an action or in the
+  answer to its ping, reconnects once. If the gap is still there, it says so and the player plays on.
+  Each gap is an error in Honeycomb, and so is a retry that didn't help.
+- **A reload loses what the server hadn't heard.** The tab holds its unanswered actions in memory.
+
 ## Do we need a full distributed system to test this?
 
 No. One server, N clients, one process. The distribution lives in the network between them,
@@ -197,6 +219,7 @@ one table:
 - Different latencies and seeds.
 - A `Disconnect` + `Reconnect` inserted anywhere (a late close, a new session or not).
 - A frame duplicated, either way.
+- A frame dropped, or two swapped. ws does neither, and tldraw survives neither; the canvas does.
 - Every card and image renamed by a bijection: the same table, renamed.
 
 Each card and image has one owner, and only its owner acts on it, so delivery order can't
@@ -249,7 +272,9 @@ require each one to fail with a shrunk trace:
 | Says yes and never tells the Spine           | The Spine hears         |
 | Lets an out-of-date client in                | Refusal                 |
 
-They're in `evilServers.ts`; the Spine one is in `spineHears.test.ts`.
+They're in `evilServers.ts`; the Spine one is in `spineHears.test.ts`. The canvas has a gallery of its
+own, `canvas/evilCanvases.test.ts`, because a wrapper that breaks tldraw's frames can't break the
+canvas's. It adds the wrong player told to the Spine, and a card lost when the Spine refuses it.
 
 This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.
 

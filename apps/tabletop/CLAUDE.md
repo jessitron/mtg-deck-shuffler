@@ -46,6 +46,9 @@ When two sources disagree, that's a question for Jess, not a call to make yourse
 Vite + React + tldraw synced canvas with an Express/ws sync server. `/t/:tableSlug` is a shared
 board.
 
+tldraw's replacement grows in `src/{shared,server,client}/canvas/`. It syncs, and nothing mounts it yet.
+`test/sync/DESIGN.md`, "The canvas", says how it works; `test/sync/PLAN.md` says what's next.
+
 See `README.md` for Modes and SCAFFOLDING and testing and observability callouts; `DESIGN.md` for layout numbers, before
 touching `src/server/cardLayout.ts` or `tableFurniture.ts`.
 

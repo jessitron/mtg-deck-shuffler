@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="345" lang="en">
+<html data-hrv-next="375" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -30,12 +30,12 @@
   <body data-hrv="1">
     <h1 data-hrv="2">Sync harness</h1>
     <p data-hrv="3" class="sub">
-      Briefing for Jess, 2026-12-28. Read top-down; one guess to check, at the bottom.
+      Briefing for Jess, 2026-12-28. Read top-down; three guesses to check, at the bottom.
     </p>
     <section data-hrv="4" id="picture">
       <h2 data-hrv="5">1 · The big picture</h2>
       <p data-hrv="6">
-        We're replacing all of tldraw: editor, shapes, and sync. Sync is the hard part, so before we build the replacement we're building a <strong>test harness that judges any sync by what players see</strong>. We build it against tldraw first, because tldraw is the only sync we have. When the new canvas exists, it plugs into the same harness.
+        We're replacing all of tldraw: editor, shapes, and sync. Sync is the hard part, so before we build the replacement we're building a <strong>test harness that judges any sync by what players see</strong>. We build it against tldraw first, because tldraw is the only sync we have. The new canvas plugs into the same harness.
       </p>
       <div data-hrv="7" class="picture">
         <div data-hrv="8" class="box">
@@ -57,17 +57,20 @@
     <section data-hrv="14" id="where">
       <h2 data-hrv="15">2 · Where we are</h2>
       <div data-hrv="16" class="steps">
-        <span data-hrv="206" class="step done">The harness</span><span data-hrv="207" class="arrow">→</span> <span data-hrv="208" class="step here">📍 First slice of the new canvas</span><span data-hrv="209" class="arrow">→</span> <span data-hrv="210" class="step">The rest of the verbs</span><span data-hrv="211" class="arrow">→</span> <span data-hrv="212" class="step">tldraw is gone</span>
+        <span data-hrv="206" class="step done">The harness</span><span data-hrv="207" class="arrow">→</span> <span data-hrv="208" class="step done">The canvas syncs: move, return</span><span data-hrv="209" class="arrow">→</span> <span data-hrv="210" class="step here">📍 Draw it, then the rest of the verbs</span><span data-hrv="211" class="arrow">→</span> <span data-hrv="212" class="step">tldraw is gone</span>
       </div>
     </section>
     <section data-hrv="34" id="objectives">
       <h2 data-hrv="35">3 · What sync has to do: the eight objectives</h2>
-      <p data-hrv="36">The harness checks all eight. Here's how tldraw scores.</p>
+      <p data-hrv="36">
+        The harness checks all eight. Here's how tldraw and the new canvas score.
+      </p>
       <table data-hrv="37">
         <thead>
           <tr data-hrv="38">
             <th data-hrv="39">Objective</th>
             <th data-hrv="40">tldraw today</th>
+            <th data-hrv="345">The new canvas</th>
           </tr>
         </thead>
         <tbody>
@@ -76,74 +79,86 @@
             <td data-hrv="43" class="pass">
               Passes: each connection gets its own session, so a reload loads the table
             </td>
+            <td data-hrv="346" class="pass">Passes</td>
           </tr>
           <tr data-hrv="44">
             <td data-hrv="45">2 · Everyone hears every action</td>
             <td data-hrv="46" class="pass">Passes: a reloaded tab hears only about its own moves</td>
+            <td data-hrv="347" class="pass">Passes, and it can tell when it missed one</td>
           </tr>
           <tr data-hrv="47">
             <td data-hrv="48">3 · One table, once the network is quiet</td>
             <td data-hrv="49" class="pass">
               Passes, apart from pinned bugs. Metamorphic relations agree
             </td>
+            <td data-hrv="348" class="pass">Passes, with nothing set aside</td>
           </tr>
           <tr data-hrv="50">
             <td data-hrv="51">4 · Disconnection heals</td>
             <td data-hrv="52" class="pass">
               Passes: a stale connection can end only its own session
             </td>
+            <td data-hrv="349" class="pass">
+              Passes: no action is lost, unless the player reloads first (guess 2, below)
+            </td>
           </tr>
           <tr data-hrv="53">
             <td data-hrv="54">5 · Presence (cursors come and go)</td>
             <td data-hrv="55" class="pass">Passes</td>
+            <td data-hrv="350" class="pass">Passes</td>
           </tr>
           <tr data-hrv="56">
             <td data-hrv="57">6 · The Spine hears every action, at least once</td>
             <td data-hrv="58" class="fail">
               Fails: it hears only of cards going back to a library, and names the library's owner, not the player who dragged
             </td>
+            <td data-hrv="351" class="pass">
+              Passes: every move and return, by the player who did it
+            </td>
           </tr>
           <tr data-hrv="59">
             <td data-hrv="60">7 · An out-of-date client is refused cleanly</td>
             <td data-hrv="61" class="pass">Passes: told to reload, and the table is untouched</td>
+            <td data-hrv="352" class="pass">Passes</td>
           </tr>
           <tr data-hrv="62">
             <td data-hrv="63">8 · No flicker</td>
             <td data-hrv="64" class="fail">
               Fails: a reconnect can drop a waiting move for a moment
             </td>
+            <td data-hrv="353" class="pass">Passes</td>
           </tr>
         </tbody>
       </table>
       <p data-hrv="65">
-        Each “fails” is a tldraw bug pinned by a test. Details: <a data-hrv="66" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>.
+        The canvas holds these over thousands of generated games, with two actions and nothing drawn. Each “fails” is a tldraw bug pinned by a test. Details: <a data-hrv="66" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>.
       </p>
     </section>
     <section data-hrv="67" id="found">
-      <h2 data-hrv="68">4 · What matters for the new canvas</h2>
+      <h2 data-hrv="68">4 · What tldraw taught us</h2>
       <ul data-hrv="182">
         <li data-hrv="213">
           <strong>Returning a card to its library is the buggiest thing we do.</strong> The tab, not the server, owns it, so a reload, a slow answer, or a lost one leaves an invisible card, tells the Spine twice, or deletes the card the next time it's played.
         </li>
         <li data-hrv="214">
-          <strong>The Tabletop doesn't know who is at the tab.</strong> So the Spine hears that Ann returned a card Bo dragged. The new canvas has to know.
+          <strong>The Tabletop doesn't know who is at the tab.</strong> So the Spine hears that Ann returned a card Bo dragged. On the new canvas, every action names its player.
         </li>
         <li data-hrv="215">
           <strong>tldraw loses an action set back around a disconnect.</strong> Ann taps a card and untaps it, her connection blips, and the card stays tapped, for everyone.
         </li>
         <li data-hrv="216">
-          <strong>The harness can fail.</strong> Ten broken servers, ten caught.
+          <strong>The harness can fail.</strong> Ten broken tldraw servers and twelve broken canvases, all caught.
         </li>
         <li data-hrv="217">
           <strong>tldraw is fast enough.</strong> 60 tables and 240 players on a laptop: a move reaches the last player within 25 ms, 99 times in 100. That's the number to beat.
         </li>
       </ul>
       <p data-hrv="218">
-        <strong>Next:</strong> sync first, no pixels. A table server and a client with two actions: move a card, and return a card to its library.
+        <strong>Next:</strong> draw the canvas, so you can drag a card. Nothing mounts it yet; players still get tldraw.
       </p>
     </section>
     <section data-hrv="219" id="questions">
-      <h2 data-hrv="220">5 · A guess for you to check</h2>
+      <h2 data-hrv="220">5 · Three guesses for you to check</h2>
       <section data-hrv="329" class="q" id="g1">
         <h3 data-hrv="330">Guess to check · Is bare table a zone?</h3>
         <p data-hrv="331">
@@ -175,6 +190,49 @@
         </p>
         <p data-hrv="343">
           <textarea data-hrv="344" name="g1-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section data-hrv="354" class="q" id="g2">
+        <h3 data-hrv="355">
+          Guess to check · Should a reload lose what the server never heard?
+        </h3>
+        <p data-hrv="356">
+          <strong>Background.</strong> When you move a card, your tab shows it at once and tells the server. If your connection is down, the tab holds the action and sends it when the connection returns. It holds it in memory, so if you reload the page first, the action is gone and the card is back where it was. Nobody else saw it move, and neither did the Spine. The harness found this.
+        </p>
+        <p data-hrv="357">
+          <strong>The guess.</strong> Let it go. You see the card back in its old place, and you move it again.
+        </p>
+        <p data-hrv="358">
+          <strong>The other way.</strong> The tab saves its waiting actions in the browser and sends them after the reload. Then a move you made before a long outage can land on a table that has moved on, and two tabs of one player could each send the other's.
+        </p>
+        <p data-hrv="359">
+          <label><input data-hrv="360" type="radio" name="g2" value="lose"> Keep the guess: a reload loses them</label> <label><input data-hrv="361" type="radio" name="g2" value="save"> Save them across a reload</label>
+        </p>
+        <p data-hrv="362">
+          <textarea data-hrv="363" name="g2-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section data-hrv="364" class="q" id="g3">
+        <h3 data-hrv="365">
+          Guess to check · Where does a card go when the Spine refuses its return?
+        </h3>
+        <p data-hrv="366">
+          <strong>Background.</strong> When you drop a card on its library, the server takes it off the table and tells the Spine, which tells the Shuffler to put it back in the deck. If the Spine is down, the server keeps trying, and the card stays off the table. But the Spine can also answer “no, never,” because it can't read the event or doesn't know the table. Then the card would be nowhere: not on the table, and not in the deck.
+        </p>
+        <p data-hrv="367">
+          <strong>The guess.</strong> The server puts the card back on the table, just above its library, and logs an error in Honeycomb. If the card has been played again since, or the Shuffler has it, the server leaves it alone.
+        </p>
+        <p data-hrv="368">
+          <strong>The other way.</strong> Leave it off the table and only log the error. That's simpler, and the player loses a card for the rest of the game.
+        </p>
+        <p data-hrv="369">
+          It should be rare: the server checks each event against the contract before it takes the card.
+        </p>
+        <p data-hrv="370">
+          <label><input data-hrv="371" type="radio" name="g3" value="back"> Keep the guess: put it back above the library</label> <label><input data-hrv="372" type="radio" name="g3" value="gone"> Leave it off the table</label>
+        </p>
+        <p data-hrv="373">
+          <textarea data-hrv="374" name="g3-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
     </section>

@@ -53,6 +53,28 @@ class EventContractTest < Minitest::Test
     end
   end
 
+  def card_moved(changes = {})
+    valid_envelope(
+      "name" => "card.moved", "schemaVersion" => 1,
+      "payload" => {
+        "card" => { "cardDefinitionId" => "11111111-1111-4111-8111-111111111111", "instanceId" => "22222222-2222-4222-8222-222222222222" },
+        "owner" => "seat-0000001",
+        "from" => { "x" => 1.5, "y" => -2, "zone" => { "kind" => "stack" } },
+        "to" => { "x" => 0, "y" => 0, "zone" => nil }
+      }.merge(changes)
+    )
+  end
+
+  def test_a_card_moved_to_no_zone_passes
+    Spine::EventContract.validate!(card_moved)
+  end
+
+  def test_a_card_moved_that_shows_a_face_or_forgets_its_zone_is_rejected
+    [{ "face" => "front" }, { "to" => { "x" => 0, "y" => 0 } }].each do |wrong|
+      assert_raises(Spine::EventContract::Violation) { Spine::EventContract.validate!(card_moved(wrong)) }
+    end
+  end
+
   def test_a_v1_seat_joined_is_rejected
     assert_raises(Spine::EventContract::UnknownEvent) do
       Spine::EventContract.validate!(valid_envelope("schemaVersion" => 1))

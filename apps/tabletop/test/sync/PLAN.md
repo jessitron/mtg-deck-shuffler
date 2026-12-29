@@ -20,69 +20,39 @@ new protocol cheaply if they talk about objectives, not about tldraw. So:
 ## Where we are
 
 The harness checks all eight sync objectives in `DESIGN.md`, catches every evil server in its
-gallery, and has a load baseline. It's ready to judge a replacement.
+gallery, and has a load baseline. The canvas passes it, sync only.
 
 ```mermaid
 flowchart TD
   H["The harness: simulation, oracles, fake Spine,<br/>evil servers, real sockets, load baseline ✓"] --> S
-  S["First slice: sync, no pixels<br/>move a card, return a card"] --> V
+  S["The canvas syncs, no pixels<br/>move a card, return a card ✓"] --> V
   V["Draw it, then the rest of the verbs,<br/>one at a time"] --> R(["tldraw is gone"])
   H --> L["A load run that lasts hours"]
 
-  HERE{{"📍 you are here"}} -.-> S
+  HERE{{"📍 you are here"}} -.-> V
 
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
-  class HERE,S here
-  class H done
+  class HERE,V here
+  class H,S done
 ```
 
-## First slice: sync, no pixels
+## Draw it, then the rest of the verbs
 
-A table server and a headless client that speak two actions: _move a card_ and _return a card to
-its library_. Cards arrive from the server. The simulation judges it; drawing follows as soon as
-it passes. Sync is the hard part, and _return a card_ exercises every objective, the Spine
-included.
+The canvas syncs two actions, _move a card_ and _return a card to its library_, and passes every
+oracle (`canvas/`). `DESIGN.md`, "The canvas", says how it works. Nothing mounts it: the server
+still serves tldraw.
 
-It plugs into the harness by supplying the two faces (`tableFaces.ts`: a player acts, the server
-acts), a projection to `TableState`, and an event to the Spine per accepted action.
-`DESIGN.md`, "What any replacement must bring", has the full list.
+Next, a player sees it: a page that draws the table from `CanvasClient`, drags a card, and turns a
+drop into `drop(cards, pointer)`. Then the verbs, one at a time: tap, flip, counter, note, image.
+Each one brings its action to `src/shared/canvas/table.ts`, its event to `contracts/`, and its
+command to `canvas/canvasCommands.ts`.
 
-**What the harness says the slice needs from day one,** because tldraw can't give it to us:
-
-- **Actions on the wire.** tldraw sends squashed record changes, and loses a player's action when
-  it's set back around a disconnect. A log of actions, each acknowledged by id, can't lose one
-  that way.
-- **Who is acting.** A Tabletop tab doesn't know which player is at it, so the Spine hears that
-  Ann returned a card Bo dragged. Every action has to name its player (yak
-  `cardreturned-names-the-player-who-dragged-the-card-60xm`).
-- **The server tells the Spine.** Today the tab asks the server to tell the Spine, waits, then
-  deletes the card itself. Most of the library bugs in `FINDINGS.md` live in that gap.
-
-**How a tab learns its player:** the Spine's table link ends in `?seat=<seatId>`. The client names
-that seat when it connects, and the server checks that the seat is at this table. When there's a
-browser, the tab remembers its seat across reloads and takes `?seat=` out of the address bar, so a
-copied address can't make one player act as another.
-
-**A visitor with no seat watches.** The server refuses their actions on cards. When the canvas has
-drawing and pasted images, visitors can do those.
-
-**A tab checks that it missed nothing.** The server numbers its actions. A tab that sees a gap
-reconnects once and gets the whole table. If that doesn't fix it, the player keeps playing. Every gap
-is an error in Honeycomb, and one the retry didn't fix is a second error.
-
-**The Spine hears one event when a card moves,** `card.moved`, with the spot and the zone before and
-after. `significance` says `domain` when the zone changed and `physical` when it didn't. That's a
-guess: a card can cross zones and mean nothing, or move within one and mean something. The zones on
-the event let a reader judge again. Bare table counts as battlefield, like a playmat: a move between
-the two is `physical` (a guess, in `BRIEFING.html` for Jess to check).
-
-**Where it is:** the harness is table-neutral. `harnessTable.ts` is what generated play and the oracles
-need of a table, and tldraw's `SimulatedTable` is one. Next: the contract, the canvas itself, then its
-adapter in `test/sync/canvas/`. The full plan is the yak's `plan` field.
-
-- **Expect:** it passes every oracle, including the ones tldraw fails.
-- **Learn:** whether the harness's seam holds for something that isn't tldraw.
+- **The tab remembers its seat** across reloads and takes `?seat=` out of the address bar, so a
+  copied address can't make one player act as another.
+- **Visitors** can draw and paste images, once the canvas has those.
+- **Learn:** whether dragging feels right when only the drop is an action. Other players see the
+  cursor move, and the card jump when it lands.
 
 ## Before the canvas goes live
 
@@ -95,6 +65,8 @@ adapter in `test/sync/canvas/`. The full plan is the yak's `plan` field.
 - Decide what a player sees while the Spine is down: a returned card is off the table, and the
   Shuffler doesn't have it yet.
 - Check what each Spine subscriber does with an event name it doesn't know.
+- `notes/fleet-domain-map.html` shows `card.moved` as planned; show it as sent.
+- Run the load harness against the canvas. tldraw's baseline is in `FINDINGS.md`.
 
 ## A load run that lasts hours
 
