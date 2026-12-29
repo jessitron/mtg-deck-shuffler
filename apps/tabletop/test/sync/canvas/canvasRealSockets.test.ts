@@ -69,17 +69,17 @@ it("a move and a return reach everyone, and the Spine; a dropped connection catc
   const ann = await sitDown(url, 0);
   const bo = await sitDown(url, 1);
   const clients = [ann.client, bo.client];
-  bo.client.drop([{ card, to: { x: 300, y: 40 } }], { x: 300, y: 40 });
+  bo.client.drop([{ card, arrival: 1, to: { x: 300, y: 40 } }], { x: 300, y: 40 });
   await everyoneSees(canvas, clients, { x: 300, y: 40 });
 
   bo.sockets[0].terminate();
   await vi.waitFor(() => expect(bo.client.isConnected()).toBe(false));
-  bo.client.drop([{ card, to: { x: 7, y: 8 } }], { x: 7, y: 8 });
+  bo.client.drop([{ card, arrival: 1, to: { x: 7, y: 8 } }], { x: 7, y: 8 });
   await everyoneSees(canvas, clients, { x: 7, y: 8 });
 
   const library = canvas.table().zones.find((z) => z.kind === "library" && z.seatId === seatId(0))!;
   const inIt = { x: library.x + 20, y: library.y + 20 };
-  ann.client.drop([{ card, to: inIt }], inIt);
+  ann.client.drop([{ card, arrival: 1, to: inIt }], inIt);
   await everyoneSees(canvas, clients, undefined);
   expect(heard.map((e) => `${e.initiator.playerName} ${e.name}`)).toEqual(["bo card.moved", "bo card.moved", "ann card.returned"]);
 }, 20_000);

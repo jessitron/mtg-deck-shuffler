@@ -1,4 +1,4 @@
-import { apply, whatADropMeans, type PlayerAction, type Point, type Table } from "../../shared/canvas/table.js";
+import { apply, cardNamed, whatADropMeans, type CardOnce, type PlayerAction, type Point, type Table } from "../../shared/canvas/table.js";
 import { fromWire, PING_EVERY_MS, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ClientMessage, type Cursor, type Missed, type ServerMessage } from "../../shared/canvas/protocol.js";
 
 /** The port to the network: one call dials one connection. */
@@ -20,6 +20,8 @@ export interface CanvasClientOptions {
   newId?: () => string;
   /** This tab missed something that happened. */
   onGap?: (missed: Missed) => void;
+  /** Something its player sees has changed. */
+  onChange?: () => void;
   /** The trace an action belongs to, if any. */
   traceparent?: () => string | undefined;
 }
@@ -32,7 +34,7 @@ export interface CanvasClient {
   table(): Table | undefined;
   cursors(): readonly Cursor[];
   /** The player lets go of these cards, their centres landing at `to`, with the pointer here. */
-  drop(cards: readonly { card: string; to: Point }[], pointer: Point): DropOutcome;
+  drop(cards: readonly (CardOnce & { to: Point })[], pointer: Point): DropOutcome;
   pointAt(at: Point): void;
   /** The server has welcomed this connection. */
   isConnected(): boolean;
@@ -63,7 +65,7 @@ const CHECK_EVERY_MS = 1_000;
 const REDIAL_MIN_MS = 500;
 const REDIAL_MAX_MS = 2_000;
 
-export function startCanvasClient({ network, seatId, visitorName, newId = () => crypto.randomUUID(), onGap = () => {}, traceparent = () => undefined }: CanvasClientOptions): CanvasClient {
+export function startCanvasClient({ network, seatId, visitorName, newId = () => crypto.randomUUID(), onGap = () => {}, onChange = () => {}, traceparent = () => undefined }: CanvasClientOptions): CanvasClient {
   const client = newId();
   let confirmed: Table | undefined;
   let shown: Table | undefined;
@@ -85,6 +87,7 @@ export function startCanvasClient({ network, seatId, visitorName, newId = () => 
 
   function show() {
     shown = confirmed && waiting.reduce<Table>((t, w) => apply(t, w.action), confirmed);
+    onChange();
   }
 
   const say = (message: ClientMessage) => line?.connection?.send(JSON.stringify(message));
@@ -111,6 +114,7 @@ export function startCanvasClient({ network, seatId, visitorName, newId = () => 
       closed(code) {
         if (line !== mine) return;
         line = undefined;
+        onChange();
         if (code === RELOAD_CLOSE_CODE) {
           outOfDate = true;
           close();
@@ -128,6 +132,7 @@ export function startCanvasClient({ network, seatId, visitorName, newId = () => 
     const { connection } = line ?? {};
     line = undefined;
     connection?.hangUp();
+    onChange();
   }
 
   function hear(from: Dialed, message: ServerMessage) {
@@ -157,9 +162,11 @@ export function startCanvasClient({ network, seatId, visitorName, newId = () => 
         waiting = waiting.filter((w) => w.n !== message.n);
         return show();
       case "cursor":
-        return void cursors.set(message.session, { session: message.session, name: message.name, at: message.at });
+        cursors.set(message.session, { session: message.session, name: message.name, at: message.at });
+        return onChange();
       case "gone":
-        return void cursors.delete(message.session);
+        cursors.delete(message.session);
+        return onChange();
       case "pong":
         if (message.seq <= seq) retrying = false;
         else if (carryOnAfterGap(message.seq, "pong")) seq = message.seq;
@@ -213,8 +220,8 @@ export function startCanvasClient({ network, seatId, visitorName, newId = () => 
       const table = shown;
       if (!table) return "not loaded";
       if (seatId === undefined) return "watching";
-      const dropped = cards.flatMap(({ card, to }) => {
-        const found = table.cards.get(card);
+      const dropped = cards.flatMap(({ to, ...once }) => {
+        const found = cardNamed(table, once);
         return found ? [{ card: found, to }] : [];
       });
       if (dropped.length === 0) return "nothing to act on";

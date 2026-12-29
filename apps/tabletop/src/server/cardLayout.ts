@@ -1,8 +1,8 @@
 
+import { CARD_H, CARD_W } from "../shared/cardSize.js";
 import { ZONE_LABEL_BAND } from "../shared/mtgZoneShape.js";
 
-export const CARD_W = 170;
-export const CARD_H = 238;
+export { CARD_H, CARD_W };
 
 /** Reused for: playmat↔column gap, every gap between zone boxes, minimum clearance between areas. */
 export const GAP = 20;

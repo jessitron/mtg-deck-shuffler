@@ -269,7 +269,7 @@ export function startSimulatedCanvas(sim: Simulation, { frameLog, evil }: { fram
       to = { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 };
     }
     // The hand holds the card by its middle.
-    const outcome = p.client.drop([{ card: card.instanceId, to }], to);
+    const outcome = p.client.drop([{ card: card.instanceId, arrival: card.arrival, to }], to);
     if (outcome === "done") for (const wrote of p.wrote) wrote();
     return outcome;
   }

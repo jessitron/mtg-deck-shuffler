@@ -1,0 +1,88 @@
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import type { Card, Point, Seat } from "../../shared/canvas/table";
+import { CARD_H, CARD_W } from "../../shared/cardSize";
+import { tableNameFromSlug } from "../../shared/slugify";
+import { CardPicture } from "./CardPicture";
+import { Cursors } from "./Cursors";
+import { litZone } from "./hold";
+import { rememberSeat } from "./rememberSeat";
+import { TableStatus, type Connection } from "./TableStatus";
+import type { CanvasClient } from "./tableClient";
+import { useCanvasClient } from "./useCanvasClient";
+import { CARD_ATTRIBUTE, useDrag } from "./useDrag";
+import { useView } from "./useView";
+import { LibraryPortal, placed, ZonePicture } from "./ZonePicture";
+
+const TABLE_COLOR = "hsl(210, 20%, 98%)"; // tldraw's canvas
+
+function connectionOf(client: CanvasClient | undefined): Connection {
+  if (client?.mustReload()) return "out of date";
+  if (!client?.table()) return "joining";
+  return client.isConnected() ? "here" : "reconnecting";
+}
+
+/** The shared table, without tldraw. */
+export function CanvasPage({ tableSlug }: { tableSlug: string }) {
+  const tableName = tableNameFromSlug(tableSlug);
+  useEffect(() => void (document.title = `${tableName} — The Tabletop`), [tableName]);
+
+  const [seatId] = useState(() => rememberSeat(tableSlug));
+  const client = useCanvasClient(tableSlug, seatId);
+  const table = client?.table();
+  const seats = useMemo(() => new Map(table?.seats.map((s) => [s.seatId, s])), [table?.seats]);
+  const seated = seatId !== undefined && seats.has(seatId);
+  const connection = connectionOf(client);
+
+  const canvas = useRef<HTMLDivElement>(null);
+  const view = useView(canvas);
+  const { dragged, handlers } = useDrag(client, table, view, seated && connection !== "out of date");
+  const lit = table && dragged ? litZone(table, dragged.card, dragged) : null;
+
+  const cards = table ? [...table.cards.values()] : [];
+  const onTop = cards.length + 1;
+  // In an order that never changes: a card comes to the front by z-index, so its element stays put.
+  const inPlace = cards.map((card, depth) => ({ card, depth: depth + 1 })).sort((a, b) => (a.card.instanceId < b.card.instanceId ? -1 : 1));
+
+  return (
+    <div
+      ref={canvas}
+      data-testid="table"
+      {...handlers}
+      style={{ position: "fixed", inset: 0, overflow: "hidden", background: TABLE_COLOR, touchAction: "none", userSelect: "none", cursor: dragged ? "grabbing" : undefined }}
+    >
+      <div style={{ position: "absolute", left: 0, top: 0, isolation: "isolate", transformOrigin: "0 0", transform: `scale(${view.scale}) translate(${-view.x}px, ${-view.y}px)` }}>
+        {table?.zones.map((zone) => (
+          <ZonePicture key={`${zone.kind} ${zone.seatId}`} zone={zone} seat={zone.seatId === null ? undefined : seats.get(zone.seatId)} lit={zone === lit} />
+        ))}
+        {table?.seats.map((seat) => <Title key={seat.seatId} seat={seat} />)}
+        {inPlace.map(({ card, depth }) => {
+          const held = dragged?.card.instanceId === card.instanceId;
+          return <CardOnTheTable key={card.instanceId} card={card} at={held ? dragged.to : card.at} depth={held ? onTop : depth} owner={seats.get(card.owner)} mayDrag={seated} />;
+        })}
+        {lit?.kind === "library" && <LibraryPortal zone={lit} zIndex={onTop + 1} />}
+      </div>
+      <Cursors cursors={client?.cursors() ?? []} view={view} />
+      <TableStatus connection={connection} watching={!seated} tableName={tableName} />
+    </div>
+  );
+}
+
+const CardOnTheTable = memo(function CardOnTheTable({ card, at, depth, owner, mayDrag }: { card: Card; at: Point; depth: number; owner: Seat | undefined; mayDrag: boolean }) {
+  return (
+    <div
+      {...{ [CARD_ATTRIBUTE]: card.instanceId }}
+      style={{ ...placed({ x: at.x - CARD_W / 2, y: at.y - CARD_H / 2, w: CARD_W, h: CARD_H }), zIndex: depth, cursor: mayDrag ? "grab" : undefined }}
+    >
+      <CardPicture card={card} sleeve={owner} w={CARD_W} />
+    </div>
+  );
+});
+
+const Title = ({ seat: { playerName, deckName, titleColor, titleArea } }: { seat: Seat }) => (
+  <div
+    data-testid="seat-title"
+    style={{ ...placed(titleArea), overflow: "hidden", whiteSpace: "nowrap", color: titleColor, fontFamily: "var(--font-chrome)", fontSize: 28, fontWeight: 400, lineHeight: `${titleArea.h}px` }}
+  >
+    {deckName ? `${playerName} 〜 ${deckName}` : playerName}
+  </div>
+);
