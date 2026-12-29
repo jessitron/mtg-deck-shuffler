@@ -57,8 +57,7 @@ and can be commanders. Face rules are unchanged for them.
    `seat.joined` commanders carry none (a card removed from play has no face up), nor does
    `card.moved` (a move reveals nothing). Ask that question for every new card event kind.
 5. **Face-down is its own event kind, `card.played-face-down`**, not a flag on
-   `card.played` (it is a different thing in the game). Duplicate schemas by design; don't
-   merge them behind a discriminant.
+   `card.played` (it is a different thing in the game). Keep the schemas separate.
 6. **Tabletop Transform is table-local.** The Shuffler keeps its own `currentFace`; no
    inbound `card.transformed` toward the Shuffler. Divergence accepted.
 7. **Leaving the table resets both axes** to `face: front, faceDown: false`. On the
