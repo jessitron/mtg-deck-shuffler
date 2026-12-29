@@ -33,7 +33,8 @@ Shuffler instead of the clipboard. See `SEAMAP.md` for where this ship is headed
   spectator-share link.
 - `/connect/:roomSlug` — the tldraw sync websocket (accepts `traceparent` on the
   connection URL — propagation belongs to the connection request only).
-- `/canvas/:tableName` — the same table on the canvas that will replace tldraw. Put `/canvas/` where a
+- `/canvas/:tableName` — the same table on the canvas that will replace tldraw. The Shuffler's
+  game page links to it in dev mode (visit the Shuffler's `/dontdie`), or put `/canvas/` where a
   player's link says `/t/`, `?seat=` and all. Without a seat you watch. Its websocket is
   `/canvas/:tableName/connect`. The two pages don't see each other's drags.
 - `/health` — liveness.

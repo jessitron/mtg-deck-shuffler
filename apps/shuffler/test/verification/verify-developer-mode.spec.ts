@@ -83,4 +83,28 @@ test.describe('Developer Mode', () => {
 
     console.log('SUCCESS: exit dev mode link works');
   });
+
+  test('a link to the new tabletop appears beside Go to Table, only in dev mode', async ({ page }) => {
+    const gameId = await seedGame(page, undefined, { tableName: 'Dev Links', playerName: 'Jess' });
+    const oldTabletopLink = page.locator('.go-to-table-button');
+    const newTabletopLink = page.locator('.go-to-canvas-button');
+
+    await page.goto(`${BASE_URL}/game/${gameId}`);
+    await expect(oldTabletopLink).toBeVisible();
+    await expect(newTabletopLink).toBeHidden();
+
+    await page.goto(`${BASE_URL}/dontdie`);
+    await page.goto(`${BASE_URL}/game/${gameId}`);
+    await expect(oldTabletopLink).toBeVisible();
+    await expect(newTabletopLink).toBeVisible();
+
+    const oldHref = await oldTabletopLink.getAttribute('href');
+    expect(oldHref).toContain('/t/');
+    await expect(newTabletopLink).toHaveAttribute('href', oldHref!.replace('/t/', '/canvas/'));
+
+    const drawn = page.waitForResponse((response) => response.url().includes('/draw/'));
+    await page.locator('button.draw-button').click();
+    await drawn;
+    await expect(newTabletopLink).toBeVisible();
+  });
 });

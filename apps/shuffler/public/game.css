@@ -687,6 +687,10 @@ body.dev-mode .menu-debug {
   display: block;
 }
 
+body:not(.dev-mode) .dev-only {
+  display: none;
+}
+
 .exit-dev-mode {
   display: block;
   margin-top: 8px;

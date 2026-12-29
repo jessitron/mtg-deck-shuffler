@@ -16,6 +16,8 @@ to users** — you just have to know the URL. This note is for us (devs), not pl
 
 - The debug block in the game hamburger menu (`.menu-debug`: game id, state
   version, browser tab id, and the "State" button). Hidden by default.
+- On a game at a table, a "New Tabletop" link under "Go to Table". It opens the same
+  table and seat at the Tabletop's `/canvas/` route; "Go to Table" opens `/t/`.
 
 ## How it works
 
@@ -27,7 +29,8 @@ to users** — you just have to know the URL. This note is for us (devs), not pl
   (`GET /game/:gameId`) currently passes `res.locals.devMode` through
   (`formatGamePageHtmlPage`).
 - `public/game.css`: `.menu-debug` is `display:none` by default; `body.dev-mode
-  .menu-debug { display: block }` reveals it. Because `<body>` is never swapped by
+  .menu-debug { display: block }` reveals it. Anything else that only devs should see gets the class `dev-only`
+  (`body:not(.dev-mode) .dev-only { display: none }`). Because `<body>` is never swapped by
   HTMX, visibility survives every game-state swap with no JS. (See the
   animations feature owner's architecture notes — this is the body-anchored
   swap-surviving-state pattern, same family as `body.game-menu-open`.)
