@@ -1,0 +1,42 @@
+# Plan: draw the canvas (apps/tabletop)
+
+Paths are under apps/tabletop/. Already landed on branch worktree-draw-canvas: the Stack is a source only
+(`Card.onTheStack`, `zoneOf`, `landed` in src/shared/canvas/table.ts), and `httpSpineGateway` with its test.
+
+## The table carries what the page draws
+- `ArrivingCard` gains `cardName`, `frontImageUrl`, `backImageUrl: string | null`, `isCommander`. face and faceDown stay separate; no `twoFaced`.
+- `Table` gains `seats: Seat[]`: seatId, playerName, deckName, playmatImageUrl, cardBackImageUrl, sleeveColor, titleColor, title position; nulls where absent. A sleeve drops the card back. "seat joins" carries the seat with its zones. Sleeve and back live on the seat, not each card.
+- A moved card goes to the end of the table's order, so a dropped card lies on top for everyone. tldraw doesn't raise it: a guess for Jess.
+- `card.moved` and `card.returned` don't change: no face, no images.
+
+## Feeding it from the Spine
+- New src/server/canvas/canvasTables.ts: a registry of canvas tables by slug, each made with `httpSpineGateway()` and an onSessionRemoved log like rooms.ts.
+- New src/server/canvas/spineFeed.ts: turns seat.joined, card.played, card.played-face-down, card.discarded and card.returned into calls on the table. Validated by contractValidation; each event id applied once. seat.joined seats the player and lays commanders (front, face up, no gameCardIndex) in the command zone; card.discarded lands on the graveyard cascade; card.returned from the Shuffler takes the card off by instanceId; from tldraw's page (origin tabletop.cardShapeHook, which carries no instanceId) by seat + gameCardIndex; from the canvas itself (origin tabletop.canvas) it is an echo, ignored. Other names, card.moved included, are ignored.
+- **The address picks the canvas.** One Spine subscription per table, as now. handleSeatJoined and dispatchSpineEvent hand each event once to tldraw's room and once to the canvas's table: two copies of the table, each fed once. Only a player's action sends anything to the Spine, so an event is never sent on. The feed catches its own errors, so tldraw can't be hurt. It stamps `canvas.outcome` on the active span. The seat takes tldraw's seatIndex, and is fed before the already-seated early return, so a retried seat.joined repairs a failed one. Mixing pages at one table is not supported (a second return of one card pulls it from the hand, a Shuffler bug that gets its own yak); a warning is logged when both pages of one table have players.
+- The test-only seed routes feed the canvas too.
+
+## Serving it
+- `GET /canvas/:tableSlug` serves the same index.html. The ws upgrade handler gets a branch for `/canvas/:tableSlug/connect`, with a "ws connect" span and `sync.kind: canvas`. /t/ and /connect/ don't change.
+
+## The page (src/client/canvas/)
+- `rememberSeat.ts`: seat from `?seat=`, else sessionStorage under the table's slug; takes `?seat=` out of the address with replaceState.
+- `browserNetwork.ts`: CanvasNetwork over WebSocket. `CanvasClientOptions.onChange` lets React subscribe.
+- `CanvasPage.tsx` + pieces: zones, titles, cards, cursors, status. Values copied from today's look, tokens from @fleet/design-tokens. Card face table as the two-faced-cards owner gave it (sleeve/faceDown/back fallback).
+- View: fits the same extent tldraw does (5604x3164); wheel pans, ctrl/cmd-wheel or pinch zooms at the pointer.
+- Drag: pointer capture on the container; starts past 4 screen px (6 touch); grab offset kept in table units; Escape, pointercancel, lost capture and blur abandon it; it ends if that arrival of the card leaves the table; held card on top by z-index; DOM order stable. Drop uses pointerup's coordinates, inside `inSpan("drop cards")`. Visitors can't start one.
+- `CanvasClient.drop` takes the arrival with the card, so a stale drag can't move a card's next arrival.
+- While dragging, the zone under the pointer glows as today: playmat, graveyard, exile; command for its owner's commander; library, with the portal swirl, exactly when `whatADropMeans` returns the card. The Stack never glows.
+- Cursors: --deep-space arrow, name tag, throttled sends. Status: one component in the diagnostic popover's style. Specimens on /design, marked as mocks (a subagent, since that's the Shuffler).
+
+## Telemetry
+- Browser: `table page opened`, `drop cards` (drop.outcome, card.count, card.instance_ids, pointer), globals table.name, table.slug, seat.id, sync.client_id; `onGap` -> logError with gap.*.
+- Trace: drop cards -> canvas action -> tell the Spine -> fetch -> Spine.
+
+## Not here
+Tap, flip, commander snap, commander ghosts, counters, life totals, editable titles, swallow animation, click-to-front, multi-select.
+
+## Tests, first
+- Unit: feed (each event kind, dedup, face-down back face, commanders, sleeve drops back), face-drawing table, seat memory, drag rules as pure functions, moved card on top.
+- Server: `/canvas/x` serves the page; ws at /canvas/x/connect greets; /t and /connect as before.
+- Playwright `verify-canvas.spec.ts`: two browsers, one drags, the other sees it land; drop on its library returns it; reload keeps the seat and the address has none; a visitor can't drag; Escape; drop over the Stack; face-down and back-face pictures in both tabs; browser span's traceparent.
+- Harness: card fixtures gain the new fields; all still pass. Honeycomb `local`: one trace from drop to Spine.
