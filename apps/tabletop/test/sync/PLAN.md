@@ -19,14 +19,15 @@ new protocol cheaply if they talk about objectives, not about tldraw. So:
 
 ## Where we are
 
-The harness checks all eight sync objectives in `DESIGN.md`, catches every evil server in its
-gallery, and has a load baseline. The canvas passes it, sync only.
+The canvas passes all eight sync objectives in `DESIGN.md`, and it has a page: `/canvas/<name>`
+draws a table, and a player drags a card. `/t/<name>` serves tldraw, for the same table.
 
 ```mermaid
 flowchart TD
-  H["The harness: simulation, oracles, fake Spine,<br/>evil servers, real sockets, load baseline ✓"] --> S
-  S["The canvas syncs, no pixels<br/>move a card, return a card ✓"] --> V
-  V["Draw it, then the rest of the verbs,<br/>one at a time"] --> R(["tldraw is gone"])
+  H["The harness"] --> S["The canvas syncs<br/>move a card, return a card"]
+  S --> D["A page draws it<br/>drag a card, everyone sees it land"]
+  D --> V["The rest of the verbs, one at a time"]
+  V --> G["The canvas goes live"] --> R(["tldraw is gone"])
   H --> L["A load run that lasts hours"]
 
   HERE{{"📍 you are here"}} -.-> V
@@ -34,38 +35,27 @@ flowchart TD
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
   class HERE,V here
-  class H,S done
+  class H,S,D done
 ```
 
-## Draw it, then the rest of the verbs
+## The rest of the verbs, one at a time
 
-The canvas syncs two actions, _move a card_ and _return a card to its library_, and passes every
-oracle (`canvas/`). `DESIGN.md`, "The canvas", says how it works. Nothing mounts it: the server
-still serves tldraw.
+Tap, transform, turn face down, counter, note, image. Each one brings its action to
+`src/shared/canvas/table.ts`, its event to `contracts/`, and its command to
+`canvas/canvasCommands.ts`.
 
-Next, a player sees it: a page that draws the table from `CanvasClient`, drags a card, and turns a
-drop into `drop(cards, pointer)`. Then the verbs, one at a time: tap, flip, counter, note, image.
-Each one brings its action to `src/shared/canvas/table.ts`, its event to `contracts/`, and its
-command to `canvas/canvasCommands.ts`.
-
-- **The tab remembers its seat** across reloads and takes `?seat=` out of the address bar, so a
-  copied address can't make one player act as another.
 - **Visitors** can draw and paste images, once the canvas has those.
-- **Learn:** whether dragging feels right when only the drop is an action. Other players see the
-  cursor move, and the card jump when it lands.
+- **What tldraw's table does and the page doesn't:** life and commander tax, a commander that snaps
+  home and leaves a ghost behind, selecting several cards, resizing and turning a card, editing a
+  title, and the swirl swallowing a returned card.
 
 ## Before the canvas goes live
 
-- `scripts/is-anyone-playing.mjs` and the "Who is playing?" board count events only tldraw's client
-  sends. They have to count the canvas's actions, or a deploy can land in the middle of a game.
-- A tab reports gaps through `logError()` too, so a gap shows even when the tab never reconnects. A
-  Honeycomb trigger fires on it.
-- The ws endpoint gets a connect span and a session-ended log. Shutdown logs the events the Spine
-  hasn't heard yet.
+- A Honeycomb trigger fires when a tab or the server reports a gap.
+- The "Who is playing?" board counts the canvas's actions.
 - Decide what a player sees while the Spine is down: a returned card is off the table, and the
   Shuffler doesn't have it yet.
 - Check what each Spine subscriber does with an event name it doesn't know.
-- `notes/fleet-domain-map.html` shows `card.moved` as planned; show it as sent.
 - Run the load harness against the canvas. tldraw's baseline is in `FINDINGS.md`.
 
 ## A load run that lasts hours

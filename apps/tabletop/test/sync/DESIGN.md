@@ -106,8 +106,15 @@ The replacement speaks actions, in `src/shared/canvas/` (the table and its actio
   each once.
 - **Each action names its card and which arrival of it,** so an action on a card that left and came
   back is refused, not applied to the new one.
-- **The seat comes from the table link's `?seat=`.** The server checks the seat is at this table. A
-  visitor with no seat watches.
+- **It serves beside tldraw.** `/canvas/<name>` is its page and `/canvas/<name>/connect` its
+  websocket. A table has one Spine subscription, which hands each event once to tldraw's room and once
+  to the canvas (`spineFeed.ts`). Only a player's action sends to the Spine, so the two copies of a
+  table can disagree about where a card lies.
+- **The seat comes from the table link's `?seat=`.** The tab keeps it across reloads and takes it out
+  of the address bar. The server checks the seat is at this table. A visitor with no seat watches.
+- **Only the drop is an action.** While a card is dragged, the others see the cursor move.
+- **The Stack is a source.** Cards arrive there from a hand; nothing can be dropped there. A dropped
+  card lies on top of the others.
 - **The Spine hears from the server,** one event per accepted action, in order, sent again under the
   same id until it answers. A returned card leaves the table at once. If the Spine refuses the
   return for good, the card comes back above its library.

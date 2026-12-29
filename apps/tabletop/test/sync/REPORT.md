@@ -8,12 +8,12 @@ settled. Findings live in `FINDINGS.md`; the steps in `PLAN.md`.
 We're replacing all of tldraw: editor, shapes, and sync (yak
 `replace-tldraw-with-a-canvas-that-speaks-in-domain-actions-huji`). `DESIGN.md` holds the sync
 objectives and the oracles that check them. The harness checks all eight, and the canvas
-passes them all with two actions, move a card and return a card. Nothing draws it yet.
+passes them all with two actions, move a card and return a card. `/canvas/<name>` draws it.
 
 - **Simulation:** generated games through a player face and a server face, against every oracle.
 - **Evil servers:** ten broken tldraw servers and twelve broken canvases, each caught.
 - **Real sockets:** `realSockets.test.ts` runs the same clients over `ws` through the server's
-  upgrade; `verify-shared-canvas.spec.ts` drags a card between two browsers.
+  upgrade; `verify-shared-canvas.spec.ts` and `verify-canvas.spec.ts` drag a card between two browsers.
 - **Load:** `load/load.sh`; the baseline is in `FINDINGS.md`.
 
 ## Settled with Jess
@@ -23,6 +23,8 @@ passes them all with two actions, move a card and return a card. Nothing draws i
   loud error in Honeycomb.
 - A visitor with no seat watches. Later they can draw and paste images.
 - The Spine hears one `card.moved` per drop, with the zones before and after.
+- Bare table counts as battlefield. The Stack is a source, never a destination.
+- A reload loses what the server hadn't heard, and shows the table as the server knows it.
 - Every tldraw bug the harness finds is worth pinning: it shows the tests reach real bugs.
 - The sync tests don't wait on the domain model. What the table holds that the model doesn't name
   is yak `domain-model-names-table-things`.
@@ -31,4 +33,4 @@ passes them all with two actions, move a card and return a card. Nothing draws i
 
 ## Next
 
-Draw it, in `PLAN.md`. `BRIEFING.html` holds three guesses for Jess to check.
+The rest of the verbs, in `PLAN.md`. `BRIEFING.html` holds the guesses for Jess to check.

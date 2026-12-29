@@ -30,7 +30,7 @@
   <body data-hrv="1">
     <h1 data-hrv="2">Sync harness</h1>
     <p data-hrv="3" class="sub">
-      Briefing for Jess, 2026-12-28. Read top-down; three guesses to check, at the bottom.
+      Briefing for Jess, 2026-12-29. Read top-down; seven things to check, at the bottom.
     </p>
     <section data-hrv="4" id="picture">
       <h2 data-hrv="5">1 · The big picture</h2>
@@ -57,7 +57,7 @@
     <section data-hrv="14" id="where">
       <h2 data-hrv="15">2 · Where we are</h2>
       <div data-hrv="16" class="steps">
-        <span data-hrv="206" class="step done">The harness</span><span data-hrv="207" class="arrow">→</span> <span data-hrv="208" class="step done">The canvas syncs: move, return</span><span data-hrv="209" class="arrow">→</span> <span data-hrv="210" class="step here">📍 Draw it, then the rest of the verbs</span><span data-hrv="211" class="arrow">→</span> <span data-hrv="212" class="step">tldraw is gone</span>
+        <span data-hrv="206" class="step done">The harness</span><span data-hrv="207" class="arrow">→</span> <span data-hrv="208" class="step done">The canvas syncs: move, return</span><span data-hrv="209" class="arrow">→</span> <span class="step done">A page draws it: drag a card</span><span class="arrow">→</span> <span data-hrv="210" class="step here">📍 The rest of the verbs</span><span data-hrv="211" class="arrow">→</span> <span data-hrv="212" class="step">tldraw is gone</span>
       </div>
     </section>
     <section data-hrv="34" id="objectives">
@@ -99,7 +99,7 @@
               Passes: a stale connection can end only its own session
             </td>
             <td data-hrv="349" class="pass">
-              Passes: no action is lost, unless the player reloads first (guess 2, below)
+              Passes: no action is lost, unless the player reloads first (settled: a reload shows what the server knows)
             </td>
           </tr>
           <tr data-hrv="53">
@@ -131,7 +131,7 @@
         </tbody>
       </table>
       <p data-hrv="65">
-        The canvas holds these over thousands of generated games, with two actions and nothing drawn. Each “fails” is a tldraw bug pinned by a test. Details: <a data-hrv="66" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>.
+        The canvas holds these over thousands of generated games, with two actions. Each “fails” is a tldraw bug pinned by a test. Details: <a data-hrv="66" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>.
       </p>
     </section>
     <section data-hrv="67" id="found">
@@ -154,64 +154,139 @@
         </li>
       </ul>
       <p data-hrv="218">
-        <strong>Next:</strong> draw the canvas, so you can drag a card. Nothing mounts it yet; players still get tldraw.
+        <strong>To see it:</strong> run <code>./run</code> from the repo root, start a game at a table in the Shuffler, and change <code>/t/</code> to <code>/canvas/</code> in the “Go to Table” link, keeping the <code>?seat=</code>. Do it for a second player in another window, and drag. Players still get tldraw from the links.</p>
+      <p>
+        <strong>What it doesn't do yet:</strong> tap, transform, turn face down, counters, notes, life, commander tax, the commander's snap home and ghost, selecting several cards, resizing, editing titles, and the swirl swallowing a returned card.</p>
+      <p>
+        <strong>Next:</strong> those verbs, one at a time.
       </p>
     </section>
     <section data-hrv="219" id="questions">
-      <h2 data-hrv="220">5 · Three guesses for you to check</h2>
-      <section data-hrv="329" class="q" id="g1">
-        <h3 data-hrv="330">Guess to check · Is bare table a zone?</h3>
-        <p data-hrv="331">
-          <strong>Background.</strong> The Spine hears one <code>card.moved</code> per drop, with the zone before and after. Its <code>significance</code> says <code>domain</code> when the card changed zones and <code>physical</code> when it didn't. Your domain model leaves open what happens when a card leaves the Stack for bare table, in no zone. You were away, so a subagent researched it and I'm building on its guess.
+      <h2 data-hrv="220">5 · Seven for you to check</h2>
+      <section class="q" id="pick">
+        <h3>Guess to check · How does a table pick its canvas?</h3>
+        <p>
+          <strong>Background.</strong> Players get tldraw today, and the new canvas can only move and return cards, so both have to run for a while. Something has to say which one a table opens.
         </p>
-        <p data-hrv="332">
-          <strong>The guess.</strong> Bare table counts as battlefield, the same as a playmat:
+        <p>
+          <strong>The guess: the address.</strong> <code>/t/&lt;name&gt;</code> is tldraw and <code>/canvas/&lt;name&gt;</code> is the new one, for any table. The Shuffler's links go to tldraw. To try the new one, change <code>/t/</code> to <code>/canvas/</code> in a player's link. The server listens to the Spine once per table and hands each event to both.
         </p>
-        <ul data-hrv="333">
-          <li data-hrv="334">
-            From the Stack, graveyard, exile, command zone or library to bare table, or back: <code>domain</code>.
-          </li>
-          <li data-hrv="335">
-            From a playmat to bare table, or back: <code>physical</code>. A nudge off the playmat's edge isn't a game event.
-          </li>
-          <li data-hrv="336">From one player's playmat to another's: <code>domain</code>.</li>
-        </ul>
-        <p data-hrv="337">
-          <strong>Why.</strong> The tokens page, under Agreed, says the battlefield “overflows into all space on the table that is not an interactive zone.”
+        <p>
+          <strong>The case against.</strong> One table then has two copies. Seats and played cards reach both, but if Ann drags a card on the new canvas while Bo is on tldraw, Bo doesn't see it move. A card Ann returns to her library leaves both. So everyone at a table has to use the same page.
         </p>
-        <p data-hrv="338">
-          <strong>The case against.</strong> The same sentence says cards dragged onto the Stack are “still on the battlefield,” because players attack there. By that reading, a card leaving the Stack after combat is only <code>physical</code>.
+        <p>
+          <strong>The other way.</strong> The Spine says which canvas a table has when the table is made, and links go there. Then nobody can split a table, but the choice reaches into the Spine and the Shuffler, for something that ends when tldraw does.
         </p>
-        <p data-hrv="339">
-          It's one function, so it's easy to change. The event says “no zone” either way, so a reader can judge for itself.
+        <p>
+          <strong class="rec">Recommendation:</strong> keep the address until you want to play a real game on the new canvas. Then switch the Shuffler's links for every table at once.
         </p>
-        <p data-hrv="340">
-          <label><input checked data-hrv="341" type="radio" name="g1" value="keep"> Keep the guess</label> <label><input data-hrv="342" type="radio" name="g1" value="raw"> Any zone change is domain</label>
+        <p>
+          <label><input checked type="radio" name="pick" value="address"> Keep the guess: the address</label> <label><input type="radio" name="pick" value="table"> The table chooses, in the Spine</label>
         </p>
-        <p data-hrv="343">
-          <textarea data-hrv="344" name="g1-notes" rows="3" cols="60" placeholder="Notes">oh, good question. Yeah, battlefield makes sense.
-The Stack is going to become a different thing ... like, it's only a zone sometimes. Dragging a card from the battlefield to the stack doesn't make sense. Cards arrive on the stack from hands and that's the only time they are on the stack, really. So the stack isn't a destination, only a source zone.
-The whole table (except named zones) can be "battlefield" that's legit.</textarea>
+        <p>
+          <textarea name="pick-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
-      <section data-hrv="354" class="q" id="g2">
-        <h3 data-hrv="355">
-          Guess to check · Should a reload lose what the server never heard?
-        </h3>
-        <p data-hrv="356">
-          <strong>Background.</strong> When you move a card, your tab shows it at once and tells the server. If your connection is down, the tab holds the action and sends it when the connection returns. It holds it in memory, so if you reload the page first, the action is gone and the card is back where it was. Nobody else saw it move, and neither did the Spine. The harness found this.
+      <section class="q" id="drop">
+        <h3>Question · Should others see the card move while it's dragged?</h3>
+        <p>
+          <strong>Background.</strong> On tldraw, everyone sees a dragged card slide. On the new canvas only the drop is an action. The others see your cursor cross the table with your name on it while the card stays put, and then the card jumps to where you let go. The Spine hears one <code>card.moved</code>.
         </p>
-        <p data-hrv="357">
-          <strong>The guess.</strong> Let it go. You see the card back in its old place, and you move it again.
+        <p>
+          <strong>How it feels.</strong> I tried it with two browsers driven by a script, not with two people. For the one dragging, it feels the same as before. For the one watching, a short nudge is fine. A long drag reads as someone pointing at things, and then a card teleports. When a card comes off a pile, you can't tell which one they took until it lands.
         </p>
-        <p data-hrv="358">
-          <strong>The other way.</strong> The tab saves its waiting actions in the browser and sends them after the reload. Then a move you made before a long outage can land on a table that has moved on, and two tabs of one player could each send the other's.
+        <p>
+          <strong class="rec">Recommendation: show the drag, and keep the drop as the only action.</strong> The cursor message would also say “holding this card”, and the other tabs would draw the card under the cursor. The table doesn't change until the drop, the Spine hears the same one event, and a lost message costs nothing. It's small, because cursors already travel this way. It isn't built; I'd do it before the next verb.
         </p>
-        <p data-hrv="359">
-          <label><input checked data-hrv="360" type="radio" name="g2" value="lose"> Keep the guess: a reload loses them</label> <label><input data-hrv="361" type="radio" name="g2" value="save"> Save them across a reload</label>
+        <p>
+          <strong>The other way.</strong> Leave it, and slide the card to its new place over a fifth of a second. That softens the jump, but you still can't see what's being dragged.
         </p>
-        <p data-hrv="362">
-          <textarea data-hrv="363" name="g2-notes" rows="3" cols="60" placeholder="Notes">yes. A reload loads the truth as the server knows it.</textarea>
+        <p>
+          <label><input checked type="radio" name="drop" value="show"> Show the held card under the cursor</label> <label><input type="radio" name="drop" value="slide"> Slide it when it lands</label> <label><input type="radio" name="drop" value="jump"> Leave it: the card jumps</label>
+        </p>
+        <p>
+          <textarea name="drop-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section class="q" id="nudge">
+        <h3>Guess to check · What does a nudge within the Stack mean?</h3>
+        <p>
+          <strong>Background.</strong> You said the Stack is only a source: cards arrive there from hands, and nothing gets dropped there. So a card dragged from the battlefield over the Stack counts as battlefield, wherever it lies. That leaves a card that <em>is</em> on the Stack, dragged a little way and let go still inside it, say to see the one beneath.
+        </p>
+        <p>
+          <strong>The guess.</strong> It stays on the Stack. The Spine hears <code>card.moved</code> from the Stack to the Stack, marked <code>physical</code>, not a game event. Once the card has left, dragging it back over the Stack doesn't put it back on.
+        </p>
+        <p>
+          <strong>The other way.</strong> Any drag takes a card off the Stack. That's simpler to say, but tidying the Stack would tell the Spine that spells had resolved.
+        </p>
+        <p>
+          <label><input checked type="radio" name="nudge" value="stays"> Keep the guess: it stays on the Stack</label> <label><input type="radio" name="nudge" value="leaves"> Any drag takes it off</label>
+        </p>
+        <p>
+          <textarea name="nudge-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section class="q" id="top">
+        <h3>Guess to check · Does a dropped card land on top?</h3>
+        <p>
+          <strong>Background.</strong> When cards overlap, one is in front. tldraw keeps the order the cards arrived in, so a dropped card can slide underneath an older-looking pile. There you can reorder by hand, from a menu.
+        </p>
+        <p>
+          <strong>The guess.</strong> The card you drop lies on top, as it would on a real table. Everyone sees the same order.
+        </p>
+        <p>
+          <strong>What it costs.</strong> To tuck an aura under a creature, you put the aura down first, then move the creature over it. There's no “send to back”.
+        </p>
+        <p>
+          <label><input checked type="radio" name="top" value="top"> Keep the guess: it lands on top</label> <label><input type="radio" name="top" value="arrival"> Keep the order they arrived in</label>
+        </p>
+        <p>
+          <textarea name="top-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section class="q" id="glow">
+        <h3>Guess to check · Which zone does a card land in, at an edge?</h3>
+        <p>
+          <strong>Background.</strong> While you drag, the zone that would take the card glows. A card is big, so your pointer can be in one zone while the middle of the card is in the next.
+        </p>
+        <p>
+          <strong>The guess.</strong> Two rules, the same as on tldraw. The glow follows your pointer, and so does returning a card to its library. For every other zone, the Spine hears the zone under the middle of the card.
+        </p>
+        <p>
+          <strong>The case against.</strong> Hold a card by its corner, let go at the edge of the graveyard, and the graveyard can glow while the Spine hears “battlefield”. Nobody would see that at the table; it shows only in the event log.
+        </p>
+        <p>
+          <strong class="rec">Recommendation:</strong> make the glow follow the middle of the card for every zone but the library. I left it because it changes how today's table feels.
+        </p>
+        <p>
+          <label><input checked type="radio" name="glow" value="middle"> Glow follows the middle of the card, except the library</label> <label><input type="radio" name="glow" value="asis"> Keep it as it is</label> <label><input type="radio" name="glow" value="pointer"> The pointer decides everything</label>
+        </p>
+        <p>
+          <textarea name="glow-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section class="q" id="look">
+        <h3>Guess to check · The look of what's new</h3>
+        <p>
+          <strong>Background.</strong> Mats, zones, cards and titles copy today's table. tldraw's own cursors and messages are gone, so these needed a look:
+        </p>
+        <p>
+          <strong>Cursors:</strong> a dark arrow with a pink outline and a dark name tag, the same for every player. The other choice is each player's sleeve colour, but sleeves can match each other or vanish against a mat.
+        </p>
+        <p>
+          <strong>Messages:</strong> a dark box at the top of the page, for “Reconnecting…”, “You're watching. To play, open the table from the Shuffler.” and “The Tabletop has changed. Reload to keep playing.” “Joining…” sits in the middle.
+        </p>
+        <p>
+          <strong>Background and grey cards:</strong> the page is tldraw's off-white. A face-down card with no sleeve and no card-back picture is plain dark grey.
+        </p>
+        <p>
+          Cursors and messages are on the <a href="http://localhost:3344/design#canvas-cursors-status">/design page</a>, under “Tabletop canvas: cursors and status”, once <code>./run</code> is up.
+        </p>
+        <p>
+          <label><input checked type="radio" name="look" value="keep"> Keep it all</label> <label><input type="radio" name="look" value="sleeve"> Cursors in the sleeve colour</label> <label><input type="radio" name="look" value="other"> Something else (say what)</label>
+        </p>
+        <p>
+          <textarea name="look-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
       <section data-hrv="364" class="q" id="g3">
