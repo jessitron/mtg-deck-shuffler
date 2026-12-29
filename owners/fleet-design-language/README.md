@@ -98,6 +98,11 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
     stages both on `/design` and Jess decides by eye. Blocking an appearance change riding
     along on an approved placement/markup change is the job, not defending the status quo —
     a block that ends "stage both and ask" is success even if Jess picks the blocked one.
+16. **Another player's cursor is a creepy clawed hand** (`/tt/`, `Cursors.tsx`), reaching in
+    from the upper left: someone else leaning over your table. Never an arrow or the friendly
+    pointing hand, which read as your own cursor. The index fingertip is the exact point; the
+    name tag sits at the wrist, clear of the hand. One size at every zoom. Only its colour is
+    open. Players customizing it, mirroring included, is the direction.
 
 ## Decided, not shipped — and awaiting Jess
 
@@ -114,8 +119,9 @@ Not open questions; don't re-derive them.
 - **Staged on `/design`, awaiting sign-off — don't cite as precedent:** counter disc
   (`#counter-disc`), life-counter corner radius (`#life-counter`; whichever wins also
   applies to the labelled split-radius branch), library order toggle, a card's custom
-  `indicator()` (undecided; block it if it rides along), the `/tt/` page's cursors and status
-  notices (`#shared-tabletop-cursors-status`; built with `--deep-space` cursors for everyone), "Look at" vs "Look At" casing.
+  `indicator()` (undecided; block it if it rides along), the `/tt/` page's cursor colour and
+  status notices (`#shared-tabletop-cursors-status`; built with `--deep-space` hands for
+  everyone, the alternative is sleeve colour), "Look at" vs "Look At" casing.
 - **Deferred:** converging the `.join-table-fields` panel (looks foreign; expected);
   removing `.cool-command-zone-surround` entirely.
 - **Known risk:** `--light-pink` ring is ~1.35:1 on white (`.modal-dialog`). A
@@ -194,8 +200,10 @@ by starting a `:root` there.
 6. **Recipes hand-copied across files drift silently:** counter-disc chip (`game.css`
    `.hand-count`, `.counter-mock`, `MtgCounterShapeUtil.tsx`); sleeve (`cardRender.tsx`,
    `MtgZoneShapeUtil.tsx`, `sharedTabletop/CardPicture.tsx`, `.card-mock-sleeved-face`); zone box, armed glow
-   and portal (`MtgZoneShapeUtil.tsx`, `LibraryPortalOverlay.tsx`, `sharedTabletop/ZonePicture.tsx`); cursor and
-   status (`Cursors.tsx`, `TableStatus.tsx`, their mocks in `design-candidates.css`); focus values (`styles.css` plus
+   and portal (`MtgZoneShapeUtil.tsx`, `LibraryPortalOverlay.tsx`, `sharedTabletop/ZonePicture.tsx`); cursor hand
+   (`CREEPY_HAND` in `Cursors.tsx`, the path in `design.ejs`, `.cursor-mock`; its outlines
+   overlap, so without `paint-order: stroke` pink lines cross the palm); status
+   (`TableStatus.tsx`, its mock in `design-candidates.css`); focus values (`styles.css` plus
    inline `<style>` in `MtgLifeCounterShapeUtil`, `MtgTitleShapeUtil`, `DiagnosticButton`, `TableStatus`);
    BT.601 dark test (`table-look.ts` `luminance` and `isDarkHex` in
    `MtgLifeCounterShapeUtil.tsx`); `#bb5277` as the colour input default; identity hexes in
@@ -250,5 +258,6 @@ by starting a `:root` there.
 - A boot check isn't a link check: `import.meta.resolve` passes with a dangling workspace
   symlink. Curl `/fleet/tokens.css` on the built image.
 - Also: `verify-game-seat-colors`, `verify-prep-picker`, `verify-deck-title-placement`,
-  `verify-modal-focus`, `sleeve-tint.test.ts`; Tabletop `verify-deck-title`.
+  `verify-modal-focus`, `sleeve-tint.test.ts`; Tabletop `verify-deck-title`,
+  `verify-shared-tabletop` (fingertip on the point, hand up and left of it).
 - Visual changes need a rendered screenshot; CSS text can't prove text breathes or aligns.
