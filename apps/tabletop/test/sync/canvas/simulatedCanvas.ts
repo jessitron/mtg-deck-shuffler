@@ -1,3 +1,4 @@
+import { PRINTED } from "../../support/aCard";
 import type { Envelope } from "../../../src/server/contractValidation";
 import type { SpineGateway } from "../../../src/server/canvas/spineOutbox";
 import { startCanvasTable, type CanvasTable } from "../../../src/server/canvas/tableServer";
@@ -95,7 +96,7 @@ const seatOf = (name: string) => {
 
 export function arrivingCard(name: string): ArrivingCard {
   const [, seat, nth] = /^s(\d)(?:c(\d+)|cmd)$/.exec(name)!;
-  return { instanceId: uuidOf(name), cardDefinitionId: uuidOf(name), cardSource: "scryfall", owner: seatId(Number(seat)), gameCardIndex: nth === undefined ? null : Number(nth), face: "front", faceDown: false };
+  return { instanceId: uuidOf(name), cardDefinitionId: uuidOf(name), cardSource: "scryfall", owner: seatId(Number(seat)), gameCardIndex: nth === undefined ? null : Number(nth), face: "front", faceDown: false, ...PRINTED };
 }
 
 export function startSimulatedCanvas(sim: Simulation, { frameLog, evil }: { frameLog?: Frame[]; evil?: Evil } = {}): SimulatedCanvas {
@@ -276,7 +277,7 @@ export function startSimulatedCanvas(sim: Simulation, { frameLog, evil }: { fram
   function serverActs(action: ServerAction): ServerOutcome {
     if (action.kind === "card arrives") {
       const card = arrivingCard(instanceId(action.seat, action.n));
-      if (!canvas.cardArrives(card)) return "nothing to act on";
+      if (canvas.cardArrives(card) !== "landed") return "nothing to act on";
       model.cardArrived(card.instanceId);
     } else {
       const wasHere = canvas.cardTakenBack(uuidOf(action.card));
@@ -348,6 +349,8 @@ export function startSimulatedCanvas(sim: Simulation, { frameLog, evil }: { fram
         const shown = p.client.table();
         if (!expectedOnline(name) || !p.client.isConnected() || !shown) return [];
         const entities = differingEntities(server, projectTable(shown));
+        const onTop = (t: Table) => [...t.cards.keys()].join();
+        if (onTop(shown) !== onTop(canvas.table())) entities.push("which card lies on top");
         return entities.length ? [`${name} differs from the server on ${entities.join(", ")}`] : [];
       });
     },

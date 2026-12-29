@@ -19,6 +19,19 @@ export interface Zone {
   readonly h: number;
 }
 
+/** A player's place, and how their things look. */
+export interface Seat {
+  readonly seatId: string;
+  readonly playerName: string;
+  readonly deckName: string | null;
+  readonly playmatImageUrl: string | null;
+  /** Null when the seat has a sleeve, which covers every back. */
+  readonly cardBackImageUrl: string | null;
+  readonly sleeveColor: string | null;
+  readonly titleColor: string;
+  readonly titleArea: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+}
+
 /** A card as it comes to the table. */
 export interface ArrivingCard {
   readonly instanceId: string;
@@ -27,6 +40,12 @@ export interface ArrivingCard {
   readonly owner: string;
   /** Null when the Shuffler didn't say, as for a commander: such a card can't go back to its library. */
   readonly gameCardIndex: number | null;
+  readonly isCommander: boolean;
+  readonly cardName: string;
+  readonly frontImageUrl: string;
+  /** Null when the card has no printed back. */
+  readonly backImageUrl: string | null;
+  /** Which printed side is up. A face-down card keeps it. */
   readonly face: "front" | "back";
   readonly faceDown: boolean;
 }
@@ -41,6 +60,8 @@ export interface Card extends ArrivingCard {
 }
 
 export interface Table {
+  readonly seats: readonly Seat[];
+  /** The last one lies on top. */
   readonly cards: ReadonlyMap<string, Card>;
   readonly zones: readonly Zone[];
 }
@@ -56,14 +77,14 @@ export type PlayerAction = ({ readonly kind: "move card"; readonly to: Point } &
 
 /** What the server does: on the Spine's word, or to put back a card the Spine refused to return. */
 export type ServerAction =
-  | { readonly kind: "seat joins"; readonly zones: readonly Zone[] }
+  | { readonly kind: "seat joins"; readonly seat: Seat; readonly zones: readonly Zone[] }
   | { readonly kind: "card arrives"; readonly card: Card }
   | ({ readonly kind: "card taken back" } & CardOnce)
   | { readonly kind: "return failed"; readonly card: Card };
 
 export type Action = PlayerAction | ServerAction;
 
-export const EMPTY_TABLE: Table = { cards: new Map(), zones: [] };
+export const EMPTY_TABLE: Table = { seats: [], cards: new Map(), zones: [] };
 
 export function cardNamed(table: Table, { card, arrival }: CardOnce): Card | undefined {
   const found = table.cards.get(card);
@@ -73,17 +94,23 @@ export function cardNamed(table: Table, { card, arrival }: CardOnce): Card | und
 /** The card once it lands here. Off the Stack is for good; within it, a nudge. */
 export const landed = (table: Table, card: Card, to: Point): Card => ({ ...card, at: to, onTheStack: card.onTheStack && isOverTheStack(table, to) });
 
+function withOnTop(table: Table, card: Card): Table {
+  const cards = new Map(table.cards);
+  cards.delete(card.instanceId);
+  return { ...table, cards: cards.set(card.instanceId, card) };
+}
+
 /** The table after the action. An action on a card that has left changes nothing. */
 export function apply(table: Table, action: Action): Table {
   switch (action.kind) {
     case "seat joins":
-      return { ...table, zones: [...table.zones, ...action.zones] };
+      return { ...table, seats: [...table.seats, action.seat], zones: [...table.zones, ...action.zones] };
     case "card arrives":
     case "return failed":
-      return { ...table, cards: new Map(table.cards).set(action.card.instanceId, action.card) };
+      return withOnTop(table, action.card);
     case "move card": {
       const card = cardNamed(table, action);
-      return card ? { ...table, cards: new Map(table.cards).set(action.card, landed(table, card, action.to)) } : table;
+      return card ? withOnTop(table, landed(table, card, action.to)) : table;
     }
     case "return card":
     case "card taken back": {

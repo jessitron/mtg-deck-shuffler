@@ -1,4 +1,4 @@
-import type { Action, Card, PlayerAction, Point, Table, Zone } from "./table.js";
+import type { Action, Card, PlayerAction, Point, Seat, Table, Zone } from "./table.js";
 
 /**
  * What a tab and the table server say to each other. The server numbers what happens (`seq`), so a
@@ -75,12 +75,13 @@ export type ServerMessage =
   | { readonly type: "pong"; readonly seq: number };
 
 export interface TableOnTheWire {
+  readonly seats: readonly Seat[];
   readonly cards: readonly Card[];
   readonly zones: readonly Zone[];
 }
 
-export const toWire = (table: Table): TableOnTheWire => ({ cards: [...table.cards.values()], zones: table.zones });
-export const fromWire = ({ cards, zones }: TableOnTheWire): Table => ({ cards: new Map(cards.map((c) => [c.instanceId, c])), zones });
+export const toWire = (table: Table): TableOnTheWire => ({ seats: table.seats, cards: [...table.cards.values()], zones: table.zones });
+export const fromWire = ({ seats, cards, zones }: TableOnTheWire): Table => ({ seats, cards: new Map(cards.map((c) => [c.instanceId, c])), zones });
 
 /** `out of date`: a hello in another version, of which only the gap report is read. */
 export type ParsedMessage = ClientMessage | { readonly type: "out of date"; readonly missed?: Missed } | { readonly type: "malformed" };

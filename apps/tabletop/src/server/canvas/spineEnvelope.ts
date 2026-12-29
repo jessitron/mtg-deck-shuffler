@@ -1,6 +1,9 @@
 import { changesZone, landed, zoneOf, type Card, type PlayerAction, type Table, type Zone } from "../../shared/canvas/table.js";
 import type { Envelope } from "../contractValidation.js";
 
+/** Marks what this canvas sent, so it knows its own events when the Spine broadcasts them. */
+export const CANVAS_ORIGIN = "tabletop.canvas";
+
 export interface SeatedPlayer {
   readonly seatId: string;
   readonly playerName: string;
@@ -25,7 +28,7 @@ export function spineEnvelope(action: PlayerAction, card: Card, table: Table, pl
     occurredAt: new Date().toISOString(),
     initiator: { seatId: player.seatId, playerName: player.playerName },
     occurredIn: "tabletop",
-    origin: "tabletop.canvas",
+    origin: CANVAS_ORIGIN,
   };
   const from = zoneOf(table, card);
   switch (action.kind) {

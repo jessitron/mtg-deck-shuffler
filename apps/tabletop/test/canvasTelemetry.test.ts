@@ -1,3 +1,4 @@
+import { PRINTED } from "./support/aCard";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { context, propagation, ROOT_CONTEXT, SpanStatusCode, trace, type Context, type ContextManager } from "@opentelemetry/api";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
@@ -35,7 +36,7 @@ afterAll(() => {
   context.disable();
 });
 
-const bolt = { instanceId: "11111111-1111-4111-8111-111111111111", cardDefinitionId: "22222222-2222-4222-8222-222222222222", cardSource: "scryfall" as const, owner: "ann-1", gameCardIndex: 4, face: "front" as const, faceDown: false };
+const bolt = { instanceId: "11111111-1111-4111-8111-111111111111", cardDefinitionId: "22222222-2222-4222-8222-222222222222", cardSource: "scryfall" as const, owner: "ann-1", gameCardIndex: 4, face: "front" as const, faceDown: false, ...PRINTED };
 const TRACE = "0af7651916cd43dd8448eb211c80319c";
 
 it("each action is one span in the player's trace, and the Spine send and the logs hang under it", () => {

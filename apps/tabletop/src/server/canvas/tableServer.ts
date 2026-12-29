@@ -10,6 +10,7 @@ import {
   type ArrivingCard,
   type Card,
   type CardOnce,
+  type Seat,
   type PlayerAction,
   type Point,
   type Table,
@@ -22,10 +23,16 @@ import {
   CARD_H,
   CARD_W,
   commandZoneBounds,
+  commandZoneCardPosition,
   exileBounds,
   GAP,
   graveyardBounds,
+  graveyardCardPosition,
   libraryBounds,
+  LIFE_COUNTER_W,
+  NAME_LABEL_HEIGHT,
+  nameLabelPosition,
+  PLAYMAT_W,
   playmatBounds,
   stackBounds,
   stackCardPosition,
@@ -54,13 +61,19 @@ export interface CanvasTableOptions {
   onSessionRemoved?(args: { sessionId: string; numSessionsRemaining: number }): void;
 }
 
+/** What a seat brings, as far as anyone said. */
+export type JoiningSeat = SeatedPlayer & { seatIndex: number } & Partial<Omit<Seat, "titleArea">>;
+
+export type Arrival = "landed" | "already here" | "no seat";
+
 /** One table: it decides what happens, in what order, and tells every tab and the Spine. */
 export interface CanvasTable {
   /** Every connection is a session of its own. Returns its id. */
   connect(socket: CanvasSocket): string;
-  seatJoins(player: SeatedPlayer & { seatIndex: number }): void;
-  /** It lands on the Stack, at the edge nearest its owner. False if it's already on the table, or its owner has no seat. */
-  cardArrives(card: ArrivingCard): boolean;
+  /** Its commanders start in its command zone. False, and nothing changes, if it's here already. */
+  seatJoins(seat: JoiningSeat, commanders?: readonly ArrivingCard[]): boolean;
+  /** A played card lands on the Stack, at the edge nearest its owner; a discarded one on its owner's graveyard. */
+  cardArrives(card: ArrivingCard, onto?: "stack" | "graveyard"): Arrival;
   /** The Shuffler has it again. False if it isn't on the table. */
   cardTakenBack(instanceId: string): boolean;
   table(): Table;
@@ -95,6 +108,12 @@ const tracer = trace.getTracer("mtg-tabletop");
 
 const zone = (kind: ZoneKind, seatId: string | null, { x, y, w, h }: Bounds): Zone => ({ kind, seatId, x, y, w, h });
 
+/** The middle of a card whose corner is here. */
+const middleOf = (corner: Point): Point => ({ x: corner.x + CARD_W / 2, y: corner.y + CARD_H / 2 });
+
+/** The line above the playmat, up to the life counter. */
+const titleArea = (seatIndex: number): Bounds => ({ ...nameLabelPosition(seatIndex), w: PLAYMAT_W - LIFE_COUNTER_W - GAP, h: NAME_LABEL_HEIGHT });
+
 const key = ({ card, arrival }: CardOnce) => `${arrival} ${card}`;
 
 /** Where a card goes when the Spine refuses to take it back: just above its owner's library. */
@@ -104,7 +123,7 @@ export function startCanvasTable({ slug, spine, reports = log, newId = randomUUI
   const aboutTheTable: Attributes = { "table.name": tableNameFromSlug(slug), "table.slug": slug };
   const sessions = new Map<string, Session>();
   const clients = new Map<string, Client>();
-  const seats = new Map<string, SeatedPlayer & { seatIndex: number }>();
+  const seats = new Map<string, SeatedPlayer & { seatIndex: number; discards: number }>();
   /** How many times each card has come to the table. */
   const arrivals = new Map<string, number>();
   /** Cards gone back to their libraries that the Spine hasn't answered for. */
@@ -296,6 +315,11 @@ export function startCanvasTable({ slug, spine, reports = log, newId = randomUUI
     return arrival;
   }
 
+  function arrive(card: ArrivingCard, corner: Point, onTheStack: boolean) {
+    forgetDepartures(card.instanceId);
+    happen({ kind: "card arrives", card: { ...card, arrival: nextArrival(card.instanceId), at: middleOf(corner), onTheStack } });
+  }
+
   return {
     connect(socket) {
       const session: Session = { id: `session-${++connections}`, socket };
@@ -306,12 +330,13 @@ export function startCanvasTable({ slug, spine, reports = log, newId = randomUUI
       socket.addEventListener("error", () => end(session));
       return session.id;
     },
-    seatJoins({ seatId, seatIndex, playerName }) {
-      const known = seats.has(seatId);
-      seats.set(seatId, { seatId, seatIndex, playerName });
-      if (known) return;
+    seatJoins({ seatId, seatIndex, playerName, ...look }, commanders = []) {
+      if (seats.has(seatId)) return false;
+      const { deckName = null, playmatImageUrl = null, cardBackImageUrl = null, sleeveColor = null, titleColor = "var(--deep-space)" } = look;
+      seats.set(seatId, { seatId, seatIndex, playerName, discards: 0 });
       happen({
         kind: "seat joins",
+        seat: { seatId, playerName, deckName, playmatImageUrl, cardBackImageUrl: sleeveColor ? null : cardBackImageUrl, sleeveColor, titleColor, titleArea: titleArea(seatIndex) },
         zones: [
           zone("playmat", seatId, playmatBounds(seatIndex)),
           zone("library", seatId, libraryBounds(seatIndex)),
@@ -320,15 +345,19 @@ export function startCanvasTable({ slug, spine, reports = log, newId = randomUUI
           zone("exile", seatId, exileBounds(seatIndex)),
         ],
       });
-    },
-    cardArrives(card) {
-      const seat = seats.get(card.owner);
-      if (!seat || table.cards.has(card.instanceId)) return false;
-      forgetDepartures(card.instanceId);
-      const alreadyThere = [...table.cards.values()].filter((c) => c.owner === card.owner && isOverTheStack(table, c.at)).length;
-      const corner = stackCardPosition(seat.seatIndex, alreadyThere);
-      happen({ kind: "card arrives", card: { ...card, arrival: nextArrival(card.instanceId), at: { x: corner.x + CARD_W / 2, y: corner.y + CARD_H / 2 }, onTheStack: true } });
+      commanders.forEach((card, slot) => arrive(card, commandZoneCardPosition(seatIndex, slot, commanders.length as 1 | 2), false));
       return true;
+    },
+    cardArrives(card, onto = "stack") {
+      const seat = seats.get(card.owner);
+      if (!seat) return "no seat";
+      if (table.cards.has(card.instanceId)) return "already here";
+      if (onto === "graveyard") arrive(card, graveyardCardPosition(seat.seatIndex, seat.discards++), false);
+      else {
+        const alreadyThere = [...table.cards.values()].filter((c) => c.owner === card.owner && isOverTheStack(table, c.at)).length;
+        arrive(card, stackCardPosition(seat.seatIndex, alreadyThere), true);
+      }
+      return "landed";
     },
     cardTakenBack(instanceId) {
       forgetDepartures(instanceId);

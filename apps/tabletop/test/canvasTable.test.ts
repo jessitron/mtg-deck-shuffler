@@ -1,3 +1,4 @@
+import { PRINTED } from "./support/aCard";
 import { describe, expect, it } from "vitest";
 import { spineEnvelope } from "../src/server/canvas/spineEnvelope";
 import { CARD_H, CARD_W, graveyardBounds, libraryBounds, playmatBounds } from "../src/server/cardLayout";
@@ -9,7 +10,7 @@ import { parseClientMessage } from "../src/shared/canvas/protocol";
 const quiet = { info() {}, warn() {}, error() {} };
 const ANN = { seatId: "ann-1", playerName: "Ann", seatIndex: 0 };
 const BO = { seatId: "bo-1", playerName: "Bo", seatIndex: 1 };
-const bolt = { instanceId: "11111111-1111-4111-8111-111111111111", cardDefinitionId: "22222222-2222-4222-8222-222222222222", cardSource: "scryfall" as const, owner: ANN.seatId, gameCardIndex: 4, face: "front" as const, faceDown: false };
+const bolt = { instanceId: "11111111-1111-4111-8111-111111111111", cardDefinitionId: "22222222-2222-4222-8222-222222222222", cardSource: "scryfall" as const, owner: ANN.seatId, gameCardIndex: 4, face: "front" as const, faceDown: false, ...PRINTED };
 const commander = { ...bolt, instanceId: "33333333-3333-4333-8333-333333333333", gameCardIndex: null };
 
 /** Ann's and Bo's zones, with Ann's bolt and commander on the Stack. */
@@ -52,6 +53,13 @@ describe("what a drop means", () => {
 it("an action on an earlier arrival of a card changes nothing", () => {
   const table = aTable();
   expect(apply(table, { kind: "return card", card: bolt.instanceId, arrival: 2 })).toBe(table);
+});
+
+it("a moved card lies on top of the rest", () => {
+  const table = aTable();
+  expect([...table.cards.keys()].at(-1)).toBe(commander.instanceId);
+  const after = apply(table, { kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 1, y: 1 } });
+  expect([...after.cards.keys()]).toEqual([commander.instanceId, bolt.instanceId]);
 });
 
 describe("the Stack is where cards come from, never where they go", () => {

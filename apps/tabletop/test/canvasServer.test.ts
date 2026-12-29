@@ -1,3 +1,4 @@
+import { PRINTED } from "./support/aCard";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aboveTheLibrary, startCanvasTable, type CanvasTable } from "../src/server/canvas/tableServer";
 import { startSpineOutbox, STUCK_AFTER_MS, STUCK_AGAIN_EVERY_MS, type SpineAnswer } from "../src/server/canvas/spineOutbox";
@@ -8,7 +9,7 @@ import { MinimalSocket } from "./sync/minimalSocket";
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
-const bolt = { instanceId: "11111111-1111-4111-8111-111111111111", cardDefinitionId: "22222222-2222-4222-8222-222222222222", cardSource: "scryfall" as const, owner: "ann-1", gameCardIndex: 4, face: "front" as const, faceDown: false };
+const bolt = { instanceId: "11111111-1111-4111-8111-111111111111", cardDefinitionId: "22222222-2222-4222-8222-222222222222", cardSource: "scryfall" as const, owner: "ann-1", gameCardIndex: 4, face: "front" as const, faceDown: false, ...PRINTED };
 
 /** A Spine that answers when the test says. */
 function aSpine() {
