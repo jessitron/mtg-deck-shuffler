@@ -206,14 +206,14 @@ tldraw's numbers to beat, from `load/load.sh` on Jess's laptop, server and drive
 
 ## Does the harness fit something that isn't tldraw?
 
-Half of it did as written. The canvas took over the simulated network and clock, generated play, the
+Half of it did as written. The shared tabletop took over the simulated network and clock, generated play, the
 faces, convergence, presence and flicker by supplying a `HarnessTable` (`harnessTable.ts`). Three
-parts were tldraw's shape underneath, and the canvas has its own: the reference model reads frames
+parts were tldraw's shape underneath, and the shared tabletop has its own: the reference model reads frames
 off the wire, the Spine check follows a swallow that starts in a tab, and the metamorphic player
 sets aside bugs only tldraw has.
 
 One check was blind until a broken server showed it. The flicker check asks the adapter which frames
-are news, and the canvas's first answer called every welcome news, which excused any flicker a
+are news, and the shared tabletop's first answer called every welcome news, which excused any flicker a
 reconnect caused. **An adapter's `isNews` can switch the flicker check off,** so each adapter needs a
 broken server that flickers.
 

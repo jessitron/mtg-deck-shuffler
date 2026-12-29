@@ -81,8 +81,8 @@ flowchart LR
     R[TLSocketRoom]
     E <-->|tldraw frames| R
   end
-  subgraph nc["New canvas adapter"]
-    C[Canvas client]
+  subgraph nc["Shared tabletop adapter"]
+    C[Shared tabletop client]
     S[Table server]
     C <-->|action frames| S
   end
@@ -94,10 +94,10 @@ flowchart LR
 
 Persistence waits until later: a restart forgets every table.
 
-## The canvas
+## The shared tabletop
 
-The replacement speaks actions, in `src/shared/canvas/` (the table and its actions, the wire),
-`src/server/canvas/` and `src/client/canvas/`.
+The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and its actions, the wire),
+`src/server/sharedTabletop/` and `src/client/sharedTabletop/`.
 
 - **The server decides and numbers.** Each accepted action gets the next `seq` and goes to every
   tab. A refused one goes back to its player with a reason.
@@ -106,9 +106,9 @@ The replacement speaks actions, in `src/shared/canvas/` (the table and its actio
   each once.
 - **Each action names its card and which arrival of it,** so an action on a card that left and came
   back is refused, not applied to the new one.
-- **It serves beside tldraw.** `/canvas/<name>` is its page and `/canvas/<name>/connect` its
+- **It serves beside tldraw.** `/tt/<name>` is its page and `/tt/<name>/connect` its
   websocket. A table has one Spine subscription, which hands each event once to tldraw's room and once
-  to the canvas (`spineFeed.ts`). Only a player's action sends to the Spine, so the two copies of a
+  to the shared tabletop (`spineFeed.ts`). Only a player's action sends to the Spine, so the two copies of a
   table can disagree about where a card lies.
 - **The seat comes from the table link's `?seat=`.** The tab keeps it across reloads and takes it out
   of the address bar. The server checks the seat is at this table. A visitor with no seat watches.
@@ -190,7 +190,7 @@ puts, patches, and removes, odd shapes of pushes, record types we don't use. The
 (`tldrawGestures.ts`): Editor input with no action of its own, such as a drag held open across
 other commands, a selection box, undo and redo, and the verbs that haven't joined the faces.
 That's how the harness finds tldraw's edges, and both live inside that adapter. They don't carry
-over; the new canvas has no records to put.
+over; the shared tabletop has no records to put.
 
 fast-check shrinks a failing 400-step run down to the 6 steps that matter. That shrunk trace
 is the gift.
@@ -226,7 +226,7 @@ one table:
 - Different latencies and seeds.
 - A `Disconnect` + `Reconnect` inserted anywhere (a late close, a new session or not).
 - A frame duplicated, either way.
-- A frame dropped, or two swapped. ws does neither, and tldraw survives neither; the canvas does.
+- A frame dropped, or two swapped. ws does neither, and tldraw survives neither; the shared tabletop does.
 - Every card and image renamed by a bijection: the same table, renamed.
 
 Each card and image has one owner, and only its owner acts on it, so delivery order can't
@@ -279,9 +279,9 @@ require each one to fail with a shrunk trace:
 | Says yes and never tells the Spine           | The Spine hears         |
 | Lets an out-of-date client in                | Refusal                 |
 
-They're in `evilServers.ts`; the Spine one is in `spineHears.test.ts`. The canvas has a gallery of its
-own, `canvas/evilCanvases.test.ts`, because a wrapper that breaks tldraw's frames can't break the
-canvas's. It adds the wrong player told to the Spine, and a card lost when the Spine refuses it.
+They're in `evilServers.ts`; the Spine one is in `spineHears.test.ts`. The shared tabletop has a gallery of its
+own, `sharedTabletop/evilSharedTabletops.test.ts`, because a wrapper that breaks tldraw's frames can't break the
+shared tabletop's. It adds the wrong player told to the Spine, and a card lost when the Spine refuses it.
 
 This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.
 

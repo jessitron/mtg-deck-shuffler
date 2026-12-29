@@ -4,7 +4,7 @@ This is the fleet-level map: the whole voyage from deck management to playing to
 to an agent that learns the game. Each major component (ship) has its own seamap:
 
 - [Shuffler](apps/shuffler/SEAMAP.md) — library and hand
-- [Tabletop](apps/tabletop/SEAMAP.md) — the shared canvas
+- [Tabletop](apps/tabletop/SEAMAP.md) — the shared tabletop
 - [Spine](services/spine/SEAMAP.md) — tables, seats, the event log, the interpreter
 
 Architecture, boundaries and invariants: `notes/fleet-domain-map.html`.
@@ -44,7 +44,7 @@ backticks, names the yak tag `@mountain=<slug>` that marks work toward it
 
 tldraw stands between us and Spine Tells the Story. Its events are generic record changes, so
 the Tabletop's physical events would have to be reconstructed from them. The Tabletop needs a
-canvas of its own whose actions are Magic's: play, move, tap, flip, counter. The license (the
+shared tabletop of its own whose actions are Magic's: play, move, tap, flip, counter. The license (the
 hobby-license application gets no response) is a second reason, not an urgent one.
 
 Tabletop has no persistence. Yikes. We'll get to that after Spine Tells the Story.

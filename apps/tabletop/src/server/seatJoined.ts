@@ -7,7 +7,7 @@ import { MAX_SEATS, CARD_W, CARD_H, commandZoneCardPosition } from "./cardLayout
 import { validateIncomingEvent } from "./contractValidation.js";
 import { subscribeToSpine } from "./spineSubscriber.js";
 import { dispatchSpineEvent } from "./spineEventDispatch.js";
-import { seatJoinsCanvas } from "./canvas/canvasTables.js";
+import { seatJoinsSharedTabletop } from "./sharedTabletop/sharedTabletops.js";
 import { CardSource, cardSourceOf } from "../shared/cardSource.js";
 import { cardShapeId, commanderGhostShapeId } from "../shared/mtgCardShape.js";
 
@@ -101,9 +101,9 @@ export async function handleSeatJoined(req: Request, res: Response): Promise<voi
     entry.spineSubscription = subscribeToSpine(envelope.tableId, (spineEvent) => dispatchSpineEvent(tableName, spineEvent));
   }
 
-  // Before the repeats are turned away, so a retry repairs a canvas that missed the seat.
+  // Before the repeats are turned away, so a retry repairs a shared tabletop that missed the seat.
   const seatIndex = entry.seats.get(seatId)?.seatIndex ?? entry.seats.size;
-  if (seatIndex < MAX_SEATS) seatJoinsCanvas(tableName, req.body, seatIndex);
+  if (seatIndex < MAX_SEATS) seatJoinsSharedTabletop(tableName, req.body, seatIndex);
 
   if (entry.seenEventIds.has(envelope.id)) {
     trace.getActiveSpan()?.setAttribute("seat_joined.deduped", "event-id");

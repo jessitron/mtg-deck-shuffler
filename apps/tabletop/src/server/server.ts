@@ -9,7 +9,7 @@ import { slugifyTableName, tableNameFromSlug } from "../shared/slugify.js";
 import { handleSeatJoined } from "./seatJoined.js";
 import { handleCardReturned } from "./cardReturned.js";
 import { handleDiagnostic } from "./diagnostic.js";
-import { canvasTableFor, logWhatTheSpineHasNotHeard } from "./canvas/canvasTables.js";
+import { sharedTabletopFor, logWhatTheSpineHasNotHeard } from "./sharedTabletop/sharedTabletops.js";
 import { handleTestCardSeed, handleTestCardRemoval } from "./testSeedRoute.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -67,8 +67,8 @@ export function createApp() {
     res.redirect(302, process.env.SHUFFLER_PUBLIC_URL || "https://mtg.jessitron.honeydemo.io");
   });
 
-  // SPA fallback: /t/* renders the same app, and so does the canvas that will replace it
-  app.get(["/t/:tableSlug", "/canvas/:tableSlug"], (_req, res) => {
+  // SPA fallback: /t/* renders the same app, and so does the shared tabletop that will replace it
+  app.get(["/t/:tableSlug", "/tt/:tableSlug"], (_req, res) => {
     res.sendFile(path.join(CLIENT_DIR, "index.html"));
   });
 
@@ -79,8 +79,8 @@ export function createApp() {
  * Start the HTTP server with the tldraw-sync websocket upgrade at
  * /connect/:roomSlug. Trace context is accepted on the connection URL only
  * (`?traceparent=` — propagation belongs to the connection request; nothing
- * durable carries trace context). The canvas that will replace tldraw connects at
- * /canvas/:tableSlug/connect.
+ * durable carries trace context). The shared tabletop that will replace tldraw connects at
+ * /tt/:tableSlug/connect.
  */
 export function startServer(port: number): Promise<http.Server> {
   const app = createApp();
@@ -89,8 +89,8 @@ export function startServer(port: number): Promise<http.Server> {
 
   server.on("upgrade", (request, socket, head) => {
     const url = new URL(request.url ?? "/", "http://localhost");
-    const canvas = url.pathname.match(/^\/canvas\/([^/]+)\/connect$/);
-    const match = canvas ?? url.pathname.match(/^\/connect\/([^/]+)$/);
+    const tabletop = url.pathname.match(/^\/tt\/([^/]+)\/connect$/);
+    const match = tabletop ?? url.pathname.match(/^\/connect\/([^/]+)$/);
     const slug = match ? slugifyTableName(decodeURIComponent(match[1])) : "";
     if (!slug) {
       socket.write("HTTP/1.1 400 Bad Request\r\n\r\n");
@@ -108,8 +108,8 @@ export function startServer(port: number): Promise<http.Server> {
         { kind: SpanKind.SERVER, attributes: { "table.name": tableNameFromSlug(slug), "table.slug": slug } },
         (span) => {
           try {
-            span.setAttribute("sync.kind", canvas ? "canvas" : "tldraw");
-            if (canvas) return connectToCanvas(slug, span, (connected) => wss.handleUpgrade(request, socket, head, connected));
+            span.setAttribute("sync.kind", tabletop ? "shared-tabletop" : "tldraw");
+            if (tabletop) return connectToSharedTabletop(slug, span, (connected) => wss.handleUpgrade(request, socket, head, connected));
             // tldraw's client sends its tab id as ?sessionId=; it only labels the span. The table names the session.
             const tabId = url.searchParams.get("sessionId");
             if (tabId) span.setAttribute("tldraw.tab_id", tabId);
@@ -132,8 +132,8 @@ export function startServer(port: number): Promise<http.Server> {
   });
 }
 
-function connectToCanvas(slug: string, span: Span, upgrade: (connected: (ws: WebSocket) => void) => void): void {
-  const table = canvasTableFor(slug);
+function connectToSharedTabletop(slug: string, span: Span, upgrade: (connected: (ws: WebSocket) => void) => void): void {
+  const table = sharedTabletopFor(slug);
   span.setAttributes({
     "room.sessions_before": table.activeSessionCount(),
     // Above zero, this table may be in play on both pages, and they don't share moves.

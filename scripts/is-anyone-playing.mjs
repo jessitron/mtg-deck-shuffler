@@ -18,7 +18,7 @@ const PLAY_SPAN_NAMES = [
   "card.zoneMoved",
   "sse subscription: card.played",
   "add player furniture",
-  "canvas action",
+  "shared tabletop action",
 ];
 
 function minutesArg() {

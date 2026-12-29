@@ -1,0 +1,94 @@
+import { PRINTED } from "./support/aCard";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { context, propagation, ROOT_CONTEXT, SpanStatusCode, trace, type Context, type ContextManager } from "@opentelemetry/api";
+import { W3CTraceContextPropagator } from "@opentelemetry/core";
+import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
+import { startSharedTabletop } from "../src/server/sharedTabletop/tableServer";
+import { MinimalSocket } from "./sync/minimalSocket";
+
+/** Holds the active context for as long as a synchronous call runs. */
+class SynchronousContext implements ContextManager {
+  private now: Context = ROOT_CONTEXT;
+  active = () => this.now;
+  with(next: Context, fn: any, self?: any, ...args: any[]) {
+    const before = this.now;
+    this.now = next;
+    try {
+      return fn.apply(self, args);
+    } finally {
+      this.now = before;
+    }
+  }
+  bind = <T>(_context: Context, target: T) => target;
+  enable = () => this;
+  disable = () => this;
+}
+
+const exporter = new InMemorySpanExporter();
+beforeAll(() => {
+  context.setGlobalContextManager(new SynchronousContext());
+  trace.setGlobalTracerProvider(new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] }));
+  propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+});
+afterAll(() => {
+  trace.disable();
+  propagation.disable();
+  context.disable();
+});
+
+const bolt = { instanceId: "11111111-1111-4111-8111-111111111111", cardDefinitionId: "22222222-2222-4222-8222-222222222222", cardSource: "scryfall" as const, owner: "ann-1", gameCardIndex: 4, face: "front" as const, faceDown: false, ...PRINTED };
+const TRACE = "0af7651916cd43dd8448eb211c80319c";
+
+it("each action is one span in the player's trace, and the Spine send and the logs hang under it", () => {
+  const logs: Array<{ message: string; spanId?: string }> = [];
+  const report = (message: string) => void logs.push({ message, spanId: trace.getActiveSpan()?.spanContext().spanId });
+  const tabletop = startSharedTabletop({
+    slug: "kitchen-1a2b3c4d",
+    spine: { tell: (_envelope, answered) => answered({ kind: "refused", status: 422, body: "no" }) },
+    reports: { info: report, warn: report, error: report },
+  });
+  tabletop.seatJoins({ seatId: "ann-1", playerName: "Ann", seatIndex: 0 });
+  tabletop.cardArrives(bolt);
+  const socket = new MinimalSocket();
+  tabletop.connect(socket);
+  const act = (n: number, action: object, traceparent?: string) => socket.say({ type: "act", n, action: { card: bolt.instanceId, arrival: 1, ...action }, traceparent });
+  socket.say({ type: "hello", protocol: 1, client: "tab", dial: 1, seatId: "ann-1" });
+  act(1, { kind: "return card" }, `00-${TRACE}-b7ad6b7169203331-01`);
+  act(2, { kind: "move card", to: { x: 1, y: 2 } }, "nonsense");
+  socket.say({ type: "cursor", at: { x: 1, y: 1 } });
+  socket.say({ type: "ping" });
+  socket.close();
+
+  const spans = exporter.getFinishedSpans();
+  const [returned, moved] = spans.filter((s) => s.name === "shared tabletop action");
+  const send = spans.filter((s) => s.name !== "shared tabletop action");
+  expect(returned.spanContext().traceId).toBe(TRACE);
+  expect(returned.attributes).toMatchObject({
+    "table.name": "kitchen", "table.slug": "kitchen-1a2b3c4d", "seat.id": "ann-1", "player.name": "Ann", "sync.client_id": "tab", "sync.dial": 1,
+    "action.name": "return card", "action.n": 1, "action.outcome": "accepted", "card.instance_id": bolt.instanceId, "event.name": "card.returned",
+  });
+  expect(moved.attributes).toMatchObject({ "action.outcome": "refused", "action.refused_because": expect.stringContaining("left the table") });
+  expect(moved.spanContext().traceId).not.toBe(TRACE);
+
+  expect(send).toHaveLength(1);
+  expect(send[0].spanContext().traceId).toBe(TRACE);
+  expect(send[0].status.code).toBe(SpanStatusCode.ERROR);
+
+  const logged = (message: string) => logs.find((l) => l.message.startsWith(message))?.spanId;
+  expect(logged("the Spine refused an event for good")).toBe(send[0].spanContext().spanId);
+  expect(logged("refused a player's action")).toBe(moved.spanContext().spanId);
+});
+
+it("an event the contract refuses marks the action's span", () => {
+  exporter.reset();
+  const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell() {} }, reports: { info() {}, warn() {}, error() {} } });
+  tabletop.seatJoins({ seatId: "ann-1", playerName: "Ann", seatIndex: 0 });
+  tabletop.cardArrives({ ...bolt, cardDefinitionId: "not-a-uuid" });
+  const socket = new MinimalSocket();
+  tabletop.connect(socket);
+  socket.say({ type: "hello", protocol: 1, client: "tab", dial: 1, seatId: "ann-1" });
+  socket.say({ type: "act", n: 1, action: { kind: "return card", card: bolt.instanceId, arrival: 1 } });
+  socket.close();
+  expect(exporter.getFinishedSpans().map((s) => s.attributes)).toEqual([expect.objectContaining({ error: true, "contract.error": expect.any(String), "action.outcome": "refused" })]);
+  expect(tabletop.table().cards.has(bolt.instanceId)).toBe(true);
+});

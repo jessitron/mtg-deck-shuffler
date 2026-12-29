@@ -26,10 +26,10 @@ describe("formatGamePageHtmlPage playmat rendering", () => {
 
 describe("newTabletopHref", () => {
   test("keeps the host, table, and seat of the old tabletop's link", () => {
-    expect(newTabletopHref("http://table.test/t/friday-1234abcd?seat=seat-9")).toBe("http://table.test/canvas/friday-1234abcd?seat=seat-9");
+    expect(newTabletopHref("http://table.test/t/friday-1234abcd?seat=seat-9")).toBe("http://table.test/tt/friday-1234abcd?seat=seat-9");
   });
 
   test("changes only the route, even when the table is named t", () => {
-    expect(newTabletopHref("http://table.test/t/t")).toBe("http://table.test/canvas/t");
+    expect(newTabletopHref("http://table.test/t/t")).toBe("http://table.test/tt/t");
   });
 });

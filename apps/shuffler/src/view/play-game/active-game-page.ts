@@ -60,9 +60,9 @@ function fallbackTableSlug(tableName: string, spineTableId?: string): string {
   return spineTableId ? `${nameSlug}-${spineTableId.slice(0, 8)}` : nameSlug;
 }
 
-/** The Tabletop serves the same table at two routes: /t/ is tldraw, /canvas/ is its replacement. */
+/** The Tabletop serves the same table at two routes: /t/ is tldraw, /tt/ is its replacement. */
 export function newTabletopHref(tableHref: string): string {
-  return tableHref.replace("/t/", "/canvas/");
+  return tableHref.replace("/t/", "/tt/");
 }
 
 export function formatActiveGameHtmlSection(game: GameState, whatHappened: WhatHappened = {}): string {
@@ -78,7 +78,7 @@ export function formatActiveGameHtmlSection(game: GameState, whatHappened: WhatH
   const tableHref = game.tableUrl ?? `${tabletopPublicUrl()}/t/${encodeURIComponent(fallbackTableSlug(game.tableName ?? "", game.spineTableId))}`;
   const goToTableButtonHtml = game.tableName
     ? `<a class="pushable-flat go-to-table-button" href="${tableHref}" target="_blank" rel="noopener">Go to Table: ${escapeHtml(game.tableName)}</a>
-          <a class="pushable-flat go-to-canvas-button dev-only" href="${newTabletopHref(tableHref)}" target="_blank" rel="noopener">New Tabletop: ${escapeHtml(game.tableName)}</a>`
+          <a class="pushable-flat go-to-shared-tabletop-button dev-only" href="${newTabletopHref(tableHref)}" target="_blank" rel="noopener">New Tabletop: ${escapeHtml(game.tableName)}</a>`
     : "";
 
   const tableCardsSizeClass = game.tableName ? "pushable-dark pushable-small" : "";

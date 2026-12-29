@@ -395,7 +395,7 @@ code { font-size: .85em; background: var(--external); padding: 0 4px; }
             The Spine puts <code>?seat=</code> on each player's Table URL, but the Tabletop never reads it: <code>getOrCreateSessionId</code> exists and only tests call it.
           </li>
           <li>
-            The Tabletop sends moves to the Spine only from its new canvas (<code>/canvas/&lt;name&gt;</code>), not from tldraw. Taps and transforms reach Honeycomb as spans but never the Spine. They will; shown as planned.
+            The Tabletop sends moves to the Spine only from its shared tabletop (<code>/tt/&lt;name&gt;</code>), not from tldraw. Taps and transforms reach Honeycomb as spans but never the Spine. They will; shown as planned.
           </li>
         </ul>
       </section>

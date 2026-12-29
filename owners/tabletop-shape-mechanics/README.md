@@ -51,9 +51,9 @@ a wrong *shape moving* is ours.
    `applyCardRemoval` (`src/server/cardRemoval.ts`, no `Editor`) reparents in place as the card leaves the
    table. Change one, change the other.
 8. **Zone boxes never touch.** Every pair of zone AABBs, across all four seats and the Stack,
-   keeps at least `GAP` (20) apart (`src/server/cardLayout.ts`, which lays out both canvases).
+   keeps at least `GAP` (20) apart (`src/server/cardLayout.ts`, which lays out both tabletops).
 9. **The swallow is send-then-commit.** The card is deleted only after the server confirms
-   the Spine accepted `card.returned`; on failure it animates back. (tldraw only: see **Two canvases**.)
+   the Spine accepted `card.returned`; on failure it animates back. (tldraw only: see **Two tabletops**.)
 10. **Typing a counter value means "make this say this number now"**. On a damage
     counter, only +/− presses move the linked life counter; a typed value never does.
 11. **The card context menu is curated.** It holds Transform / Turn face down-up / Tap-Untap,
@@ -222,7 +222,7 @@ a wrong *shape moving* is ours.
 22. **The swallow lives in one tab.** Its shrink and fade are store writes, and its delete goes by
     shape id, which the card's next arrival reuses. What goes wrong: `test/sync/FINDINGS.md`,
     pinned in `spineHears.test.ts`. Run it on swallow changes.
-23. **Two canvases.** `/canvas/<name>` (`src/{shared,server,client}/canvas/`) has no tldraw and its own drag
+23. **Two tabletops.** `/tt/<name>` (`src/{shared,server,client}/sharedTabletop/`) has no tldraw and its own drag
     (`useDrag.ts`, `hold.ts`); the swallow's gate must match its `whatADropMeans`. Keep: the container, not
     the card, captures the pointer; a hold names the card's *arrival*; card elements keep their DOM order.
     The pointer picks the return; the *centre* (`at`) picks the zone. A return
