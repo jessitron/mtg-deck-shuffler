@@ -51,21 +51,20 @@ a wrong *shape moving* is ours.
    `applyCardRemoval` (`src/server/cardRemoval.ts`, no `Editor`) reparents in place as the card leaves the
    table. Change one, change the other.
 8. **Zone boxes never touch.** Every pair of zone AABBs, across all four seats and the Stack,
-   keeps at least `GAP` (20) apart (`src/server/cardLayout.ts`), so "topmost zone wins" never has to choose.
+   keeps at least `GAP` (20) apart (`src/server/cardLayout.ts`, which lays out both canvases).
 9. **The swallow is send-then-commit.** The card is deleted only after the server confirms
-   the Spine accepted `card.returned`; on failure it animates back.
+   the Spine accepted `card.returned`; on failure it animates back. (tldraw only: see **Two canvases**.)
 10. **Typing a counter value means "make this say this number now"**. On a damage
     counter, only +/− presses move the linked life counter; a typed value never does.
 11. **The card context menu is curated.** It holds Transform / Turn face down-up / Tap-Untap,
     Reorder, and Clipboard only. Lock/Unlock is absent on purpose — there is no UI path
     to unlock furniture. A feature that needs one must ask, not restore it quietly.
-12. **`MtgCardShapeUtil.tsx` is a thin shell**: each override delegates to a sibling file.
 
 ## Where it lives (`apps/tabletop/`)
 
 | Concern | Location |
 |---|---|
-| Card shell (every override declared here) | `src/client/shapes/MtgCardShapeUtil.tsx` |
+| Card shell (every override declared here, each delegating to a sibling file) | `src/client/shapes/MtgCardShapeUtil.tsx` |
 | Tap/untap + multi-select propagation | `cardTapClick.ts` (`handleCardClick`); pivot math and swing `cardTap.ts` (`tapPartial`, `playTapSwing`, `hostCenterInPassengerFrame`) |
 | Click-to-front in graveyard and exile | `cardBringToFront.ts` (`cardDrawnAtPointer`, `bringToFrontPartial`), branched from `handleCardClick` |
 | Drop/zone entry, Stack nudge, face reset, eviction | `cardZoneEntry.ts` (`handleTranslateEnd`, `evictPassengers`, `nudgeOffAnotherCard`); spot geometry (pure) `openSpotNearZoneEdge.ts` |
@@ -175,8 +174,7 @@ a wrong *shape moving* is ours.
 13. **Store readers see every pointer-move.** `Translating` writes `x`/`y` on each move, so a
     `store.listen()` (user or remote source) needs a per-shape debounce
     (`GENERIC_SETTLE_MS` in `usePhysicsAnnouncements.ts`), and a snapshot read
-    (`stackCardCount` in `rooms.ts`) can count a card mid-drag. ShapeUtil hooks are already
-    settled.
+    (`stackCardCount` in `rooms.ts`) can count a card mid-drag. ShapeUtil hooks are settled.
 14. **Furniture paints below every card by construction.** Furniture mints use
     `nextFurnitureIndex` (a band below `"a0"`); cards use `nextIndex`. Nothing ties a type to a
     band at runtime — a new furniture mint site must call `nextFurnitureIndex`.
@@ -220,12 +218,14 @@ a wrong *shape moving* is ours.
       lands after the history mark. `editor.bringToFront` does neither.
     - `cardDrawnAtPointer`'s zero margin. tldraw's click margin is about 13 page units at table
       zoom; a pile's strips are 6, so without it a strip click raises a card higher up the pile.
-    Context-menu Tap/Untap still works here and is the only in-zone untap: a card tapped on the
-    battlefield stays tapped on entering the zone.
+    Context-menu Tap/Untap is the only in-zone untap; a card tapped on the battlefield stays tapped.
 22. **The swallow lives in one tab.** Its shrink and fade are store writes, and its delete goes by
     shape id, which the card's next arrival reuses. So a reload, a slow or doubled swallow, a lost
     answer, a reconnect or an undo each goes wrong today: `apps/tabletop/test/sync/FINDINGS.md` →
     "A card going back to its library", pinned in `spineHears.test.ts`. Run it on swallow changes.
+23. **Two canvases.** tldraw's replacement (`src/{shared,server,client}/canvas/`) has its own drop
+    rules in `whatADropMeans`; the swallow's gate must match there. It stores card *centres*, not
+    corners, and a return leaves at once: a refused card comes back above its library (`tableServer.ts`).
 
 ## How tests observe it
 
