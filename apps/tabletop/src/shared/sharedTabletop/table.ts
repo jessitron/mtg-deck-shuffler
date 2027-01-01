@@ -70,7 +70,11 @@ export interface Table {
   readonly seats: readonly Seat[];
   /** The last one lies on top. */
   readonly cards: ReadonlyMap<string, Card>;
+  /** On their way into their owners' libraries, until the Spine has heard. `at` is where they were let go. No player can act on one. */
+  readonly departing: ReadonlyMap<string, Card>;
   readonly zones: readonly Zone[];
+  /** Something that happened here has waited a while for the Spine to hear it. */
+  readonly spineIsBehind: boolean;
 }
 
 /** One arrival of one card. */
@@ -90,7 +94,8 @@ export interface Landing {
 /** What a player does. */
 export type PlayerAction =
   | ({ readonly kind: "move card" } & Landing & CardOnce)
-  | ({ readonly kind: "return card" } & CardOnce)
+  /** `to` is where its centre was when the player let go. */
+  | ({ readonly kind: "return card"; readonly to: Point } & CardOnce)
   /** Says how the card should end up, so two players who click at once don't undo each other. */
   | ({ readonly kind: "tap card"; readonly tapped: boolean } & CardOnce)
   | ({ readonly kind: "bring card to front" } & CardOnce)
@@ -98,19 +103,29 @@ export type PlayerAction =
   | ({ readonly kind: "transform card"; readonly face: Face } & CardOnce)
   | ({ readonly kind: "turn card over"; readonly faceDown: boolean } & CardOnce);
 
-/** What the server does: on the Spine's word, or to put back a card the Spine refused to return. */
+/** What the server does: on the Spine's word, or for the lack of it. */
 export type ServerAction =
   | { readonly kind: "seat joins"; readonly seat: Seat; readonly zones: readonly Zone[] }
   | { readonly kind: "card arrives"; readonly card: Card }
   | ({ readonly kind: "card taken back" } & CardOnce)
-  | { readonly kind: "return failed"; readonly card: Card };
+  /** The Spine has heard: the card is in its library. */
+  | ({ readonly kind: "return heard" } & CardOnce)
+  /** The Spine refused to have the card back, so it's on the table again. */
+  | { readonly kind: "return failed"; readonly card: Card }
+  | { readonly kind: "spine is behind"; readonly behind: boolean };
 
 export type Action = PlayerAction | ServerAction;
 
-export const EMPTY_TABLE: Table = { seats: [], cards: new Map(), zones: [] };
+export const EMPTY_TABLE: Table = { seats: [], cards: new Map(), departing: new Map(), zones: [], spineIsBehind: false };
 
 export function cardNamed(table: Table, { card, arrival }: CardOnce): Card | undefined {
   const found = table.cards.get(card);
+  return found?.arrival === arrival ? found : undefined;
+}
+
+/** The card, if that arrival of it is on its way into its library. */
+export function departingCard(table: Table, { card, arrival }: CardOnce): Card | undefined {
+  const found = table.departing.get(card);
   return found?.arrival === arrival ? found : undefined;
 }
 
@@ -132,6 +147,11 @@ function withOnTop(table: Table, card: Card): Table {
 /** The card changed where it lies: setting a key that's there keeps its place in the order. */
 const withInPlace = (table: Table, card: Card): Table => ({ ...table, cards: new Map(table.cards).set(card.instanceId, card) });
 
+function without(cards: ReadonlyMap<string, Card>, card: string): ReadonlyMap<string, Card> {
+  const rest = new Map(cards);
+  return rest.delete(card) ? rest : cards;
+}
+
 /** The table after the action. An action on a card that has left changes nothing. */
 export function apply(table: Table, action: Action): Table {
   switch (action.kind) {
@@ -139,7 +159,7 @@ export function apply(table: Table, action: Action): Table {
       return { ...table, seats: [...table.seats, action.seat], zones: [...table.zones, ...action.zones] };
     case "card arrives":
     case "return failed":
-      return withOnTop(table, action.card);
+      return { ...withOnTop(table, action.card), departing: without(table.departing, action.card.instanceId) };
     case "move card": {
       const card = cardNamed(table, action);
       return card ? withOnTop(table, landed(table, card, action)) : table;
@@ -160,13 +180,18 @@ export function apply(table: Table, action: Action): Table {
       const card = cardNamed(table, action);
       return card ? withOnTop(table, card) : table;
     }
-    case "return card":
-    case "card taken back": {
-      if (!cardNamed(table, action)) return table;
-      const cards = new Map(table.cards);
-      cards.delete(action.card);
-      return { ...table, cards };
+    case "return card": {
+      const card = cardNamed(table, action);
+      return card ? { ...table, cards: without(table.cards, action.card), departing: new Map(table.departing).set(action.card, { ...card, at: action.to }) } : table;
     }
+    case "return heard":
+      return departingCard(table, action) ? { ...table, departing: without(table.departing, action.card) } : table;
+    case "card taken back": {
+      if (!cardNamed(table, action) && !departingCard(table, action)) return table;
+      return { ...table, cards: without(table.cards, action.card), departing: without(table.departing, action.card) };
+    }
+    case "spine is behind":
+      return { ...table, spineIsBehind: action.behind };
   }
 }
 
@@ -198,7 +223,7 @@ export function whatADropMeans(table: Table, dropped: readonly DroppedCard[], po
   const goesBack = zone?.kind === "library" && dropped.every(({ card }) => card.owner === zone.seatId && canGoBack(card));
   return dropped.map(({ card, to }) => {
     const once = { card: card.instanceId, arrival: card.arrival };
-    return goesBack ? { kind: "return card", ...once } : { kind: "move card", ...once, to, pointer };
+    return goesBack ? { kind: "return card", ...once, to } : { kind: "move card", ...once, to, pointer };
   });
 }
 

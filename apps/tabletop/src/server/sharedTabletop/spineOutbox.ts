@@ -27,6 +27,7 @@ interface Entry {
   readonly envelope: Envelope<object>;
   readonly cause: Context;
   readonly settled: (outcome: "heard" | "refused") => void;
+  readonly addedAt: number;
   attempts: number;
   firstTriedAt: number;
   nextComplaintAt: number;
@@ -35,13 +36,19 @@ interface Entry {
 const ANSWER_WITHIN_MS = 5_000;
 const FIRST_RETRY_MS = 500;
 const SLOWEST_RETRY_MS = 5_000;
+/** The players hear that the Spine is behind once something has waited this long, */
+const BEHIND_AFTER_MS = 4_000;
+/** and for this long at least, so the message doesn't blink. */
+const BEHIND_FOR_MS = 3_000;
 export const STUCK_AFTER_MS = 60_000;
 export const STUCK_AGAIN_EVERY_MS = 300_000;
 
 const tracer = trace.getTracer("mtg-tabletop");
 
-export function startSpineOutbox(gateway: SpineGateway, reports: Reports, table: Attributes): SpineOutbox {
+export function startSpineOutbox(gateway: SpineGateway, reports: Reports, table: Attributes, onBehind: (behind: boolean) => void): SpineOutbox {
   const queue: Entry[] = [];
+  let behind: { readonly entry: Entry; readonly since: number; caughtUpAt?: number } | undefined;
+  let watching: ReturnType<typeof setTimeout> | undefined;
 
   const about = ({ envelope, attempts }: Entry): Attributes => ({
     ...table,
@@ -50,6 +57,29 @@ export function startSpineOutbox(gateway: SpineGateway, reports: Reports, table:
     "event.name": envelope.name,
     "spine_send.attempt": attempts,
   });
+
+  /** Whether the Spine is behind now. If only time will tell, it looks again then. */
+  function watch() {
+    clearTimeout(watching);
+    const now = Date.now();
+    const lookAgainIn = (ms: number) => void (watching = setTimeout(watch, ms));
+    const [oldest] = queue;
+    if (!behind) {
+      if (!oldest) return;
+      const waited = now - oldest.addedAt;
+      if (waited < BEHIND_AFTER_MS) return lookAgainIn(BEHIND_AFTER_MS - waited);
+      behind = { entry: oldest, since: now };
+      context.with(oldest.cause, () => reports.warn("told the players the Spine is behind", { ...about(oldest), "outbox.depth": queue.length, "outbox.oldest_wait_ms": waited }));
+      return onBehind(true);
+    }
+    if (oldest) return void (behind.caughtUpAt = undefined);
+    behind.caughtUpAt ??= now;
+    if (now - behind.since < BEHIND_FOR_MS) return lookAgainIn(BEHIND_FOR_MS - (now - behind.since));
+    const { entry, caughtUpAt } = behind;
+    behind = undefined;
+    context.with(entry.cause, () => reports.info("told the players the Spine has caught up", { ...about(entry), "spine.behind_ms": caughtUpAt - entry.addedAt }));
+    onBehind(false);
+  }
 
   function tellNext() {
     const entry = queue[0];
@@ -99,6 +129,7 @@ export function startSpineOutbox(gateway: SpineGateway, reports: Reports, table:
         queue.shift();
         entry.settled(answer.kind);
         tellNext();
+        watch();
       })
     );
   }
@@ -114,8 +145,9 @@ export function startSpineOutbox(gateway: SpineGateway, reports: Reports, table:
 
   return {
     add(envelope, cause, settled) {
-      queue.push({ envelope, cause, settled, attempts: 0, firstTriedAt: 0, nextComplaintAt: 0 });
+      queue.push({ envelope, cause, settled, addedAt: Date.now(), attempts: 0, firstTriedAt: 0, nextComplaintAt: 0 });
       if (queue.length === 1) tellNext();
+      watch();
     },
     waiting: () => queue.length,
   };

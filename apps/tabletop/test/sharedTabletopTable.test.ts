@@ -7,7 +7,7 @@ import { CARD_H, CARD_W, exileBounds, graveyardBounds, libraryBounds, playmatBou
 import { validateIncomingEvent } from "../src/server/contractValidation";
 import { startSharedTabletop } from "../src/server/sharedTabletop/tableServer";
 import { apply, canTransform, changesZone, whatAClickMeans, whatADropMeans, whyNothingChanges, zoneAt, type Card, type PlayerAction, type Point, type Table } from "../src/shared/sharedTabletop/table";
-import { heldCard, parseClientMessage } from "../src/shared/sharedTabletop/protocol";
+import { fromWire, heldCard, parseClientMessage, toWire } from "../src/shared/sharedTabletop/protocol";
 
 const quiet = { info() {}, warn() {}, error() {} };
 const ANN = { seatId: "ann-1", playerName: "Ann", seatIndex: 0 };
@@ -52,9 +52,21 @@ describe("what a drop means", () => {
   });
 });
 
+it("a returned card is on its way from where it was let go, and only an answer about that arrival ends it", () => {
+  const table = aTable();
+  const once = { card: bolt.instanceId, arrival: 1 };
+  const [action] = whatADropMeans(table, [{ card: cardOn(table, bolt), to: { x: 7, y: 8 } }], middle(libraryBounds(0)));
+  const after = apply(table, action);
+  expect([after.cards.has(bolt.instanceId), after.departing.get(bolt.instanceId)]).toEqual([false, { ...cardOn(table, bolt), at: { x: 7, y: 8 } }]);
+  expect(apply(after, { kind: "return heard", ...once, arrival: 2 })).toBe(after);
+  expect(apply(after, { kind: "return heard", ...once }).departing.size).toBe(0);
+  expect(apply(after, { kind: "card taken back", ...once }).departing.size).toBe(0);
+  expect(fromWire(JSON.parse(JSON.stringify(toWire(after))))).toEqual(after);
+});
+
 it("an action on an earlier arrival of a card changes nothing", () => {
   const table = aTable();
-  expect(apply(table, { kind: "return card", card: bolt.instanceId, arrival: 2 })).toBe(table);
+  expect(apply(table, { kind: "return card", card: bolt.instanceId, arrival: 2, to: { x: 0, y: 0 } })).toBe(table);
 });
 
 describe("what a click means", () => {
@@ -291,7 +303,7 @@ describe("what the Spine hears", () => {
     expect(tell({ kind: "move card", card: commander.instanceId, arrival: 1, to: { x: 0, y: 0 }, pointer: { x: 0, y: 0 } }, commander).payload).not.toHaveProperty("gameCardIndex"));
 
   it("a return names who returned it, and whose library takes it", () => {
-    const { name, initiator, payload } = tell({ kind: "return card", card: bolt.instanceId, arrival: 1 }, bolt);
+    const { name, initiator, payload } = tell({ kind: "return card", card: bolt.instanceId, arrival: 1, to: { x: 0, y: 0 } }, bolt);
     expect([name, initiator.playerName, payload]).toEqual(["card.returned", "Bo", expect.objectContaining({ seat: "ann-1", gameCardIndex: 4, fromZone: "stack" })]);
   });
 
@@ -339,6 +351,7 @@ describe("reading what a tab sent", () => {
     ["an action that isn't one", JSON.stringify({ type: "act", n: 1, action: { kind: "steal card", card: "x", arrival: 1 } })],
     ["a move to nowhere", JSON.stringify({ type: "act", n: 1, action: { kind: "move card", card: "x", arrival: 1, to: { x: null, y: 2 }, pointer: { x: 1, y: 2 } } })],
     ["a move that doesn't say where the pointer was", JSON.stringify({ type: "act", n: 1, action: { kind: "move card", card: "x", arrival: 1, to: { x: 1, y: 2 } } })],
+    ["a return that doesn't say where it was let go", JSON.stringify({ type: "act", n: 1, action: { kind: "return card", card: "x", arrival: 1 } })],
     ["a tap that doesn't say which way", JSON.stringify({ type: "act", n: 1, action: { kind: "tap card", card: "x", arrival: 1 } })],
     ["a transform to no printed side", JSON.stringify({ type: "act", n: 1, action: { kind: "transform card", card: "x", arrival: 1, face: "down" } })],
     ["a turn that doesn't say which way", JSON.stringify({ type: "act", n: 1, action: { kind: "turn card over", card: "x", arrival: 1 } })],
@@ -360,5 +373,5 @@ describe("reading what a tab sent", () => {
     expect(parseClientMessage(JSON.stringify({ type: "cursor", at: { x: 1, y: 2 } }))).toEqual({ type: "cursor", at: { x: 1, y: 2 } });
   });
   it("a bad traceparent doesn't matter", () =>
-    expect(parseClientMessage(JSON.stringify({ type: "act", n: 1, action: { kind: "return card", card: "x", arrival: 1 }, traceparent: 7 }))).toMatchObject({ type: "act", traceparent: undefined }));
+    expect(parseClientMessage(JSON.stringify({ type: "act", n: 1, action: { kind: "return card", card: "x", arrival: 1, to: { x: 1, y: 2 } }, traceparent: 7 }))).toMatchObject({ type: "act", traceparent: undefined }));
 });

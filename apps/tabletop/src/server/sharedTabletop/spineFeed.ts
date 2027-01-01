@@ -91,7 +91,7 @@ export function startSpineFeed(slug: string, table: SharedTabletop): SpineFeed {
 
   /** tldraw's page doesn't name the card's instance, so its owner and index have to do. */
   const returnedCard = ({ card, seat, gameCardIndex }: CardReturned) =>
-    card.instanceId ?? [...table.table().cards.values()].find((c) => c.owner === seat && c.gameCardIndex === gameCardIndex)?.instanceId;
+    card.instanceId ?? [...table.table().cards.values(), ...table.table().departing.values()].find((c) => c.owner === seat && c.gameCardIndex === gameCardIndex)?.instanceId;
 
   return {
     seatJoined: (event, seatIndex) =>

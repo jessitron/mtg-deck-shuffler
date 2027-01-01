@@ -38,15 +38,15 @@ export function nameOf(uuid: string): string {
 export const zoneName = ({ kind, seatId }: Pick<Zone, "kind" | "seatId">) => (seatId === null ? kind : `${kind} of ${seatId}`);
 
 export function projectTable(table: Table): TableState {
+  const project = (c: Card, zone: string | null) => [
+    nameOf(c.instanceId),
+    { owner: c.owner, definition: c.cardDefinitionId, x: c.at.x - CARD_W / 2, y: c.at.y - CARD_H / 2, zone, tapped: c.tapped, face: c.face, faceDown: c.faceDown, counters: [], notes: [] },
+  ];
   return {
-    cards: Object.fromEntries(
-      [...table.cards.values()].map((c) => {
-        return [
-          nameOf(c.instanceId),
-          { owner: c.owner, definition: c.cardDefinitionId, x: c.at.x - CARD_W / 2, y: c.at.y - CARD_H / 2, zone: c.zone && zoneName(c.zone), tapped: c.tapped, face: c.face, faceDown: c.faceDown, counters: [], notes: [] },
-        ];
-      })
-    ),
+    cards: Object.fromEntries([
+      ...[...table.cards.values()].map((c) => project(c, c.zone && zoneName(c.zone))),
+      ...[...table.departing.values()].map((c) => project(c, `on its way into the library of ${c.owner}`)),
+    ]),
     zones: Object.fromEntries(table.zones.map((z) => [zoneName(z), { x: z.x, y: z.y, w: z.w, h: z.h }])),
     counters: {},
     lifeCounters: {},
@@ -155,8 +155,9 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
         }
         const { status, body } = recording.receive(envelope, undefined);
         if (mood === "answers get lost") return;
-        if (status >= 400) answered({ kind: "refused", status, body: JSON.stringify(body) });
-        else answered({ kind: "heard" });
+        if (status >= 400) return answered({ kind: "refused", status, body: JSON.stringify(body) });
+        model.spineHeard(reached.findIndex((e) => e.id === envelope.id));
+        answered({ kind: "heard" });
       }, spine.latencyMs);
     },
   };
@@ -498,6 +499,7 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
         const onTop = (t: Table) => [...t.cards.keys()].join();
         if (onTop(shown) !== onTop(tabletop.table())) entities.push("which card lies on top");
         const [shows, should] = [handsShown(p.client), model.hands(name)].map((hands) => hands.sort().join("; ") || "no one holds a card");
+        if (shown.spineIsBehind !== tabletop.table().spineIsBehind) entities.push(`whether the Spine is behind (the server: ${tabletop.table().spineIsBehind})`);
         if (shows !== should) entities.push(`who holds what (it shows: ${shows}; it should show: ${should})`);
         return entities.length ? [`${name} differs from the server on ${entities.join(", ")}`] : [];
       });

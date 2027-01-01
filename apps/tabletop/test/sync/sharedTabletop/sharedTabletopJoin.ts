@@ -24,8 +24,14 @@ export const checkJoin = (evil?: Evil) =>
       for (let i = 0; i < 200 && !table.client(name).table(); i++) table.advance(FRAME_MS);
       if (!table.client(name).table()) return void wrong.push(`${name} ${how} and never gets a table`);
       const differs = differingEntities(table.faces.server.table(), table.faces.player.table(name));
+      if (!table.client(name).table()!.spineIsBehind) differs.push("whether the Spine is behind");
       if (differs.length) wrong.push(`${name} ${how}, and the first table shown is wrong about ${differs.join(", ")}`);
     };
+    // A returned card waits for a Spine that's down.
+    table.spine.mood = "down";
+    table.faces.player.act("ann", { kind: "move card to zone", card: "s0c1", zone: "library of seat-0" });
+    table.advance(5_000);
+    if (!table.tabletop.table().departing.size) wrong.push("the returned card isn't on its way");
     table.network.setLatency("cy", 40);
     table.reload("cy");
     firstLook("cy", "joins");

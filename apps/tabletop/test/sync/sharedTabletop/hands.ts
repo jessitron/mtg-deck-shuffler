@@ -24,6 +24,8 @@ const ENDS_A_HOLD: Record<Action["kind"], boolean> = {
   "transform card": false,
   "turn card over": false,
   "seat joins": false,
+  "return heard": false,
+  "spine is behind": false,
 };
 
 const gripOf = ({ x, y }: Point) => `${x},${y}`;

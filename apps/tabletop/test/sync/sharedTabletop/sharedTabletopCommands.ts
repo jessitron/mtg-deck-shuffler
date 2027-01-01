@@ -266,5 +266,11 @@ export function settleTheSharedTabletop(table: SimulatedSharedTabletop, sketch: 
   settleAndCheck(table, sketch);
   const wrong = table.model.untrueToTheSpine(table.reachedTheSpine());
   if (wrong.length) throw new Error(`The Spine hears:\n  ${wrong.join("\n  ")}${tail(table)}`);
+  table.advance(3_000);
+  table.quiesce();
+  const { departing, spineIsBehind } = table.tabletop.table();
+  if (departing.size || spineIsBehind) throw new Error(`the Spine has heard everything, and ${departing.size} cards are still on their way${spineIsBehind ? ", and the table says it's behind" : ""}${tail(table)}`);
+  const diverged = table.divergence();
+  if (diverged.length) throw new Error(`O1 once the Spine has heard:\n  ${diverged.join("\n  ")}${tail(table)}`);
   if (table.tabletop.untold()) throw new Error(`events never reached the Spine${tail(table)}`);
 }

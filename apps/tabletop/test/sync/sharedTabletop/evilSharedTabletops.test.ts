@@ -210,6 +210,20 @@ const leavesACardInTheHandOfTheGone: Evil = () => {
   };
 };
 
+/** Tells the tabs of something harmless instead. */
+const keepsQuietAbout = (what: (action: Message) => boolean): Evil => () => ({
+  outgoing: (message) => (message.type === "happened" && what(message.action) ? { ...message, action: { kind: "seat joins", seat: {}, zones: [] } } : message),
+});
+
+const takesAReturnedCardAwayAtOnce: Evil = () => ({
+  outgoing: (message) => (message.type === "happened" && message.action.kind === "return card" ? { ...message, action: { ...message.action, kind: "card taken back" } } : message),
+});
+
+/** A Spine it can't reach is good enough. */
+const takesSilenceForAYes: Evil = () => ({
+  spine: (real) => ({ tell: (envelope, answered) => real.tell(envelope, (a) => answered(a.kind === "unreachable" ? { kind: "heard" } : a)) }),
+});
+
 const hidesWhatPlayersHold: Evil = () => ({ outgoing: (message) => (message.type === "cursor" ? { ...message, holding: undefined } : message) });
 
 /** Does the opposite of what's so, whatever the player wanted. */
@@ -335,6 +349,11 @@ describe("the harness catches a shared tabletop that", () => {
     ["lets anyone act on a held card", letsAnyoneActOnAHeldCard, /O2/],
     ["gives a card to the last hand that wants it", givesACardToTheLastHand, /who holds what|O2/],
     ["leaves a card in the hand of a player who's gone", leavesACardInTheHandOfTheGone, /presence|who holds what/],
+    ["takes a returned card away before the Spine has heard", takesAReturnedCardAwayAtOnce, /differs from the server on card/],
+    ["leaves a returned card spinning once the Spine has heard", keepsQuietAbout((a) => a.kind === "return heard"), /differs from the server on card/],
+    ["takes silence from the Spine for a yes", takesSilenceForAYes, /O2|The Spine hears/],
+    ["never says the Spine is behind", keepsQuietAbout((a) => a.kind === "spine is behind" && a.behind), /whether the Spine is behind/],
+    ["never says the Spine has caught up", keepsQuietAbout((a) => a.kind === "spine is behind" && !a.behind), /whether the Spine is behind/],
     ["forgets what it has done", forgetsWhatItHasDone, /quiesced|O1|O5/],
     ["never tells the Spine", neverTellsTheSpine, /The Spine hears/],
     ["tells the Spine the wrong player", namesTheOwner, /The Spine hears/],
@@ -349,6 +368,11 @@ describe("the harness catches a shared tabletop that", () => {
   it("shows a joining tab an empty table first", async () => {
     const emptyFirst: Evil = () => ({ outgoing: (m) => (m.type === "welcome" ? { ...m, table: { ...m.table, cards: [] } } : m) });
     expect(await checkJoin(emptyFirst)).toEqual([expect.stringContaining("cy joins"), expect.stringContaining("bo reloads")]);
+  });
+
+  it("doesn't show a joining tab the cards on their way into a library", async () => {
+    const hidesThem: Evil = () => ({ outgoing: (m) => (m.type === "welcome" ? { ...m, table: { ...m.table, departing: [] } } : m) });
+    expect(await checkJoin(hidesThem)).toEqual([expect.stringContaining("wrong about card s0c1"), expect.stringContaining("wrong about card s0c1")]);
   });
 
   it("lets an out-of-date tab in", async () => {

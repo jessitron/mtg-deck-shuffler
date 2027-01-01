@@ -6,6 +6,7 @@ import { playTapSwing, TAP_ANGLE } from "../tapSwing";
 import { CardMenu } from "./CardMenu";
 import { CardPicture, cornerOf } from "./CardPicture";
 import { Cursors } from "./Cursors";
+import { DepartingCards } from "./DepartingCards";
 import { inOthersHands, litZone } from "./hold";
 import { rememberSeat } from "./rememberSeat";
 import { TableStatus, type Connection } from "./TableStatus";
@@ -29,7 +30,8 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
   useEffect(() => void (document.title = `${tableName} — The Tabletop`), [tableName]);
 
   const [seatId] = useState(() => rememberSeat(tableSlug));
-  const client = useSharedTabletopClient(tableSlug, seatId);
+  const { tab, redraw } = useSharedTabletopClient(tableSlug, seatId);
+  const client = tab?.client;
   const table = client?.table();
   const seats = useMemo(() => new Map(table?.seats.map((s) => [s.seatId, s])), [table?.seats]);
   const seated = seatId !== undefined && seats.has(seatId);
@@ -45,7 +47,8 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
   const lit = table && dragged ? litZone(table, dragged.card, dragged.pointer) : null;
 
   const cards = table ? [...table.cards.values()] : [];
-  const inTheirHand = cards.length + 1;
+  const departing = cards.length + 1;
+  const inTheirHand = departing + 1;
   const inMyHand = inTheirHand + 1;
   // In an order that never changes: a card comes to the front by z-index, so its element stays put.
   const inPlace = cards.map((card, depth) => ({ card, depth: depth + 1 })).sort((a, b) => (a.card.instanceId < b.card.instanceId ? -1 : 1));
@@ -68,13 +71,25 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
             const held = mine ? dragged.to : theirs.get(card.instanceId);
             return <CardOnTheTable key={card.instanceId} card={card} at={held ?? card.at} depth={mine ? inMyHand : held ? inTheirHand : depth} owner={seats.get(card.owner)} mayDrag={seated && !theirs.has(card.instanceId)} held={held !== undefined} />;
           })}
+          {tab && table && (
+            <DepartingCards
+              departures={tab.departures}
+              zones={table.zones}
+              seats={seats}
+              zIndex={departing}
+              over={(key) => {
+                tab.departures.over(key);
+                redraw();
+              }}
+            />
+          )}
           {lit?.kind === "library" && <LibraryPortal zone={lit} zIndex={inMyHand + 1} />}
         </div>
         <Cursors cursors={client?.cursors() ?? []} view={view} />
       </div>
       {/* Outside what hears drags, and over the other players' hands: they would hide its words. */}
       {menu.shown && <CardMenu key={menu.shown.card.instanceId} {...menu.shown} choose={menu.choose} close={menu.close} />}
-      <TableStatus connection={connection} watching={!seated} tableName={tableName} />
+      <TableStatus connection={connection} spineIsBehind={table?.spineIsBehind ?? false} watching={!seated} tableName={tableName} />
     </>
   );
 }

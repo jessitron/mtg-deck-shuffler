@@ -99,11 +99,15 @@ export type ServerMessage =
 export interface TableOnTheWire {
   readonly seats: readonly Seat[];
   readonly cards: readonly Card[];
+  readonly departing: readonly Card[];
   readonly zones: readonly Zone[];
+  readonly spineIsBehind: boolean;
 }
 
-export const toWire = (table: Table): TableOnTheWire => ({ seats: table.seats, cards: [...table.cards.values()], zones: table.zones });
-export const fromWire = ({ seats, cards, zones }: TableOnTheWire): Table => ({ seats, cards: new Map(cards.map((c) => [c.instanceId, c])), zones });
+const byInstance = (cards: readonly Card[]): ReadonlyMap<string, Card> => new Map(cards.map((c) => [c.instanceId, c]));
+
+export const toWire = (table: Table): TableOnTheWire => ({ ...table, cards: [...table.cards.values()], departing: [...table.departing.values()] });
+export const fromWire = (wire: TableOnTheWire): Table => ({ ...wire, cards: byInstance(wire.cards), departing: byInstance(wire.departing) });
 
 /** `out of date`: a hello in another version, of which only the gap report is read. */
 export type ParsedMessage = ClientMessage | { readonly type: "out of date"; readonly missed?: Missed } | { readonly type: "malformed" };
@@ -133,11 +137,12 @@ function holdingIn(v: unknown): Holding | undefined {
 function actionIn(v: unknown): PlayerAction | undefined {
   if (!isRecord(v) || !isName(v.card) || !isCount(v.arrival)) return undefined;
   const once = { card: v.card, arrival: v.arrival };
-  if (v.kind === "return card" || v.kind === "bring card to front") return { kind: v.kind, ...once };
+  if (v.kind === "bring card to front") return { kind: "bring card to front", ...once };
   if (v.kind === "tap card") return typeof v.tapped === "boolean" ? { kind: "tap card", ...once, tapped: v.tapped } : undefined;
   if (v.kind === "transform card") return v.face === "front" || v.face === "back" ? { kind: "transform card", ...once, face: v.face } : undefined;
   if (v.kind === "turn card over") return typeof v.faceDown === "boolean" ? { kind: "turn card over", ...once, faceDown: v.faceDown } : undefined;
   const [to, pointer] = [pointIn(v.to), pointIn(v.pointer)];
+  if (v.kind === "return card") return to && { kind: "return card", ...once, to };
   return v.kind === "move card" && to && pointer ? { kind: "move card", ...once, to, pointer } : undefined;
 }
 

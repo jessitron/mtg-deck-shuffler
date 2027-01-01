@@ -38,7 +38,8 @@ function sitDown(tabletop: SharedTabletop, seatId?: string, client = seatId ?? "
   socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client, dial, seatId });
   return socket;
 }
-const returnBolt = (n: number, arrival: number) => ({ type: "act", n, action: { kind: "return card", card: bolt.instanceId, arrival } });
+const LET_GO = { x: 12, y: 34 };
+const returnBolt = (n: number, arrival: number) => ({ type: "act", n, action: { kind: "return card", card: bolt.instanceId, arrival, to: LET_GO } });
 const boltOn = (tabletop: SharedTabletop) => tabletop.table().cards.get(bolt.instanceId);
 
 describe("who may act", () => {
@@ -55,7 +56,7 @@ describe("who may act", () => {
     const { tabletop, spine } = aSharedTabletop();
     const commander = { ...bolt, instanceId: "33333333-3333-4333-8333-333333333333", gameCardIndex: null };
     tabletop.cardArrives(commander);
-    sitDown(tabletop, "ann-1").say({ type: "act", n: 1, action: { kind: "return card", card: commander.instanceId, arrival: 1 } });
+    sitDown(tabletop, "ann-1").say({ type: "act", n: 1, action: { kind: "return card", card: commander.instanceId, arrival: 1, to: LET_GO } });
     expect(tabletop.table().cards.has(commander.instanceId)).toBe(true);
     expect(spine.told).toEqual([]);
   });
@@ -95,7 +96,7 @@ describe("a card in a player's hand", () => {
   const act = (n: number, action: object) => ({ type: "act", n, action: { card: bolt.instanceId, arrival: 1, ...action } });
   const ACTIONS = [
     { kind: "move card", to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } },
-    { kind: "return card" },
+    { kind: "return card", to: LET_GO },
     { kind: "tap card", tapped: true },
     { kind: "turn card over", faceDown: true },
     { kind: "bring card to front" },
@@ -302,6 +303,131 @@ describe("a transform, and a card turned over", () => {
   });
 });
 
+describe("a returned card", () => {
+  const departing = (tabletop: SharedTabletop) => [...tabletop.table().departing.values()].map(({ instanceId, arrival, at }) => ({ instanceId, arrival, at }));
+  const HEARD: SpineAnswer = { kind: "heard" };
+  const onItsWay = (arrival: number) => [{ instanceId: bolt.instanceId, arrival, at: LET_GO }];
+  function returned() {
+    const { tabletop, spine, lines } = aSharedTabletop();
+    const ann = sitDown(tabletop, "ann-1");
+    ann.say(returnBolt(1, 1));
+    return { tabletop, spine, lines, ann };
+  }
+
+  it("is on its way from where it was let go until the Spine has heard, for whoever joins too", () => {
+    const { tabletop, spine, ann } = returned();
+    expect([boltOn(tabletop), departing(tabletop)]).toEqual([undefined, onItsWay(1)]);
+    expect(sitDown(tabletop).sent.at(-1)).toMatchObject({ type: "welcome", table: { departing: [expect.objectContaining({ instanceId: bolt.instanceId, at: LET_GO })] } });
+    spine.told[0].answer({ kind: "unreachable", reason: "network_error" });
+    vi.advanceTimersByTime(3_000);
+    expect(departing(tabletop)).toEqual(onItsWay(1));
+    spine.told.at(-1)!.answer(HEARD);
+    expect(departing(tabletop)).toEqual([]);
+    expect(ann.sent.at(-1)).toMatchObject({ type: "happened", action: { kind: "return heard", card: bolt.instanceId, arrival: 1 } });
+  });
+
+  it.each([{ kind: "move card", to: LET_GO, pointer: LET_GO }, { kind: "tap card", tapped: true }, { kind: "turn card over", faceDown: true }, { kind: "return card", to: LET_GO }])("can't be acted on: $kind", (action) => {
+    const { tabletop, spine, ann } = returned();
+    ann.say({ type: "act", n: 2, action: { card: bolt.instanceId, arrival: 1, ...action } });
+    expect(ann.sent.at(-1)).toMatchObject({ type: "refused", n: 2, reason: expect.stringContaining("on its way") });
+    expect([departing(tabletop), spine.told.length]).toEqual([onItsWay(1), 1]);
+  });
+
+  it("is the Shuffler's once it says so: taken back, or played again", () => {
+    const first = returned();
+    expect(first.tabletop.cardTakenBack(bolt.instanceId)).toBe(true);
+    expect([departing(first.tabletop), first.ann.sent.at(-1)]).toEqual([[], expect.objectContaining({ action: { kind: "card taken back", card: bolt.instanceId, arrival: 1 } })]);
+
+    const { tabletop, ann, spine } = returned();
+    expect(tabletop.cardArrives(bolt)).toBe("landed");
+    expect([departing(tabletop), boltOn(tabletop)!.arrival]).toEqual([[], 2]);
+    ann.say(returnBolt(2, 2));
+    const before = (ann.sent.at(-1) as any).seq;
+    spine.told[0].answer(HEARD);
+    expect([departing(tabletop), (ann.sent.at(-1) as any).seq], "the answer for the first arrival changes nothing").toEqual([onItsWay(2), before]);
+    spine.told[1].answer(HEARD);
+    expect(departing(tabletop)).toEqual([]);
+  });
+
+  it("is in one place when the Spine refuses it", () => {
+    const { tabletop, spine } = returned();
+    spine.told[0].answer(REFUSED);
+    expect([departing(tabletop), boltOn(tabletop)!.arrival]).toEqual([[], 2]);
+  });
+});
+
+describe("when the Spine is behind", () => {
+  const isBehind = (tabletop: SharedTabletop) => tabletop.table().spineIsBehind;
+  const tap = (n: number, tapped: boolean) => ({ type: "act", n, action: { kind: "tap card", card: bolt.instanceId, arrival: 1, tapped } });
+  const told = (socket: MinimalSocket) => (socket.sent as any[]).filter((m) => m.action?.kind === "spine is behind").map((m) => m.action.behind);
+
+  it("the table says so once something has waited 4 s, a tap too, and to whoever joins", () => {
+    const { tabletop, spine, lines } = aSharedTabletop();
+    const ann = sitDown(tabletop, "ann-1");
+    ann.say(tap(1, true));
+    spine.told[0].answer({ kind: "unreachable", reason: "network_error" });
+    vi.advanceTimersByTime(3_999);
+    expect(isBehind(tabletop)).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect([isBehind(tabletop), told(ann)]).toEqual([true, [true]]);
+    expect(sitDown(tabletop).sent.at(-1)).toMatchObject({ type: "welcome", table: { spineIsBehind: true } });
+    expect(lines.at(-1)).toContain("warn: told the players the Spine is behind");
+
+    vi.advanceTimersByTime(10_000);
+    spine.told.at(-1)!.answer({ kind: "heard" });
+    expect([isBehind(tabletop), told(ann)]).toEqual([false, [true, false]]);
+    expect(lines.at(-1)).toContain("info: told the players the Spine has caught up");
+  });
+
+  it("says it until nothing waits, and for 3 s at least, so it doesn't blink", () => {
+    const { tabletop, spine } = aSharedTabletop();
+    const ann = sitDown(tabletop, "ann-1");
+    ann.say(tap(1, true));
+    vi.advanceTimersByTime(4_500);
+    spine.told[0].answer({ kind: "heard" });
+    vi.advanceTimersByTime(1_000);
+    ann.say(tap(2, false));
+    vi.advanceTimersByTime(2_000);
+    expect(told(ann), "something waits again").toEqual([true]);
+    spine.told.at(-1)!.answer({ kind: "heard" });
+    expect(told(ann)).toEqual([true, false]);
+
+    ann.say(tap(3, true));
+    vi.advanceTimersByTime(4_100);
+    spine.told.at(-1)!.answer({ kind: "heard" });
+    vi.advanceTimersByTime(2_899);
+    expect(told(ann)).toEqual([true, false, true]);
+    vi.advanceTimersByTime(1);
+    expect(told(ann)).toEqual([true, false, true, false]);
+  });
+
+  it("counts from when an event began to wait, behind others too", () => {
+    const { tabletop, spine } = aSharedTabletop();
+    const ann = sitDown(tabletop, "ann-1");
+    ann.say(tap(1, true));
+    vi.advanceTimersByTime(1_000);
+    ann.say(tap(2, false));
+    vi.advanceTimersByTime(2_000);
+    spine.told[0].answer({ kind: "heard" });
+    vi.advanceTimersByTime(1_999);
+    expect(isBehind(tabletop)).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(isBehind(tabletop)).toBe(true);
+  });
+
+  it("never comes up while the Spine keeps up", () => {
+    const { tabletop, spine } = aSharedTabletop();
+    const ann = sitDown(tabletop, "ann-1");
+    for (let n = 1; n <= 20; n++) {
+      ann.say(tap(n, n % 2 === 1));
+      vi.advanceTimersByTime(900);
+      spine.told.at(-1)!.answer({ kind: "heard" });
+    }
+    vi.advanceTimersByTime(10_000);
+    expect(told(ann)).toEqual([]);
+  });
+});
+
 describe("a return the Spine refuses for good", () => {
   it("puts the card back near its library, as a new arrival", () => {
     const { tabletop, spine, lines } = aSharedTabletop();
@@ -339,7 +465,7 @@ describe("the outbox", () => {
   function anOutbox() {
     const spine = aSpine();
     const { lines, reports } = aReporter();
-    const outbox = startSpineOutbox(spine, reports, {});
+    const outbox = startSpineOutbox(spine, reports, {}, () => {});
     const settled: string[] = [];
     const add = (id: string) => outbox.add(event(id), ROOT_CONTEXT, (o) => settled.push(`${id} ${o}`));
     return { spine, lines, outbox, settled, add, tries: () => spine.told.map((t) => t.envelope.id) };
@@ -380,12 +506,12 @@ describe("the outbox", () => {
     const { spine, lines, add } = anOutbox();
     add("a");
     vi.advanceTimersByTime(STUCK_AFTER_MS - 10_000);
-    expect(lines).toEqual([expect.stringContaining("warn: the Spine didn't take an event")]);
+    expect(lines).toEqual([expect.stringContaining("warn: told the players the Spine is behind"), expect.stringContaining("warn: the Spine didn't take an event")]);
     vi.advanceTimersByTime(20_000);
     expect(lines.filter((l) => l.startsWith("error: events for the Spine are stuck"))).toHaveLength(1);
     vi.advanceTimersByTime(STUCK_AGAIN_EVERY_MS);
     expect(lines.filter((l) => l.startsWith("error"))).toHaveLength(2);
     spine.told.at(-1)!.answer({ kind: "heard" });
-    expect(lines.at(-1)).toContain("info: the Spine heard an event after retries");
+    expect(lines.slice(-2)).toEqual([expect.stringContaining("info: the Spine heard an event after retries"), expect.stringContaining("info: told the players the Spine has caught up")]);
   });
 });

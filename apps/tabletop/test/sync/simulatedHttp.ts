@@ -1,5 +1,5 @@
 import type { Request, Response as ExpressResponse } from "express";
-import { SWALLOW_DURATION_MS } from "../../src/client/shapes/cardSwallow";
+import { SWIRL_MS } from "../../src/client/swirl";
 import { handleCardReturned } from "../../src/server/cardReturned";
 import type { RecordingSpine } from "./recordingSpine";
 import type { SimulatedTable, TableClient } from "./simulatedTable";
@@ -124,7 +124,7 @@ export function startSimulatedHttp(sim: Simulation, table: SimulatedTable, { slu
       }
       // The swallow acts once it has both the answer and its animation. Holding the answer until the
       // animation is over changes nothing for a live tab, and lets a reload drop both at once.
-      if (!r.answer || now < r.sentAt + SWALLOW_DURATION_MS + FRAME_MS) return true;
+      if (!r.answer || now < r.sentAt + SWIRL_MS + FRAME_MS) return true;
       r.succeed(r.answer.status, r.answer.body);
       return false;
     });

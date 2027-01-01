@@ -126,7 +126,7 @@ describe("clicking a card", () => {
     expect([client.click(pressed), now()!.tapped, acts()]).toEqual(["no change", true, []]);
   });
   it("does nothing once the card has moved or left, even before the page has drawn that", () => {
-    for (const since of [{ kind: "move card", to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } }, { kind: "return card" }]) {
+    for (const since of [{ kind: "move card", to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } }, { kind: "return card", to: { x: 1, y: 1 } }]) {
       const { client, pressed, bos, acts } = annsTab();
       bos(since);
       expect([client.click(pressed), acts()]).toEqual(["nothing to act on", []]);

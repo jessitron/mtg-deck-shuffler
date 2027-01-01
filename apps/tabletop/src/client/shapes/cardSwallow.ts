@@ -2,10 +2,8 @@ import { Editor, TLShapeId } from "tldraw";
 import { MtgCardShape } from "../../shared/mtgCardShape";
 import { ZoneHit } from "./zoneHitTest";
 import { evictPassengers } from "./cardZoneEntry";
+import { SWIRL_MS, SWIRL_TURNS } from "../swirl";
 import { CardSource, cardSourceOf } from "../../shared/cardSource";
-
-export const SWALLOW_DURATION_MS = 500;
-const SWALLOW_SPINS = 2;
 
 interface ReturnSend {
   seatId: string | null;
@@ -51,12 +49,12 @@ export function swallowCard(editor: Editor, current: MtgCardShape, zoneHit: Zone
         type: current.type,
         x: zoneBounds.center.x - 0.5,
         y: zoneBounds.center.y - 0.5,
-        rotation: current.rotation + SWALLOW_SPINS * 2 * Math.PI,
+        rotation: current.rotation + SWIRL_TURNS * 2 * Math.PI,
         opacity: 0,
         props: { ...current.props, w: 1, h: 1 },
       },
     ],
-    { animation: { duration: SWALLOW_DURATION_MS } }
+    { animation: { duration: SWIRL_MS } }
   );
 
   const id = current.id;
@@ -74,7 +72,7 @@ async function completeSwallow(
   before: SwallowSnapshot,
   send: ReturnSend
 ): Promise<void> {
-  const [ok] = await Promise.all([postCardReturned(send), sleep(SWALLOW_DURATION_MS)]);
+  const [ok] = await Promise.all([postCardReturned(send), sleep(SWIRL_MS)]);
 
   if (!editor.getShape(id)) return; // already gone (e.g. store reset mid-flight)
 

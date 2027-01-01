@@ -17,7 +17,9 @@ export interface SharedTabletopModel extends TableModel {
   sessionEnded(sessionId: string): void;
   cardArrived(card: string): void;
   cardTakenBack(card: string): void;
-  /** The Spine refuses the event it's hearing now; `nth` counts the events that have reached it. */
+  /** The table is about to learn that the Spine has this event; `nth` counts the events that have reached it. */
+  spineHeard(nth: number): void;
+  /** The Spine refuses the event it's hearing now. */
   spineRefuses(nth: number): void;
   /** The cards others hold, as this player should see them. */
   hands(player: string): string[];
@@ -79,6 +81,8 @@ const zoneInWords = (kind: string, seatId: string | null) => (seatId === null ? 
 
 export function startSharedTabletopModel(server: () => Table, seated: (seatId: string | undefined) => string | undefined, dealt: (card: string) => Dealt): SharedTabletopModel {
   const cards = new Map<string, Spot>();
+  /** Returned, and the Spine hasn't said it knows. */
+  const departing = new Map<string, Spot>();
   const owners = new Map<string, string>();
   const arrivals = new Map<string, number>();
   const connections = new Map<number, Seen>();
@@ -92,18 +96,23 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
   const answers: Record<string, number> = {};
   const count = (into: Record<string, number>, what: string) => (into[what] = (into[what] ?? 0) + 1);
 
-  const serversCards = () => [...server().cards].map(([k, { arrival, at, zone, tapped, face, faceDown }]): [string, Spot] => [k, { arrival, at, zone: zone && zoneInWords(zone.kind, zone.seatId), tapped, face, faceDown }]);
+  const spots = (held: Table["cards"]) => [...held].map(([k, { arrival, at, zone, tapped, face, faceDown }]): [string, Spot] => [k, { arrival, at, zone: zone && zoneInWords(zone.kind, zone.seatId), tapped, face, faceDown }]);
+  const serversCards = () => spots(server().cards);
+  const serversDeparting = () => spots(server().departing);
   const show = (all: Iterable<[string, Spot]>) => new Map([...all].map(([k, c]) => [k, `arrival ${c.arrival} at ${c.at.x},${c.at.y} in ${c.zone}${c.tapped ? ", tapped" : ""}, ${c.face} up${c.faceDown ? ", face down" : ""}`]));
   function differing(): string[] {
-    const mine = show(cards);
-    const theirs = show(serversCards());
+    const leaving = (all: Iterable<[string, Spot]>) => [...show(all)].map(([k, spot]): [string, string] => [`departing ${k}`, spot]);
+    const mine = new Map([...show(cards), ...leaving(departing)]);
+    const theirs = new Map([...show(serversCards()), ...leaving(serversDeparting())]);
     const wrong = [...new Set([...mine.keys(), ...theirs.keys()])].filter((k) => mine.get(k) !== theirs.get(k)).map((k) => `${k} (the server: ${theirs.get(k) ?? "gone"}; the model: ${mine.get(k) ?? "gone"})`);
-    const [order, theirOrder] = [mine, theirs].map((all) => [...all.keys()].join());
+    const [order, theirOrder] = [cards, server().cards].map((all) => [...all.keys()].join());
     return wrong.length || order === theirOrder ? wrong : [`which card lies on which (bottom to top, the server: ${theirOrder}; the model: ${order})`];
   }
   function adopt() {
     cards.clear();
     for (const [k, c] of serversCards()) cards.set(k, c);
+    departing.clear();
+    for (const [k, c] of serversDeparting()) departing.set(k, c);
   }
   function hold(when: string) {
     const wrong = differing();
@@ -142,7 +151,10 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
   }
 
   /** The Shuffler has the card now, so a late refusal of its return must not put it back. */
-  const overtake = (card: string) => accepted.forEach((a) => a.card === card && (a.overtaken = true));
+  function overtake(card: string) {
+    departing.delete(card);
+    accepted.forEach((a) => a.card === card && (a.overtaken = true));
+  }
 
   function heardAct(connection: Connection, { n, action }: { n: number; action: Action }) {
     const from = connections.get(connection.id);
@@ -166,8 +178,10 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
         else {
           count(acts, action.kind);
           accepted.push({ player, kind: action.kind, card: action.card, from: here, to });
-          if (!to) cards.delete(action.card);
-          else if (["tap card", "transform card", "turn card over"].includes(action.kind)) cards.set(action.card, to);
+          if (!to) {
+            cards.delete(action.card);
+            departing.set(action.card, { ...here, at: action.to! });
+          } else if (["tap card", "transform card", "turn card over"].includes(action.kind)) cards.set(action.card, to);
           else putOnTop(action.card, to);
         }
       }
@@ -236,9 +250,14 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
       cards.delete(card);
       hold(`${card} is taken back`);
     },
+    spineHeard(nth) {
+      const a = accepted[nth];
+      if (a?.kind === "return card" && departing.get(a.card)?.arrival === a.from.arrival) departing.delete(a.card);
+    },
     spineRefuses(nth) {
       const a = accepted[nth];
       if (a?.kind !== "return card" || a.overtaken || cards.has(a.card)) return;
+      departing.delete(a.card);
       a.overtaken = true;
       const owner = owners.get(a.card)!;
       const library = server().zones.find((z) => z.kind === "library" && z.seatId === owner)!;

@@ -1,9 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 
-/** What the player should know about their connection to the table. Nothing, when all is well. */
 export type Connection = "joining" | "reconnecting" | "out of date" | "here";
 
-export function TableStatus({ connection, watching, tableName }: { connection: Connection; watching: boolean; tableName: string }) {
+/** What the player should know about how the table is doing. Nothing, when all is well. */
+export function TableStatus({ connection, spineIsBehind, watching, tableName }: { connection: Connection; spineIsBehind: boolean; watching: boolean; tableName: string }) {
   if (connection === "out of date") {
     return (
       <Notice>
@@ -20,6 +20,7 @@ export function TableStatus({ connection, watching, tableName }: { connection: C
   }
   if (connection === "joining") return <Notice middle>Joining {tableName}…</Notice>;
   if (connection === "reconnecting") return <Notice>Reconnecting…</Notice>;
+  if (spineIsBehind) return <Notice>The Shuffler hasn't heard yet. Returned cards will arrive when it does.</Notice>;
   return watching ? <Notice>You're watching. To play, open the table from the Shuffler.</Notice> : null;
 }
 

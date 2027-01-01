@@ -15,8 +15,9 @@ test.beforeEach(async ({ page, baseURL }, { title }) => {
   await joinSeat(page, baseURL, table, BO, "Bo");
 });
 
-async function sitDown(browser: Browser, seatId?: string): Promise<Page> {
+async function sitDown(browser: Browser, seatId?: string, prepare: (page: Page) => Promise<unknown> = async () => {}): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
+  await prepare(page);
   await page.goto(`/tt/${table}${seatId ? `?seat=${seatId}` : ""}`);
   await expect(page.locator('[data-zone="stack"]')).toBeVisible();
   return page;
@@ -103,6 +104,130 @@ test("a card dropped on its owner's library goes back, for everyone", async ({ b
   await bo.mouse.up();
   await expect(card(bo, id)).toHaveCount(0);
   await expect(card(ann, id)).toHaveCount(0);
+});
+
+const spineAnswers = async (page: Page, status: number) => expect((await page.request.put(`${process.env.SPINE_URL}/tables/${table}/status`, { data: { status } })).ok()).toBe(true);
+const departing = (page: Page) => page.locator("[data-departing]");
+const LATE = "The Shuffler hasn't heard yet. Returned cards will arrive when it does.";
+
+/** Keeps every animation the page starts from a script, whatever becomes of its element. */
+async function keepAnimations(page: Page, when: "from now" | "from its load" = "from now") {
+  const keep = () => {
+    const kept: Animation[] = ((window as any).kept = []);
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args);
+      kept.push(animation);
+      return animation;
+    };
+  };
+  await (when === "from now" ? page.evaluate(keep) : page.addInitScript(keep));
+  return {
+    waysIn: () => page.evaluate(() => (window as any).kept.filter((a: Animation) => ((a.effect as KeyframeEffect).target as Element)?.matches("[data-way-in]")).length as number),
+    /** Where the card is drawn at this moment of its way in, turning aside. */
+    at: (ms: number) =>
+      page.evaluate((ms) => {
+        const way: Animation = (window as any).kept.find((a: Animation) => ((a.effect as KeyframeEffect).target as Element)?.matches("[data-way-in]"));
+        const el = (way.effect as KeyframeEffect).target as Element;
+        way.pause();
+        way.currentTime = ms;
+        const { x, y, width, height } = el.getBoundingClientRect();
+        const seen = { x: x + width / 2, y: y + height / 2, isSideways: width > height };
+        way.finish();
+        return seen;
+      }, ms),
+  };
+}
+
+async function returnCard(page: Page, id: string, library: { x: number; y: number }) {
+  await dragPointTo(page, await center(card(page, id)), library);
+}
+
+test("a returned card swirls into its library once for everyone, and is gone when the Spine has heard", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN);
+  await expect(card(bo, id)).toBeVisible();
+  const kept = [await keepAnimations(ann), await keepAnimations(bo)];
+  await returnCard(ann, id, await center(zone(ann, "library", ANN)));
+  await expect.poll(() => heardBySpine(ann)).toEqual(["Ann card.returned"]);
+  for (const page of [ann, bo]) {
+    await expect(departing(page)).toHaveCount(0);
+    await expect(page.getByTestId("departing-portal")).toHaveCount(0);
+    await expect(card(page, id)).toHaveCount(0);
+  }
+  for (const { waysIn } of kept) expect(await waysIn()).toBe(1);
+});
+
+test("while the Spine is away, a returned card turns in its library, out of reach, and everyone is told", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN);
+  const library = await center(zone(ann, "library", ANN));
+  const at = await center(card(ann, id));
+  await ann.mouse.click(at.x, at.y);
+  await expectTapped(bo, id, true);
+  await spineAnswers(ann, 503);
+  const kept = [await keepAnimations(ann), await keepAnimations(bo)];
+  await returnCard(ann, id, { x: library.x + 8, y: library.y + 5 });
+  for (const page of [ann, bo]) await expect(departing(page)).toHaveCount(1);
+  for (const { at: moment } of kept) {
+    const [start, end] = [await moment(0), await moment(499.9)];
+    expect(start.isSideways, "it starts turned as it lay").toBe(true);
+    expect(Math.hypot(start.x - library.x - 8, start.y - library.y - 5), "where it was let go").toBeLessThan(2);
+    expect(end.isSideways).toBe(false);
+    expect(Math.hypot(end.x - library.x, end.y - library.y), "in the library").toBeLessThan(1);
+  }
+
+  let joined: Awaited<ReturnType<typeof keepAnimations>>;
+  const visitor = await sitDown(browser, undefined, async (page) => (joined = await keepAnimations(page, "from its load")));
+  for (const page of [ann, bo, visitor]) {
+    await expect(departing(page)).toHaveCount(1);
+    await expect(page.getByTestId("table-status")).toHaveText(LATE, { timeout: 8_000 });
+    await expect(page.getByTestId("table-status")).toHaveCount(1);
+    expect(await departing(page).locator("[data-turning]").evaluate((e) => e.getAnimations().map((a) => a.playState))).toEqual(["running"]);
+  }
+  expect(await joined!.waysIn()).toBe(0);
+
+  await dragPointTo(bo, library, { x: library.x - 200, y: library.y - 100 });
+  await bo.mouse.click(library.x, library.y, { button: "right" });
+  await expect(menu(bo)).toHaveCount(0);
+  await expect(departing(bo)).toHaveCount(1);
+
+  await spineAnswers(ann, 201);
+  for (const page of [ann, bo, visitor]) {
+    await expect(departing(page)).toHaveCount(0, { timeout: 8_000 });
+    await expect(page.getByText(LATE)).toHaveCount(0);
+    await expect(page.getByTestId("departing-portal")).toHaveCount(0);
+  }
+  expect((await heardBySpine(ann)).filter((e: string) => e.endsWith("returned"))).toEqual(["Ann card.returned"]);
+});
+
+test("a returned card the Spine refuses stops turning, and lies near its library", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN);
+  await expect(card(bo, id)).toBeVisible();
+  await spineAnswers(ann, 422);
+  await returnCard(ann, id, await center(zone(ann, "library", ANN)));
+  for (const page of [ann, bo]) {
+    await expect(card(page, id)).toHaveCount(1);
+    await expect(departing(page)).toHaveCount(0);
+  }
+  await spineAnswers(ann, 201);
+  const start = await center(card(bo, id));
+  await dragPointTo(bo, start, { x: start.x - 100, y: start.y });
+  await near(ann, id, { x: start.x - 100, y: start.y });
+});
+
+test("with reduced motion, a returned card waits in its library without turning on", async ({ browser }) => {
+  const ann = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+  await ann.goto(`/tt/${table}?seat=${ANN}`);
+  const id = await play(ann, ANN);
+  await expect(card(ann, id)).toBeVisible();
+  await spineAnswers(ann, 503);
+  const kept = await keepAnimations(ann);
+  await returnCard(ann, id, await center(zone(ann, "library", ANN)));
+  await expect(departing(ann)).toHaveCount(1);
+  expect(await kept.waysIn()).toBe(1);
+  expect(await ann.locator("[data-departures] [data-turning]").evaluateAll((all) => all.flatMap((e) => e.getAnimations()).length)).toBe(0);
 });
 
 test("the pointer decides the zone: held by its corner over the graveyard's edge, a card is in the graveyard", async ({ browser }) => {

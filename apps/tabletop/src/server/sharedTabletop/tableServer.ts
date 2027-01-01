@@ -5,6 +5,7 @@ import {
   canGoBack,
   canTransform,
   cardNamed,
+  departingCard,
   EMPTY_TABLE,
   isOverTheStack,
   sameZone,
@@ -80,7 +81,7 @@ export interface SharedTabletop {
   seatJoins(seat: JoiningSeat, commanders?: readonly ArrivingCard[]): boolean;
   /** A played card lands on the Stack, at the edge nearest its owner; a discarded one on its owner's graveyard. */
   cardArrives(card: ArrivingCard, onto?: "stack" | "graveyard"): Arrival;
-  /** The Shuffler has it again. False if it isn't on the table. */
+  /** The Shuffler has it again. False if it isn't on the table, nor on its way off. */
   cardTakenBack(instanceId: string): boolean;
   table(): Table;
   activeSessionCount(): number;
@@ -122,8 +123,6 @@ const middleOf = (corner: Point): Point => ({ x: corner.x + CARD_W / 2, y: corne
 /** The line above the playmat, up to the life counter. */
 const titleArea = (seatIndex: number): Bounds => ({ ...nameLabelPosition(seatIndex), w: PLAYMAT_W - LIFE_COUNTER_W - GAP, h: NAME_LABEL_HEIGHT });
 
-const key = ({ card, arrival }: CardOnce) => `${arrival} ${card}`;
-
 /** Where a card goes when the Spine refuses to take it back: bare table near its owner's library. */
 export const nearTheLibrary = (library: Point): Point => middleOf(clearSpotNear(library));
 
@@ -134,9 +133,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
   const seats = new Map<string, SeatedPlayer & { seatIndex: number; discards: number }>();
   /** How many times each card has come to the table. */
   const arrivals = new Map<string, number>();
-  /** Cards gone back to their libraries that the Spine hasn't answered for. */
-  const departing = new Map<string, Card>();
-  const outbox = startSpineOutbox(spine, reports, aboutTheTable);
+  const outbox = startSpineOutbox(spine, reports, aboutTheTable, (behind) => happen({ kind: "spine is behind", behind }));
   let table: Table = { ...EMPTY_TABLE, zones: [zone("stack", null, stackBounds())] };
   let seq = 0;
   let connections = 0;
@@ -237,6 +234,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
   /** Why the table won't do this, or undefined when it will. */
   function objection(action: PlayerAction, card: Card | undefined, player: SeatedPlayer | undefined, holder: Session | undefined): string | undefined {
     if (!player) return "only a seated player can act on cards";
+    if (departingCard(table, action)) return "that card is on its way back to its library";
     if (!card) return "that card has left the table";
     if (holder) return "another player holds that card";
     if (action.kind === "return card" && !canGoBack(card)) return "that card can't go back: the Shuffler didn't say which it is";
@@ -286,16 +284,16 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
       span.setAttributes({ "card.zone.from": card.zone?.kind ?? "bare table", "card.zone.to": zone?.kind ?? "bare table", "card.middle_elsewhere": !sameZone(zone, zoneFor(table, card, action.to)) });
     }
     const accepted = happen(action, { client: session.hello!.client, n });
-    if (action.kind === "return card") departing.set(key(action), card);
     outbox.add(envelope, trace.setSpan(ROOT_CONTEXT, span), (outcome) => action.kind === "return card" && returnSettled(action, outcome));
     return { outcome: "accepted", seq: accepted };
   }
 
-  /** The Spine has answered for a return. A card it refused comes back, unless the Shuffler has it or it's here again. */
-  function returnSettled(once: CardOnce, outcome: "heard" | "refused") {
-    const card = departing.get(key(once));
-    departing.delete(key(once));
-    if (outcome === "heard" || !card || table.cards.has(once.card)) return;
+  /** The Spine has answered for a return. It changes nothing if the Shuffler has had the card since. */
+  function returnSettled({ card: instanceId, arrival }: CardOnce, outcome: "heard" | "refused") {
+    const once = { card: instanceId, arrival };
+    const card = departingCard(table, once);
+    if (!card) return;
+    if (outcome === "heard") return void happen({ kind: "return heard", ...once });
     const library = table.zones.find((z) => z.kind === "library" && z.seatId === card.owner);
     happen({ kind: "return failed", card: { ...card, arrival: nextArrival(once.card), at: library ? nearTheLibrary(library) : card.at, zone: null } });
   }
@@ -322,7 +320,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
   function answer(session: Session, message: Act, span: Span) {
     const { action, n } = message;
     const holder = otherHolder(session, action.card);
-    span.setAttributes(aboutTheHolder(holder));
+    span.setAttributes({ ...aboutTheHolder(holder), "card.departing": departingCard(table, action) !== undefined, "spine.behind": table.spineIsBehind, "outbox.depth": outbox.waiting() });
     const decision = decide(session, message, holder, span);
     span.setAttribute("action.outcome", decision.outcome);
     if (decision.outcome === "accepted") span.setAttribute("action.seq", decision.seq);
@@ -361,11 +359,6 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     }
   }
 
-  /** The Shuffler has had this card since it left, so no late refusal may put it back. */
-  function forgetDepartures(instanceId: string) {
-    for (const [k, card] of departing) if (card.instanceId === instanceId) departing.delete(k);
-  }
-
   function nextArrival(instanceId: string): number {
     const arrival = (arrivals.get(instanceId) ?? 0) + 1;
     arrivals.set(instanceId, arrival);
@@ -373,7 +366,6 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
   }
 
   function arrive(card: ArrivingCard, corner: Point, zone: ZoneName) {
-    forgetDepartures(card.instanceId);
     happen({ kind: "card arrives", card: { ...card, arrival: nextArrival(card.instanceId), at: middleOf(corner), zone, tapped: false } });
   }
 
@@ -417,8 +409,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
       return "landed";
     },
     cardTakenBack(instanceId) {
-      forgetDepartures(instanceId);
-      const card = table.cards.get(instanceId);
+      const card = table.cards.get(instanceId) ?? table.departing.get(instanceId);
       if (!card) return false;
       happen({ kind: "card taken back", card: instanceId, arrival: card.arrival });
       return true;

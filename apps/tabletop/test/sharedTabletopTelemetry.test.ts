@@ -1,6 +1,6 @@
 import { PROTOCOL_VERSION } from "../src/shared/sharedTabletop/protocol";
 import { PRINTED } from "./support/aCard";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, onTestFinished, vi } from "vitest";
 import { context, propagation, ROOT_CONTEXT, SpanStatusCode, trace, type Context, type ContextManager } from "@opentelemetry/api";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
 import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
@@ -55,7 +55,7 @@ it("each action is one span in the player's trace, and the Spine send and the lo
   tabletop.connect(socket);
   const act = (n: number, action: object, traceparent?: string) => socket.say({ type: "act", n, action: { card: bolt.instanceId, arrival: 1, ...action }, traceparent });
   socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-1" });
-  act(1, { kind: "return card" }, `00-${TRACE}-b7ad6b7169203331-01`);
+  act(1, { kind: "return card", to: { x: 0, y: 0 } }, `00-${TRACE}-b7ad6b7169203331-01`);
   act(2, { kind: "move card", to: { x: 1, y: 2 }, pointer: { x: 1, y: 2 } }, "nonsense");
   socket.say({ type: "cursor", at: { x: 1, y: 1 } });
   socket.say({ type: "ping" });
@@ -100,6 +100,33 @@ it("an action on a card in another player's hand is refused, and says whose", ()
   expect(bos.error).toBeUndefined();
   expect(anns).toMatchObject({ "card.in_another_hand": false, "action.outcome": "accepted" });
   expect(anns["card.holder.name"]).toBeUndefined();
+});
+
+it("an action says how much waits for the Spine; being behind, and catching up, are logged in the trace of what waited", () => {
+  vi.useFakeTimers();
+  onTestFinished(() => void vi.useRealTimers());
+  exporter.reset();
+  const logs: Array<{ message: string; attributes: object; traceId?: string }> = [];
+  const report = (message: string, attributes: object = {}) => void logs.push({ message, attributes, traceId: trace.getActiveSpan()?.spanContext().traceId });
+  const answers: Array<() => void> = [];
+  const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell: (_, answered) => void answers.push(() => answered({ kind: "heard" })) }, reports: { info: report, warn: report, error: report } });
+  tabletop.seatJoins({ seatId: "ann-1", playerName: "Ann", seatIndex: 0 });
+  tabletop.cardArrives(bolt);
+  const socket = new MinimalSocket();
+  tabletop.connect(socket);
+  socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-1" });
+  const act = (n: number, action: object, traceparent?: string) => socket.say({ type: "act", n, action: { card: bolt.instanceId, arrival: 1, ...action }, traceparent });
+  act(1, { kind: "return card", to: { x: 0, y: 0 } }, `00-${TRACE}-b7ad6b7169203331-01`);
+  vi.advanceTimersByTime(4_000);
+  act(2, { kind: "tap card", tapped: true });
+  vi.advanceTimersByTime(6_000);
+  answers.at(-1)!();
+  const spans = exporter.getFinishedSpans().filter((s) => s.name === "shared tabletop action").map((s) => s.attributes);
+  expect(spans[0]).toMatchObject({ "card.departing": false, "outbox.depth": 0, "spine.behind": false });
+  expect(spans[1]).toMatchObject({ "card.departing": true, "outbox.depth": 1, "spine.behind": true, "action.outcome": "refused" });
+  const [behind, caughtUp] = logs.filter((l) => l.message.startsWith("told the players"));
+  expect(behind).toMatchObject({ traceId: TRACE, attributes: { "table.slug": "kitchen-1a2b3c4d", "event.name": "card.returned", "event.id": expect.any(String), "outbox.depth": 1, "outbox.oldest_wait_ms": 4_000 } });
+  expect(caughtUp).toMatchObject({ traceId: TRACE, attributes: { "table.slug": "kitchen-1a2b3c4d", "spine.behind_ms": 10_000 } });
 });
 
 it("a move says which zones it went between, and whether the card's middle lies in another", () => {
@@ -179,7 +206,7 @@ it("an event the contract refuses marks the action's span", () => {
   const socket = new MinimalSocket();
   tabletop.connect(socket);
   socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-1" });
-  socket.say({ type: "act", n: 1, action: { kind: "return card", card: bolt.instanceId, arrival: 1 } });
+  socket.say({ type: "act", n: 1, action: { kind: "return card", card: bolt.instanceId, arrival: 1, to: { x: 0, y: 0 } } });
   socket.close();
   expect(exporter.getFinishedSpans().map((s) => s.attributes)).toEqual([expect.objectContaining({ error: true, "contract.error": expect.any(String), "action.outcome": "refused" })]);
   expect(tabletop.table().cards.has(bolt.instanceId)).toBe(true);
