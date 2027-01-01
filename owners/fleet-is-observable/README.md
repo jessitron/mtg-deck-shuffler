@@ -70,7 +70,7 @@ Honeycomb shows you why."
 | Shuffler server | `apps/shuffler/src/tracing.ts` (NodeSDK, ESM `register(...hook.mjs)` + `node --import`; `fs` off; Express middleware spans off; `ignoreIncomingRequestHook` via `game-events-route-filter.ts`; `ParentBasedSampler` over `telemetry-sampler.ts`; `logRecordProcessors`; `installShutdownHandlers` from `shutdownHooks.ts`). Log: `src/log.ts`. Helpers in `src/tracing_util.ts`: `setCommonSpanAttributes` (`CommonAttributes`), `stampRouteParamsOnSpan`, `markCurrentSpanAsError`. All game-mutation routes go through `apply-game-command.ts`, which stamps errors and `table.name`/`player.name`. |
 | Shuffler browser | One bootstrap: `formatHtmlHead()` in `src/view/common/html-layout.ts` (EJS pages via `views/partials/head.ejs`). Vendored `public/hny.js` (auto-instruments fetch, XHR, document load, clicks). Service `mtg-deck-shuffler-web`. Manual span: `window.Hny.inSpanAsync(...)` (sets status ERROR + `recordException`; the caller stamps the three attributes, as in `src/view/debug/state-copy.ts`). |
 | Tabletop server | `apps/tabletop/src/server/tracing.ts` (same shape as the Shuffler: ESM hook, middleware spans off, own `telemetry-sampler.ts`, logs, shutdown hook). Log: `src/server/log.ts`. Manual spans in `seatJoined.ts`, `cardArrival.ts`, `server.ts` (`ws connect`), `spineEventDispatch.ts`, `sharedTabletop/tableServer.ts`, `sharedTabletop/spineOutbox.ts`. |
-| Tabletop browser | `src/client/observability/index.ts` — the fleet's one wrapper: `initTracing()` (config from `/otel-config.json`; registers fetch/XHR instrumentation with `ignoreUrls` from `buildExportDestinationIgnoreUrls`), `inSpan()`, `setGlobalAttrs()`, `currentTraceparent()` (for the WebSocket URI only), `logError()`. Collector: `k8s/collector.yaml`; locally `otel-collector-local.yaml` or `ALLOW_BROWSER_DIRECT_HONEYCOMB=true`. Store-diff spans: `usePhysicsAnnouncements.ts`, `useCardArrivalSpans.ts`, `useReconnectSpans.ts`. The `/tt/` page: "table page opened" (`sharedTabletop/useSharedTabletopClient.ts`), "drop cards" (`sharedTabletop/useDrag.ts`). |
+| Tabletop browser | `src/client/observability/index.ts` — the fleet's one wrapper: `initTracing()` (config from `/otel-config.json`; registers fetch/XHR instrumentation with `ignoreUrls` from `buildExportDestinationIgnoreUrls`), `inSpan()`, `setGlobalAttrs()`, `currentTraceparent()` (for what a WebSocket carries, only), `logError()`. Collector: `k8s/collector.yaml`; locally `otel-collector-local.yaml` or `ALLOW_BROWSER_DIRECT_HONEYCOMB=true`. Store-diff spans: `usePhysicsAnnouncements.ts`, `useCardArrivalSpans.ts`, `useReconnectSpans.ts`. The `/tt/` page: "table page opened" (`sharedTabletop/useSharedTabletopClient.ts`), "drop cards" and "click card" (`sharedTabletop/useDrag.ts`). |
 | Spine | `services/spine/config/telemetry.rb` (Rack + Net::HTTP instrumentation, inline `KeepItDownSampler`). `app.rb` mounts Rack middleware explicitly and stamps attributes via `current_span` / `mark_span_failed`. No logs pipeline (`OTEL_LOGS_EXPORTER: none`). Admin page vendors `public/hny.js`, service `mtg-spine-admin`. |
 | Dev tooling | `test/harness-telemetry/` in the Shuffler and the Tabletop — each verify suite traces itself to `mtg-fleet-verify` (own `BasicTracerProvider`, `RunAttributesSpanProcessor`, `NeverThrowingExporter`). The model for instrumenting a tool. The Tabletop's load harness (`test/sync/load/`) sends there too: root `sync load run`, with `load.run.id` and `load.sync` (`tldraw` or `shared-tabletop`, the values of `sync.kind`) on every span. What compares between the two: `apps/tabletop/test/sync/DESIGN.md`, "The load harness". |
 | Deploys | `scripts/deploy-marker.sh`, called by all three `deploy.sh` after rollout. |
@@ -213,13 +213,20 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
     new Rack service too). `SPINE_BASE_PATH` wraps every route in `r.on(prefix)`; if prod
     `http.route` looks doubled or missing, start there. Prod `HONEYCOMB_ENV_SLUG` in the
     configmap drives the admin page's trace links.
-23. **The shared tabletop** (`/tt/<name>`, `src/{server,client}/sharedTabletop/`). A drop is
-    one trace: "drop cards" → "shared tabletop action" → "tell the Spine" → the Spine → its subscribers.
-    `test/sharedTabletopTelemetry.test.ts` checks the server's spans; what it needs before it replaces tldraw is
+23. **The shared tabletop** (`/tt/<name>`, `src/{server,client}/sharedTabletop/`). A drop or a
+    click is one trace: "drop cards" or "click card" → "shared tabletop action" → "tell the Spine" → the Spine → its subscribers.
+    `test/sharedTabletopTelemetry.test.ts` checks the server's spans; no test checks that an act's
+    `traceparent` is the browser span's, so look at a live trace after touching `inSpan()` or `tableClient.ts`'s `act`. What it needs before it replaces tldraw is
     in `apps/tabletop/test/sync/PLAN.md`, "Before the shared tabletop goes live". Keep:
     - One "shared tabletop action" span per act, parented by the act's own `traceparent` (one WebSocket carries
-      many traces), and no span for cursors or pings. A refusal is `action.outcome` +
-      `action.refused_because`, not an error. "shared tabletop action" stays in `is-anyone-playing.mjs`.
+      many traces), and no span for cursors or pings. `action.outcome` is `accepted`, `refused` or `no change`
+      (a tap or a raise the table shows already); the last two carry `action.refused_because` and are not
+      errors, save an event the contract refuses (`contract.error`). Only `refused` logs a warning; only `accepted` tells the Spine. "shared tabletop action" stays
+      in `is-anyone-playing.mjs`.
+    - A click or drop makes its browser span even when nothing is sent: `click.outcome` / `drop.outcome` says why,
+      and is then the only record. `card.zone` on "click card" is the zone at the press; on the server's span, at the decision.
+    - A new event name needs its contract in the Spine's image first: deploy the Spine before the Tabletop, or
+      the Spine answers 422 and the event is lost.
     - The outbox holds the act's context, so each "tell the Spine" try, however late, joins the player's
       trace. It calls the gateway inside that span, or fetch's instrumentation has no parent to send.
     - Each Spine event stamps `shared_tabletop.outcome` on the active span: `failed` is how you see the shared
@@ -238,7 +245,7 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
     resource as `service.version` (the harness does). Until then, deploy markers are the only
     build signal.
 25. **A new service or client library**: ask whether auto-instrumentation exists and register
-    it in the first commit. A non-fetch transport (the Tabletop's WebSocket URI) carries
+    it in the first commit. A non-fetch transport (the Tabletop's WebSocket URI, and each shared-tabletop act) carries
     `currentTraceparent()` by hand; fetch/XHR never do.
 26. **The Tabletop's "ws connect" span ends in its `try/finally`**, synchronously; the
     upgrade callback runs inside `handleUpgrade`, so `ws.upgraded: true` and `sync.session_id`
