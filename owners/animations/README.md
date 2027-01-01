@@ -3,7 +3,7 @@ name: animations
 kind: feature
 ---
 
-# Animations — a feature owner (Shuffler, plus the Tabletop's tap)
+# Animations — a feature owner (Shuffler, plus the Tabletop's tap and return swirl)
 
 ## The Charge
 
@@ -11,16 +11,13 @@ kind: feature
 animation a player has to reconstruct what changed. New players need this most.
 
 **Animations are declarative and know only their own box.** CSS `@keyframes` and
-`transition` on the Shuffler; WAAPI `element.animate()` with constant angles on the
-Tabletop. No animation library (no GreenSock, no View Transitions, no FLIP). Every card
-animation runs from an offset back to the element's own resting position (`translateX(0)`,
-`rotate(0)`), never to a page coordinate or a sibling's position.
+`transition` on the Shuffler; on the Tabletop, WAAPI `element.animate()` from known state, and CSS
+for an endless turn. No animation library (no GreenSock, no View Transitions, no FLIP). An entrance
+runs from an offset back to the element's own resting position, never to a sibling's position.
 
-Consequence: **moving an animated element around the page cannot break its animation.**
-Re-parenting, raising, changing its grid cell — all safe. What breaks an animation is a
-change to the element's **own box** (display type, a new transform context, `overflow`
-clipping on a new ancestor) or to the **selectors / ids** that reach it. Check those two;
-don't re-derive geometry.
+So **moving an animated element around the page cannot break its animation.** What breaks one is
+a change to the element's **own box** (display type, a new transform context, `overflow` clipping
+on a new ancestor) or to the **selectors / ids** that reach it. Check those two, not geometry.
 
 ## Inventory
 
@@ -36,8 +33,10 @@ All Shuffler paths are under `apps/shuffler/`.
 | Tap / untap, `/t/` | `.tl-image-container` in `CardFace` (`cardRender.tsx`) | 0.5s ease-out | `props.tapped` changing |
 | Tap / untap, `/tt/` | inner div of `CardOnTheTable` (`SharedTabletopPage.tsx`) | 0.5s ease-out | `card.tapped` changing within one `arrival` |
 | Hosted counter rides the tap | counter's `.tl-image-container` (`MtgCounterShapeUtil.tsx`) | 0.5s ease-out | same host's `props.tapped` changing |
-| Library portal swirl | `LibraryPortalOverlay.tsx`, inline `@keyframes` | 1.6s infinite | a card dragged over a library zone |
-| Diagnostic button spin | `DiagnosticButton.tsx`, inline `@keyframes` | 0.5s | send click |
+| Return swirl, `/t/` | `swallowCard()` in `shapes/cardSwallow.ts`, tldraw `animateShapes` | 0.5s, two turns | a card dropped on its library |
+| Return swirl, `/tt/` | `DepartingCards.tsx`: `playSwirlIn()`, then `playGoing()` | 0.5s in, 0.25s away | a card enters, then leaves, `table.departing` |
+| Waiting turn, `/tt/` | `[data-turning]` in `DepartingCards.tsx`, CSS `PORTAL_TURN` | 1.6s linear infinite | until the Spine has heard the return |
+| Library portal | `LibraryPortalOverlay.tsx` (`/t/`), `PortalDisc` in `ZonePicture.tsx` (`/tt/`) | 1.6s infinite | a card dragged over a library; on `/tt/`, also under waiting cards |
 
 Keyframes live in `public/game.css` and `public/deck-selection.css`; the flip `transition`
 lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by selector.
@@ -65,10 +64,13 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
      dropped in its command zone swings upright on its ghost, an untapped one plays nothing.
    - **`/tt/` (the shared tabletop):** the `data-card` element turns in CSS; `useTapSwing`
      plays the swing on the div inside it.
+4. **Return swirl (`/tt/`).** `departures.ts`, outside React, sees every table the client shows and
+   keeps a card until its swirl is over, since the Spine often answers before the card is in.
+   `apps/tabletop/src/client/swirl.ts` holds the time and turns both tables use; keep tldraw out of it.
 
 ## Standing decisions — do not reopen
 
-1. **No exit animations.** All game actions use immediate `hx-swap` with no `swap:` delay: a JS
+1. **No exit animations on the Shuffler.** All game actions use immediate `hx-swap` with no `swap:` delay: a JS
    class plus a swap delay doesn't work. A future exit animation needs a new approach.
 2. **The flip is not a `WhatHappened` field and not JS-timed.** Both were tried and reverted.
 3. **The Tabletop tap is not FLIP.** FLIP's banned part is *measuring* an unknown delta at
@@ -80,8 +82,9 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
    Also rejected: overriding `getGeometry()` (resize then works in a swapped frame) and
    `editor.animateShapes()` (per-frame synced writes plus an undo trail).
 5. **Tap is 0.5s ease-out, not 0.8s**, on both tables. Tap happens often mid-turn and reads
-   better snappy. It matches the Shuffler's slides. Neither table handles reduced motion; add
-   it to both or neither.
+   better snappy. It matches the Shuffler's slides. **Reduced motion** stops only what is endless
+   and unasked for: the waiting turn and the disc under it, by a media rule in `DepartingCards.tsx`.
+   The tap, the way in, the going and the portal under a drag play. For the tap, both tables or neither.
 6. **Tap is a plain click, except on a card centred in a graveyard or exile, where click
    raises** (`onClick` → `handleCardClick` in `cardTapClick.ts`). tldraw's rotate handle and
    `onRotate*` hooks stay reserved for free rotation, so a 90° tap and a free 90° rotate never
@@ -113,30 +116,24 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
 5. **`.hand-slot` must never become a stacking context.** Each card sits in a `.hand-slot`
    (`position: relative` only) with absolute twin zones `.hand-drop-zone-before` /
    `-after` (`z-index: 10`, ±45px). A `transform`, `opacity < 1`, `filter`, `z-index` or
-   `isolation` on the slot traps the zones under the next card. Card animations stay on
-   `.card-container`, never move up to the slot.
+   `isolation` on the slot traps the zones under the next card. Animate `.card-container` instead.
 6. **Nothing once-per-hand goes in flex flow inside `.hand-cards`.** It skews the wrapped rows.
 7. **Twin zones share a `data-hand-position`**, so a selector on it matches two overlapping
    elements, and Playwright stalls dragging onto the covered one. Target `-before` or `-after`.
 8. **No-op refusal is numeric.** `isDropBesideDraggedCard()` (in `handleDragOver` and again in
    `handleDrop`) must stay true only for a numeric position, or the hand-symbol loses its drops.
-9. **The hand-symbol is the template for a non-card draggable in `#hand-cards`.** It has no
-   server state: `handleDragStart`/`handleDrop` check `HAND_SYMBOL_SENTINEL` **first**; the
-   drop is a DOM move beside the zone's `.hand-slot` (never inside it) plus a `sessionStorage`
-   write; `restoreHandSymbolPosition()` re-applies it on every `afterSwap` and
-   `DOMContentLoaded`, because `hand-components.ts` always renders the symbol last.
-10. **`#game-container` swaps can arrive any time.** In table mode, `game.js` opens an
-    `EventSource` that dispatches `game-state-updated` on `body`. A swap mid-drag is safe only
-    because drag cleanup runs on `dragstart` and drops write synchronously.
-11. **New chrome in the game's top strip is a sibling of `#game-menu`, never a child**, inside
-    `.game-header-row`. A child swallows its own dismiss click and pushes the dropdown panel
-    down. `verify-deck-title-placement.spec.ts` is the guard to copy.
-12. **Play-button classes are a three-way contract.** Solo Play/Discard carry `play-button`
-    (the clipboard-copy hook in `game.js`); table mode renders `table-play-button` /
-    `table-face-down-button` instead (optimistic "Sent to table"). Renaming touches
-    `game.js`, `game-modals.ts`, `library-components.ts` together. The 502 entry in
-    `htmx.config.responseHandling` (`src/view/common/html-layout.ts`) carries `error: true`;
-    without it the table-mode buttons' conditional close hides the failure modal.
+9. **The hand-symbol has no server state.** `handleDragStart`/`handleDrop` check
+   `HAND_SYMBOL_SENTINEL` **first**; the drop is a DOM move beside the zone's `.hand-slot` (never
+   inside it) plus a `sessionStorage` write, which `restoreHandSymbolPosition()` re-applies on
+   every `afterSwap`, because `hand-components.ts` always renders the symbol last.
+10. **`#game-container` swaps can arrive any time** in table mode (an `EventSource` in `game.js`).
+    A swap mid-drag is safe only because drag cleanup runs on `dragstart` and drops write synchronously.
+11. **New chrome in the game's top strip is a sibling of `#game-menu`, never a child**: a child
+    swallows its own dismiss click. Copy the guard `verify-deck-title-placement.spec.ts`.
+12. **Play-button classes are a three-way contract** (`game.js`, `game-modals.ts`,
+    `library-components.ts`): `play-button` solo, `table-play-button` / `table-face-down-button` in
+    table mode. The 502 entry in `htmx.config.responseHandling` (`html-layout.ts`) needs
+    `error: true`, or the table-mode buttons' conditional close hides the failure modal.
 13. **A custom property read by `playmat.css` must be defined where both pages load it**
     (`styles.css` `:root` or `playmat.css`), not in `game.css` or `prepare.css`: one page each.
 14. **`/t/` tap invariants** (`cardRender.tsx` `CardFace`):
@@ -149,22 +146,18 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
     - The centre-preserving x/y write in `tapPartial()` and the default 50% 50%
       transform-origin are coupled: frame 0 is pixel-identical only because both hold the
       centre. Deleting the `Vec.Rot` math "because tldraw rotates" makes the first frame jump.
-    - Nothing on the path may clip — mid-swing the card leaves its `w × h` box. `.tl-shape`
-      is `overflow: visible` in tldraw today; recheck on upgrades. If tldraw ever puts a
-      `transform` on `.tl-image-container`, the WAAPI animation overrides it.
-    - `playTapSwing()` cancels running animations first. A fast double-tap jumps once instead
-      of reversing smoothly — accepted.
-    - A raise is z-index only. tldraw renders in id-sorted order and `InnerShape`'s memo
-      ignores `index`, so a raise neither remounts nor re-renders `CardFace`. Recheck both on
-      tldraw upgrades.
+    - Nothing on the path may clip: mid-swing the card leaves its `w × h` box. On tldraw upgrades,
+      recheck that `.tl-shape` is `overflow: visible` and `.tl-image-container` has no `transform`.
+    - `playTapSwing()` cancels running animations, so a fast double-tap jumps once — accepted.
+    - A raise never remounts `CardFace`: tldraw renders in id order and `InnerShape`'s memo
+      ignores `index`. Recheck both on tldraw upgrades.
 15. **A hosted counter plays the card's own swing, about the card's center.** `CardFace` and
     `MtgCounterShapeUtil` both call `playTapSwing()`, so the two start in one frame. The pivot is
     `hostCenterInPassengerFrame()`: only the host's `props.w`/`h` and the counter's own
     x/y/rotation, so a counter rotated after landing still holds. It assumes the ride-along div
     sits at the shape's origin. A host change cancels any swing and plays none: a straight drag
-    between hosts flips `hostTapped` with no tap. Host id and `tapped` come via `useValue`;
-    `shape.parentId` isn't reactive. Stock notes on a card jump on tap, no swing
-    (yak `note-on-a-tapped-card-jumps-instead-of-swinging-3dqh`).
+    between hosts flips `hostTapped` with no tap. `shape.parentId` isn't reactive, so use `useValue`.
+    Stock notes jump on tap (yak `note-on-a-tapped-card-jumps-instead-of-swinging-3dqh`).
 16. **`/tt/` tap invariants** (`CardOnTheTable`, `useTapSwing` in `SharedTabletopPage.tsx`):
     - The inner div fills the outer, so both turn about one centre.
     - The inner div takes no pointer events, or the hit area would swing with the picture.
@@ -174,21 +167,28 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
     - The clicker's tab swings from its own waiting action. The server's confirmation must not
       replay it, so the effect depends on `tapped` and `arrival`, never the `card` object.
     - A raise is z-index only: cards render sorted by `instanceId`, so no element moves in the DOM.
+17. **`/tt/` return swirl invariants** (`departures.ts`, `DepartingCards.tsx`, `swirl.ts`):
+    - Way in, turning and going each have their own nested element. One element would drop a transform.
+    - The offset is the table's `at` minus the library's middle, never measured.
+    - It flies in only if the table shown just before had that arrival in `cards`; on a first look
+      it's already turning. Back in `cards`, it stops at once.
+    - The key is instance and arrival, so the server's confirmation doesn't replay the way in.
+    - `departures.see()` runs in the client's `onChange`, not a render: a batched render skips tables.
+    - The going waits out the way in (`untilItIsIn`) and fills forwards; `onfinish` forgets the card.
+    - The turn starts after `SWIRL_MS`; the way in's easing ends near `PORTAL_TURN`'s pace. Change them
+      together. `PORTAL_TURN`'s keyframes come with `PortalDisc`, so a turn needs a disc on the page.
 
 ## Observing animations in tests
 
-- **On the Shuffler, the class never tells you an animation finished.** Nothing removes
-  `.shuffling`, `.card-moved-*` or `.dropped-from-*` until the next swap. The class arrives in
-  the same swap as the new state, so assert the state; no animation wait, no sleep.
+- **On the Shuffler, the class never tells you an animation finished**: it stays until the next
+  swap. It arrives in the same swap as the new state, so assert the state; no wait, no sleep.
 - When the next step measures a box an animation is still transforming, wait on
   `page.waitForFunction(() => document.getAnimations().length === 0)`
   (`verify-hand-drop-zones-line-break.spec.ts`).
 - The `Mulligan #2` assertion in `verify-mulligan.spec.ts` synchronizes the Ctrl+Z after it. Keep it.
-- **Click-straddles-settle flake:** a Playwright-speed click on a freshly swapped modal
-  button can land mousedown on a node htmx replaces before mouseup. Wrap such clicks in
-  `expect(async () => { click; assert }).toPass()` (`verify-discard.spec.ts`,
-  `verify-prep-commander-flip.spec.ts`). `{ force: true }` *causes* this flake — it skips the
-  actionability wait that absorbs the swap. Don't add it to UI clicks.
+- **Click-straddles-settle flake:** htmx can replace a freshly swapped modal button between
+  mousedown and mouseup. Wrap such clicks in `expect(async () => { click; assert }).toPass()`
+  (`verify-discard.spec.ts`). `{ force: true }` *causes* this flake; don't add it to UI clicks.
 - **Playwright's simulated drag fires `dragover` only on mouse moves.** Nudge 1px after
   arriving at a zone; to assert a zone stays dark, light a neighbour first
   (`verify-hand-drop-zones-no-op.spec.ts`).
@@ -197,4 +197,5 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
   it and seek `currentTime` to fixed progress points, then measure (`pinningErrorAt` in
   `verify-tap-animation.spec.ts`): a first keyframe alone can't see a mid-swing error. To
   prove no swing ran, count `Element.animate` calls; a host-swap drag needs overlapped cards.
-  `/tt/` uses both in `verify-shared-tabletop.spec.ts` (`countSwings`, `drawn`).
+  `/tt/` uses both in `verify-shared-tabletop.spec.ts` (`countSwings`, `drawn`). Returns use `keepAnimations`,
+  which also keeps animations whose element is gone. An endless turn never lets `getAnimations()` empty.
