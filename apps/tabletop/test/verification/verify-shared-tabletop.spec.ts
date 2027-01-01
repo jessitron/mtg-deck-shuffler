@@ -742,6 +742,19 @@ test("when two players grab one card at once, one has it, and the other's hand i
   await winner.keyboard.press("Escape");
   await winner.mouse.up();
   for (const page of [ann, bo]) await near(page, id, start);
+
+  // A press that isn't a drag yet loses the card too.
+  await loser.mouse.move(start.x, start.y);
+  await loser.mouse.down();
+  await winner.mouse.move(start.x, start.y);
+  await winner.mouse.down();
+  await winner.mouse.move(held.x, held.y, { steps: 3 });
+  await near(loser, id, held);
+  await loser.mouse.up();
+  await winner.keyboard.press("Escape");
+  await winner.mouse.up();
+  for (const page of [ann, bo]) await near(page, id, start);
+  await expectTapped(loser, id, false);
   expect(await heardBySpine(ann)).toEqual([]);
 });
 
