@@ -203,6 +203,12 @@
   border: 1px solid #463d55;
 }
 
+/* The table on the shared tabletop, at one pixel per table unit. */
+.design-page .stage-wood {
+  background: url('/fleet/table-wood.svg') 0 -240px;
+  border: 1px solid #463d55;
+}
+
 .design-page .stage-light {
   background: #f0f0f0;
   border: 1px solid #463d55;

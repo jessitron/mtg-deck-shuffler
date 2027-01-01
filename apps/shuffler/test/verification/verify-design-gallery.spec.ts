@@ -58,7 +58,7 @@ test.describe('design gallery', () => {
   test('shows each section that needs a decision', async ({ page }) => {
     await page.goto(`${BASE_URL}/design`);
 
-    for (const id of ['color', 'type', 'geometry', 'buttons', 'focus', 'inputs', 'surfaces', 'cards', 'rules']) {
+    for (const id of ['color', 'type', 'geometry', 'buttons', 'focus', 'inputs', 'surfaces', 'cards', 'wooden-table', 'rules']) {
       await expect(page.locator(`#${id}`)).toBeVisible();
     }
 
@@ -111,6 +111,19 @@ test.describe('design gallery', () => {
     });
     expect(panelStyles.marginTop).toBe('0px');
     expect(panelStyles.alignSelf).toBe('auto');
+  });
+
+  test('the wooden table shows the real wood beside its rivals', async ({ page }) => {
+    await page.goto(`${BASE_URL}/design`);
+
+    await expect(page.locator('#wooden-table .stage-wood').first()).toHaveCSS('background-image', /\/fleet\/table-wood\.svg/);
+    const swatches = await page.locator('.wood-swatch').evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundImage.slice(5, -2)));
+    expect(swatches).toHaveLength(3);
+    for (const wood of swatches) {
+      const response = await page.request.get(wood);
+      expect(response.status(), wood).toBe(200);
+      expect(response.headers()['content-type'], wood).toContain('image/svg+xml');
+    }
   });
 
   test('the Tabletop sleeved-card mock renders a card centered in a sleeve frame', async ({ page }) => {

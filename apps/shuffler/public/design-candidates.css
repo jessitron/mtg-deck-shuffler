@@ -180,3 +180,79 @@
   min-width: 30px;
   text-align: center;
 }
+
+.wood-swatch {
+  height: 320px;
+  background-size: 1280px;
+}
+
+.wood-zone {
+  width: 190px;
+  height: 120px;
+  box-sizing: border-box;
+  padding: 4px;
+  border: 2px dashed var(--dark-pink);
+  color: var(--dark-pink);
+  background: rgba(187, 82, 119, 0.03);
+  font-family: var(--font-chrome);
+  font-size: 24px;
+}
+
+.wood-zone--armed {
+  color: var(--deep-space);
+  background: rgba(230, 163, 61, 0.1);
+  box-shadow: 0 0 0 3px var(--armed-glow), 0 0 16px 5px rgba(230, 163, 61, 0.65);
+}
+
+.wood-zone--light {
+  border-color: var(--light-pink);
+  color: var(--light-pink);
+}
+
+.wood-zone--tray {
+  color: var(--dark-pink);
+  background: var(--deep-space);
+}
+
+.wood-title {
+  width: max-content;
+  font-family: var(--font-chrome);
+  font-size: 28px;
+  line-height: 40px;
+  white-space: nowrap;
+}
+
+.wood-title--light {
+  color: var(--light-pink);
+}
+
+.wood-title--nameplate {
+  padding: 0 10px;
+  background: var(--light-pink);
+}
+
+.wood-title--dark-plate {
+  padding: 0 10px;
+  background: var(--deep-space);
+  color: var(--light-pink);
+}
+
+.wood-face-down {
+  width: 170px;
+  height: 238px;
+  box-sizing: border-box;
+  border-radius: 8.5px;
+  background: #3a3a3a;
+}
+
+.wood-face-down--edged {
+  border: var(--narrow-border) solid var(--light-pink);
+}
+
+.wood-empty-mat {
+  width: 420px;
+  height: 200px;
+  box-sizing: border-box;
+  border: 10px solid black;
+  border-radius: 10px;
+}

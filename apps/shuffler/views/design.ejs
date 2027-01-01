@@ -52,6 +52,7 @@
           <a href="#zones">Tabletop zones</a>
           <a href="#sleeved-card">Tabletop sleeved card</a>
           <a href="#shared-tabletop-cursors-status">Shared tabletop: cursors and status</a>
+          <a href="#wooden-table">Shared tabletop: the wooden table</a>
           <a href="#rules">House rules</a>
         </nav>
       </div>
@@ -1259,11 +1260,11 @@
         <h3>Cursors</h3>
         <p class="section-note">
           Every player's hand is the same: <code>--deep-space</code>, with a
-          <code>--light-pink</code> outline that separates it from a dark mat. The name tag tells
+          <code>--light-pink</code> outline that separates it from the wood and from a dark mat. The name tag tells
           players apart. The tip of the index finger is the exact point, and the hand stays one
           size on screen at every zoom.
         </p>
-        <div class="stage stage-white">
+        <div class="stage stage-wood">
           <% for (const surface of ['', 'cursor-mock-surface--mat']) { %>
           <div class="cursor-mock-surface <%= surface %>">
             <div class="cursor-mock">
@@ -1282,7 +1283,7 @@
           One notice shows at a time. "Joining" sits in the middle of the page; the others sit
           12px from the top, centered.
         </p>
-        <div class="stage stage-white">
+        <div class="stage stage-wood">
           <div class="table-status-mock">Joining kitchen…</div>
           <div class="table-status-mock">Reconnecting…</div>
           <div class="table-status-mock">You're watching. To play, open the table from the Shuffler.</div>
@@ -1292,6 +1293,149 @@
           </div>
         </div>
         <div class="option-where">design-gallery.css → .table-status-mock; real component: apps/tabletop/src/client/sharedTabletop/TableStatus.tsx</div>
+      </section>
+
+      <!-- ================================================================ -->
+      <section class="gallery-section" id="wooden-table">
+        <h2>Shared tabletop: the wooden table <span class="badge badge-choose">choose one</span></h2>
+        <p class="section-note">
+          The shared tabletop (<code>/tt/&lt;name&gt;</code>, which will replace the tldraw page at
+          <code>/t/</code>) is a brown wooden table. Everything that lies on it was chosen to sit on
+          tldraw's off-white, and keeps that look until you pick another here. Some of it is hard to
+          read on wood. Four questions follow; each stands alone.
+        </p>
+        <p class="section-note">
+          The wood below is the real one. What lies on it is a <strong>mock</strong> that copies the
+          Tabletop's inline styles, at one pixel per table unit: a player who sees the whole table
+          sees it about a quarter of this size. Contrast is the ratio between the lighter and the
+          darker color, measured against the wood's average brown. 1 is invisible; 3 is the usual
+          minimum for large text and outlines, 4.5 for small text.
+        </p>
+
+        <h3>Which wood?</h3>
+        <div class="choice">
+          <div class="choice-question">
+            You asked for a rich brown, "like, y'know, a table", and for the cheesy fake wood of
+            Game Nite tables. Walnut is on the page. Is it your table?
+          </div>
+          <div class="options">
+            <%
+              const woods = [
+                { label: 'A — Walnut (built, recommended)', file: '/fleet/table-wood.svg', note: 'The richest brown. Light marks stand out: light pink has a contrast of 7.6.' },
+                { label: 'B — Honey oak', file: '/images/design-candidates/honey.svg', note: 'The closest to a laminate game-store table. Its middling brown is hard on every color: light pink has 4.9, dark pink 1.7.' },
+                { label: 'C — Mahogany', file: '/images/design-candidates/mahogany.svg', note: 'Red, and a little formal. Marks read a little better than on walnut (light pink 8.4, dark pink 2.9), and it\'s less of a brown.' },
+              ];
+            %>
+            <% for (const { label, file, note } of woods) { %>
+            <div class="option">
+              <div class="option-label"><%= label %></div>
+              <div class="wood-swatch" style="background-image: url('<%= file %>')"></div>
+              <div class="option-where"><%= file %>, at 40% of its size</div>
+              <div class="option-note"><%= note %></div>
+            </div>
+            <% } %>
+          </div>
+        </div>
+
+        <h3>Zone outlines and labels</h3>
+        <div class="choice">
+          <div class="choice-question">
+            The library, command zone, graveyard, exile and Stack are dashed boxes with a name in the
+            corner. On off-white their dark pink has a contrast of 4.4; on walnut it has 2.6. While a
+            player holds a card over a zone that takes it, the zone glows and its name turns
+            <code>--deep-space</code>: 1.4 on walnut. The glow itself is fine, at 5.5. What should
+            zones look like on wood?
+          </div>
+          <div class="options">
+            <%
+              const zoneLooks = [
+                { label: 'A — Dark pink (on the page now)', rest: '', armed: 'wood-zone--armed', note: 'Outline and name 2.6, the glowing zone\'s name 1.4. Zoomed out to the whole table, the boxes almost vanish.' },
+                { label: 'B — Light pink (recommended)', rest: 'wood-zone--light', armed: 'wood-zone--armed wood-zone--light', note: 'The same dashed box in the color the cursor\'s outline has: 7.6, and at least 6 on the palest grain. The name stays light pink when the zone glows. The faint pink fill stays; on wood nobody sees it.' },
+                { label: 'C — A dark tray', rest: 'wood-zone--tray', armed: 'wood-zone--armed wood-zone--tray', note: 'Today\'s dark pink on a --deep-space fill. It looks like a felt tray, and it hides the wood. Contrast 3.7. For tldraw\'s table you chose an outline over a filled strip for the Stack (see Tabletop zones).' },
+              ];
+            %>
+            <% for (const { label, rest, armed, note } of zoneLooks) { %>
+            <div class="option">
+              <div class="option-label"><%= label %></div>
+              <div class="stage stage-wood">
+                <div class="wood-zone <%= rest %>">Graveyard</div>
+                <div class="wood-zone <%= armed %>">Graveyard</div>
+              </div>
+              <div class="option-where">At rest, and with a card held over it. design-candidates.css → .wood-zone</div>
+              <div class="option-note"><%= note %></div>
+            </div>
+            <% } %>
+          </div>
+        </div>
+
+        <h3>Seat titles</h3>
+        <div class="choice">
+          <div class="choice-question">
+            Above each playmat is the player's name and deck, in the darker of the deck's two colors.
+            That was picked to read on off-white. On walnut most dark colors disappear. What color
+            should a seat title be on wood?
+          </div>
+          <div class="options">
+            <%
+              const titles = [['Ann 〜 Ghosts', '#530aae'], ['Bo 〜 Smash', '#bd0a0a'], ['Cy 〜 Elves', '#2a8439'], ['Dee 〜 Angels', '#f0e68c']];
+              const titleLooks = [
+                { label: "A — The deck's color (on the page now)", look: '', colored: true, note: 'Purple 1.2, red 1.8, green 2.6, yellow 9.4. Only a pale deck can be read.' },
+                { label: 'B — Light pink (recommended)', look: 'wood-title--light', colored: false, note: 'Every title reads the same, at 7.6, with nothing added to the table. The title stops carrying the deck\'s color; the mat and the sleeves still tell players apart.' },
+                { label: "C — The deck's color on a light nameplate", look: 'wood-title--nameplate', colored: true, note: 'Keeps the deck\'s color: purple 6.6, red 4.1, green 3.0. A pale deck fails, at 1.2, as it does on off-white. Adds an object to the table.' },
+                { label: 'D — Light pink on a dark plate', look: 'wood-title--dark-plate', colored: false, note: 'The cursor name tag\'s colors, 10.9 on any wood. Also gives up the deck\'s color, and looks like a control you could press.' },
+              ];
+            %>
+            <% for (const { label, look, colored, note } of titleLooks) { %>
+            <div class="option">
+              <div class="option-label"><%= label %></div>
+              <div class="stage stage-wood">
+                <% for (const [title, color] of titles) { %>
+                <div class="wood-title <%= look %>" <% if (colored) { %>style="color: <%= color %>"<% } %>><%= title %></div>
+                <% } %>
+              </div>
+              <div class="option-where">design-candidates.css → .wood-title</div>
+              <div class="option-note"><%= note %></div>
+            </div>
+            <% } %>
+          </div>
+        </div>
+        <p class="section-note">
+          Picking B or D changes only the wooden table. tldraw's table and the Shuffler keep the deck's
+          darker color, because there the title sits on a light ground.
+        </p>
+
+        <h3>The gray face-down card</h3>
+        <div class="choice">
+          <div class="choice-question">
+            A face-down card shows its player's sleeve color, or the Magic card back. If the Tabletop
+            has neither, it draws a plain gray card. You kept that gray when the table was off-white.
+            On walnut it's as dark as the wood: contrast 1.1, and only the hue sets it apart. The
+            Shuffler always sends one or the other, so nobody should meet this card in a real game.
+            Is the gray still good enough?
+          </div>
+          <div class="options">
+            <div class="option">
+              <div class="option-label">A — Plain gray (on the page now, recommended)</div>
+              <div class="stage stage-wood"><div class="wood-face-down"></div></div>
+              <div class="option-where">design-candidates.css → .wood-face-down</div>
+              <div class="option-note">You can find it on the table, and it's a fallback that means something went wrong.</div>
+            </div>
+            <div class="option">
+              <div class="option-label">B — A light-pink edge</div>
+              <div class="stage stage-wood"><div class="wood-face-down wood-face-down--edged"></div></div>
+              <div class="option-where">.wood-face-down--edged</div>
+              <div class="option-note">Stands out at 7.6. No other card has an edge like it.</div>
+            </div>
+          </div>
+        </div>
+
+        <h3>A mat with no picture</h3>
+        <p class="section-note">
+          Nothing to choose: the wood shows through the black frame. Black has a contrast of only 1.8
+          with walnut, but the frame is ten units thick and reads at every zoom.
+        </p>
+        <div class="stage stage-wood"><div class="wood-empty-mat"></div></div>
+        <div class="option-where">design-candidates.css → .wood-empty-mat; real component: apps/tabletop/src/client/sharedTabletop/ZonePicture.tsx</div>
       </section>
 
       <!-- ================================================================ -->
