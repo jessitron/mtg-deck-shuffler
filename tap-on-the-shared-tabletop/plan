@@ -1,0 +1,46 @@
+# A player taps a card on the shared tabletop (/tt/<name>)
+
+Ships: Tabletop; contracts/ (fleet). No Spine or Shuffler code. Paths below are under apps/tabletop/ unless they start at the root.
+
+## What a click means
+- A press that never went far enough to drag, let go, is a click. Escape, a lost pointer, or the card moving first cancels it. Any seated player can click any card; a visitor can't.
+- `whatAClickMeans(table, card)` in src/shared/sharedTabletop/table.ts, pure: a card whose `zone` is a graveyard or exile comes to the front; any other card taps, or untaps if tapped. The card's remembered zone decides, never where its middle lies (/t/ uses the middle).
+- It reads the card as it was when the player pressed. If someone else taps it between my press and my release, I still mean "tap".
+
+## Actions (src/shared/sharedTabletop/table.ts, protocol.ts; PROTOCOL_VERSION 3)
+- `{ kind: "tap card", card, arrival, tapped }`: the state wanted, not a toggle. `Card.tapped: boolean`; an arriving card is untapped. Order among the cards doesn't change, as on /t/.
+- `{ kind: "bring card to front", card, arrival }`. The card goes last in `Table.cards`. Nothing else about it changes.
+- An action that changes nothing (tapped already, in front already) is not accepted: the server answers `refused` with that reason, `seq` doesn't move, the Spine hears nothing, and no warning is logged. The span says `action.outcome: "no change"`. So each accepted action still makes one event. A tab doesn't even send a bring-to-front for a card it shows in front.
+- The server does not check the zone: the table doesn't enforce rules.
+- Resends: the per-tab `n` already makes each action happen once.
+
+## What happens to a tap
+- Dragged, dropped anywhere, held by another: keeps it, as on /t/ (a graveyard too; "Tapped cards turn upright when dropped in the graveyard or exile" is another yak).
+- Tapped while in someone's hand: it turns in their hand, and they still hold it. A hold ends when the card moves, and a tap is no move (`heldCard` is unchanged).
+- Returned: gone with the card. Played again, it comes untapped. A return the Spine refuses puts the card back as it was, tapped if it was.
+
+## The Spine (contracts/payloads/)
+Three new payloads, each `{ card, owner, gameCardIndex?, zone }`, `zone` in card.moved's shape (null on bare table), `face: false`, additionalProperties true:
+- `card.tapped.v1`, `card.untapped.v1`: significance domain (domain/MODEL.html: a tap is a domain event). Two names and no boolean, as card.played and card.played-face-down are two: a `card.tapped` saying tapped:false would be odd to read.
+- `card.brought-to-front.v1`: significance physical. The model says the Tabletop tells the Spine everything a player does, and a move within a zone is physical. card.moved already implies "on top", so with this the log holds the cards' order.
+- Names are guesses for Jess.
+- The Spine reads contracts/payloads/<name>.v<n>.json from its image, so the Spine deploys before the Tabletop. The Tabletop's contractValidation.ts table gains the three. The Shuffler and both tabletops' subscribers pass over the names (existing parametrized tests gain them).
+
+## Drawing (src/client/sharedTabletop/SharedTabletopPage.tsx, useDrag.ts, tableClient.ts)
+- The card's own element (`data-card`) turns: `transform: rotate(90deg)` about its centre, at once. `Card.at` stays the centre. The browser's hit test follows the transform, so the hit area is the landscape card. The grab runs from the pointer to the centre, so a tapped card can be grabbed anywhere on it.
+- An inner element plays the swing /t/ plays: `playTapSwing`, from the old angle to rest, 500 ms ease-out, cancelling a running one; on a change of `card.tapped` only, never on mount, so joining or a reload shows no swing. Everyone's tab does the same: the clicker at once, from their own waiting action, and not again when the server confirms.
+- `playTapSwing` and TAP_ANGLE move from client/shapes/cardTap.ts (which imports tldraw) to a module with no tldraw in it, used by both tables: one definition.
+- /t/ has no reduced-motion handling, so neither does this.
+- No new colours, cursors, or styles.
+- Client: `click(cardAsPressed)` beside `drop`. A browser span "click card" (like "drop cards"), so the server's action span joins the player's trace. Attributes on the server's existing span: `card.tapped`, `card.zone`.
+
+## Tests, first
+- Unit: whatAClickMeans; apply (tap keeps order, bring to front doesn't turn); envelopes validate; parse; server (no change → refused, no event, no warning; failed return keeps tap; arrives untapped); the hold survives a tap; rotate in markup; span attributes.
+- Harness: the model tracks `tapped` and the order of cards, decides "no change" itself, and expects each event by name. Generated clicks, biased to one card. A property: two players click one card at once, over any latency, duplicate or dropped frame: it ends tapped, and the Spine hears one card.tapped. Taps join the metamorphic games and real sockets.
+- Evil shared tabletops: toggles; keeps a tap from the others; turns a card it should bring to front; brings it to front only for whoever clicked; flickers a tap; tells the Spine a tap was an untap; empties a hand when its card is tapped; puts a refused card back untapped.
+- test/sync/sharedTabletop/hands.ts says any action on a card ends its hold: changes to "any move", since a tap doesn't.
+- Playwright, two browsers: tap and untap seen by both, with one 500 ms swing each; a drag doesn't tap; a tapped card dragged by its far edge; no swing on reload; graveyard click raises for both and doesn't tap; both click at once. Screenshots beside /t/.
+- "Escape and a click leave a card where it was" stays as it is.
+
+## Docs
+PLAN.md, DESIGN.md, REPORT.md, BRIEFING.html, notes/fleet-domain-map.html.
