@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { logs, SeverityNumber } from "@opentelemetry/api-logs";
 import { InMemoryLogRecordExporter, LoggerProvider, SimpleLogRecordProcessor } from "@opentelemetry/sdk-logs";
 import { logWhatTheSpineHasNotHeard, sharedTabletopFor } from "../src/server/sharedTabletop/sharedTabletops";
+import { PROTOCOL_VERSION } from "../src/shared/sharedTabletop/protocol";
 import { arrivingCard } from "./sync/sharedTabletop/simulatedSharedTabletop";
 import { MinimalSocket } from "./sync/minimalSocket";
 import { slugFor } from "./support/tableSlug";
@@ -31,8 +32,8 @@ it("a server going down says which tables have events the Spine never heard", ()
   const { table, card } = aTableWithACard(unheard, "ann-2");
   const socket = new MinimalSocket();
   table.connect(socket);
-  socket.say({ type: "hello", protocol: 1, client: "tab", dial: 1, seatId: "ann-2" });
-  for (const n of [1, 2]) socket.say({ type: "act", n, action: { kind: "move card", card, arrival: 1, to: { x: n, y: n } } });
+  socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-2" });
+  for (const n of [1, 2]) socket.say({ type: "act", n, action: { kind: "move card", card, arrival: 1, to: { x: n, y: n }, pointer: { x: n, y: n } } });
   socket.close();
 
   exported.reset();
