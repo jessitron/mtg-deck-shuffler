@@ -1,0 +1,36 @@
+# Plan: the shared tabletop is a wooden table
+
+Ships: Tabletop (`/tt/` page), the shared design-tokens package, the Shuffler's /design gallery.
+Jess approved: a rich brown table with a visible wood grain. NOT approved: any change to what lies on it.
+
+## The wood
+1. `packages/design-tokens/table-wood.svg`, 3200x1600, tiles with no seam: five walnut planks, grain from
+   stitched `feTurbulence`, mean color rgb(82,45,25). Our own drawing. One file for both ships: the
+   Tabletop imports it through Vite (new `exports`/`files` entry), the Shuffler already serves the
+   directory at `/fleet/`, so /design shows the real wood and no recipe is copied. Not a token in
+   tokens.css: 7 KB of SVG on every Shuffler page would be waste.
+   Prototype images: /tmp/wooden-table/work/walnut-0.22.png and walnut-1.png.
+2. `src/client/sharedTabletop/wood.ts`: the page draws the SVG once into a canvas and uses that bitmap as the
+   table's background, sized and placed from `view`, so the grain pans and zooms with the cards. Until it's
+   drawn, the flat mean brown. Why a bitmap: as a live SVG background, each zoom step redraws the filters
+   (p50 frame: Chrome without a GPU 50 ms, Firefox 233 ms, WebKit 61 ms; as a bitmap 8, 8 and 17 ms).
+   `TABLE_COLOR`'s off-white goes.
+3. tldraw's `/t/` keeps its off-white. `joining` notice etc. unchanged.
+
+## Staged on /design, not applied to the page
+New section `#wooden-table`, badge candidate, on the real wood. Measured contrast on walnut (on off-white today):
+- zone outline + label `--dark-pink`: 2.6 (4.4). Options: A as is; B `--light-pink` outline and label, 7.6 (recommended);
+  C a `--deep-space` tray with `--dark-pink` outline and label.
+  The label of an armed zone is `--deep-space`, 1.4 (16.4): B and C keep the resting label color when armed.
+- seat title in the deck's darker color: blue-black 1.6, red 1.8, green 2.6 (18, 6.3, 4.5). Options: A as is;
+  B `--light-pink` text for everyone, 7.6 (recommended); C today's deck color on a `--light-pink` nameplate.
+- woods: walnut (built), honey oak, mahogany. The other two SVGs sit in `apps/shuffler/public/images/design-candidates/`.
+- no question needed: `--armed-glow` ring 5.5 (2.1), cursor outline `--light-pink` 7.6 (1.5), both better on wood.
+CSS in design-candidates.css. A `.stage-wood` shows the wood.
+
+## Tests first
+Playwright in verify-shared-tabletop.spec.ts: the wood under a zone stays under it through a pan and a zoom
+(compare background size/position with the zone's box before and after). The gallery spec: table-wood.svg and the stages load.
+
+## Docs
+PLAN.md, REPORT.md, BRIEFING.html "Next" lose the wood step; owner update.
