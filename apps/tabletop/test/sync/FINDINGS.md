@@ -187,20 +187,30 @@ pinned tests, not properties.
 
 ## The load baseline
 
-tldraw's numbers to beat, from `load/load.sh` on Jess's laptop, server and driver on one machine:
+From `load/load.sh` on Jess's laptop, server and driver on one machine, no other tests running. tldraw / the shared
+tabletop:
 
-| Tables | Players | Fan-out p50 / p99 | Ack p99 | Arrival p99 | Reconnect p99 | Server CPU, dragging | CPU per move | Memory |
-| -----: | ------: | ----------------: | ------: | ----------: | ------------: | -------------------: | -----------: | -----: |
-|      1 |       4 |       3.3 / 24 ms |   23 ms |       20 ms |         15 ms |                   4% |       1.1 ms | 178 MB |
-|     10 |      40 |       1.6 / 20 ms |   20 ms |       22 ms |         12 ms |                  11% |      0.27 ms | 228 MB |
-|     40 |     160 |       1.1 / 20 ms |   19 ms |       22 ms |         16 ms |                  17% |      0.11 ms | 226 MB |
-|     60 |     240 |       1.5 / 18 ms |   18 ms |       23 ms |         12 ms |                  22% |      0.09 ms | 288 MB |
+| Tables | Players | A drag's step → last peer, p50 | p99            | Our drop → last peer, p99 | Arrival p99  | Reconnect p99 | Server CPU, dragging | Memory       |
+| -----: | ------: | -----------------------------: | -------------: | ------------------------: | -----------: | ------------: | -------------------: | -----------: |
+|      1 |       4 |                   1.5 / 0.4 ms |  19.4 / 3.8 ms |                    4.2 ms | 6.7 / 6.1 ms |  7.1 / 7.2 ms |          3.8 / 2.3 % | 180 / 202 MB |
+|     10 |      40 |                     2 / 1.1 ms |  20.2 / 4.2 ms |                    4.5 ms | 9.8 / 9.3 ms |  8.2 / 9.9 ms |          9.9 / 6.9 % | 228 / 182 MB |
+|     40 |     160 |                   1.7 / 1.7 ms |  19.1 / 5.3 ms |                    5.2 ms | 15 / 12 ms   |  7.2 / 8.4 ms |        15.6 / 14.8 % | 229 / 230 MB |
+|     60 |     240 |                     2 / 2.2 ms |  19 / 7 ms     |                      7 ms | 16 / 16 ms   |   7 / 12 ms   |          19 / 18.5 % | 297 / 302 MB |
 
-- **We didn't find its ceiling.** Latency is flat from 1 table to 60, and no move went unseen.
-- **Arrivals cost the most:** dealing 420 cards as fast as it could took a whole core.
-- **Memory didn't come back** in the 20 s after everyone left: 290 MB with 60 tables, 291 MB
-  after, 168 MB before any. That's at most 2 MB a table. Node holds on to freed memory, so this
-  run can't say how much of it the abandoned tables keep.
+The last row is the median of four runs of each, alternating. Across them the step's p99 ran 18.8 to 19.2 ms for tldraw and 6.4 to 8 ms
+for the shared tabletop.
+
+- **The shared tabletop shows a drag sooner.** Most of tldraw's 19 ms is its server holding messages to send
+  them together.
+- **Each step costs our server more.** The CPU is the same, but the shared tabletop takes 20 steps a second to
+  tldraw's 30, and tells the Spine of its drops: 0.12 ms of CPU a step, to tldraw's 0.09.
+- **Reconnecting is slower at p99** at 60 tables: 8.5 to 13 ms, to tldraw's 6.7 to 10.7. The p50s match. We
+  haven't looked into why.
+- **Arrivals match,** and the runs spread widely: 13 to 17 ms for tldraw, 15 to 25 for the shared tabletop.
+- **We didn't find either one's ceiling.** No move or drop went unseen, no drop was refused, and the Spine heard every one.
+- **Memory comes back on the shared tabletop** once everyone leaves, from about 300 MB to 190, with 165 before any
+  table. On tldraw it stays at 300 for the 20 s we watch. Node holds on to freed memory, so this run can't say how
+  much the abandoned tables keep.
 - The tables are small (a few cards each) and the network is localhost, so these are the server's
   costs, not what a player feels.
 

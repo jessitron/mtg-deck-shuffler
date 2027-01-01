@@ -61,8 +61,6 @@ Transform, turn face down, counter, note, image. Each one brings its action to
   Shuffler doesn't have it yet.
 - The Shuffler's links go to `/tt/<name>`, for every table at once. Until then `/t/<name>` stays up, and
   everyone at a table uses the same page.
-- Run the load harness on a quiet computer, once for each tabletop, and put both in `FINDINGS.md`. tldraw's numbers
-  there come from a table with one seat and cards dealt as fast as they could be.
 
 ## A load run that lasts hours
 
@@ -70,5 +68,5 @@ Transform, turn face down, counter, note, image. Each one brings its action to
 the question it can't answer is what a server holds after a day of tables coming and going.
 `LOAD_PHASE_MS` stretches the drag phase; opening and leaving tables over and over needs a phase of its own.
 
-- **Learn:** memory per abandoned table. The short run's memory didn't come back down after
-  everyone left (`FINDINGS.md`, "The load baseline").
+- **Learn:** memory per abandoned table. In the short run most of it came back after
+  everyone left the shared tabletop, and none after they left tldraw's (`FINDINGS.md`, "The load baseline").
