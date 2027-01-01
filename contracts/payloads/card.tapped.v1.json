@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jessitron/mtg-deck-shuffler/contracts/payloads/card.tapped.v1.json",
+  "title": "card.tapped payload, schemaVersion 1",
+  "description": "A player tapped an untapped card. One event per change: when two players tap one card at once, only the first is told. The envelope's `significance` is `domain`. Moving a card leaves its tap as it was; a card that comes to the table comes untapped. Who did it lives on the envelope's initiator; `owner` is whose card it is. It reveals no face, so `face` is refused.",
+  "type": "object",
+  "properties": {
+    "card": {
+      "type": "object",
+      "properties": {
+        "cardDefinitionId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The card definition: the exact printing. A UUID; for a Scryfall card it is the Scryfall id, for an Archidekt custom card a UUIDv5 of `archidekt-custom:<archidekt id>`."
+        },
+        "cardSource": {
+          "type": "string",
+          "enum": ["scryfall", "archidekt-custom"],
+          "description": "Where the card definition comes from. Absent means scryfall."
+        },
+        "instanceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Instance: this particular physical-ish card, the same value card.played carries."
+        }
+      },
+      "required": ["cardDefinitionId", "instanceId"],
+      "additionalProperties": true
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The seatId of the player this card belongs to. Any player can tap any card."
+    },
+    "gameCardIndex": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The card's index in the Shuffler's initial decklist array. Omitted when the table doesn't know it, as for a commander."
+    },
+    "zone": {
+      "description": "The zone the card is in, or null on bare table. A card put there by its corner can have its middle outside.",
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "description": "stack, playmat, library, graveyard, exile, or command."
+            },
+            "seat": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The seatId of the player whose zone it is. Absent for the Stack, which is everyone's."
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": true
+        }
+      ]
+    },
+    "face": false
+  },
+  "required": ["card", "owner", "zone"],
+  "additionalProperties": true
+}

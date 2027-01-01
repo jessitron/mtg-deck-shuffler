@@ -75,6 +75,17 @@ class EventContractTest < Minitest::Test
     end
   end
 
+  def test_taps_and_raises_pass_and_one_that_shows_a_face_or_forgets_its_zone_is_rejected
+    %w[card.tapped card.untapped card.brought-to-front].each do |name|
+      payload = card_moved["payload"].slice("card", "owner").merge("zone" => nil)
+      event = card_moved.merge("name" => name, "payload" => payload)
+      Spine::EventContract.validate!(event)
+      [payload.merge("face" => "front"), payload.except("zone")].each do |wrong|
+        assert_raises(Spine::EventContract::Violation) { Spine::EventContract.validate!(event.merge("payload" => wrong)) }
+      end
+    end
+  end
+
   def test_a_v1_seat_joined_is_rejected
     assert_raises(Spine::EventContract::UnknownEvent) do
       Spine::EventContract.validate!(valid_envelope("schemaVersion" => 1))

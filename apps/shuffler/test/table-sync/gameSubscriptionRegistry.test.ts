@@ -111,7 +111,7 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
     10000
   );
 
-  test.each(["card.moved", "table.created", "card.sang-a-song"])(
+  test.each(["card.moved", "card.tapped", "card.untapped", "card.brought-to-front", "table.created", "card.sang-a-song"])(
     "passes over %s, which the Shuffler doesn't use: the game is untouched, the next return lands, and the Spine isn't asked for it again",
     async (name) => {
       fakeTable = createFakeSpineTable();

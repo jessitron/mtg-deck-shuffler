@@ -166,7 +166,7 @@ describe("Spine SSE subscriber", () => {
     expect(shape.props.face).toBe("front");
   });
 
-  it.each(["card.moved", "table.created", "card.sang-a-song"])("passes over %s, which neither tabletop uses: the next card lands on both, and the Spine isn't asked for it again", async (name) => {
+  it.each(["card.moved", "card.tapped", "card.untapped", "card.brought-to-front", "table.created", "card.sang-a-song"])("passes over %s, which neither tabletop uses: the next card lands on both, and the Spine isn't asked for it again", async (name) => {
     fakeServer = createFakeSpineServer();
     const port = await fakeServer.listen();
     const tableName = `sse-unused-${name.replace(/\W/g, "-")}`;
