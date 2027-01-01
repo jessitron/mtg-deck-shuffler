@@ -43,5 +43,4 @@ passes them all with two actions, move a card and return a card. `/tt/<name>` dr
 
 ## Next
 
-The rest of the verbs, one at a time, in `PLAN.md`.
-`BRIEFING.html` is the short version of all this.
+The rest of the verbs, one at a time, in `PLAN.md`. `BRIEFING.html` is the short version of all this.
