@@ -184,7 +184,7 @@
           <label><input data-hrv="387" checked type="radio" name="pick" value="address"> Keep the guess: the address</label> <label><input data-hrv="388" type="radio" name="pick" value="table"> The table chooses, in the Spine</label>
         </p>
         <p data-hrv="389">
-          <textarea data-hrv="390" name="pick-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+          <textarea data-hrv="390" name="pick-notes" rows="3" cols="60" placeholder="Notes">yep, the old one stays up and then we'll do a switch.</textarea>
         </p>
       </section>
       <section data-hrv="391" class="q" id="drop">
@@ -205,7 +205,7 @@
           <label><input data-hrv="398" checked type="radio" name="drop" value="show"> Show the held card under the cursor</label> <label><input data-hrv="399" type="radio" name="drop" value="slide"> Slide it when it lands</label> <label><input data-hrv="400" type="radio" name="drop" value="jump"> Leave it: the card jumps</label>
         </p>
         <p data-hrv="401">
-          <textarea data-hrv="402" name="drop-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+          <textarea data-hrv="402" name="drop-notes" rows="3" cols="60" placeholder="Notes">definitely they need to see it move. And you're right, that's for people, the Spine only cares about it when it lands.</textarea>
         </p>
       </section>
       <section data-hrv="403" class="q" id="nudge">
@@ -223,7 +223,7 @@
           <label><input data-hrv="409" checked type="radio" name="nudge" value="stays"> Keep the guess: it stays on the Stack</label> <label><input data-hrv="410" type="radio" name="nudge" value="leaves"> Any drag takes it off</label>
         </p>
         <p data-hrv="411">
-          <textarea data-hrv="412" name="nudge-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+          <textarea data-hrv="412" name="nudge-notes" rows="3" cols="60" placeholder="Notes">right</textarea>
         </p>
       </section>
       <section data-hrv="413" class="q" id="top">
@@ -241,7 +241,7 @@
           <label><input data-hrv="419" checked type="radio" name="top" value="top"> Keep the guess: it lands on top</label> <label><input data-hrv="420" type="radio" name="top" value="arrival"> Keep the order they arrived in</label>
         </p>
         <p data-hrv="421">
-          <textarea data-hrv="422" name="top-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+          <textarea data-hrv="422" name="top-notes" rows="3" cols="60" placeholder="Notes">this sounds good, we can change it later if we want to.</textarea>
         </p>
       </section>
       <section data-hrv="423" class="q" id="glow">
@@ -259,7 +259,7 @@
           <strong class="rec">Recommendation:</strong> make the glow follow the middle of the card for every zone but the library. I left it because it changes how today's table feels.
         </p>
         <p data-hrv="429">
-          <label><input data-hrv="430" checked type="radio" name="glow" value="middle"> Glow follows the middle of the card, except the library</label> <label><input data-hrv="431" type="radio" name="glow" value="asis"> Keep it as it is</label> <label><input data-hrv="432" type="radio" name="glow" value="pointer"> The pointer decides everything</label>
+          <label><input data-hrv="430" type="radio" name="glow" value="middle"> Glow follows the middle of the card, except the library</label> <label><input data-hrv="431" type="radio" name="glow" value="asis"> Keep it as it is</label> <label><input checked data-hrv="432" type="radio" name="glow" value="pointer"> The pointer decides everything</label>
         </p>
         <p data-hrv="433">
           <textarea data-hrv="434" name="glow-notes" rows="3" cols="60" placeholder="Notes"></textarea>
@@ -277,6 +277,7 @@
           <strong>Messages:</strong> a dark box at the top of the page, for “Reconnecting…”, “You're watching. To play, open the table from the Shuffler.” and “The Tabletop has changed. Reload to keep playing.” “Joining…” sits in the middle.
         </p>
         <p data-hrv="440">
+          <!-- @AI: I would love to make the table a rich brown. Like, y'know, a table. Wood grain would be even better. -->
           <strong>Background and grey cards:</strong> the page is tldraw's off-white. A face-down card with no sleeve and no card-back picture is plain dark grey.
         </p>
         <p data-hrv="441">
@@ -297,6 +298,7 @@
           <strong>Background.</strong> When you drop a card on its library, the server takes it off the table and tells the Spine, which tells the Shuffler to put it back in the deck. If the Spine is down, the server keeps trying, and the card stays off the table. But the Spine can also answer “no, never,” because it can't read the event or doesn't know the table. Then the card would be nowhere: not on the table, and not in the deck.
         </p>
         <p data-hrv="367">
+          <!-- @AI: yes -->
           <strong>The guess.</strong> The server puts the card back on the table, just above its library, and logs an error in Honeycomb. If the card has been played again since, or the Shuffler has it, the server leaves it alone.
         </p>
         <p data-hrv="368">
