@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="449" lang="en">
+<html data-hrv-next="464" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -29,7 +29,9 @@
   </head>
   <body data-hrv="1">
     <h1 data-hrv="2">Sync harness</h1>
-    <p data-hrv="3" class="sub">Briefing for Jess, 2026-12-29. Read top-down.</p>
+    <p data-hrv="3" class="sub">
+      Briefing for Jess, 2026-12-29. Read top-down; one question for you, at the bottom.
+    </p>
     <section data-hrv="4" id="picture">
       <h2 data-hrv="5">1 · The big picture</h2>
       <p data-hrv="6">
@@ -160,6 +162,33 @@
       <p data-hrv="378">
         <strong>Next:</strong> the others see a card move while it's dragged, the pointer decides which zone a card lands in, and the table turns to wood. Then those verbs, one at a time.
       </p>
+    </section>
+    <section data-hrv="449" id="questions">
+      <h2 data-hrv="450">5 · For you to decide</h2>
+      <section data-hrv="451" class="q" id="spine-down">
+        <h3 data-hrv="452">Question · What does a player see while the Spine is down?</h3>
+        <p data-hrv="453">
+          <strong>Background.</strong> When you drop a card on its library, the card leaves the shared tabletop at once. The Tabletop's server tells the Spine, and the Spine tells the Shuffler, which puts the card in Look At. If the Spine is down, or restarting for a deploy, the server keeps trying every few seconds until it answers.
+        </p>
+        <p data-hrv="454">
+          <strong>What happens today.</strong> Nobody is told. The card is gone from the table, and the Shuffler still says it's on the table, so the player can't find it in either place. Later moves and returns wait in line behind it. When the Spine comes back, the card shows up in Look At. If the Tabletop restarts before that, the return is lost. On tldraw, the card waits up to five seconds, and then goes back on the table.
+        </p>
+        <p data-hrv="455">
+          <strong class="rec">Recommendation: say so.</strong> The card still leaves at once, and play goes on. Once something has waited a few seconds, everyone at the table sees a message like “The Shuffler hasn't heard yet. Returned cards will arrive when it does.” It goes away when the Spine catches up. It's small, and it covers moves too. It doesn't save a return from a Tabletop restart.
+        </p>
+        <p data-hrv="456">
+          <strong>Hold the card at the library.</strong> The card waits there, looking different, until the Spine answers. That says the most about that one card, but the table gains a new state, “returning”, and we'd have to decide whether someone can grab the card back.
+        </p>
+        <p data-hrv="457">
+          <strong>Put it back after a few seconds,</strong> like tldraw. But the Spine may have heard, with only its answer lost. Then the card is on the table and in the deck.
+        </p>
+        <p data-hrv="458">
+          <label><input data-hrv="459" checked type="radio" name="spine-down" value="say"> Say so</label> <label><input data-hrv="460" type="radio" name="spine-down" value="hold"> Hold the card at the library</label> <label><input data-hrv="461" type="radio" name="spine-down" value="back"> Put it back after a few seconds</label>
+        </p>
+        <p data-hrv="462">
+          <textarea data-hrv="463" name="spine-down-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
     </section>
     <p data-hrv="162" class="sub">
       Full list with the subagent's notes: <a data-hrv="163" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/REPORT.md">REPORT.md</a> · the steps: <a data-hrv="164" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/PLAN.md">PLAN.md</a> · the spec: <a data-hrv="165" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/DESIGN.md">DESIGN.md</a>
