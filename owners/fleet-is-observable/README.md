@@ -50,7 +50,8 @@ Honeycomb shows you why."
    absence. The Spine never persists it; it attaches a live value only on outbound copies
    (SSE broadcast, `TabletopNotifier`).
 10. **A consumer of a body `traceparent` opens a child span in that trace, not a link**, with
-    `SpanKind.CONSUMER`, falling back to `ROOT_CONTEXT` when the value is missing or bad. The
+    `SpanKind.CONSUMER`, falling back to `ROOT_CONTEXT` when the value is missing or bad (a
+    replayed event in the Shuffler falls back to its "sse catch-up" span). The
     Spine admin page's `table.event.displayed` child starts after its parent ended; the long
     trace duration is the intended signal, not a regression.
 11. **Telemetry stamping stays in the HTTP/command layer**, never in domain models
@@ -164,17 +165,27 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
     rebuild a `GameState` stamp `table.name`/`player.name` themselves; mutation routes get it
     from `applyGameCommand`.
 14. **Callbacks, timers and SSE readers have no live span.** AsyncLocalStorage hands back an
-    *ended* span; writing to it throws. Use the logger. The SSE subscribers
-    (`spineSubscriber.ts`, `HttpSpineStreamGateway`/`SpineEventsAdapter.followTable`) log
-    reconnects and parse failures; the dispatch layer opens a span per event, for **every**
-    event kind, and routes inside it.
+    *ended* span; writing to it throws. Use the logger. The SSE subscribers log connects, drops
+    and parse failures; the dispatch layer opens a span per **live** event, every kind, and
+    routes inside it. The Shuffler's replayed events are different (`table-sync/catchUpWithTable.ts`):
+    - One root "sse catch-up" span per catch-up that has events, with `spine.last_applied_seq` and
+      `catch_up.*`. It passes `ROOT_CONTEXT`, or it would join the page load that opened the
+      subscription. Nothing to replay means no span, only the log "spine sse: connected, received
+      everything missed" with `spine.replayed_count: 0`.
+    - Only the Tabletop's returns to our seat get a child, "sse subscription: card.returned" with
+      `card_return.missed: true` and the verdict in `card_return.outcome`. A replayed envelope has no
+      `traceparent`, so find the original drag by `event.id`. Never give other replayed events a
+      span: `is-anyone-playing.mjs` counts "sse subscription: card.played" as play.
+    - `catch_up.returns_outstanding` counts returns judged to need applying, not returns applied.
+      `catch_up.returns_failed` is 0 or 1: the first throw stops the catch-up, and the
+      reconnect makes another "sse catch-up". An apply refused without a throw errors only the child.
+    - The stream's logs name the table `spine.table_id`; the spans say `table.slug`. Same value.
 15. **Best-effort outbound sends** never throw: set `<name>.send_failed: true` (or a
     `*.result` vocabulary) on the active span plus `log.warn`. Single requests bound with
     `AbortSignal.timeout`; don't reuse the stream dispatcher. Every Shuffler→Spine failure is
     `exception.type: SpineGatewayError`, so filter on the span attributes (`spine_join.failed`,
     `spine_send.send_failed`) or log message. A new error-wrapping gateway should add a
-    bounded `*.failure_reason` (`timeout`/`non_2xx`/`network_error`), as `spineOutbox.ts` does. The
-    Spine's `tabletop.send.result` is the model; a delivery failure never fails `/join`.
+    bounded `*.failure_reason` (`timeout`/`non_2xx`/`network_error`), as `spineOutbox.ts` does.
 16. **Long-lived streams: bounded timeouts plus a heartbeat, never disabled timeouts.** The
     Spine's `SseStream` sends `: heartbeat` on connect and every 15s; both Node subscribers use
     an undici `Agent` with `headersTimeout` 5s / `bodyTimeout` 45s. Disabled timeouts hide a hung
@@ -182,9 +193,8 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
 17. **Explicit `undici` must match Node's vendored major** (`process.versions.undici`; both
     ships pin `^7.29.0`). undici 8 against Node's 7 makes every `fetch()` throw
     `UND_ERR_INVALID_ARG`. undici instrumentation still traces a custom per-call dispatcher.
-18. **Long-lived inbound routes.** Suppress the request span with
-    `ignoreIncomingRequestHook` and a pure, unit-tested path predicate in its own file (model:
-    `game-events-route-filter.ts`). Open: the Spine's `GET /tables/:id/events/stream` still
+18. **Long-lived inbound routes.** Suppress the request span with `ignoreIncomingRequestHook`
+    and a unit-tested path predicate (model: `game-events-route-filter.ts`). Open: the Spine's `GET /tables/:id/events/stream` still
     has a connection-lifetime Rack span.
 19. **Runtime reads of `contracts/`.** The Shuffler's image flattens to `/app`, so a relative
     path breaks only in the container; use the `CONTRACTS_DIR` override (Shuffler, Spine).
@@ -242,9 +252,8 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
 
 ## How tests observe it
 
-- Pure, unit-tested pieces: `telemetry-sampler.test.ts` (both Node ships),
-  `game-events-route-filter.test.ts`, `observability.test.ts` (ignore-URL shapes), the two
-  `html-layout-*` tests (eval the real bootstrap string), each ship's `log.ts` test.
+- Shuffler server span assertions: an in-memory exporter plus a context manager (model:
+  `test/table-sync/catchUpTelemetry.test.ts`).
 - Shuffler browser span assertions: `page.route('**/v1/traces', ...)` catches the OTLP JSON
   export and fulfils it (model: `verify-debug-copy-span.spec.ts`; skips with no browser key).
 - Spine span assertions: mix in `CapturesSpans` (`services/spine/test/test_helper.rb`), read
