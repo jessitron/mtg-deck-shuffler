@@ -197,5 +197,4 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
   it and seek `currentTime` to fixed progress points, then measure (`pinningErrorAt` in
   `verify-tap-animation.spec.ts`): a first keyframe alone can't see a mid-swing error. To
   prove no swing ran, count `Element.animate` calls; a host-swap drag needs overlapped cards.
-  `/tt/` uses both in `verify-shared-tabletop.spec.ts` (`countSwings`, `drawn`). Returns use `keepAnimations`,
-  which also keeps animations whose element is gone. An endless turn never lets `getAnimations()` empty.
+  `verify-shared-tabletop.spec.ts` does both (`countSwings`, `drawn`; `keepAnimations` for returns).
