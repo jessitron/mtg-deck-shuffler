@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CardPicture } from "../src/client/sharedTabletop/CardPicture";
 import { inOthersHands, litZone, moveHold, takeHold, whereItIs } from "../src/client/sharedTabletop/hold";
 import { rememberSeat } from "../src/client/sharedTabletop/rememberSeat";
 import { toScreen, toTable, wholeTable, zoomedAt } from "../src/client/sharedTabletop/view";
+import { startSharedTabletopClient } from "../src/client/sharedTabletop/tableClient";
+import { toWire } from "../src/shared/sharedTabletop/protocol";
 import { startSharedTabletop } from "../src/server/sharedTabletop/tableServer";
 import { commandZoneBounds, graveyardBounds, libraryBounds, playmatBounds } from "../src/server/cardLayout";
 import { PRINTED } from "./support/aCard";
@@ -87,6 +89,51 @@ describe("holding a card", () => {
       expect(it.to.x - it.pointer.x).toBeCloseTo(80);
       expect(it.to.y - it.pointer.y).toBeCloseTo(110);
     }
+  });
+});
+
+describe("clicking a card", () => {
+  /** Ann's tab, wired to a table with no wire between: each frame arrives when the test says. */
+  function annsTab() {
+    const tabletop = startSharedTabletop({ slug: "kitchen", spine: { tell() {} }, reports: { info() {}, warn() {}, error() {} } });
+    ["Ann", "Bo"].forEach((playerName, seatIndex) => tabletop.seatJoins({ seatId: `${playerName.toLowerCase()}-1`, playerName, seatIndex }));
+    tabletop.cardArrives({ ...ann, instanceId: "11111111-1111-4111-8111-111111111111", cardDefinitionId: "22222222-2222-4222-8222-222222222222", gameCardIndex: 4 });
+    const sent: any[] = [];
+    let received: (text: string) => void = () => {};
+    const client = startSharedTabletopClient({
+      seatId: "ann-1",
+      network: { dial: (handlers) => ((received = handlers.received), queueMicrotask(handlers.opened), { send: (text) => void sent.push(JSON.parse(text)), hangUp() {} }) },
+    });
+    onTestFinished(() => client.close());
+    received(JSON.stringify({ type: "welcome", seq: 1, table: toWire(tabletop.table()), yourLast: 0, cursors: [] }));
+    const pressed = [...client.table()!.cards.values()].at(-1)!;
+    const bos = (action: object) => received(JSON.stringify({ type: "happened", seq: 2, action: { card: pressed.instanceId, arrival: 1, ...action } }));
+    return { client, pressed, bos, acts: () => sent.filter((m) => m.type === "act").map((m) => m.action), now: () => client.table()!.cards.get(pressed.instanceId) };
+  }
+
+  it("taps it at once, and again untaps it", () => {
+    const { client, pressed, acts, now } = annsTab();
+    expect([client.click(pressed), now()!.tapped]).toEqual(["done", true]);
+    expect([client.click(now()!), now()!.tapped]).toEqual(["done", false]);
+    expect(acts().map((a) => a.tapped)).toEqual([true, false]);
+  });
+  it("means what the player saw when they pressed, though someone tapped it since", () => {
+    const { client, pressed, bos, acts, now } = annsTab();
+    bos({ kind: "tap card", tapped: true });
+    expect([client.click(pressed), now()!.tapped, acts()]).toEqual(["no change", true, []]);
+  });
+  it("does nothing once the card has moved or left, even before the page has drawn that", () => {
+    for (const since of [{ kind: "move card", to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } }, { kind: "return card" }]) {
+      const { client, pressed, bos, acts } = annsTab();
+      bos(since);
+      expect([client.click(pressed), acts()]).toEqual(["nothing to act on", []]);
+    }
+  });
+  it("in a graveyard brings it to the front, unless it's there", () => {
+    const { client, pressed, bos, acts } = annsTab();
+    const inIt = { x: graveyardBounds(0).x + 90, y: graveyardBounds(0).y + 90 };
+    bos({ kind: "move card", to: inIt, pointer: inIt });
+    expect([client.click(client.table()!.cards.get(pressed.instanceId)!), acts()]).toEqual(["no change", []]);
   });
 });
 

@@ -7,6 +7,7 @@ import {
   EMPTY_TABLE,
   isOverTheStack,
   sameZone,
+  whyNothingChanges,
   zoneFor,
   type Action,
   type ArrivingCard,
@@ -101,7 +102,7 @@ interface Client {
   last: number;
 }
 
-type Decision = { readonly outcome: "accepted"; readonly seq: number } | { readonly outcome: "refused"; readonly reason: string };
+type Decision = { readonly outcome: "accepted"; readonly seq: number } | { readonly outcome: "refused" | "no change"; readonly reason: string };
 
 const OPEN = 1;
 /** A client pings more often than this. */
@@ -230,6 +231,11 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     const why = objection(action, card, player);
     if (why !== undefined || !player || !card) return { outcome: "refused", reason: why ?? "" };
 
+    if (action.kind === "tap card") span.setAttribute("card.tapped", action.tapped);
+    if (action.kind === "tap card" || action.kind === "bring card to front") span.setAttribute("card.zone", card.zone?.kind ?? "bare table");
+    const nothingChanges = whyNothingChanges(table, action);
+    if (nothingChanges !== undefined) return { outcome: "no change", reason: nothingChanges };
+
     const envelope = spineEnvelope(action, card, table, player, slug, newId());
     const valid = validateIncomingEvent(envelope, envelope.name);
     if (!valid.ok) {
@@ -284,7 +290,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     if (decision.outcome === "accepted") span.setAttribute("action.seq", decision.seq);
     else {
       span.setAttribute("action.refused_because", decision.reason);
-      reports.warn("refused a player's action", { ...aboutTheSession(session), "action.name": action.kind, "action.n": n, "action.refused_because": decision.reason, "card.instance_id": action.card });
+      if (decision.outcome === "refused") reports.warn("refused a player's action", { ...aboutTheSession(session), "action.name": action.kind, "action.n": n, "action.refused_because": decision.reason, "card.instance_id": action.card });
       send(session, { type: "refused", n, reason: decision.reason });
     }
   }
@@ -331,7 +337,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
 
   function arrive(card: ArrivingCard, corner: Point, zone: ZoneName) {
     forgetDepartures(card.instanceId);
-    happen({ kind: "card arrives", card: { ...card, arrival: nextArrival(card.instanceId), at: middleOf(corner), zone } });
+    happen({ kind: "card arrives", card: { ...card, arrival: nextArrival(card.instanceId), at: middleOf(corner), zone, tapped: false } });
   }
 
   return {

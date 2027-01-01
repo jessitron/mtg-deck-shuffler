@@ -18,7 +18,7 @@ const gripOf = ({ x, y }: Point) => `${x},${y}`;
  * No flicker, for a card in someone's hand: once a tab has shown the hold, it shows the card in
  * that hand until it hears of the drop. Let go too soon, and the card jumps back to its old spot and
  * then to the new one. Each hold has a grip (its grab) of its own, which is how this tells them
- * apart. Another's move of the card ends the hold, and so does a disconnect.
+ * apart. Another's move of the card ends the hold, and so does a disconnect; a tap doesn't.
  */
 export function startHandsOracle(describeTime: () => string) {
   const drops = new Map<string, string>();
@@ -35,7 +35,7 @@ export function startHandsOracle(describeTime: () => string) {
       const held = tab.cursors().flatMap(({ holding }) => holding ?? []);
       const stillIn = (hold: Holding) => heldCard(tab.table()!, hold) !== undefined;
       const before = new Map(message.type === "welcome" || message.type === "gone" ? [] : shown.get(player));
-      if (message.type === "happened" && "card" in message.action) {
+      if (message.type === "happened" && "card" in message.action && message.action.kind !== "tap card" && message.action.kind !== "bring card to front") {
         const { action, by } = message;
         const grip = by && drops.get(`${by.client}#${by.n}`);
         if (grip !== undefined && before.has(grip) && !held.some((h) => gripOf(h.grab) === grip)) found.push(`${describeTime()} flicker: ${player}'s tab put a held card back on the table before it heard of its drop`);

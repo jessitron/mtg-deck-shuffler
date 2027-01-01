@@ -38,6 +38,7 @@ const op: fc.Arbitrary<Op> = fc.oneof(
       const zone = fc.constantFrom("stack", `playmat of seat-${seat}`, `graveyard of seat-${seat}`, `library of seat-${seat}`);
       return fc.oneof(
         { weight: 3, arbitrary: path.map((path): Op => ({ player, action: { kind: "move card", card, path } })) },
+        { weight: 2, arbitrary: fc.constant<Op>({ player, action: { kind: "tap", card } }) },
         { weight: 2, arbitrary: zone.map((zone): Op => ({ player, action: { kind: "move card to zone", card, zone } })) }
       );
     }),
@@ -114,6 +115,7 @@ it("the shared tabletop replays every frame on one seed, and other frames on ano
   const game: Op[] = [
     { player: "ann", action: { kind: "move card", card: "s0c0", path: [{ x: 5, y: 5 }] } },
     { ms: 200 },
+    { player: "ann", action: { kind: "tap", card: "s0c0" } },
     { player: "bo", action: { kind: "move card to zone", card: "s1c0", zone: "library of seat-1" } },
     { ms: 6_000 },
   ];

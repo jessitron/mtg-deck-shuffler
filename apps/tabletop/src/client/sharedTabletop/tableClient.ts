@@ -1,5 +1,5 @@
-import { apply, cardNamed, whatADropMeans, type CardOnce, type PlayerAction, type Point, type Table } from "../../shared/sharedTabletop/table.js";
-import { fromWire, PING_EVERY_MS, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ClientMessage, type Cursor, type Holding, type Missed, type Pointing, type ServerMessage } from "../../shared/sharedTabletop/protocol.js";
+import { apply, cardNamed, whatAClickMeans, whatADropMeans, whyNothingChanges, type Card, type CardOnce, type PlayerAction, type Point, type Table } from "../../shared/sharedTabletop/table.js";
+import { fromWire, heldCard, PING_EVERY_MS, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ClientMessage, type Cursor, type Holding, type Missed, type Pointing, type ServerMessage } from "../../shared/sharedTabletop/protocol.js";
 
 /** The port to the network: one call dials one connection. */
 export interface SharedTabletopNetwork {
@@ -34,6 +34,8 @@ export interface SharedTabletopClientOptions {
 }
 
 export type DropOutcome = "done" | "not loaded" | "watching" | "nothing to act on";
+/** "no change": the player meant what the table shows already. */
+export type ClickOutcome = DropOutcome | "no change";
 
 /** A tab's side of the table: what its player sees, and what they do. */
 export interface SharedTabletopClient {
@@ -42,6 +44,8 @@ export interface SharedTabletopClient {
   cursors(): readonly Cursor[];
   /** The player lets go of these cards, their centres landing at `to`, with the pointer here. Their hand is empty after it. */
   drop(cards: readonly (CardOnce & { to: Point })[], pointer: Point): DropOutcome;
+  /** The player clicks a card, as it was when they pressed. If it has moved or left since, nothing happens. */
+  click(pressed: Card): ClickOutcome;
   /** Where the player points, and the card in their hand. */
   pointAt(at: Point, holding?: Holding): void;
   /** The server has welcomed this connection. */
@@ -219,7 +223,16 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
     hangUp();
   }
 
-  function act(cards: readonly (CardOnce & { to: Point })[], pointer: Point): DropOutcome {
+  function act(actions: readonly PlayerAction[]) {
+    for (const action of actions) {
+      const mine: Waiting = { n: ++lastN, action, traceparent: traceparent(), sentAt: 0 };
+      waiting.push(mine);
+      if (line?.welcomed) sendAct(mine);
+    }
+    show();
+  }
+
+  function letGoOf(cards: readonly (CardOnce & { to: Point })[], pointer: Point): DropOutcome {
     const table = shown;
     if (!table) return "not loaded";
     if (seatId === undefined) return "watching";
@@ -228,12 +241,17 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
       return found ? [{ card: found, to }] : [];
     });
     if (dropped.length === 0) return "nothing to act on";
-    for (const action of whatADropMeans(table, dropped, pointer)) {
-      const mine: Waiting = { n: ++lastN, action, traceparent: traceparent(), sentAt: 0 };
-      waiting.push(mine);
-      if (line?.welcomed) sendAct(mine);
-    }
-    show();
+    act(whatADropMeans(table, dropped, pointer));
+    return "done";
+  }
+
+  function click(pressed: Card): ClickOutcome {
+    if (!shown) return "not loaded";
+    if (seatId === undefined) return "watching";
+    if (!heldCard(shown, { card: pressed.instanceId, arrival: pressed.arrival, from: pressed.at })) return "nothing to act on";
+    const action = whatAClickMeans(pressed);
+    if (whyNothingChanges(shown, action) !== undefined) return "no change";
+    act([action]);
     return "done";
   }
 
@@ -249,11 +267,12 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
     table: () => shown,
     cursors: () => [...cursors.values()],
     drop(cards, pointer) {
-      const outcome = act(cards, pointer);
-      // After the act: before it, the others would see the card jump back to where it was.
+      const outcome = letGoOf(cards, pointer);
+      // After the acts: before it, the others would see the card jump back to where it was.
       pointAt(pointer);
       return outcome;
     },
+    click,
     pointAt,
     isConnected: () => !!line?.welcomed,
     mustReload: () => outOfDate,

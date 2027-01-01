@@ -131,6 +131,57 @@ it("a tab that goes silent is let go", () => {
   expect(tabletop.activeSessionCount()).toBe(0);
 });
 
+describe("a tap", () => {
+  const act = (n: number, action: object) => ({ type: "act", n, action: { card: bolt.instanceId, arrival: 1, ...action } });
+  const tap = (n: number, tapped = true) => act(n, { kind: "tap card", tapped });
+  const names = (spine: ReturnType<typeof aSpine>) => spine.told.map((t) => `${t.envelope.initiator.playerName} ${t.envelope.name}`);
+  const heard = () => ({ kind: "heard" }) as const;
+
+  it("by two players who click at once leaves the card tapped, and the Spine hears one", () => {
+    const { tabletop, spine, lines } = aSharedTabletop();
+    tabletop.seatJoins({ seatId: "bo-1", playerName: "Bo", seatIndex: 1 });
+    const [ann, bo] = [sitDown(tabletop, "ann-1"), sitDown(tabletop, "bo-1")];
+    ann.say(tap(1));
+    bo.say(tap(1));
+    expect(boltOn(tabletop)).toMatchObject({ tapped: true });
+    expect(bo.sent.at(-1)).toMatchObject({ type: "refused", n: 1, reason: expect.stringContaining("tapped already") });
+    expect([names(spine), lines]).toEqual([["Ann card.tapped"], []]);
+    spine.told[0].answer(heard());
+    bo.say(tap(2, false));
+    expect(names(spine)).toEqual(["Ann card.tapped", "Bo card.untapped"]);
+  });
+
+  it("sent again after a reconnect doesn't undo what happened since", () => {
+    const { tabletop } = aSharedTabletop();
+    tabletop.seatJoins({ seatId: "bo-1", playerName: "Bo", seatIndex: 1 });
+    sitDown(tabletop, "ann-1", "tab", 1).say(tap(1));
+    sitDown(tabletop, "bo-1").say(tap(1, false));
+    sitDown(tabletop, "ann-1", "tab", 2).say(tap(1));
+    expect(boltOn(tabletop)).toMatchObject({ tapped: false });
+  });
+
+  it("goes with the card: one that comes again is untapped, and one whose return failed is as it was", () => {
+    const { tabletop, spine } = aSharedTabletop();
+    const ann = sitDown(tabletop, "ann-1");
+    ann.say(tap(1));
+    spine.told[0].answer(heard());
+    ann.say(returnBolt(2, 1));
+    spine.told[1].answer(REFUSED);
+    expect(boltOn(tabletop)).toMatchObject({ arrival: 2, tapped: true });
+    ann.say(returnBolt(3, 2));
+    tabletop.cardArrives(bolt);
+    expect(boltOn(tabletop)).toMatchObject({ arrival: 3, tapped: false });
+  });
+
+  it("a card in front already stays there, and the Spine hears nothing", () => {
+    const { tabletop, spine } = aSharedTabletop();
+    const ann = sitDown(tabletop, "ann-1");
+    ann.say(act(1, { kind: "bring card to front" }));
+    expect(ann.sent.at(-1)).toMatchObject({ type: "refused", n: 1, reason: expect.stringContaining("in front already") });
+    expect(spine.told).toEqual([]);
+  });
+});
+
 describe("a return the Spine refuses for good", () => {
   it("puts the card back above its library, as a new arrival", () => {
     const { tabletop, spine, lines } = aSharedTabletop();

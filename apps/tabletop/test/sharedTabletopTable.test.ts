@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { litZone } from "../src/client/sharedTabletop/hold";
 import { spineEnvelope } from "../src/server/sharedTabletop/spineEnvelope";
-import { CARD_H, CARD_W, graveyardBounds, libraryBounds, playmatBounds } from "../src/server/cardLayout";
+import { CARD_H, CARD_W, exileBounds, graveyardBounds, libraryBounds, playmatBounds } from "../src/server/cardLayout";
 import { validateIncomingEvent } from "../src/server/contractValidation";
 import { startSharedTabletop } from "../src/server/sharedTabletop/tableServer";
-import { apply, changesZone, whatADropMeans, zoneAt, type Card, type PlayerAction, type Point, type Table } from "../src/shared/sharedTabletop/table";
-import { parseClientMessage } from "../src/shared/sharedTabletop/protocol";
+import { apply, changesZone, whatAClickMeans, whatADropMeans, whyNothingChanges, zoneAt, type Card, type PlayerAction, type Point, type Table } from "../src/shared/sharedTabletop/table";
+import { heldCard, parseClientMessage } from "../src/shared/sharedTabletop/protocol";
 
 const quiet = { info() {}, warn() {}, error() {} };
 const ANN = { seatId: "ann-1", playerName: "Ann", seatIndex: 0 };
@@ -55,6 +55,68 @@ describe("what a drop means", () => {
 it("an action on an earlier arrival of a card changes nothing", () => {
   const table = aTable();
   expect(apply(table, { kind: "return card", card: bolt.instanceId, arrival: 2 })).toBe(table);
+});
+
+describe("what a click means", () => {
+  const table = aTable();
+  const lyingIn = (pointer: Point, to = pointer) => cardOn(apply(table, { kind: "move card", card: bolt.instanceId, arrival: 1, to, pointer }), bolt);
+  const once = { card: bolt.instanceId, arrival: 1 };
+  it.each([
+    ["on the Stack", cardOn(table, bolt)],
+    ["on a playmat", lyingIn(middle(playmatBounds(1)))],
+    ["on bare table", lyingIn({ x: 560, y: 0 })],
+    ["on someone else's library", lyingIn(middle(libraryBounds(1)))],
+  ])("%s, a card taps, and a tapped one untaps", (_, card) => {
+    expect(whatAClickMeans(card)).toEqual({ kind: "tap card", ...once, tapped: true });
+    expect(whatAClickMeans({ ...card, tapped: true })).toEqual({ kind: "tap card", ...once, tapped: false });
+  });
+  it.each([["graveyard", graveyardBounds(0)], ["exile", exileBounds(1)]])("in a %s, tapped or not, a card comes to the front, even with its middle outside", (_, zone) => {
+    const edge = { x: zone.x + 2, y: zone.y + 2 };
+    const card = lyingIn(edge, { x: edge.x - 50, y: edge.y });
+    for (const tapped of [false, true]) expect(whatAClickMeans({ ...card, tapped })).toEqual({ kind: "bring card to front", ...once });
+  });
+  it("just outside a graveyard, a card with its middle inside taps", () => {
+    const { x, y } = graveyardBounds(0);
+    expect(whatAClickMeans(lyingIn({ x: x - 2, y: y + 2 }, { x: x + 50, y: y + 60 })).kind).toBe("tap card");
+  });
+});
+
+describe("a tap", () => {
+  const table = aTable();
+  const once = { card: bolt.instanceId, arrival: 1 };
+  const tap = (tapped: boolean): PlayerAction => ({ kind: "tap card", ...once, tapped });
+  const tapped = apply(table, tap(true));
+
+  it("turns the card where it lies, and leaves the order alone", () => {
+    expect(cardOn(table, bolt).tapped).toBe(false);
+    expect(cardOn(tapped, bolt)).toEqual({ ...cardOn(table, bolt), tapped: true });
+    expect([...tapped.cards.keys()]).toEqual([...table.cards.keys()]);
+    expect(cardOn(apply(tapped, tap(false)), bolt)).toEqual(cardOn(table, bolt));
+  });
+  it("says the state it wants, so a second one changes nothing", () => {
+    expect(apply(tapped, tap(true)).cards).toEqual(tapped.cards);
+    expect(whyNothingChanges(tapped, tap(true))).toContain("tapped already");
+    expect(whyNothingChanges(table, tap(false))).toContain("untapped already");
+    expect([whyNothingChanges(table, tap(true)), whyNothingChanges(tapped, tap(false))]).toEqual([undefined, undefined]);
+  });
+  it("stays with a card that's moved, into a graveyard too", () => {
+    const to = middle(graveyardBounds(0));
+    expect(cardOn(apply(tapped, { kind: "move card", ...once, to, pointer: to }), bolt)).toMatchObject({ tapped: true, at: to });
+  });
+  it("leaves a card in the hand that holds it", () => {
+    const { at } = cardOn(table, bolt);
+    expect(heldCard(tapped, { ...once, from: at })).toMatchObject({ tapped: true });
+  });
+});
+
+it("a card brought to the front lies on top, and is otherwise the same; once there, nothing changes", () => {
+  const table = aTable();
+  const toFront = (card: { instanceId: string }): PlayerAction => ({ kind: "bring card to front", card: card.instanceId, arrival: 1 });
+  const after = apply(table, toFront(bolt));
+  expect([...after.cards.keys()]).toEqual([commander.instanceId, bolt.instanceId]);
+  expect(cardOn(after, bolt)).toEqual(cardOn(table, bolt));
+  expect(whyNothingChanges(table, toFront(bolt))).toBeUndefined();
+  expect(whyNothingChanges(after, toFront(bolt))).toContain("in front already");
 });
 
 it("a moved card lies on top of the rest", () => {
@@ -198,6 +260,22 @@ describe("what the Spine hears", () => {
     expect([name, initiator.playerName, payload]).toEqual(["card.returned", "Bo", expect.objectContaining({ seat: "ann-1", gameCardIndex: 4, fromZone: "stack" })]);
   });
 
+  it.each<[string, PlayerAction, string]>([
+    ["a tap", { kind: "tap card", card: bolt.instanceId, arrival: 1, tapped: true }, "card.tapped domain"],
+    ["an untap", { kind: "tap card", card: bolt.instanceId, arrival: 1, tapped: false }, "card.untapped domain"],
+    ["a card brought to the front", { kind: "bring card to front", card: bolt.instanceId, arrival: 1 }, "card.brought-to-front physical"],
+  ])("%s names the player who did it, the card's owner, and the zone it's in", (_, action, expected) => {
+    const { name, significance, initiator, payload } = tell(action, bolt);
+    expect(`${name} ${significance}`).toBe(expected);
+    expect(initiator).toEqual({ seatId: "bo-1", playerName: "Bo" });
+    expect(payload).toEqual({ card: { cardDefinitionId: bolt.cardDefinitionId, instanceId: bolt.instanceId }, owner: "ann-1", gameCardIndex: 4, zone: { kind: "stack" } });
+    const onBareTable = { ...cardOn(table, commander), zone: null };
+    const commanders = spineEnvelope({ ...action, card: commander.instanceId }, onBareTable, table, BO, "kitchen-1a2b3c4d", "44444444-4444-4444-8444-444444444444");
+    expect(validateIncomingEvent(commanders, name)).toMatchObject({ ok: true });
+    expect(commanders.payload).toEqual({ card: expect.anything(), owner: "ann-1", zone: null });
+    for (const wrong of [{ face: "front" }, { zone: undefined }]) expect(validateIncomingEvent(JSON.parse(JSON.stringify({ ...commanders, payload: { ...commanders.payload, ...wrong } })), name).ok).toBe(false);
+  });
+
   it("a move that shows a face breaks the contract", () => {
     const envelope = tell({ kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 0, y: 0 }, pointer: { x: 0, y: 0 } }, bolt);
     expect(validateIncomingEvent({ ...envelope, payload: { ...envelope.payload, face: "front" } }, "card.moved").ok).toBe(false);
@@ -211,6 +289,7 @@ describe("reading what a tab sent", () => {
     ["an action that isn't one", JSON.stringify({ type: "act", n: 1, action: { kind: "steal card", card: "x", arrival: 1 } })],
     ["a move to nowhere", JSON.stringify({ type: "act", n: 1, action: { kind: "move card", card: "x", arrival: 1, to: { x: null, y: 2 }, pointer: { x: 1, y: 2 } } })],
     ["a move that doesn't say where the pointer was", JSON.stringify({ type: "act", n: 1, action: { kind: "move card", card: "x", arrival: 1, to: { x: 1, y: 2 } } })],
+    ["a tap that doesn't say which way", JSON.stringify({ type: "act", n: 1, action: { kind: "tap card", card: "x", arrival: 1 } })],
     ["a hold with no grab", JSON.stringify({ type: "cursor", at: { x: 1, y: 2 }, holding: { card: "x", arrival: 1, from: { x: 1, y: 2 } } })],
     ["a server's action", JSON.stringify({ type: "act", n: 1, action: { kind: "card taken back", card: "x", arrival: 1 } })],
   ])("%s is malformed", (_, text) => expect(parseClientMessage(text)).toEqual({ type: "malformed" }));
@@ -218,6 +297,10 @@ describe("reading what a tab sent", () => {
   it("another version is out of date, and its gap still gets read", () => {
     const missed = { expected: 3, got: 5, retried: false, noticedBy: "pong" };
     expect(parseClientMessage(JSON.stringify({ type: "hello", protocol: 99, missed }))).toEqual({ type: "out of date", missed });
+  });
+  it.each([{ kind: "tap card", tapped: false }, { kind: "bring card to front" }])("$kind is an action", (kind) => {
+    const message = { type: "act", n: 1, action: { ...kind, card: "x", arrival: 1 } };
+    expect(parseClientMessage(JSON.stringify(message))).toEqual(message);
   });
   it("a cursor says what its player holds, or nothing", () => {
     const holding = { card: "x", arrival: 1, from: { x: 5, y: 6 }, grab: { x: -3, y: 4 } };

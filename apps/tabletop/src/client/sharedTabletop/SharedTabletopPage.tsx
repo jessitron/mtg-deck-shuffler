@@ -1,7 +1,8 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Card, Point, Seat } from "../../shared/sharedTabletop/table";
 import { CARD_H, CARD_W } from "../../shared/cardSize";
 import { tableNameFromSlug } from "../../shared/slugify";
+import { playTapSwing, TAP_ANGLE } from "../tapSwing";
 import { CardPicture } from "./CardPicture";
 import { Cursors } from "./Cursors";
 import { inOthersHands, litZone } from "./hold";
@@ -70,13 +71,29 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
   );
 }
 
+/** Plays each tap. None on a card's first look, nor when this is another arrival of it. */
+function useTapSwing({ tapped, arrival }: Card) {
+  const picture = useRef<HTMLDivElement>(null);
+  const before = useRef({ tapped, arrival });
+  useLayoutEffect(() => {
+    const was = before.current;
+    before.current = { tapped, arrival };
+    if (was.arrival === arrival && was.tapped !== tapped) playTapSwing(picture.current!, tapped);
+  }, [tapped, arrival]);
+  return picture;
+}
+
 const CardOnTheTable = memo(function CardOnTheTable({ card, at, depth, owner, mayDrag }: { card: Card; at: Point; depth: number; owner: Seat | undefined; mayDrag: boolean }) {
+  const picture = useTapSwing(card);
   return (
     <div
       {...{ [CARD_ATTRIBUTE]: card.instanceId }}
-      style={{ ...placed({ x: at.x - CARD_W / 2, y: at.y - CARD_H / 2, w: CARD_W, h: CARD_H }), zIndex: depth, cursor: mayDrag ? "grab" : undefined }}
+      style={{ ...placed({ x: at.x - CARD_W / 2, y: at.y - CARD_H / 2, w: CARD_W, h: CARD_H }), zIndex: depth, transform: card.tapped ? `rotate(${TAP_ANGLE}rad)` : undefined, cursor: mayDrag ? "grab" : undefined }}
     >
-      <CardPicture card={card} sleeve={owner} w={CARD_W} />
+      {/* The swing is for show: clicks land where the card will be. */}
+      <div ref={picture} style={{ width: "100%", height: "100%", pointerEvents: "none" }}>
+        <CardPicture card={card} sleeve={owner} w={CARD_W} />
+      </div>
     </div>
   );
 });

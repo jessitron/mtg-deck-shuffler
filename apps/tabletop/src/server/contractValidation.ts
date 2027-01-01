@@ -24,6 +24,9 @@ const payloadValidators: Record<string, ValidateFunction> = {
   "card.played-face-down:2": ajv.compile(loadSchema("payloads/card.played-face-down.v2.json")),
   "seat.joined:2": ajv.compile(loadSchema("payloads/seat.joined.v2.json")),
   "card.moved:1": ajv.compile(loadSchema("payloads/card.moved.v1.json")),
+  "card.tapped:1": ajv.compile(loadSchema("payloads/card.tapped.v1.json")),
+  "card.untapped:1": ajv.compile(loadSchema("payloads/card.untapped.v1.json")),
+  "card.brought-to-front:1": ajv.compile(loadSchema("payloads/card.brought-to-front.v1.json")),
   "card.returned:2": ajv.compile(loadSchema("payloads/card.returned.v2.json")),
   "card.discarded:2": ajv.compile(loadSchema("payloads/card.discarded.v2.json")),
 };

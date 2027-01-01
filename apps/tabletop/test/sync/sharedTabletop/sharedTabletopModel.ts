@@ -30,6 +30,7 @@ interface Spot {
   at: Point;
   /** "graveyard of seat-0", or null on bare table. */
   zone: string | null;
+  tapped: boolean;
 }
 
 interface Accepted {
@@ -37,6 +38,7 @@ interface Accepted {
   kind: string;
   card: string;
   from: Spot;
+  /** Undefined once it has gone back. */
   to?: Spot;
   /** The Shuffler has had the card since. */
   overtaken?: boolean;
@@ -49,6 +51,15 @@ interface Hand {
   arrival: number;
   from: Point;
   at: Point;
+}
+
+interface Action {
+  kind: string;
+  card: string;
+  arrival: number;
+  to?: Point;
+  pointer?: Point;
+  tapped?: boolean;
 }
 
 type Seen = { client?: string; dial?: number; seatId?: string };
@@ -70,12 +81,14 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
   const answers: Record<string, number> = {};
   const count = (into: Record<string, number>, what: string) => (into[what] = (into[what] ?? 0) + 1);
 
-  const serversCards = () => [...server().cards].map(([k, { arrival, at, zone }]): [string, Spot] => [k, { arrival, at, zone: zone && zoneInWords(zone.kind, zone.seatId) }]);
-  const show = (all: Iterable<[string, Spot]>) => new Map([...all].map(([k, c]) => [k, `arrival ${c.arrival} at ${c.at.x},${c.at.y} in ${c.zone}`]));
+  const serversCards = () => [...server().cards].map(([k, { arrival, at, zone, tapped }]): [string, Spot] => [k, { arrival, at, zone: zone && zoneInWords(zone.kind, zone.seatId), tapped }]);
+  const show = (all: Iterable<[string, Spot]>) => new Map([...all].map(([k, c]) => [k, `arrival ${c.arrival} at ${c.at.x},${c.at.y} in ${c.zone}${c.tapped ? ", tapped" : ""}`]));
   function differing(): string[] {
     const mine = show(cards);
     const theirs = show(serversCards());
-    return [...new Set([...mine.keys(), ...theirs.keys()])].filter((k) => mine.get(k) !== theirs.get(k)).map((k) => `${k} (the server: ${theirs.get(k) ?? "gone"}; the model: ${mine.get(k) ?? "gone"})`);
+    const wrong = [...new Set([...mine.keys(), ...theirs.keys()])].filter((k) => mine.get(k) !== theirs.get(k)).map((k) => `${k} (the server: ${theirs.get(k) ?? "gone"}; the model: ${mine.get(k) ?? "gone"})`);
+    const [order, theirOrder] = [mine, theirs].map((all) => [...all.keys()].join());
+    return wrong.length || order === theirOrder ? wrong : [`which card lies on which (bottom to top, the server: ${theirOrder}; the model: ${order})`];
   }
   function adopt() {
     cards.clear();
@@ -94,10 +107,28 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
     return zoneInWords(under.kind, under.seatId);
   }
 
+  const putOnTop = (card: string, spot: Spot) => void (cards.delete(card), cards.set(card, spot));
+
+  /** What the card is once the action is done: undefined when it has gone back, "the same" when it asked for what's so already. */
+  function after({ kind, card, to, pointer, tapped }: Action, here: Spot): Spot | undefined | "the same" {
+    switch (kind) {
+      case "return card":
+        return undefined;
+      case "move card":
+        return { ...here, at: to!, zone: whereThePointerPuts(here, pointer!) };
+      case "tap card":
+        return here.tapped === tapped ? "the same" : { ...here, tapped: tapped! };
+      case "bring card to front":
+        return [...cards.keys()].at(-1) === card ? "the same" : here;
+      default:
+        throw new Error(`the model doesn't know how to ${kind}`);
+    }
+  }
+
   /** The Shuffler has the card now, so a late refusal of its return must not put it back. */
   const overtake = (card: string) => accepted.forEach((a) => a.card === card && (a.overtaken = true));
 
-  function heardAct(connection: Connection, { n, action }: { n: number; action: { kind: string; card: string; arrival: number; to?: Point; pointer?: Point } }) {
+  function heardAct(connection: Connection, { n, action }: { n: number; action: Action }) {
     const from = connections.get(connection.id);
     const label = `${connection.client} ${action.kind} ${action.card} (#${n})`;
     // Its hello never came, or a newer connection has taken over, or an earlier action is missing: the server hangs up.
@@ -111,12 +142,16 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
         handled.set(`${from.client}#${n}`, "refused");
         count(acts, player === undefined ? "refused: no seat" : "refused: card gone");
       } else {
-        handled.set(`${from.client}#${n}`, "accepted");
-        count(acts, action.kind);
-        const to = action.kind === "return card" ? undefined : { arrival: here.arrival, at: action.to!, zone: whereThePointerPuts(here, action.pointer!) };
-        accepted.push({ player, kind: action.kind, card: action.card, from: here, to });
-        if (to) cards.set(action.card, to);
-        else cards.delete(action.card);
+        const to = after(action, here);
+        handled.set(`${from.client}#${n}`, to === "the same" ? "refused" : "accepted");
+        if (to === "the same") count(acts, `${action.kind}: no change`);
+        else {
+          count(acts, action.kind);
+          accepted.push({ player, kind: action.kind, card: action.card, from: here, to });
+          if (!to) cards.delete(action.card);
+          else if (action.kind === "tap card") cards.set(action.card, to);
+          else putOnTop(action.card, to);
+        }
       }
     }
     hold(label);
@@ -173,7 +208,7 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
       arrivals.set(card, arrival);
       if (!theirs || cards.has(card)) violations.push(`${card} arrived, and the server ${theirs ? "had it already" : "doesn't have it"}`);
       else {
-        cards.set(card, { arrival, at: theirs.at, zone: "stack" });
+        cards.set(card, { arrival, at: theirs.at, zone: "stack", tapped: false });
         owners.set(card, theirs.owner);
       }
       hold(`${card} arrives`);
@@ -191,14 +226,23 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
       const library = server().zones.find((z) => z.kind === "library" && z.seatId === owner)!;
       const arrival = (arrivals.get(a.card) ?? 0) + 1;
       arrivals.set(a.card, arrival);
-      cards.set(a.card, { arrival, at: aboveTheLibrary(library), zone: null });
+      cards.set(a.card, { arrival, at: aboveTheLibrary(library), zone: null, tapped: a.from.tapped });
     },
     untrueToTheSpine(reached) {
       const move = (from: string, to: string) => `from ${from} to ${to}`;
       const spot = ({ x, y }: Point, zone: string | null) => `${x},${y} in ${zone}`;
       const told = ({ x, y, zone }: Point & { zone: { kind: string; seat?: string } | null }) => spot({ x, y }, zone && zoneInWords(zone.kind, zone.seat ?? null));
-      const should = accepted.map(({ player, card, from, to }) => (to ? `${player}: card.moved ${card} ${move(spot(from.at, from.zone), spot(to.at, to.zone))}` : `${player}: card.returned ${card} from ${from.zone?.split(" ")[0]}`));
-      const did = reached.map(({ name, initiator: { playerName }, payload }) => `${playerName}: ${name} ${payload.card.instanceId} ${name === "card.moved" ? move(told(payload.from), told(payload.to)) : `from ${payload.fromZone}`}`);
+      const shouldHear = ({ kind, from, to }: Accepted, card: string) => {
+        if (kind === "move card") return `card.moved ${card} ${move(spot(from.at, from.zone), spot(to!.at, to!.zone))}`;
+        if (kind === "return card") return `card.returned ${card} from ${from.zone?.split(" ")[0]}`;
+        return `${kind === "bring card to front" ? "card.brought-to-front" : to!.tapped ? "card.tapped" : "card.untapped"} ${card} in ${from.zone}`;
+      };
+      const heard = (name: string, payload: any) => {
+        if (name === "card.moved") return move(told(payload.from), told(payload.to));
+        return name === "card.returned" ? `from ${payload.fromZone}` : `in ${payload.zone && zoneInWords(payload.zone.kind, payload.zone.seat ?? null)}`;
+      };
+      const should = accepted.map((a) => `${a.player}: ${shouldHear(a, a.card)}`);
+      const did = reached.map(({ name, initiator: { playerName }, payload }) => `${playerName}: ${name} ${payload.card.instanceId} ${heard(name, payload)}`);
       return Array.from({ length: Math.max(should.length, did.length) }, (_, i) => i)
         .filter((i) => should[i] !== did[i])
         .map((i) => `event ${i}: the table accepted "${should[i] ?? "nothing"}", and the Spine got "${did[i] ?? "nothing"}"`);

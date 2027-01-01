@@ -16,6 +16,8 @@ export interface TableSketch {
   partitioned: Set<Name>;
   /** Players with the pointer down on a card, mid-drag. */
   holding: Set<Name>;
+  /** Players with the pointer down on a card, and still. */
+  pressing?: Set<Name>;
 }
 
 export interface TableUnderTest {
@@ -112,7 +114,7 @@ export function describePlayerAction(a: PlayerAction) {
 /** A player acts through the player face. Not while their pointer is down mid-gesture. */
 export class PlayerActs extends Step {
   constructor(readonly name: Name, readonly action: PlayerAction) { super(); }
-  check(m: Readonly<TableSketch>) { return !m.holding.has(this.name); }
+  check(m: Readonly<TableSketch>) { return !m.holding.has(this.name) && !m.pressing?.has(this.name); }
   act(_m: TableSketch, t: HarnessTable) {
     const outcome = t.faces.player.act(this.name, this.action);
     const kind = `${t.clientKind(this.name)}: ${this.action.kind}`;
@@ -187,7 +189,7 @@ export class EveryoneComesBack extends Step {
 export class Reload extends Step {
   constructor(readonly name: Name) { super(); }
   check(m: Readonly<TableSketch>) { return !m.away.has(this.name); }
-  act(m: TableSketch, t: HarnessTable) { m.holding.delete(this.name); t.reload(this.name); }
+  act(m: TableSketch, t: HarnessTable) { m.holding.delete(this.name); m.pressing?.delete(this.name); t.reload(this.name); }
   toString() { return `${this.name} reloads the tab`; }
 }
 

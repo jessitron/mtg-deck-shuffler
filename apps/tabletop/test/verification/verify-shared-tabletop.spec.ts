@@ -160,6 +160,153 @@ test("Escape and a click leave a card where it was", async ({ browser }) => {
   await near(ann, id, start);
 });
 
+/** Counts the tap swings each card's picture plays, from now on. */
+async function countSwings(page: Page) {
+  await page.evaluate(() => {
+    const swings: Record<string, number[]> = ((window as any).swings = {});
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (keyframes, options) {
+      const id = this.closest("[data-card]")?.getAttribute("data-card");
+      if (id) (swings[id] ??= []).push((options as KeyframeAnimationOptions).duration as number);
+      return animate.call(this, keyframes, options);
+    };
+  });
+  return (id: string) => page.evaluate((id) => (window as any).swings[id] ?? [], id) as Promise<number[]>;
+}
+const isTapped = async (page: Page, id: string) => {
+  const { width, height } = (await card(page, id).boundingBox())!;
+  return width > height;
+};
+const expectTapped = (page: Page, id: string, tapped: boolean) => expect.poll(() => isTapped(page, id), { timeout: 5_000 }).toBe(tapped);
+const depth = (page: Page, id: string) => card(page, id).evaluate((e) => Number(getComputedStyle(e).zIndex));
+const heardBySpine = async (page: Page) => (await (await page.request.get(`${process.env.SPINE_URL}/tables/${table}/events`)).json()).map((e: any) => `${e.initiator.playerName} ${e.name}`);
+
+test("a click taps a card for everyone, with one swing each, and another untaps it; a drag does neither", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN);
+  await expect(card(bo, id)).toBeVisible();
+  const swings = [await countSwings(ann), await countSwings(bo)];
+  const at = await center(card(ann, id));
+
+  await bo.mouse.click(at.x, at.y);
+  for (const page of [ann, bo]) await expectTapped(page, id, true);
+  await ann.waitForTimeout(600);
+  for (const count of swings) expect(await count(id)).toEqual([500]);
+  await near(ann, id, at);
+
+  // Held by its far right edge, outside where the upright card was.
+  const { width } = (await card(ann, id).boundingBox())!;
+  const grip = { x: at.x + width / 2 - 2, y: at.y };
+  await dragPointTo(ann, grip, { x: grip.x + 150, y: grip.y - 40 });
+  const moved = { x: at.x + 150, y: at.y - 40 };
+  for (const page of [ann, bo]) {
+    await near(page, id, moved);
+    expect(await isTapped(page, id)).toBe(true);
+  }
+
+  await ann.mouse.click(moved.x, moved.y);
+  for (const page of [ann, bo]) await expectTapped(page, id, false);
+  await ann.waitForTimeout(600);
+  for (const count of swings) expect(await count(id)).toEqual([500, 500]);
+  await expect.poll(() => heardBySpine(ann)).toEqual(["Bo card.tapped", "Ann card.moved", "Ann card.untapped"]);
+});
+
+test("a tapped card swings from where it was, about its middle, and is clicked where it will be", async ({ browser }) => {
+  const ann = await sitDown(browser, ANN);
+  const id = await play(ann, ANN);
+  const at = await center(card(ann, id));
+  await ann.mouse.click(at.x, at.y);
+  const drawn = (progress: number) =>
+    card(ann, id).evaluate((e, progress) => {
+      const picture = e.firstElementChild!;
+      const [swing] = picture.getAnimations();
+      swing.pause();
+      swing.currentTime = progress * 500;
+      const { x, y, width, height } = picture.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2, width, height };
+    }, progress);
+  const start = await drawn(0);
+  expect(start.width, "upright at first").toBeLessThan(start.height);
+  for (const progress of [0, 0.3, 0.7]) {
+    const { x, y } = await drawn(progress);
+    expect(Math.hypot(x - at.x, y - at.y)).toBeLessThan(0.5);
+  }
+  await drawn(0);
+  const under = (point: { x: number; y: number }) => ann.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-card]")?.getAttribute("data-card") ?? null, point);
+  const box = (await card(ann, id).boundingBox())!;
+  expect(await under({ x: box.x + 2, y: at.y })).toBe(id);
+  expect(await under({ x: at.x, y: box.y - 3 }), "the upright picture is still there").toBeNull();
+});
+
+test("a card that's tapped when a player joins doesn't swing", async ({ browser }) => {
+  const ann = await sitDown(browser, ANN);
+  const id = await play(ann, ANN);
+  const at = await center(card(ann, id));
+  await ann.mouse.click(at.x, at.y);
+  await expectTapped(ann, id, true);
+  await expect.poll(() => heardBySpine(ann)).toEqual(["Ann card.tapped"]);
+  await ann.reload();
+  await expectTapped(ann, id, true);
+  expect(await card(ann, id).evaluate((e) => e.getAnimations({ subtree: true }).length)).toBe(0);
+});
+
+test("a card that someone holds can be tapped, in their hand", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN);
+  const start = await center(card(ann, id));
+  await ann.mouse.move(start.x, start.y);
+  await ann.mouse.down();
+  await ann.mouse.move(start.x + 200, start.y, { steps: 3 });
+  const held = { x: start.x + 200, y: start.y };
+  await near(bo, id, held);
+  await bo.mouse.click(held.x + 3, held.y);
+  for (const page of [ann, bo]) {
+    await expectTapped(page, id, true);
+    await near(page, id, held);
+  }
+  await ann.mouse.up();
+  for (const page of [ann, bo]) {
+    await near(page, id, held);
+    expect(await isTapped(page, id)).toBe(true);
+  }
+});
+
+test("a click in a graveyard brings a card to the front for everyone, and doesn't tap it", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const bottom = await play(ann, ANN, {}, "card.discarded");
+  const top = await play(ann, ANN, {}, "card.discarded");
+  await expect(card(bo, top)).toBeVisible();
+  const swings = await countSwings(bo);
+  // From the whole table, the strip of the card beneath is a pixel wide.
+  const pile = await center(card(bo, bottom));
+  await bo.mouse.move(pile.x, pile.y);
+  await bo.keyboard.down("Control");
+  for (let i = 0; i < 6; i++) await bo.mouse.wheel(0, -25);
+  await bo.keyboard.up("Control");
+  await expect.poll(async () => (await card(bo, top).boundingBox())!.x - (await card(bo, bottom).boundingBox())!.x).toBeGreaterThan(4);
+  const strip = (await card(bo, bottom).boundingBox())!;
+  const topBox = (await card(bo, top).boundingBox())!;
+  expect(topBox.x, "the bottom card's left edge shows").toBeGreaterThan(strip.x);
+  const edge = { x: (strip.x + topBox.x) / 2, y: strip.y + strip.height / 2 };
+  await bo.mouse.click(edge.x, edge.y);
+  for (const page of [ann, bo]) await expect.poll(async () => (await depth(page, bottom)) > (await depth(page, top))).toBe(true);
+  await bo.mouse.click(edge.x, edge.y);
+  await bo.waitForTimeout(300);
+  for (const page of [ann, bo]) for (const id of [bottom, top]) expect(await isTapped(page, id)).toBe(false);
+  expect(await swings(bottom)).toEqual([]);
+  expect(await heardBySpine(ann), "the second click changed nothing").toEqual(["Bo card.brought-to-front"]);
+});
+
+test("a visitor's click does nothing", async ({ browser }) => {
+  const [ann, visitor] = [await sitDown(browser, ANN), await sitDown(browser)];
+  const id = await play(ann, ANN);
+  await expect(card(visitor, id)).toBeVisible();
+  const at = await center(card(visitor, id));
+  await visitor.mouse.click(at.x, at.y);
+  await visitor.waitForTimeout(300);
+  for (const page of [ann, visitor]) expect(await isTapped(page, id)).toBe(false);
+});
+
 test("a player who leaves mid-drag puts the card back, and another can take it out of their hand", async ({ browser }) => {
   const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
   const id = await play(ann, ANN);

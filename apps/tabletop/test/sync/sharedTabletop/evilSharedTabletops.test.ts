@@ -77,8 +77,8 @@ const keepsPresenceOfTheGone: Evil = () => {
   };
 };
 
-/** After each move, shows the table from before it for a moment, then the right one again. */
-const flickers: Evil = () => {
+/** After each of these actions, shows the table from before it for a moment, then the right one again. */
+const flickers = (on: string): Evil => () => {
   const views = new Map<number, { seq: number; table: Table }>();
   const cursors = new Map<number, Map<string, unknown>>();
   return {
@@ -96,7 +96,7 @@ const flickers: Evil = () => {
         const { seq } = views.get(wire.nth)!;
         if (wire.isOpen()) wire.toClient({ type: "welcome", seq, table: toWire(table), yourLast: 0, cursors: [...cursors.get(wire.nth)!.values()] });
       };
-      if (message.action.kind === "move card") {
+      if (message.action.kind === on) {
         setTimeout(() => show(before), 32);
         setTimeout(() => show(views.get(wire.nth)!), 64);
       }
@@ -164,6 +164,63 @@ const neverLetsGo: Evil = () => {
 
 const hidesWhatPlayersHold: Evil = () => ({ outgoing: (message) => (message.type === "cursor" ? { ...message, holding: undefined } : message) });
 
+/** Does the opposite of what's so, whatever the player wanted. */
+const togglesTaps: Evil = () => {
+  const tapped = new Map<string, boolean>();
+  return {
+    outgoing(message) {
+      if (message.type === "happened" && message.action.kind === "tap card") tapped.set(message.action.card, message.action.tapped);
+      if (message.type === "happened" && message.action.card?.instanceId) tapped.set(message.action.card.instanceId, message.action.card.tapped);
+      return message;
+    },
+    incoming: (message) =>
+      message.type === "act" && message.action.kind === "tap card" ? { ...message, action: { ...message.action, tapped: !tapped.get(message.action.card) } } : message,
+  };
+};
+
+const tapsACardInsteadOfRaisingIt: Evil = () => ({
+  incoming: (message) => (message.type === "act" && message.action.kind === "bring card to front" ? { ...message, action: { ...message.action, kind: "tap card", tapped: true } } : message),
+});
+
+/** Everyone but the player who did it hears of something harmless. */
+const tellsOnlyWhoeverDidIt = (kind: string): Evil => () => {
+  const clients = new Map<number, string>();
+  return {
+    incoming(message, wire) {
+      if (message.type === "hello") clients.set(wire.nth, message.client);
+      return message;
+    },
+    outgoing: (message, wire) => (message.type === "happened" && message.action.kind === kind && message.by.client !== clients.get(wire.nth) ? { ...message, action: { kind: "seat joins", seat: {}, zones: [] } } : message),
+  };
+};
+const keepsTapsFromTheOthers = tellsOnlyWhoeverDidIt("tap card");
+const raisesACardForWhoeverClicked = tellsOnlyWhoeverDidIt("bring card to front");
+
+const tellsTheSpineAnUntapIsATap: Evil = () => ({
+  spine: (real) => ({ tell: (envelope, answered) => real.tell(envelope.name === "card.untapped" ? { ...envelope, name: "card.tapped" } : envelope, answered) }),
+});
+
+/** A tap takes the card out of whoever's hand it's in. */
+const emptiesAHandAtATap: Evil = () => {
+  const ended = new Set<string>();
+  const cards = new Map<string, string>();
+  return {
+    outgoing(message) {
+      if (message.type === "cursor" && message.holding) {
+        const hold = JSON.stringify([message.holding.card, message.holding.from]);
+        cards.set(hold, message.holding.card);
+        if (ended.has(hold)) return { ...message, holding: undefined };
+      }
+      if (message.type === "happened" && message.action.kind === "tap card") for (const [hold, card] of cards) if (card === message.action.card) ended.add(hold);
+      return message;
+    },
+  };
+};
+
+const untapsACardTheSpineRefused: Evil = () => ({
+  outgoing: (message) => (message.type === "happened" && message.action.kind === "return failed" ? { ...message, action: { ...message.action, card: { ...message.action.card, tapped: false } } } : message),
+});
+
 describe("the harness catches a shared tabletop that", () => {
   it.each<[string, Evil, RegExp]>([
     ["drops actions silently", dropsActionsSilently, /O2|O1/],
@@ -171,7 +228,15 @@ describe("the harness catches a shared tabletop that", () => {
     ["keeps its own actions quiet", keepsItsOwnActionsQuiet, /O1/],
     ["greets with a stale table", greetsWithAStaleTable, /O1/],
     ["keeps presence of the gone", keepsPresenceOfTheGone, /presence/],
-    ["flickers", flickers, /flicker/],
+    ["flickers at a move", flickers("move card"), /flicker/],
+    ["flickers at a tap", flickers("tap card"), /flicker/],
+    ["takes a tap for a toggle", togglesTaps, /O2/],
+    ["taps a card instead of bringing it to the front", tapsACardInsteadOfRaisingIt, /O2/],
+    ["keeps a tap from the others", keepsTapsFromTheOthers, /O1/],
+    ["brings a card to the front only for whoever clicked it", raisesACardForWhoeverClicked, /which card lies on top/],
+    ["tells the Spine an untap is a tap", tellsTheSpineAnUntapIsATap, /The Spine hears/],
+    ["empties a hand when its card is tapped", emptiesAHandAtATap, /who holds what/],
+    ["puts back untapped a card the Spine refused to return", untapsACardTheSpineRefused, /O1/],
     ["puts a held card back before its drop", putsTheCardBackBeforeItsDrop, /flicker/],
     ["never lets go of a held card", neverLetsGo, /who holds what/],
     ["hides what players hold", hidesWhatPlayersHold, /who holds what/],

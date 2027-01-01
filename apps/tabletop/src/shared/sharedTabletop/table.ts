@@ -60,6 +60,7 @@ export interface Card extends ArrivingCard {
   readonly at: Point;
   /** The zone it was put in, whatever it lies over: a card held by its corner can hang outside. Null on bare table. */
   readonly zone: ZoneName | null;
+  readonly tapped: boolean;
 }
 
 export interface Table {
@@ -84,7 +85,12 @@ export interface Landing {
 }
 
 /** What a player does. */
-export type PlayerAction = ({ readonly kind: "move card" } & Landing & CardOnce) | ({ readonly kind: "return card" } & CardOnce);
+export type PlayerAction =
+  | ({ readonly kind: "move card" } & Landing & CardOnce)
+  | ({ readonly kind: "return card" } & CardOnce)
+  /** Says how the card should end up, so two players who click at once don't undo each other. */
+  | ({ readonly kind: "tap card"; readonly tapped: boolean } & CardOnce)
+  | ({ readonly kind: "bring card to front" } & CardOnce);
 
 /** What the server does: on the Spine's word, or to put back a card the Spine refused to return. */
 export type ServerAction =
@@ -129,6 +135,15 @@ export function apply(table: Table, action: Action): Table {
       const card = cardNamed(table, action);
       return card ? withOnTop(table, landed(table, card, action)) : table;
     }
+    case "tap card": {
+      const card = cardNamed(table, action);
+      // Setting a key that's there keeps its place in the order.
+      return card ? { ...table, cards: new Map(table.cards).set(action.card, { ...card, tapped: action.tapped }) } : table;
+    }
+    case "bring card to front": {
+      const card = cardNamed(table, action);
+      return card ? withOnTop(table, card) : table;
+    }
     case "return card":
     case "card taken back": {
       if (!cardNamed(table, action)) return table;
@@ -166,6 +181,19 @@ export function whatADropMeans(table: Table, dropped: readonly DroppedCard[], po
     const once = { card: card.instanceId, arrival: card.arrival };
     return goesBack ? { kind: "return card", ...once } : { kind: "move card", ...once, to, pointer };
   });
+}
+
+/** What a player means by clicking this card, as they see it. Its zone decides, wherever its middle lies. */
+export function whatAClickMeans({ instanceId, arrival, zone, tapped }: Card): PlayerAction {
+  const once = { card: instanceId, arrival };
+  return zone?.kind === "graveyard" || zone?.kind === "exile" ? { kind: "bring card to front", ...once } : { kind: "tap card", ...once, tapped: !tapped };
+}
+
+/** Why the table would be the same after this tap or raise, or undefined if it wouldn't. */
+export function whyNothingChanges(table: Table, action: PlayerAction): string | undefined {
+  if (action.kind === "tap card" && cardNamed(table, action)?.tapped === action.tapped) return `that card is ${action.tapped ? "tapped" : "untapped"} already`;
+  if (action.kind === "bring card to front" && [...table.cards.keys()].at(-1) === action.card) return "that card is in front already";
+  return undefined;
 }
 
 /** The battlefield is every playmat, and all the table no other zone claims, over the Stack included. */

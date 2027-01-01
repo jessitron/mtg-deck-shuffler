@@ -20,6 +20,8 @@ const cardIdentity = (card: Card) => ({
 
 const indexOf = (card: Card) => (card.gameCardIndex !== null ? { gameCardIndex: card.gameCardIndex } : {});
 
+const whereItLies = (card: Card) => ({ card: cardIdentity(card), owner: card.owner, ...indexOf(card), zone: zoneInWords(card.zone) });
+
 /** A player's action in the fleet's published language, `contracts/payloads/`. `table` is the table before it, and `card` is on it. */
 export function spineEnvelope(action: PlayerAction, card: Card, table: Table, player: SeatedPlayer, tableId: string, id: string): Envelope<object> {
   const envelope = {
@@ -41,6 +43,10 @@ export function spineEnvelope(action: PlayerAction, card: Card, table: Table, pl
         payload: { card: cardIdentity(card), owner: card.owner, ...indexOf(card), from: spot(card), to: spot(after) },
       };
     }
+    case "tap card":
+      return { ...envelope, name: action.tapped ? "card.tapped" : "card.untapped", schemaVersion: 1, significance: "domain", payload: whereItLies(card) };
+    case "bring card to front":
+      return { ...envelope, name: "card.brought-to-front", schemaVersion: 1, significance: "physical", payload: whereItLies(card) };
     case "return card":
       return {
         ...envelope,

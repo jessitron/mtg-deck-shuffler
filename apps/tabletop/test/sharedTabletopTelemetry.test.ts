@@ -117,6 +117,28 @@ it("a move says which zones it went between, and whether the card's middle lies 
   ]);
 });
 
+it("a tap says which way and where; one that changes nothing says so, without a warning", () => {
+  exporter.reset();
+  const logs: string[] = [];
+  const report = (message: string) => void logs.push(message);
+  const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell() {} }, reports: { info: report, warn: report, error: report } });
+  tabletop.seatJoins({ seatId: "ann-1", playerName: "Ann", seatIndex: 0 });
+  tabletop.cardArrives(bolt);
+  const socket = new MinimalSocket();
+  tabletop.connect(socket);
+  socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-1" });
+  const act = (n: number, action: object) => socket.say({ type: "act", n, action: { card: bolt.instanceId, arrival: 1, ...action } });
+  act(1, { kind: "tap card", tapped: true });
+  act(2, { kind: "tap card", tapped: true });
+  act(3, { kind: "bring card to front" });
+  socket.close();
+  const spans = exporter.getFinishedSpans().filter((s) => s.name === "shared tabletop action").map((s) => s.attributes);
+  expect(spans[0]).toMatchObject({ "action.outcome": "accepted", "event.name": "card.tapped", "card.tapped": true, "card.zone": "stack" });
+  expect(spans[1]).toMatchObject({ "action.outcome": "no change", "action.refused_because": expect.stringContaining("tapped already"), "card.tapped": true, "card.zone": "stack" });
+  expect(spans[2]).toMatchObject({ "action.outcome": "no change", "card.zone": "stack" });
+  expect([spans[1]["event.name"], spans[2]["card.tapped"], logs]).toEqual([undefined, undefined, []]);
+});
+
 it("an event the contract refuses marks the action's span", () => {
   exporter.reset();
   const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell() {} }, reports: { info() {}, warn() {}, error() {} } });

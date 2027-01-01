@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { heldCard, type Pointing } from "../../shared/sharedTabletop/protocol";
-import type { Card, Point, Table } from "../../shared/sharedTabletop/table";
+import { whatAClickMeans, type Card, type Point, type Table } from "../../shared/sharedTabletop/table";
 import { inSpan } from "../observability";
 import { moveHold, takeHold, whereItIs, type Hold } from "./hold";
 import type { SharedTabletopClient } from "./tableClient";
@@ -17,7 +17,7 @@ export interface Dragged {
   readonly to: Point;
 }
 
-/** A seated player drags a card, and letting go drops it. Everyone's pointer shows to the others, with the card it holds. `inOthersHands` says where those cards are drawn. */
+/** A seated player drags a card, and letting go drops it; a press that isn't a drag clicks it. Everyone's pointer shows to the others, with the card it holds. `inOthersHands` says where those cards are drawn. */
 export function useDrag(client: SharedTabletopClient | undefined, table: Table | undefined, inOthersHands: ReadonlyMap<string, Point>, view: View, mayDrag: boolean) {
   const [hold, setHold] = useState<Hold>();
   /** What the handlers read: several events can come before React draws again. */
@@ -77,6 +77,12 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
     if (now.current?.dragging) point(whereItIs(now.current, view).pointer, now.current);
   }, [view]);
 
+  function click(client: SharedTabletopClient, pressed: Card) {
+    const action = whatAClickMeans(pressed);
+    const meaning = action.kind === "tap card" ? (action.tapped ? "tap" : "untap") : action.kind;
+    void inSpan("click card", (span) => span.setAttribute("click.outcome", client.click(pressed)), { "card.instance_ids": [pressed.instanceId], "card.zone": pressed.zone?.kind ?? "bare table", "click.meaning": meaning });
+  }
+
   const screen = (e: PointerEvent): Point => ({ x: e.clientX, y: e.clientY });
   const isMine = (e: PointerEvent) => now.current?.pointerId === e.pointerId;
   const abandon = (e: PointerEvent) => {
@@ -103,7 +109,8 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
       if (!isMine(e)) return;
       const dropped = moveHold(now.current!, screen(e));
       change(undefined);
-      if (!client || !dropped.dragging) return;
+      if (!client) return;
+      if (!dropped.dragging) return click(client, dropped.pressed);
       const { pointer, to } = whereItIs(dropped, view);
       sayNothingMore();
       void inSpan(

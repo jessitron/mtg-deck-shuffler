@@ -5,6 +5,8 @@ import { toTable, type View } from "./view";
 /** A card under a player's finger. It's a drag once the pointer has gone far enough; until then, a click. */
 export interface Hold extends Holding {
   readonly pointerId: number;
+  /** The card as the player saw it when they pressed. */
+  readonly pressed: Card;
   readonly pressedAt: Point;
   /** On screen, so the card keeps up when the view moves under it. */
   readonly pointer: Point;
@@ -23,6 +25,7 @@ export function takeHold(card: Card, drawnAt: Point, view: View, pointer: Point,
     arrival: card.arrival,
     from: card.at,
     pointerId,
+    pressed: card,
     pressedAt: pointer,
     pointer,
     grab: { x: drawnAt.x - at.x, y: drawnAt.y - at.y },

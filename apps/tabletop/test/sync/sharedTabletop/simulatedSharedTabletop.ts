@@ -5,7 +5,7 @@ import { startSharedTabletop, type SharedTabletop } from "../../../src/server/sh
 import type { Reports } from "../../../src/server/sharedTabletop/reports";
 import { startSharedTabletopClient, type SharedTabletopClient } from "../../../src/client/sharedTabletop/tableClient";
 import { inOthersHands } from "../../../src/client/sharedTabletop/hold";
-import { type ArrivingCard, type CardOnce, type Point, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
+import { type ArrivingCard, type Card, type CardOnce, type Point, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
 import { heldCard, type Holding, type Missed } from "../../../src/shared/sharedTabletop/protocol";
 import { CARD_H, CARD_W } from "../../../src/server/cardLayout";
 import { tamperWithTheWire, type Tampering } from "../evilServers";
@@ -43,7 +43,7 @@ export function projectTable(table: Table): TableState {
       [...table.cards.values()].map((c) => {
         return [
           nameOf(c.instanceId),
-          { owner: c.owner, definition: c.cardDefinitionId, x: c.at.x - CARD_W / 2, y: c.at.y - CARD_H / 2, zone: c.zone && zoneName(c.zone), tapped: false, face: c.faceDown ? "down" : c.face, counters: [], notes: [] },
+          { owner: c.owner, definition: c.cardDefinitionId, x: c.at.x - CARD_W / 2, y: c.at.y - CARD_H / 2, zone: c.zone && zoneName(c.zone), tapped: c.tapped, face: c.faceDown ? "down" : c.face, counters: [], notes: [] },
         ];
       })
     ),
@@ -71,6 +71,10 @@ export interface SimulatedSharedTabletop extends HarnessTable {
   pickUp(name: string, card: string, grip: Point): PlayerOutcome;
   carry(name: string, step: Point): void;
   dropHeld(name: string): PlayerOutcome;
+  /** The pointer goes down on a card, and for now stays still. */
+  press(name: string, card: string): PlayerOutcome;
+  /** It comes up again: a click, on the card as it was at the press. */
+  release(name: string): PlayerOutcome;
   /** Escape, say: the card goes back. */
   letGo(name: string): void;
   /** What the server reported. */
@@ -98,6 +102,7 @@ interface Player {
   /** How many actions this page load has made. */
   acted: number;
   hand?: { holding: Holding; pointer: Point };
+  pressed?: Card;
   wrote: Set<() => void>;
   unwatch(): void;
 }
@@ -272,6 +277,10 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
       p.client.pointAt(action.at);
       return "done";
     }
+    if (action.kind === "tap") {
+      const pressed = press(name, action.card);
+      return pressed === "done" ? release(name) : pressed;
+    }
     if (action.kind !== "move card" && action.kind !== "move card to zone") return "nothing to act on";
     const table = p.client.table();
     const card = table?.cards.get(uuidOf(action.card));
@@ -289,10 +298,32 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
 
   function drop(p: Player, once: CardOnce, to: Point, pointer: Point): PlayerOutcome {
     const outcome = p.client.drop([{ ...once, to }], pointer);
-    if (outcome !== "done") return outcome;
+    if (outcome === "done") acted(p);
+    return outcome;
+  }
+
+  function acted(p: Player) {
     p.acted++;
     for (const wrote of p.wrote) wrote();
-    return outcome;
+  }
+
+  function press(name: string, cardName: string): PlayerOutcome {
+    const p = player(name);
+    const table = p.client.table();
+    if (!table) return "not loaded";
+    p.pressed = table.cards.get(uuidOf(cardName));
+    return p.pressed ? "done" : "nothing to act on";
+  }
+
+  function release(name: string): PlayerOutcome {
+    const p = player(name);
+    const { pressed } = p;
+    p.pressed = undefined;
+    if (!pressed) return "nothing to act on";
+    const outcome = p.client.click(pressed);
+    count(`click: ${outcome}`);
+    if (outcome === "done") acted(p);
+    return outcome === "no change" ? "nothing to act on" : outcome;
   }
 
   let holdsSoFar = 0;
@@ -334,7 +365,7 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
   function letGo(name: string) {
     const p = player(name);
     if (p.hand) p.client.pointAt(p.hand.pointer);
-    p.hand = undefined;
+    p.hand = p.pressed = undefined;
   }
 
   function serverActs(action: ServerAction): ServerOutcome {
@@ -360,7 +391,10 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
 
   function quiesce(): boolean {
     let quiet = 0;
-    for (let elapsed = 0; elapsed < QUIESCE_LIMIT_MS; elapsed += FRAME_MS) {
+    // The Spine hears one event at a time, so a long line of them at a slow Spine takes longer.
+    let longestLine = 0;
+    for (let elapsed = 0; elapsed < QUIESCE_LIMIT_MS + longestLine * spine.latencyMs; elapsed += FRAME_MS) {
+      longestLine = Math.max(longestLine, tabletop.untold());
       delivered = 0;
       sim.time.advance(FRAME_MS);
       const busy = [...players].some(([name, p]) => expectedOnline(name) && (!p.client.isConnected() || p.client.waiting() > 0));
@@ -385,6 +419,8 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
     pickUp,
     carry,
     dropHeld,
+    press,
+    release,
     letGo,
     reports: (level) => reported.filter((r) => r.level === level),
     gaps: () => [...gaps],

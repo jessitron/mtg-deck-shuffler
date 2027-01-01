@@ -48,7 +48,7 @@ abstract class WithAHeldCard extends Step {
 
 class PicksUp extends Step {
   constructor(readonly name: Name, readonly card: string, readonly grip: Point) { super(); }
-  check(m: Readonly<TableSketch>) { return !m.holding.has(this.name); }
+  check(m: Readonly<TableSketch>) { return !m.holding.has(this.name) && !m.pressing?.has(this.name); }
   act(m: TableSketch, t: HarnessTable) {
     const outcome = (t as SimulatedSharedTabletop).pickUp(this.name, this.card, this.grip);
     t.count(`pick up: ${outcome}`);
@@ -80,6 +80,38 @@ class LetsGo extends WithAHeldCard {
   toString() { return `${this.name} presses Escape, and the card goes back`; }
 }
 
+/** Time passes under a click, as under a drag: someone else may tap the card, or move it, before the finger comes up. */
+class Presses extends Step {
+  constructor(readonly name: Name, readonly card: string) { super(); }
+  check(m: Readonly<TableSketch>) { return !m.holding.has(this.name) && !m.pressing?.has(this.name); }
+  act(m: TableSketch, t: HarnessTable) {
+    const outcome = (t as SimulatedSharedTabletop).press(this.name, this.card);
+    if (outcome === "done") (m.pressing ??= new Set()).add(this.name);
+    else t.note(`  (${outcome})`);
+  }
+  toString() { return `${this.name} presses ${describeCard(this.card)}`; }
+}
+
+class Releases extends Step {
+  constructor(readonly name: Name) { super(); }
+  check(m: Readonly<TableSketch>) { return !!m.pressing?.has(this.name); }
+  act(m: TableSketch, t: HarnessTable) {
+    m.pressing!.delete(this.name);
+    t.note(`  (${(t as SimulatedSharedTabletop).release(this.name)})`);
+  }
+  toString() { return `${this.name} lets go: a click`; }
+}
+
+/** A discard pile with the most-clicked card under another, so a click has something to bring to the front. */
+class StartsAPile extends PlayerActs {
+  constructor(name: Name, readonly zone: string) { super(name, { kind: "move card to zone", card: instanceId(0, 0), zone }); }
+  override act(m: TableSketch, t: HarnessTable) {
+    super.act(m, t);
+    t.faces.player.act(this.name, { kind: "move card to zone", card: instanceId(1, 0), zone: this.zone });
+  }
+  override toString() { return `${super.toString()}, and ${describeCard(instanceId(1, 0))} on top of it`; }
+}
+
 const seat = fc.integer({ min: 0, max: SEATED.length - 1 });
 const nth = fc.integer({ min: 0, max: 2 });
 const card = fc.oneof({ weight: 5, arbitrary: fc.tuple(seat, nth).map(([s, n]) => instanceId(s, n)) }, { weight: 1, arbitrary: seat.map(commanderInstanceId) });
@@ -108,6 +140,19 @@ const handCommands: fc.Arbitrary<TableCommand>[] = [
   holder.map((n) => new LetsGo(n)),
 ];
 
+/** One card is clicked most, so two players click it at once. */
+const clicks: fc.Arbitrary<TableCommand>[] = [
+  fc.tuple(holder, fc.constantFrom("graveyard of seat-0", "exile of seat-1")).map(([n, zone]) => new StartsAPile(n, zone)),
+  fc.tuple(holder, fc.constantFrom("graveyard of seat-0", "exile of seat-1")).map(([n, zone]) => new StartsAPile(n, zone)),
+  fc.tuple(name, card).map(([n, card]) => new PlayerActs(n, { kind: "tap", card })),
+  fc.tuple(name, card).map(([n, card]) => new PlayerActs(n, { kind: "tap", card })),
+  holder.map((n) => new PlayerActs(n, { kind: "tap", card: instanceId(0, 0) })),
+  holder.map((n) => new PlayerActs(n, { kind: "tap", card: instanceId(0, 0) })),
+  holder.map((n) => new Presses(n, instanceId(0, 0))),
+  holder.map((n) => new Releases(n)),
+  holder.map((n) => new Releases(n)),
+];
+
 const arrives = fc.tuple(seat, nth).map(([seat, n]) => new ServerActs({ kind: "card arrives", seat, n }));
 
 /** A game on the shared tabletop, over everything ws can do to a connection, and a Spine that isn't always there. */
@@ -119,6 +164,7 @@ export const sharedTabletopCommands: fc.Arbitrary<TableCommand>[] = [
   returns,
   returns,
   ...handCommands,
+  ...clicks,
   fc.tuple(name, tablePoint).map(([n, at]) => new PlayerActs(n, { kind: "move cursor", at })),
   arrives,
   arrives,
