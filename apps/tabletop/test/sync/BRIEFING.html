@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="497" lang="en">
+<html data-hrv-next="508" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -247,6 +247,24 @@
         </p>
         <p data-hrv="495">
           <textarea data-hrv="496" name="tapping-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section data-hrv="497" class="q" id="lost-cards">
+        <h3 data-hrv="498">Guesses to check · What changed so cards don't get lost</h3>
+        <p data-hrv="499">
+          <strong>Background.</strong> We fixed four ways a card could vanish between the table and the deck. Two of the fixes change something you can see.
+        </p>
+        <p data-hrv="500">
+          <strong>Two quick clicks in the Shuffler.</strong> The Shuffler tells the Spine about each card you play, and that takes a moment. If you clicked a second card in that moment, the first click's save undid the second one, and nobody said so. Now the second click gets the “stale” message that already exists, and you click again. The other way is to line the clicks up, so both happen. That's more work, and it's worth it if you run into the message while you play.
+        </p>
+        <p data-hrv="501">
+          <strong>Where a refused card lands.</strong> When the Spine refuses a returned card for good, the card comes back to the table. You said yes to “just above its library”. For two of the four seats, that spot is on a neighbor's playmat, so those cards now land on the nearest bare table: for South, past the command zone; for West, up and to the left of the library. The other two seats still get the spot above.
+        </p>
+        <p data-hrv="502">
+          <label><input data-hrv="503" checked type="radio" name="lost-cards" value="keep"> Keep both</label> <label><input data-hrv="504" type="radio" name="lost-cards" value="queue"> Line the quick clicks up</label> <label><input data-hrv="505" type="radio" name="lost-cards" value="other"> Change something else (say what)</label>
+        </p>
+        <p data-hrv="506">
+          <textarea data-hrv="507" name="lost-cards-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
     </section>
