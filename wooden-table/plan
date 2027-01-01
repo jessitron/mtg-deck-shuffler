@@ -10,7 +10,7 @@ Jess approved: a rich brown table with a visible wood grain. NOT approved: any c
    directory at `/fleet/`, so /design shows the real wood and no recipe is copied. Not a token in
    tokens.css: 7 KB of SVG on every Shuffler page would be waste.
    Prototype images: /tmp/wooden-table/work/walnut-0.22.png and walnut-1.png.
-2. `src/client/sharedTabletop/wood.ts`: the page draws the SVG once into a canvas and uses that bitmap as the
+2. `src/client/sharedTabletop/useWood.ts`: the page draws the SVG once into a canvas and uses that bitmap as the
    table's background, sized and placed from `view`, so the grain pans and zooms with the cards. Until it's
    drawn, the flat mean brown. Why a bitmap: as a live SVG background, each zoom step redraws the filters
    (p50 frame: Chrome without a GPU 50 ms, Firefox 233 ms, WebKit 61 ms; as a bitmap 8, 8 and 17 ms).
