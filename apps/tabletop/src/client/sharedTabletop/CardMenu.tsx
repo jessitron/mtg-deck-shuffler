@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { Card, Point } from "../../shared/sharedTabletop/table";
 import { menuItems, menuSpot, type MenuItem } from "./menuItems";
 
@@ -30,6 +30,22 @@ export function CardMenu({ card, pointer, choose, close }: Props) {
       if (before instanceof HTMLElement && before.isConnected) before.focus();
     };
   }, []);
+
+  useEffect(() => {
+    const menu = panel.current!;
+    const onPress = (e: PointerEvent) => !menu.contains(e.target as Node) && close();
+    const onWheel = (e: WheelEvent) => {
+      // A pinch would zoom the whole page.
+      e.preventDefault();
+      close();
+    };
+    window.addEventListener("pointerdown", onPress);
+    menu.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      window.removeEventListener("pointerdown", onPress);
+      menu.removeEventListener("wheel", onWheel);
+    };
+  }, [close]);
 
   const buttons = () => [...panel.current!.querySelectorAll("button")];
 

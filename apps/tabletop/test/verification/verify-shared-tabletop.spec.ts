@@ -380,6 +380,18 @@ test("a card's menu closes without doing anything: a press elsewhere, Escape, a 
   await ann.mouse.wheel(0, -30);
 
   await openMenu(ann, id);
+  const inTheMenu = await center(menu(ann));
+  await ann.mouse.move(inTheMenu.x, inTheMenu.y);
+  await ann.mouse.wheel(0, 30);
+  await expect(menu(ann), "a wheel over the menu itself").toHaveCount(0);
+
+  // What lies over the table, like the status notice, hears its own presses.
+  await ann.evaluate(() => document.body.append(Object.assign(document.createElement("div"), { id: "notice", style: "position: fixed; left: 0; top: 0; width: 50px; height: 50px; z-index: 9" })));
+  await openMenu(ann, id);
+  await ann.mouse.click(25, 25);
+  await expect(menu(ann), "a press on what isn't the table").toHaveCount(0);
+
+  await openMenu(ann, id);
   const at = await center(card(bo, id));
   await bo.mouse.click(at.x, at.y);
   await expect(item(ann, "Untap"), "it keeps up with the card").toBeVisible();
