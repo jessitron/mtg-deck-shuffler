@@ -1,0 +1,46 @@
+# Plan: the Shuffler catches up on returns it missed
+
+Ship: Shuffler only. No contract or Spine change. Branch `shuffler-misses-a-return`, worktree .claude/worktrees/shuffler-misses-a-return.
+
+## Reproduced
+Commit 3d057a71: FakeSpineTable now replays nothing without Last-Event-ID, like the real Spine. Two tests in apps/shuffler/test/table-sync/missedReturns.test.ts fail: a return missed while (1) a game that heard nothing since it opened reconnects, (2) a game that never applied a return is reopened (any refresh of the last tab closes and reopens the subscription).
+Inside one subscription, hearing any event (even our own card.played echo) sets the cursor. Across subscriptions only an applied return does (highestSpineSeq reads spineSeq off the game's log).
+
+## What a replay from the beginning holds, and what it would do to a saved game if each return were applied as it is when live (moveByGameCardIndex checks nothing)
+- A return, then the same card played again: the log has card.played after the return. Applying the return pulls a card off the table that is still there. WRONG.
+- A return this game missed, then the player used the Shuffler's own Return: the log has a card.returned with occurredIn shuffler after it. Applying pulls the card from hand/library. WRONG.
+- Same, but that send failed (sends are best-effort): the log shows nothing; the Shuffler's own state does, since the card isn't on Table.
+- Undo of a play: nothing is sent to the Spine. Again the card isn't on Table.
+- A game that joined late: other seats' events carry other seat ids, passed over. Nothing for our seat precedes our join.
+- A RESTARTED game keeps its seat id, and decklist indexes match the previous game's. The previous game's returns look like ours, by seat and gameCardIndex. cardInstanceId is minted per game, so card.played / card.played-face-down / card.discarded tell the two apart; Tabletop returns from /t/ carry no instanceId.
+- Commanders reach the table by seat.joined (payload.commanders[].card.instanceId), not by card.played, and sit in the Shuffler's CommandZone while they are on the tabletop. A missed commander return must count; the previous game's must not. A restart sends no new seat.joined, so the instanceId tells them apart.
+- Games saved before spineSeq existed: their applied returns carry no spineSeq, so they replay from 0. Each is either followed by a later play in the log, or the card isn't on Table.
+- Two returns of one card in a row: one outcome, the card comes back once.
+
+## Design
+1. `followTable` always sends a cursor: `appliedThrough ?? 0`. The gateway's `lastEventId` becomes a required number, so "connect without a cursor" can't be written.
+2. The gateway reports the end of replay (the heartbeat that always follows it) as a new handler `onCaughtUp()`. The adapter holds the replayed events until then and delivers them together. If the stream drops before that, the held events are discarded and the cursor stays.
+3. The port: `followTable(tableId, listener, appliedThrough)`, where listener is `{ catchUp(missed: { events, sinceTheTableBegan }), applyEvent(event) }`. Both answer `{applied}`; the cursor advances past the whole catch-up when it's applied. Processing is one chain per subscription, not per connection, so a reconnect never overlaps the previous connection's work.
+4. A pure function in src/table-sync/ (missedReturns.ts) folds the missed events in seq order, per card of this game:
+   - arrival of OUR card (seat.joined commanders, card.played, card.played-face-down, card.discarded, matched by cardInstanceId) => on the table, no outstanding return
+   - our own card.returned (occurredIn shuffler, by instanceId) => settled
+   - a Tabletop card.returned for our seat (by instanceId when it has one, else gameCardIndex) => outstanding, if the card was on the table: seen to arrive in these events, or, when the events don't start at the table's beginning, assumed (this game was following through the cursor)
+   What is still outstanding at the end, AND whose card is now in the Shuffler's Table or CommandZone, is applied. Everything else is passed over.
+5. Applying goes through the existing dispatch: same move to Look At, same spineSeq record, same dedup, same browser push. Live events behave exactly as now. So the "returned twice" yak is NOT taken on: this check is only for catch-up.
+
+## Why a card can't come back twice
+Applied only if: it arrived as this game's card, was returned after, nothing later in the log moved it, and the Shuffler still believes it's away. Once applied, its location is Look At and its spineSeq is the cursor of the next subscription.
+Known remainder: a missed return, then the player's own Return AND a second play both fail to reach the Spine. Then the card (which is on no table) shows up in Look At. Needs two failed sends within one outage; the card is movable and not duplicated.
+
+## Telemetry
+- `spine.cursor` on the request span that opens a subscription.
+- One new span per catch-up that holds events: "sse catch-up", CONSUMER, a root (the SSE reader and timers only have an ended span as their context). Attributes: game.game_id, table.slug, spine.cursor-equivalent (catch_up.since_table_began), catch_up.event_count, catch_up.returns_seen, catch_up.returns_applied.
+- Each applied missed return gets its usual "sse subscription: card.returned" span with `card_return.missed: true`. Replayed envelopes have no traceparent, so it's a child of the catch-up span.
+- Passed-over replayed events get NO span of their own. A page refresh can replay the table's whole log for a game that has never applied a return; one root span per event there would be hundreds.
+
+## Cost
+A game with no applied return replays the table's whole log on each open, one SQLite query and some KB-to-MB over the cluster network.
+
+## Tests
+missedReturns.test.ts through the registry, with a fake Spine: the two above, plus each WRONG case above; adapter tests for holding events, dropping mid-replay, and live after catch-up; gateway test for onCaughtUp against a local HTTP server. Two existing tests in gameSubscriptionRegistry.test.ts return a card straight from the library on catch-up; they get a fixture that has played the card first (the assertions stay).
+Then a live check with a real Spine restarted.
