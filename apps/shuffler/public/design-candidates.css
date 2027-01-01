@@ -248,3 +248,59 @@
 .wood-face-down--edged {
   border: var(--narrow-border) solid var(--light-pink);
 }
+
+.card-menu-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.card-menu-mock {
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--deep-space);
+  border: var(--narrow-border) solid var(--dark-pink);
+}
+
+.card-menu-mock--light {
+  border-color: var(--light-pink);
+}
+
+.card-menu-mock__item {
+  padding: 8px 12px;
+  border-radius: var(--radius-soft);
+  color: var(--light-pink);
+  font-family: var(--font-chrome);
+  font-size: 14px;
+  line-height: normal;
+  white-space: nowrap;
+}
+
+.card-menu-mock__item--lit {
+  background: var(--light-pink);
+  color: var(--deep-space);
+  outline: 3px solid var(--light-pink);
+  outline-offset: 3px;
+}
+
+.card-menu-mock-over-a-card {
+  position: relative;
+  padding: 60px 0 0 40px;
+}
+
+.card-menu-mock-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 140px;
+  background: #336699;
+}
+
+.card-menu-mock-over-a-card .card-menu-mock {
+  position: relative;
+}

@@ -58,7 +58,7 @@ test.describe('design gallery', () => {
   test('shows each section that needs a decision', async ({ page }) => {
     await page.goto(`${BASE_URL}/design`);
 
-    for (const id of ['color', 'type', 'geometry', 'buttons', 'focus', 'inputs', 'surfaces', 'cards', 'wooden-table', 'rules']) {
+    for (const id of ['color', 'type', 'geometry', 'buttons', 'focus', 'inputs', 'surfaces', 'cards', 'wooden-table', 'card-menu', 'rules']) {
       await expect(page.locator(`#${id}`)).toBeVisible();
     }
 
