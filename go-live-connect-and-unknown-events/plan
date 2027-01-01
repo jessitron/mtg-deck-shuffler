@@ -1,0 +1,16 @@
+Ship: Tabletop, plus tests in the Shuffler and the Spine, plus notes/fleet-domain-map.html. Worktree: /Users/jessitron/code/jessitron/mtg-deck-shuffler/.claude/worktrees/connect-and-unknown-events
+
+1. Unknown Spine events. Every subscriber already passes over a name it doesn't use. Tests only, no behavior change (committed on the branch):
+   - Tabletop: apps/tabletop/test/spineSubscriber.test.ts. Shuffler: apps/shuffler/test/table-sync/gameSubscriptionRegistry.test.ts. For card.moved, table.created and a made-up name: nothing changes, the next event lands, one connection, and a reconnect resumes after the skipped event.
+   - Spine: the SSE stream replays and broadcasts a name with no contract in order; the admin page lists it.
+2. The shared tabletop's "ws connect" span names its tab, on the first dial and on redials.
+   - The span starts and ends synchronously in the upgrade handler (server.ts), before the tab's hello can arrive, so the identity travels on the connect URL. Span lifetime and hello don't change.
+   - SharedTabletopNetwork.dial (client/sharedTabletop/tableClient.ts) gets a second argument, who is dialing: { client, dial, seatId }. browserNetwork puts it on the URL per dial, built with URLSearchParams: client, dial, seat, and traceparent when there is one.
+   - server.ts stamps sync.client_id, sync.dial (a number, only a positive safe integer) and seat.id from those params, before it touches the table. Labels only: hello stays the authority. Missing, empty or over-long values are left off and never refuse a connection. PROTOCOL_VERSION stays.
+   - Tests first: a real upgrade with no hello sent, dials 1 and 2, bad params, traceparent still parents, tldraw's /connect unaffected; a browserNetwork test for the address on dial and redial.
+   - Live: query env local after a reconnect.
+3. Shutdown log. logWhatTheSpineHasNotHeard (sharedTabletops.ts) exists and runs ahead of tracing.ts's flush; nothing tests it. Add a test: a table with an unheard event gives one error with its slug and depth; a quiet table gives none. Check the real order once by hand with a SIGTERM to a built server whose Spine is unreachable. No behavior change.
+4. notes/fleet-domain-map.html, true today of the shared tabletop: the Table row (two representations), send-then-commit (tldraw's page; on the shared tabletop the card leaves at once and comes back above its library if the Spine refuses), the seat in the link (the shared tabletop reads it and players act from it; tldraw's page doesn't), card.moved in the Spine log section.
+5. Delete the two finished items from test/sync/PLAN.md's list; fix the go-live yak's context.
+
+Not here: the Honeycomb trigger and board, what a player sees while the Spine is down, the load run, the link switch, tldraw's reconnect spans.
