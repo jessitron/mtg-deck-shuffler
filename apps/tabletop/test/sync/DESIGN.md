@@ -129,8 +129,18 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
 - **A tap says the state it wants,** not "the other one". Two players who click at once both ask for tapped, and
   it's tapped. The second one changes nothing: the server answers no, with no `seq` and no event. Bringing a card
   to the front works the same.
+- **A card has a printed side up, and it is or isn't face down.** Two facts, and no action changes both. Transform
+  says which printed side it wants; Turn face down and Turn face up say that. So two players who both choose Transform get
+  one transform. A card with no printed back can't be transformed.
+- **A face-down card can be transformed.** The side underneath changes, no one sees it, and it shows once the card is
+  turned up. The Spine hears which side, so the log knows what the table hides. tldraw's table does the same underneath.
+- **A card's menu holds what a click can't say:** Transform, Turn face down or up, and Tap or Untap, in any zone. A
+  right-click opens it, and so does a finger held still. A choice means what the player saw when they pressed it. The
+  menu belongs to the card for as long as a hold would: it closes when the card moves or leaves, and when the view does.
+  The press that closes it does nothing else. In the middle of a drag there's no menu.
 - **A tap stays with the card** when it's moved, held, or put back after the Spine refused its return. A card that
-  comes to the table comes untapped. A tap is no move, so a card tapped in someone's hand stays in it.
+  comes to the table comes untapped. A tap is no move, so a card tapped in someone's hand stays in it. Both hold for its two sides too, except that a card
+  played face down comes face down.
 - **The Spine hears a card brought to the front,** as a physical event. `card.moved` puts a card on top too, so the log
   knows which card lies on which.
 - **The Spine hears from the server,** one event per accepted action, in order, sent again under the
