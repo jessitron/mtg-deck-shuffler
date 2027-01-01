@@ -8,3 +8,11 @@
 6. A disconnect: the others see the card go back to where the table says. The holder's own hand keeps it over a blip, and a drop made offline still reaches the table on reconnect (objective 4).
 7. Telemetry: attributes only. "drop cards" gets `drop.held_ms`; "shared tabletop action" gets `card.in_another_hand`. No wiring change.
 8. Tests. Unit: parsing a hold, the server's relay rules, a drop's message order. Sync harness: commands pick up / carry / drop / let go that stay open across other commands and faults; the model keeps who holds what, and O1 compares each tab's hands to it; a new oracle "a dropped card never jumps back first", checked at every frame; evil shared tabletops: lets go before the drop, never lets go, hides what's held. Playwright: the second browser sees the card under the cursor mid-drag, watches it frame by frame through the drop for a jump back, and sees it return on Escape.
+
+
+## After the owners' reviews
+- A hold also says where the card lay when it was picked up (`from`). It counts only while that arrival of the card still lies there. So a move by anyone, accepted, ends every hold on the card, for every tab at once: a card dropped by one player while another holds it lands where it was dropped, and the other's tab lets go. Server, drawing, and `useDrag` all read holds through one function, `heldCard`.
+- While a card is held, only the pointer holding it feeds the cursor.
+- A drop cancels the waiting cursor message, and the empty-handed cursor goes out whatever became of the drop.
+- A pan or zoom mid-drag sends the cursor again.
+- Layers, bottom to top: resting cards, cards in others' hands, my held card, the library portal, cursors. Held cards stay in the same sorted list.
