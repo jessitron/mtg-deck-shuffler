@@ -5,12 +5,12 @@ Ships: Tabletop; contracts/ (fleet). No Spine or Shuffler code. Paths below are 
 ## What a click means
 - A press that never went far enough to drag, let go, is a click. Escape, a lost pointer, or the card moving first cancels it. Any seated player can click any card; a visitor can't.
 - `whatAClickMeans(table, card)` in src/shared/sharedTabletop/table.ts, pure: a card whose `zone` is a graveyard or exile comes to the front; any other card taps, or untaps if tapped. The card's remembered zone decides, never where its middle lies (/t/ uses the middle).
-- It reads the card as it was when the player pressed. If someone else taps it between my press and my release, I still mean "tap".
+- It reads the card as it was when the player pressed. If someone else taps it between my press and my release, I still mean "tap". At the release the client checks `heldCard` against its table of that moment, since React may not have redrawn: a card that moved or left isn't clicked.
 
 ## Actions (src/shared/sharedTabletop/table.ts, protocol.ts; PROTOCOL_VERSION 3)
 - `{ kind: "tap card", card, arrival, tapped }`: the state wanted, not a toggle. `Card.tapped: boolean`; an arriving card is untapped. Order among the cards doesn't change, as on /t/.
 - `{ kind: "bring card to front", card, arrival }`. The card goes last in `Table.cards`. Nothing else about it changes.
-- An action that changes nothing (tapped already, in front already) is not accepted: the server answers `refused` with that reason, `seq` doesn't move, the Spine hears nothing, and no warning is logged. The span says `action.outcome: "no change"`. So each accepted action still makes one event. A tab doesn't even send a bring-to-front for a card it shows in front.
+- An action that changes nothing (tapped already, in front already) is not accepted: the server answers `refused` with that reason, `seq` doesn't move, the Spine hears nothing, and no warning is logged. The span says `action.outcome: "no change"`. So each accepted action still makes one event. The span keeps the reason in `action.refused_because`. A tab doesn't send what it can see changes nothing. Only a tap or a raise can change nothing: a move always counts.
 - The server does not check the zone: the table doesn't enforce rules.
 - Resends: the per-tab `n` already makes each action happen once.
 
@@ -28,11 +28,11 @@ Three new payloads, each `{ card, owner, gameCardIndex?, zone }`, `zone` in card
 
 ## Drawing (src/client/sharedTabletop/SharedTabletopPage.tsx, useDrag.ts, tableClient.ts)
 - The card's own element (`data-card`) turns: `transform: rotate(90deg)` about its centre, at once. `Card.at` stays the centre. The browser's hit test follows the transform, so the hit area is the landscape card. The grab runs from the pointer to the centre, so a tapped card can be grabbed anywhere on it.
-- An inner element plays the swing /t/ plays: `playTapSwing`, from the old angle to rest, 500 ms ease-out, cancelling a running one; on a change of `card.tapped` only, never on mount, so joining or a reload shows no swing. Everyone's tab does the same: the clicker at once, from their own waiting action, and not again when the server confirms.
+- An inner element plays the swing /t/ plays: `playTapSwing`, from the old angle to rest, 500 ms ease-out, cancelling a running one. `useLayoutEffect`, in CardOnTheTable; the inner element fills the outer and takes no pointer events, or the hit area would swing too. On a change of `card.tapped` within one arrival only, never on mount, so joining or a reload shows no swing. Everyone's tab does the same: the clicker at once, from their own waiting action, and not again when the server confirms.
 - `playTapSwing` and TAP_ANGLE move from client/shapes/cardTap.ts (which imports tldraw) to a module with no tldraw in it, used by both tables: one definition.
 - /t/ has no reduced-motion handling, so neither does this.
 - No new colours, cursors, or styles.
-- Client: `click(cardAsPressed)` beside `drop`. A browser span "click card" (like "drop cards"), so the server's action span joins the player's trace. Attributes on the server's existing span: `card.tapped`, `card.zone`.
+- Client: `click(cardAsPressed)` beside `drop`. A browser span "click card" (like "drop cards"), so the server's action span joins the player's trace; recorded even when nothing is sent, with `click.meaning` and `click.outcome`. Attributes on the server's existing span: `card.tapped`, `card.zone`.
 
 ## Tests, first
 - Unit: whatAClickMeans; apply (tap keeps order, bring to front doesn't turn); envelopes validate; parse; server (no change → refused, no event, no warning; failed return keeps tap; arrives untapped); the hold survives a tap; rotate in markup; span attributes.
