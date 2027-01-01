@@ -113,7 +113,7 @@ describe("applyGameCommand", () => {
     expect(reloaded?.events.length).toBe(0);
   });
 
-  test("beforeMutate runs before mutate, with the live game", async () => {
+  test("chooses what to announce before the change, and announces it once the change is saved", async () => {
     const { persistStatePort, cardRepository, gameId } = await setUp();
     const calls: string[] = [];
 
@@ -121,19 +121,44 @@ describe("applyGameCommand", () => {
       { persistStatePort, cardRepository },
       gameId,
       undefined,
-      () => {
-        calls.push("mutate");
+      (game) => {
+        calls.push("change");
+        game.moveByGameCardIndex(game.listLibrary()[0].gameCardIndex, "LookAt");
       },
-      async (game) => {
-        expect(game.gameStatus()).toBe("Active");
-        calls.push("beforeMutate");
+      (game) => {
+        calls.push(`choose, with ${game.listLookAt().length} in Look At`);
+        return async () => {
+          const saved = await persistStatePort.retrieve(gameId);
+          calls.push(`announce, with ${saved!.events.length} saved`);
+        };
       }
     );
 
-    expect(calls).toEqual(["beforeMutate", "mutate"]);
+    expect(calls).toEqual(["choose, with 0 in Look At", "change", "announce, with 1 saved"]);
   });
 
-  test("propagates an error thrown by beforeMutate, without persisting", async () => {
+  test("announces nothing when the change is refused", async () => {
+    const { persistStatePort, cardRepository, gameId } = await setUp();
+    let announced = false;
+
+    await expect(
+      applyGameCommand(
+        { persistStatePort, cardRepository },
+        gameId,
+        undefined,
+        () => {
+          throw new Error("no such move");
+        },
+        () => async () => {
+          announced = true;
+        }
+      )
+    ).rejects.toThrow("no such move");
+
+    expect(announced).toBe(false);
+  });
+
+  test("propagates an error thrown while announcing; the change stays saved", async () => {
     const { persistStatePort, cardRepository, gameId } = await setUp();
 
     await expect(
@@ -141,14 +166,16 @@ describe("applyGameCommand", () => {
         { persistStatePort, cardRepository },
         gameId,
         undefined,
-        () => {},
-        async () => {
+        (game) => {
+          game.moveByGameCardIndex(game.listLibrary()[0].gameCardIndex, "LookAt");
+        },
+        () => async () => {
           throw new Error("network exploded");
         }
       )
     ).rejects.toThrow("network exploded");
 
     const reloaded = await persistStatePort.retrieve(gameId);
-    expect(reloaded?.events.length).toBe(0);
+    expect(reloaded?.events.length).toBe(1);
   });
 });

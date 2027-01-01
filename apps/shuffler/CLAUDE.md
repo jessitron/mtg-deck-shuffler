@@ -221,6 +221,8 @@ Requires `apps/shuffler/.env` for OpenTelemetry config. SQLite persistence by de
 
 **Stale writes**: a mutation that sends `expected-version` (the game's event-log length) gets 409 when it doesn't match; a request with no `expected-version` is applied without the check (`expectedVersionFromRequest` in `src/app.ts`, `src/apply-game-command.ts`).
 
+**Save, then announce**: `applyGameCommand` loads, changes, and saves a game with no network wait in between, and tells the Spine afterward. A wait between the load and the save would let another change land there and be overwritten.
+
 Changing the shape of anything persisted (a `CardDefinition` field, `Deck`, `PersistedGameState`, `PersistedGamePrep`)? Follow `apps/shuffler/notes/DESIGN-persistence-versioning.md` — it covers which of the version constants to bump and how to fail loudly on old data.
 
 ## Table Mode (Tabletop integration)

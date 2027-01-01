@@ -1,3 +1,4 @@
+import { trace } from "@opentelemetry/api";
 import { GameState, WhatHappened, GameId } from "./GameState.js";
 import { PersistStatePort, IncompatibleStateVersionError } from "./port-persist-state/types.js";
 import { CardRepositoryPort } from "./port-card-repository/types.js";
@@ -16,12 +17,21 @@ export type CommandOutcome =
   | { kind: "version-conflict"; game: GameState; expectedVersion: number; currentVersion: number; missedEvents: GameEvent[] }
   | { kind: "applied"; game: GameState; whatHappened?: WhatHappened };
 
+/** Tells the table about a move that is already saved. */
+export type Announcement = () => Promise<void>;
+
+/**
+ * Loads the game, changes it, saves it, and then announces the change. Nothing waits on the
+ * network between the load and the save, so no other change can land in between and be overwritten.
+ *
+ * `toAnnounce` sees the game before the change, while the card is still where it was.
+ */
 export async function applyGameCommand(
   deps: ApplyGameCommandDeps,
   gameId: GameId,
   expectedVersion: number | undefined,
   mutate: (game: GameState) => WhatHappened | void,
-  beforeMutate?: (game: GameState) => Promise<void>
+  toAnnounce?: (game: GameState) => Announcement | undefined
 ): Promise<CommandOutcome> {
   const persistedGame = await deps.persistStatePort.retrieve(gameId);
   if (!persistedGame) {
@@ -57,6 +67,12 @@ export async function applyGameCommand(
     const currentVersion = game.getStateVersion();
     if (expectedVersion !== currentVersion) {
       const missedEvents = game.getEventLog().getEvents().slice(expectedVersion, currentVersion);
+      trace.getActiveSpan()?.setAttributes({
+        "game.command.outcome": "version-conflict",
+        "game.expected_version": expectedVersion,
+        "game.current_version": currentVersion,
+        "game.missed_event_count": missedEvents.length,
+      });
       return { kind: "version-conflict", game, expectedVersion, currentVersion, missedEvents };
     }
   }
@@ -65,12 +81,10 @@ export async function applyGameCommand(
     return { kind: "not-active", game };
   }
 
-  if (beforeMutate) {
-    await beforeMutate(game);
-  }
-
+  const announce = toAnnounce?.(game);
   const whatHappened = mutate(game) ?? undefined;
   await deps.persistStatePort.save(game.toPersistedGameState());
+  await announce?.();
 
   return { kind: "applied", game, whatHappened };
 }

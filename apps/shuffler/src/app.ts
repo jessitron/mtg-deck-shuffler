@@ -28,7 +28,7 @@ import { getCardImageUrl, constructCardImageUrl } from "./domain-types.js";
 import { fetchScryfall } from "./scryfall-http.js";
 import { cardSourceOf } from "./types.js";
 import { resolveNavListNavigation, navListQueryParam } from "./navList.js";
-import { applyGameCommand, CommandOutcome } from "./apply-game-command.js";
+import { Announcement, applyGameCommand, CommandOutcome } from "./apply-game-command.js";
 import { WhatHappened } from "./GameState.js";
 import { GameId, parseGameId } from "./domain-types.js";
 import { ensureGameSpineSubscription, addBrowserStream, removeBrowserStream, BrowserStream } from "./table-sync/gameSubscriptionRegistry.js";
@@ -130,22 +130,19 @@ export function createApp(
     return expectedVersionStr === undefined ? undefined : parseInt(expectedVersionStr);
   }
 
-  async function sendCardBeforeMutate(game: GameState, card: GameCard, sessionId?: string, faceDown = false): Promise<void> {
-    setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
+  function announceCardPlayed(game: GameState, card: GameCard, sessionId?: string, faceDown = false): Announcement {
     trace.getActiveSpan()?.setAttributes({ "card.instance_id": card.cardInstanceId ?? "missing", "card.face_down": faceDown });
-    await sendCardPlayedToSpineBestEffort(spineEventsPort, game, card, sessionId, faceDown);
+    return () => sendCardPlayedToSpineBestEffort(spineEventsPort, game, card, sessionId, faceDown);
   }
 
-  async function sendCardReturnedBeforeMutate(game: GameState, card: GameCard, sessionId?: string): Promise<void> {
-    setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
+  function announceCardReturned(game: GameState, card: GameCard, sessionId?: string): Announcement {
     trace.getActiveSpan()?.setAttributes({ "card.instance_id": card.cardInstanceId ?? "missing" });
-    await sendCardReturnedToSpineBestEffort(spineEventsPort, game, card, sessionId);
+    return () => sendCardReturnedToSpineBestEffort(spineEventsPort, game, card, sessionId);
   }
 
-  async function sendCardDiscardedBeforeMutate(game: GameState, card: GameCard, sessionId?: string): Promise<void> {
-    setCommonSpanAttributes({ tableName: game.tableName, playerName: game.playerName, seatId: game.seatId });
+  function announceCardDiscarded(game: GameState, card: GameCard, sessionId?: string): Announcement {
     trace.getActiveSpan()?.setAttributes({ "card.instance_id": card.cardInstanceId ?? "missing" });
-    await sendCardDiscardedToSpineBestEffort(spineEventsPort, game, card, sessionId);
+    return () => sendCardDiscardedToSpineBestEffort(spineEventsPort, game, card, sessionId);
   }
 
   function renderCommandOutcome(
@@ -1299,10 +1296,10 @@ export function createApp(
         (game) => {
           game.moveByGameCardIndex(gameCardIndex, "LookAt", browserTabId);
         },
-        async (game) => {
+        (game) => {
           const cardToLookAt = game.findCardByIndex(gameCardIndex);
           if (!game.tableName || !cardToLookAt || cardToLookAt.location.type !== "Table") return;
-          await sendCardReturnedBeforeMutate(game, cardToLookAt, sessionId);
+          return announceCardReturned(game, cardToLookAt, sessionId);
         }
       );
 
@@ -1336,10 +1333,10 @@ export function createApp(
         (game) => {
           game.moveByGameCardIndex(gameCardIndex, "Hand", browserTabId);
         },
-        async (game) => {
+        (game) => {
           const cardToMove = game.findCardByIndex(gameCardIndex);
           if (!game.tableName || !cardToMove || cardToMove.location.type !== "Table") return;
-          await sendCardReturnedBeforeMutate(game, cardToMove, sessionId);
+          return announceCardReturned(game, cardToMove, sessionId);
         }
       );
 
@@ -1373,10 +1370,10 @@ export function createApp(
         (game) => {
           game.moveByGameCardIndex(gameCardIndex, "LibraryTop", browserTabId);
         },
-        async (game) => {
+        (game) => {
           const cardToMove = game.findCardByIndex(gameCardIndex);
           if (!game.tableName || !cardToMove || cardToMove.location.type !== "Table") return;
-          await sendCardReturnedBeforeMutate(game, cardToMove, sessionId);
+          return announceCardReturned(game, cardToMove, sessionId);
         }
       );
 
@@ -1410,10 +1407,10 @@ export function createApp(
         (game) => {
           game.moveByGameCardIndex(gameCardIndex, "LibraryBottom", browserTabId);
         },
-        async (game) => {
+        (game) => {
           const cardToMove = game.findCardByIndex(gameCardIndex);
           if (!game.tableName || !cardToMove || cardToMove.location.type !== "Table") return;
-          await sendCardReturnedBeforeMutate(game, cardToMove, sessionId);
+          return announceCardReturned(game, cardToMove, sessionId);
         }
       );
 
@@ -1488,12 +1485,12 @@ export function createApp(
           });
           return whatHappened;
         },
-        async (game) => {
+        (game) => {
           const cardToPlay = game.findCardByIndex(gameCardIndex);
           if (!game.tableName || !cardToPlay || (cardToPlay.location.type !== "Hand" && cardToPlay.location.type !== "LookAt")) {
             return;
           }
-          await sendCardBeforeMutate(game, cardToPlay, sessionId, faceDown);
+          return announceCardPlayed(game, cardToPlay, sessionId, faceDown);
         }
       );
 
@@ -1524,12 +1521,12 @@ export function createApp(
         gameId,
         expectedVersionFromRequest(req),
         (game) => game.discardCard(gameCardIndex, browserTabId),
-        async (game) => {
+        (game) => {
           const cardToDiscard = game.findCardByIndex(gameCardIndex);
           if (!game.tableName || !cardToDiscard || cardToDiscard.location.type !== "Hand") {
             return;
           }
-          await sendCardDiscardedBeforeMutate(game, cardToDiscard, sessionId);
+          return announceCardDiscarded(game, cardToDiscard, sessionId);
         }
       );
 
@@ -1560,10 +1557,10 @@ export function createApp(
         gameId,
         expectedVersionFromRequest(req),
         (game) => game.playTopCardOfLibrary(browserTabId),
-        async (game) => {
+        (game) => {
           const cardToPlay = game.listLibrary()[0];
           if (!game.tableName || !cardToPlay) return;
-          await sendCardBeforeMutate(game, cardToPlay, sessionId, true);
+          return announceCardPlayed(game, cardToPlay, sessionId, true);
         }
       );
 
@@ -1593,11 +1590,11 @@ export function createApp(
         gameId,
         expectedVersionFromRequest(req),
         (game) => game.playBottomCardOfLibrary(browserTabId),
-        async (game) => {
+        (game) => {
           const libraryCards = game.listLibrary();
           const cardToPlay = libraryCards[libraryCards.length - 1];
           if (!game.tableName || !cardToPlay) return;
-          await sendCardBeforeMutate(game, cardToPlay, sessionId, true);
+          return announceCardPlayed(game, cardToPlay, sessionId, true);
         }
       );
 
@@ -1627,12 +1624,12 @@ export function createApp(
         gameId,
         expectedVersionFromRequest(req),
         (game) => game.mill(browserTabId),
-        async (game) => {
+        (game) => {
           const topCard = game.listLibrary()[0];
           if (!game.tableName || !topCard) {
             return;
           }
-          await sendCardDiscardedBeforeMutate(game, topCard, sessionId);
+          return announceCardDiscarded(game, topCard, sessionId);
         }
       );
 
