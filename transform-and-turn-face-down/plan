@@ -1,0 +1,58 @@
+# A player transforms a card, or turns it face down, on the shared tabletop (/tt/<name>)
+
+Ships: Tabletop; contracts/ (fleet); a candidate on the Shuffler's /design page. Paths are under apps/tabletop/ unless they start at the root.
+
+Done already, on the branch: the sync harness's `TableState` (test/sync/tableState.ts) carries `face: "front" | "back"` and `faceDown: boolean` apart, for both adapters. `projectTable` in test/sync/sharedTabletop/simulatedSharedTabletop.ts too.
+
+## Actions (src/shared/sharedTabletop/table.ts, protocol.ts; PROTOCOL_VERSION 4)
+- `{ kind: "transform card", card, arrival, face: "front" | "back" }`: the printed side that should be up.
+- `{ kind: "turn card over", card, arrival, faceDown: boolean }`: turned face down or face up.
+- Both say the state wanted, never "toggle". One that changes nothing is answered `refused` with its reason, no `seq`, no event, no warning (as a tap is today, `whyNothingChanges`).
+- Neither changes the order of the cards, the tap, the zone, or who holds the card.
+- The two axes never touch each other. Turning a card face down keeps which side is up; turning it face up shows that side again.
+- The server refuses a Transform of a card with no printed back (`backImageUrl === null`), as it refuses to return a card the Shuffler can't identify. Nothing else is refused: any seated player, any card, any zone.
+- Transform on a face-down card: as on /t/, it changes the side underneath, and nobody sees a change until the card is turned face up. The menu offers it, as on /t/.
+- Leaving the table: the card is gone, and comes back as the Shuffler says. A return the Spine refuses puts the card back as it was, both axes.
+
+## The Spine (contracts/payloads/), three new events, all `significance: domain` (domain/MODEL.html: "a card turned over" is a domain event)
+Payload as card.tapped's: `{ card, owner, gameCardIndex?, zone }`, plus:
+- `card.transformed.v1`: `face` required, the side now up (the one underneath, if the card is face down).
+- `card.turned-face-up.v1`: `face` required, the side it reveals.
+- `card.turned-face-down.v1`: `"face": false`. It reveals nothing.
+Two names for turning, and no boolean, as card.tapped and card.untapped are two.
+On secrecy: every one of them carries the card's identity, like every event about a card, and card.played-face-down carries the name, both pictures and the chosen side. The table depicts concealment, it doesn't enforce it. So a transform under concealment tells the log which side is up. Open question for the two-faced-cards owner: should card.transformed also say the card was face down, so a reader knows nobody saw it?
+The names are guesses for Jess. The Spine deploys before the Tabletop. Both subscribers pass over the names (parametrized tests gain them); contractValidation.ts gains them; the Ruby contract test too.
+
+## The menu (new: src/client/sharedTabletop/cardMenu.ts, pure: which items a card offers; CardMenu.tsx, the DOM; opened from useDrag.ts)
+- Items, in /t/'s order and words: "Transform" (only with a printed back), "Turn face down" / "Turn face up", "Tap" / "Untap". Tap works in a graveyard or exile, where a click can't.
+- Right-click (the browser's `contextmenu` event, so ctrl-click on a Mac too) on a card, for a seated player. A visitor, and bare table, get the browser's own menu.
+- It means what the item said when the player pressed it. Labels follow the card while it's open.
+- It closes when: an item is chosen; the pointer goes down elsewhere (that press does nothing else, as on /t/); Escape; Tab; the card leaves or moves (the same rule that ends a hold, `heldCard`; a tap or a transform by someone else doesn't close it); the view pans or zooms; the player can no longer act.
+- It never starts a drag: it's drawn outside the element that hears drags, and only the main button picks a card up. A press that turns into a menu (ctrl-click, a long press) is abandoned: no tap at the release. A right-click during your own drag does nothing. A card in someone else's hand can be right-clicked where it's drawn, and stays in that hand.
+- Keyboard: opening puts focus on the menu; arrows (wrapping), Home and End move; Enter or Space chooses; focus goes back where it was. Nothing opens it from the keyboard: cards aren't focusable on this page. role=menu / menuitem.
+- Touch: a finger held still on a card for half a second opens it (/t/'s does, through Radix).
+- It stays inside the window: flips left or up near an edge.
+- The choice goes through the client, `choose(cardAsSeen, action)`, beside `click`.
+
+## The look (an inline <style>, as TableStatus.tsx does; no stylesheet, no new token)
+The dark panel the page's status notice and cursor name tags already are: `--deep-space` fill, `--narrow-border` solid `--dark-pink`, square. Items: `--light-pink` Orbitron 14px, left-aligned, no wrapping, padding 8px 12px, `--radius-soft` (pressed). The item under the pointer or with focus: `--light-pink` fill, `--deep-space` text. Keyboard focus also gets the fleet's ring, 3px `--light-pink`, offset 3px, so the panel's padding and the gap between items leave room for it. One size on screen at every zoom. No shadow, no animation.
+Staged on /design, next to the cursors and status notices, on `.stage-wood`, badge "choose one":
+- A, built: the dark panel.
+- B: a light panel, `--light-pink` fill, `--deep-space` text, `--deep-space` border: reads as a slip of paper on the table, and stands apart from the status notice.
+Mocks in design-candidates.css; the section carries its whole background. `#card-menu` joins the gallery spec's list of sections.
+
+## Drawing the card
+CardPicture.tsx draws every combination already. No animation on a transform or a turn: /t/ has none. (The tap keeps its swing, from the menu too.)
+
+## Telemetry
+Existing "shared tabletop action" span: `card.face` (transform), `card.face_down` (turn), `card.zone`, `card.tapped` as now. In the browser, "choose from card menu", a sibling of "click card" and "drop cards", so the action joins the player's trace; `menu.choice`, `menu.outcome`, `card.zone`, `card.instance_ids`.
+
+## Tests, first
+- Unit: apply on both axes (order, tap, hold kept; axes independent); no change; parse; envelopes and contracts; server (one-faced transform refused; two players at once; failed return keeps both axes; a fresh arrival is as the Shuffler says); what the menu offers; span attributes.
+- Harness: model tracks face and faceDown; some cards have a printed back, one arrives face down with its back up. Commands transform and turn over; a game that transforms a card under concealment and turns it up; transform or turn in another's hand; transform or turn before a refused return. Both join the metamorphic games and real sockets. A property: two players transform (or turn) one card at once, any fault: it ends the other way, and the Spine hears one.
+- Evil shared tabletops: takes Transform for a toggle; takes a turn for a toggle; forgets the side under a face-down card; turns a face-down card up when it's transformed; keeps a transform, or a turn, from the others; flickers at each; empties a hand at each; tells the Spine the wrong side; tells the Spine a turn down was a turn up; puts a refused card back front up; puts a refused card back face up.
+- test/sync/sharedTabletop/hands.ts names the actions that don't end a hold. It will name the ones that do: a move, a return, a card taken back.
+- Playwright, two browsers: each item changes both pages, and the Spine hears it; right-click doesn't drag or tap; an outside press closes and does nothing else; Escape; the card leaving; keyboard; a graveyard card untapped; a one-faced card has no Transform; a visitor has no menu; a card in another's hand; a long press; stays inside the window.
+
+## Docs
+PLAN.md, DESIGN.md, REPORT.md, BRIEFING.html (the "doesn't do yet" line), notes/fleet-domain-map.html (Transform is a domain event there too).
