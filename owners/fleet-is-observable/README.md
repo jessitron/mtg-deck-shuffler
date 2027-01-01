@@ -228,18 +228,24 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
     new Rack service too). `SPINE_BASE_PATH` wraps every route in `r.on(prefix)`; if prod
     `http.route` looks doubled or missing, start there. Prod `HONEYCOMB_ENV_SLUG` in the
     configmap drives the admin page's trace links.
-23. **The shared tabletop** (`/tt/<name>`, `src/{server,client}/sharedTabletop/`). A drop or a
-    click is one trace: "drop cards" or "click card" → "shared tabletop action" → "tell the Spine" → the Spine → its subscribers.
+23. **The shared tabletop** (`/tt/<name>`, `src/{server,client}/sharedTabletop/`). A drop, a
+    click or a menu choice is one trace: "drop cards", "click card" or "choose from card menu" → "shared tabletop action" → "tell the Spine" → the Spine → its subscribers.
     `test/sharedTabletopTelemetry.test.ts` checks the server's spans; no test checks that an act's
     `traceparent` is the browser span's, so look at a live trace after touching `inSpan()` or `tableClient.ts`'s `act`. What it needs before it replaces tldraw is
     in `apps/tabletop/test/sync/PLAN.md`, "Before the shared tabletop goes live". Keep:
     - One "shared tabletop action" span per act, parented by the act's own `traceparent` (one WebSocket carries
       many traces), and no span for cursors or pings. `action.outcome` is `accepted`, `refused` or `no change`
-      (a tap or a raise the table shows already); the last two carry `action.refused_because` and are not
+      (the table shows it already); the last two carry `action.refused_because` and are not
       errors, save an event the contract refuses (`contract.error`). Only `refused` logs a warning; only `accepted` tells the Spine. "shared tabletop action" stays
       in `is-anyone-playing.mjs`.
-    - A click or drop makes its browser span even when nothing is sent: `click.outcome` / `drop.outcome` says why,
-      and is then the only record. `card.zone` on "click card" is the zone at the press; on the server's span, at the decision.
+    - A click, drop or menu choice makes its browser span even when nothing is sent: `click.outcome` / `drop.outcome` /
+      `menu.outcome` says why, and is then the only record. A menu closed without a choice makes no span. Group by
+      `menu.item` (`transform`, `turn over`, `tap`); `menu.choice` is the label, which says which way for a turn or a tap.
+      `card.zone` in the browser is the zone at the press; on the server's span, at the decision.
+    - `aboutTheChange` stamps the card's attributes before any refusal, so a refused act says what it asked. The attribute
+      an act changes holds the value asked for, and the others the card's own: `card.face` on a transform and
+      `card.face_down` on a turn are the request. `card.face` is the side underneath when the card is face down.
+      `card.has_printed_back` is on transforms only.
     - A new event name needs its contract in the Spine's image first: deploy the Spine before the Tabletop, or
       the Spine answers 422 and the event is lost.
     - The outbox holds the act's context, so each "tell the Spine" try, however late, joins the player's
