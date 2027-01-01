@@ -216,6 +216,7 @@ const emptiesAHandAt = (kind: string): Evil => () => {
   return {
     outgoing(message, wire) {
       if (message.type === "cursor") cursors.set(`${wire.nth} ${message.session}`, message);
+      if (message.type === "gone") cursors.delete(`${wire.nth} ${message.session}`);
       if (message.type === "happened" && message.action.kind === kind) {
         for (const [key, cursor] of cursors) if (key.startsWith(`${wire.nth} `) && cursor.holding?.card === message.action.card) wire.toClient({ ...cursor, holding: undefined });
       }
@@ -229,7 +230,10 @@ const putsARefusedCardBack = (like: object): Evil => () => ({
   outgoing: (message) => (message.type === "happened" && message.action.kind === "return failed" ? { ...message, action: { ...message.action, card: { ...message.action.card, ...like } } } : message),
 });
 
-/** After this action, tells the tabs the card is something other than what it is. */
+/**
+ * After this action, tells the tabs the card is something other than what it is. A card that comes back lies on top, so
+ * it says so only of a card that's there already: the one thing wrong is the card.
+ */
 const misremembersACardAfter = (kind: string, wrong: (card: Card) => Card): Evil => () => {
   const tables = new Map<number, Table>();
   return {
@@ -240,7 +244,8 @@ const misremembersACardAfter = (kind: string, wrong: (card: Card) => Card): Evil
       const after = apply(before, message.action);
       tables.set(wire.nth, after);
       const card = message.action.kind === kind && after.cards.get(message.action.card);
-      return card && !isDeepStrictEqual(wrong(card), card) ? { ...message, action: { kind: "return failed", card: wrong(card) } } : message;
+      const onTop = card && [...after.cards.keys()].at(-1) === card.instanceId;
+      return onTop && !isDeepStrictEqual(wrong(card), card) ? { ...message, action: { kind: "return failed", card: wrong(card) } } : message;
     },
   };
 };
