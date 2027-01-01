@@ -25,7 +25,7 @@ export function TableStatus({ connection, watching, tableName }: { connection: C
 
 function Notice({ children, middle = false }: { children: ReactNode; middle?: boolean }) {
   const style: CSSProperties = {
-    position: "absolute",
+    position: "fixed",
     left: "50%",
     top: middle ? "50%" : 12,
     transform: middle ? "translate(-50%, -50%)" : "translateX(-50%)",

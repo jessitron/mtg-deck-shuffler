@@ -297,6 +297,240 @@ test("a click in a graveyard brings a card to the front for everyone, and doesn'
   expect(await heardBySpine(ann), "the second click changed nothing").toEqual(["Bo card.brought-to-front"]);
 });
 
+/** Opens a card's menu where the player sees the card. */
+async function openMenu(page: Page, id: string) {
+  const { x, y } = await center(card(page, id));
+  await page.mouse.click(x, y, { button: "right" });
+  await expect(menu(page)).toBeVisible();
+}
+const menu = (page: Page) => page.getByRole("menu");
+const item = (page: Page, name: string) => page.getByRole("menuitem", { name, exact: true });
+const choose = async (page: Page, id: string, name: string) => {
+  await openMenu(page, id);
+  await item(page, name).click();
+  await expect(menu(page)).toHaveCount(0);
+};
+const shows = (page: Page, id: string, src: string) => expect(card(page, id).locator("img")).toHaveAttribute("src", src);
+const isFaceDown = (page: Page, id: string, faceDown = true) => expect(card(page, id).getByTestId("card-back")).toHaveCount(faceDown ? 1 : 0);
+/** A spot on the table with nothing on it. */
+const BARE = { x: 20, y: 700 };
+
+test("from a card's menu, a player transforms it and turns it over; everyone sees, and the Spine hears who did it", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN, { backImageUrl: BACK });
+  const start = await center(card(ann, id));
+  await expect(card(bo, id)).toBeVisible();
+  await choose(bo, id, "Transform");
+  for (const page of [ann, bo]) await shows(page, id, BACK);
+
+  await openMenu(ann, id);
+  await expect(menu(ann).getByRole("menuitem")).toHaveText(["Transform", "Turn face down", "Tap"]);
+  await item(ann, "Turn face down").click();
+  for (const page of [ann, bo]) {
+    await isFaceDown(page, id);
+    await expect(card(page, id).locator("img")).toHaveCount(0);
+  }
+  // Underneath, where nobody sees.
+  await choose(ann, id, "Transform");
+  await isFaceDown(ann, id);
+  await choose(ann, id, "Turn face up");
+  for (const page of [ann, bo]) await shows(page, id, FRONT);
+  await choose(ann, id, "Tap");
+  for (const page of [ann, bo]) await expectTapped(page, id, true);
+  await choose(ann, id, "Untap");
+  for (const page of [ann, bo]) {
+    await expectTapped(page, id, false);
+    await near(page, id, start);
+  }
+  await expect.poll(() => heardBySpine(ann)).toEqual(["Bo card.transformed", "Ann card.turned-face-down", "Ann card.transformed", "Ann card.turned-face-up", "Ann card.tapped", "Ann card.untapped"]);
+});
+
+test("a card's menu says what that card can do: no Transform without a printed back, and a tapped card in a graveyard untaps", async ({ browser }) => {
+  const ann = await sitDown(browser, ANN);
+  const id = await play(ann, ANN);
+  const at = await center(card(ann, id));
+  await ann.mouse.click(at.x, at.y);
+  await expectTapped(ann, id, true);
+  await dragPointTo(ann, at, await center(zone(ann, "graveyard", ANN)));
+  await openMenu(ann, id);
+  await expect(menu(ann).getByRole("menuitem")).toHaveText(["Turn face down", "Untap"]);
+  await item(ann, "Untap").click();
+  await expectTapped(ann, id, false);
+});
+
+test("a card's menu closes without doing anything: a press elsewhere, Escape, a pan, or its card moving or leaving", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const other = await play(ann, ANN);
+  const start = await center(card(ann, other));
+  await dragPointTo(ann, start, { x: start.x + 200, y: start.y });
+  const id = await play(ann, ANN);
+  await expect(card(ann, id)).toBeVisible();
+
+  await openMenu(ann, id);
+  await ann.mouse.click(start.x + 200, start.y);
+  await expect(menu(ann)).toHaveCount(0);
+  expect(await isTapped(ann, other), "the press only closes the menu").toBe(false);
+  await openMenu(ann, id);
+  await ann.keyboard.press("Escape");
+  await expect(menu(ann)).toHaveCount(0);
+  await openMenu(ann, id);
+  await ann.mouse.move(BARE.x, BARE.y);
+  await ann.mouse.wheel(0, 30);
+  await expect(menu(ann)).toHaveCount(0);
+  await ann.mouse.wheel(0, -30);
+
+  await openMenu(ann, id);
+  const at = await center(card(bo, id));
+  await bo.mouse.click(at.x, at.y);
+  await expect(item(ann, "Untap"), "it keeps up with the card").toBeVisible();
+  await dragPointTo(bo, at, { x: at.x - 60, y: at.y });
+  await expect(menu(ann)).toHaveCount(0);
+
+  await openMenu(ann, id);
+  const returned = { ...cardPlayed(table), name: "card.returned", payload: { card: { cardDefinitionId: randomUUID(), instanceId: id }, gameCardIndex: 3, seat: ANN } };
+  await ann.request.post(`/test/tables/${table}/cards/remove`, { data: returned });
+  await expect(menu(ann)).toHaveCount(0);
+});
+
+test("a card's menu from the keyboard: arrows, Enter, and the focus goes back", async ({ browser }) => {
+  const ann = await sitDown(browser, ANN);
+  const id = await play(ann, ANN, { backImageUrl: BACK });
+  await expect(card(ann, id)).toBeVisible();
+  await ann.evaluate(() => {
+    const button = Object.assign(document.createElement("button"), { id: "before" });
+    document.body.append(button);
+    button.focus();
+  });
+  // A real press would take the focus off the button before the menu opens.
+  await card(ann, id).dispatchEvent("contextmenu", { clientX: 640, clientY: 360, button: 2 });
+  await expect(item(ann, "Transform")).toBeFocused();
+  await ann.keyboard.press("ArrowDown");
+  await expect(item(ann, "Turn face down")).toBeFocused();
+  await expect(item(ann, "Turn face down")).toHaveCSS("outline-width", "3px");
+  await ann.keyboard.press("ArrowUp");
+  await ann.keyboard.press("ArrowUp");
+  await expect(item(ann, "Tap")).toBeFocused();
+  await ann.keyboard.press("ArrowDown");
+  await ann.keyboard.press("Enter");
+  await shows(ann, id, BACK);
+  await expect(menu(ann)).toHaveCount(0);
+  await expect(ann.locator("#before")).toBeFocused();
+});
+
+test("another player's transform while a menu item is pressed isn't undone", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN, { backImageUrl: BACK });
+  await expect(card(bo, id)).toBeVisible();
+  await openMenu(ann, id);
+  const transform = await center(item(ann, "Transform"));
+  await ann.mouse.move(transform.x, transform.y);
+  await ann.mouse.down();
+  await choose(bo, id, "Transform");
+  await shows(ann, id, BACK);
+  await ann.mouse.up();
+  await expect(menu(ann)).toHaveCount(0);
+  await ann.waitForTimeout(300);
+  for (const page of [ann, bo]) await shows(page, id, BACK);
+  expect(await heardBySpine(ann)).toEqual(["Bo card.transformed"]);
+});
+
+test("a right-click never drags, taps, or interrupts a drag", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN, { backImageUrl: BACK });
+  const start = await center(card(ann, id));
+  await ann.mouse.move(start.x, start.y);
+  await ann.mouse.down({ button: "right" });
+  await ann.mouse.move(start.x + 80, start.y, { steps: 3 });
+  await ann.mouse.up({ button: "right" });
+  await near(ann, id, start);
+  expect(await isTapped(ann, id)).toBe(false);
+  await ann.keyboard.press("Escape");
+
+  // The main button with ctrl, on a Mac: a press, and then the browser asks for a menu.
+  await ann.mouse.move(start.x, start.y);
+  await ann.mouse.down();
+  await card(ann, id).dispatchEvent("contextmenu", { clientX: start.x, clientY: start.y, button: 0, ctrlKey: true });
+  await expect(menu(ann)).toBeVisible();
+  await ann.mouse.up();
+  await expect(menu(ann)).toBeVisible();
+  expect(await isTapped(ann, id)).toBe(false);
+  await ann.keyboard.press("Escape");
+
+  const held = { x: start.x + 200, y: start.y };
+  await ann.mouse.move(start.x, start.y);
+  await ann.mouse.down();
+  await ann.mouse.move(held.x, held.y, { steps: 3 });
+  await ann.mouse.click(held.x, held.y, { button: "right" });
+  await expect(menu(ann)).toHaveCount(0);
+  await near(bo, id, held);
+
+  // In Ann's hand, Bo can still transform it.
+  await choose(bo, id, "Transform");
+  for (const page of [ann, bo]) {
+    await shows(page, id, BACK);
+    await near(page, id, held);
+  }
+  await ann.mouse.up();
+  for (const page of [ann, bo]) await near(page, id, held);
+});
+
+test("a finger held still on a card opens its menu, and lifting it chooses nothing", async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true });
+  const ann = await context.newPage();
+  await ann.goto(`/tt/${table}?seat=${ANN}`);
+  await expect(ann.locator('[data-zone="stack"]')).toBeVisible();
+  const id = await play(ann, ANN, { backImageUrl: BACK });
+  const at = await center(card(ann, id));
+  const finger = await context.newCDPSession(ann);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", ...touchPoints: Array<{ x: number; y: number }>) => finger.send("Input.dispatchTouchEvent", { type, touchPoints });
+
+  await touch("touchStart", at);
+  await expect(menu(ann)).toBeVisible();
+  await touch("touchEnd");
+  await ann.waitForTimeout(300);
+  await expect(menu(ann)).toBeVisible();
+  await shows(ann, id, FRONT);
+  await item(ann, "Transform").tap();
+  await shows(ann, id, BACK);
+
+  await touch("touchStart", at);
+  await touch("touchMove", { x: at.x + 60, y: at.y });
+  await ann.waitForTimeout(700);
+  await expect(menu(ann), "a drag isn't a long press").toHaveCount(0);
+  await touch("touchEnd");
+  await near(ann, id, { x: at.x + 60, y: at.y });
+
+  await touch("touchStart", { x: at.x + 60, y: at.y });
+  await touch("touchStart", { x: at.x + 60, y: at.y }, { x: at.x + 300, y: at.y });
+  await ann.waitForTimeout(700);
+  await expect(menu(ann), "nor are two fingers").toHaveCount(0);
+  await touch("touchEnd");
+  expect(await heardBySpine(ann)).toEqual(expect.arrayContaining(["Ann card.transformed", "Ann card.moved"]));
+});
+
+test("a card's menu stays on the page", async ({ browser }) => {
+  const ann = await sitDown(browser, ANN);
+  const id = await play(ann, ANN, { backImageUrl: BACK });
+  const page = ann.viewportSize()!;
+  const corner = { x: page.width - 15, y: page.height - 15 };
+  await dragPointTo(ann, await center(card(ann, id)), corner);
+  await near(ann, id, corner);
+  await ann.mouse.click(corner.x, corner.y, { button: "right" });
+  const box = (await menu(ann).boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(corner.x + 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(corner.y + 1);
+});
+
+test("a visitor has no menu", async ({ browser }) => {
+  const [ann, visitor] = [await sitDown(browser, ANN), await sitDown(browser)];
+  const id = await play(ann, ANN);
+  await expect(card(visitor, id)).toBeVisible();
+  const at = await center(card(visitor, id));
+  await visitor.mouse.click(at.x, at.y, { button: "right" });
+  await visitor.waitForTimeout(300);
+  await expect(menu(visitor)).toHaveCount(0);
+});
+
 test("a visitor's click does nothing", async ({ browser }) => {
   const [ann, visitor] = [await sitDown(browser, ANN), await sitDown(browser)];
   const id = await play(ann, ANN);

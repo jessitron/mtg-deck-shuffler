@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CardPicture } from "../src/client/sharedTabletop/CardPicture";
 import { inOthersHands, litZone, moveHold, takeHold, whereItIs } from "../src/client/sharedTabletop/hold";
-import { menuItems, menuSpot } from "../src/client/sharedTabletop/cardMenu";
+import { menuItems, menuSpot } from "../src/client/sharedTabletop/menuItems";
 import { rememberSeat } from "../src/client/sharedTabletop/rememberSeat";
 import { toScreen, toTable, wholeTable, zoomedAt } from "../src/client/sharedTabletop/view";
 import { startSharedTabletopClient } from "../src/client/sharedTabletop/tableClient";

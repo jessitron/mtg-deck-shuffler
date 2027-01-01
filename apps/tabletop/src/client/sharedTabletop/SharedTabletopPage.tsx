@@ -3,12 +3,14 @@ import type { Card, Point, Seat } from "../../shared/sharedTabletop/table";
 import { CARD_H, CARD_W } from "../../shared/cardSize";
 import { tableNameFromSlug } from "../../shared/slugify";
 import { playTapSwing, TAP_ANGLE } from "../tapSwing";
+import { CardMenu } from "./CardMenu";
 import { CardPicture } from "./CardPicture";
 import { Cursors } from "./Cursors";
 import { inOthersHands, litZone } from "./hold";
 import { rememberSeat } from "./rememberSeat";
 import { TableStatus, type Connection } from "./TableStatus";
 import type { SharedTabletopClient } from "./tableClient";
+import { useCardMenu } from "./useCardMenu";
 import { useSharedTabletopClient } from "./useSharedTabletopClient";
 import { CARD_ATTRIBUTE, useDrag } from "./useDrag";
 import { useView } from "./useView";
@@ -37,7 +39,9 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
   const view = useView(surface);
   const wood = useWood(view);
   const theirs: ReadonlyMap<string, Point> = table ? inOthersHands(table, client!.cursors()) : new Map();
-  const { dragged, handlers } = useDrag(client, table, theirs, view, seated && connection !== "out of date");
+  const mayAct = seated && connection !== "out of date";
+  const menu = useCardMenu(client, table, view, mayAct);
+  const { dragged, handlers } = useDrag(client, table, theirs, view, mayAct, menu);
   const lit = table && dragged ? litZone(table, dragged.card, dragged.pointer) : null;
 
   const cards = table ? [...table.cards.values()] : [];
@@ -47,27 +51,31 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
   const inPlace = cards.map((card, depth) => ({ card, depth: depth + 1 })).sort((a, b) => (a.card.instanceId < b.card.instanceId ? -1 : 1));
 
   return (
-    <div
-      ref={surface}
-      data-testid="table"
-      {...handlers}
-      style={{ position: "fixed", inset: 0, overflow: "hidden", ...wood, touchAction: "none", userSelect: "none", cursor: dragged ? "grabbing" : undefined }}
-    >
-      <div style={{ position: "absolute", left: 0, top: 0, isolation: "isolate", transformOrigin: "0 0", transform: `scale(${view.scale}) translate(${-view.x}px, ${-view.y}px)` }}>
-        {table?.zones.map((zone) => (
-          <ZonePicture key={`${zone.kind} ${zone.seatId}`} zone={zone} seat={zone.seatId === null ? undefined : seats.get(zone.seatId)} lit={zone === lit} />
-        ))}
-        {table?.seats.map((seat) => <Title key={seat.seatId} seat={seat} />)}
-        {inPlace.map(({ card, depth }) => {
-          const mine = dragged?.card.instanceId === card.instanceId;
-          const held = mine ? dragged.to : theirs.get(card.instanceId);
-          return <CardOnTheTable key={card.instanceId} card={card} at={held ?? card.at} depth={mine ? inMyHand : held ? inTheirHand : depth} owner={seats.get(card.owner)} mayDrag={seated} />;
-        })}
-        {lit?.kind === "library" && <LibraryPortal zone={lit} zIndex={inMyHand + 1} />}
+    <>
+      <div
+        ref={surface}
+        data-testid="table"
+        {...handlers}
+        style={{ position: "fixed", inset: 0, overflow: "hidden", ...wood, touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", cursor: dragged ? "grabbing" : undefined }}
+      >
+        <div style={{ position: "absolute", left: 0, top: 0, isolation: "isolate", transformOrigin: "0 0", transform: `scale(${view.scale}) translate(${-view.x}px, ${-view.y}px)` }}>
+          {table?.zones.map((zone) => (
+            <ZonePicture key={`${zone.kind} ${zone.seatId}`} zone={zone} seat={zone.seatId === null ? undefined : seats.get(zone.seatId)} lit={zone === lit} />
+          ))}
+          {table?.seats.map((seat) => <Title key={seat.seatId} seat={seat} />)}
+          {inPlace.map(({ card, depth }) => {
+            const mine = dragged?.card.instanceId === card.instanceId;
+            const held = mine ? dragged.to : theirs.get(card.instanceId);
+            return <CardOnTheTable key={card.instanceId} card={card} at={held ?? card.at} depth={mine ? inMyHand : held ? inTheirHand : depth} owner={seats.get(card.owner)} mayDrag={seated} />;
+          })}
+          {lit?.kind === "library" && <LibraryPortal zone={lit} zIndex={inMyHand + 1} />}
+        </div>
+        <Cursors cursors={client?.cursors() ?? []} view={view} />
       </div>
-      <Cursors cursors={client?.cursors() ?? []} view={view} />
+      {/* Outside what hears drags, and over the other players' hands: they would hide its words. */}
+      {menu.shown && <CardMenu key={menu.shown.card.instanceId} {...menu.shown} choose={menu.choose} close={menu.close} />}
       <TableStatus connection={connection} watching={!seated} tableName={tableName} />
-    </div>
+    </>
   );
 }
 

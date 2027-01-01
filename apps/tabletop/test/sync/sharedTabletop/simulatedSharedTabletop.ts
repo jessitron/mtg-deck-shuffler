@@ -4,7 +4,7 @@ import type { SpineGateway } from "../../../src/server/sharedTabletop/spineOutbo
 import { startSharedTabletop, type SharedTabletop } from "../../../src/server/sharedTabletop/tableServer";
 import type { Reports } from "../../../src/server/sharedTabletop/reports";
 import { startSharedTabletopClient, type SharedTabletopClient } from "../../../src/client/sharedTabletop/tableClient";
-import { menuItems, type MenuItem } from "../../../src/client/sharedTabletop/cardMenu";
+import { menuItems, type MenuItem } from "../../../src/client/sharedTabletop/menuItems";
 import { inOthersHands } from "../../../src/client/sharedTabletop/hold";
 import { type ArrivingCard, type Card, type CardOnce, type Point, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
 import { heldCard, type Holding, type Missed } from "../../../src/shared/sharedTabletop/protocol";
