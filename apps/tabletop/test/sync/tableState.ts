@@ -28,7 +28,9 @@ export interface CardOnTable {
   /** The zone under the card's centre, or null on bare table. */
   zone: string | null;
   tapped: boolean;
-  face: "front" | "back" | "down";
+  /** Which printed side is up. A face-down card keeps it. */
+  face: "front" | "back";
+  faceDown: boolean;
   counters: string[];
   notes: string[];
 }
@@ -161,7 +163,8 @@ export function projectRecords(records: Iterable<TLRecord>): TableState {
         y: at.y,
         zone: table.zoneAt(table.pagePoint(s, { x: p.w / 2, y: p.h / 2 })),
         tapped: p.tapped,
-        face: p.faceDown ? "down" : p.face,
+        face: p.face,
+        faceDown: p.faceDown,
         counters: passengers(s, "mtg-counter"),
         notes: passengers(s, "note"),
       };

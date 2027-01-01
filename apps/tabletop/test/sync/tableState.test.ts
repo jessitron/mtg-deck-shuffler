@@ -22,13 +22,19 @@ describe("a table projected to its domain view", () => {
   it("shows a card by its instance, with where it sits, which zone holds it, tapped, and which face is up", () => {
     const state = projectRecords([graveyard, stack, bolt(10, { tapped: true, face: "back" })]);
     expect(state.cards).toEqual({
-      bolt: { owner: "seat-0000001", definition: "def-1", x: 10, y: 200, zone: "graveyard of seat-0", tapped: true, face: "back", counters: [], notes: [] },
+      bolt: { owner: "seat-0000001", definition: "def-1", x: 10, y: 200, zone: "graveyard of seat-0", tapped: true, face: "back", faceDown: false, counters: [], notes: [] },
     });
     expect(state.zones).toEqual({ "graveyard of seat-0": { x: 0, y: 0, w: 300, h: 300 }, stack: { x: 1000, y: 0, w: 300, h: 300 } });
   });
 
-  it("shows a face-down card as face down, whichever face it would show", () => {
-    expect(projectRecords([bolt(0, { faceDown: true })]).cards.bolt.face).toBe("down");
+  it("shows a face-down card as face down, and which printed side it has up underneath", () => {
+    expect(projectRecords([bolt(0, { faceDown: true, face: "back" })]).cards.bolt).toMatchObject({ face: "back", faceDown: true });
+    expect(projectRecords([bolt(0, { faceDown: true })]).cards.bolt).toMatchObject({ face: "front", faceDown: true });
+  });
+
+  it("tells two face-down cards apart by the side under each", () => {
+    const [front, back] = (["front", "back"] as const).map((face) => projectRecords([bolt(0, { faceDown: true, face })]));
+    expect(differingEntities(front, back)).toEqual(["card bolt"]);
   });
 
   it("puts a card on bare table in no zone", () => {

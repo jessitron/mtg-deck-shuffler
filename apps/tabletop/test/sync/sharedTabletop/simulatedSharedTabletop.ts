@@ -43,7 +43,7 @@ export function projectTable(table: Table): TableState {
       [...table.cards.values()].map((c) => {
         return [
           nameOf(c.instanceId),
-          { owner: c.owner, definition: c.cardDefinitionId, x: c.at.x - CARD_W / 2, y: c.at.y - CARD_H / 2, zone: c.zone && zoneName(c.zone), tapped: c.tapped, face: c.faceDown ? "down" : c.face, counters: [], notes: [] },
+          { owner: c.owner, definition: c.cardDefinitionId, x: c.at.x - CARD_W / 2, y: c.at.y - CARD_H / 2, zone: c.zone && zoneName(c.zone), tapped: c.tapped, face: c.face, faceDown: c.faceDown, counters: [], notes: [] },
         ];
       })
     ),
