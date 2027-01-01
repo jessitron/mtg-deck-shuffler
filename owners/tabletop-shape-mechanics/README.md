@@ -7,29 +7,24 @@ kind: capability
 
 ## The Charge
 
-**Every gesture acts on the shape under the pointer.** Click, drag, drop, right-click: the
-card the player touched is the card that taps, moves, or opens a menu, and it lands where the
-pointer let go. tldraw's `SelectTool` state machine has edge cases that break this silently;
-this owner knows them and checks new features against them.
+**Every gesture acts on the shape under the pointer.** Click, drag, drop, right-click: the card the player touched is the card
+that taps, moves, or opens a menu, and it lands where the pointer let go. tldraw's `SelectTool` state machine has edge cases
+that break this silently; this owner knows them and checks new features against them.
 
-Territory: the `ShapeUtil`s and tools under `apps/tabletop/src/client/shapes/`, selection
-state, hit-testing, zone detection and arming, passengers (counters and notes riding cards),
-the library-portal swallow, ghosts, the card context menu's mechanics, and locked shapes that
-host live controls (life counter, title).
+Territory: the `ShapeUtil`s and tools under `apps/tabletop/src/client/shapes/`, selection, hit-testing, zone detection and
+arming, passengers (counters and notes riding cards), the library-portal swallow, ghosts, the card context menu's mechanics,
+locked shapes that host live controls (life counter, title), and the gestures of `/tt/`.
 
-Not this owner: which face or image a card shows (`two-faced-cards`); colours, glows, fonts
-(`fleet-design-language`); where furniture and arrivals are placed (`apps/tabletop/DESIGN.md`
-→ Geometry); what telemetry gets announced (`fleet-is-observable`). A wrong *image* is theirs;
-a wrong *shape moving* is ours.
+Not this owner: which face or image a card shows (`two-faced-cards`); colours, glows, fonts (`fleet-design-language`); where
+furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what telemetry gets announced (`fleet-is-observable`).
 
 ## Standing decisions — do not reopen
 
 1. **Work with tldraw's state machine through public hooks; never patch `node_modules`.**
    When tldraw surprises you, read `Idle.ts`, `PointingShape.ts` and `Translating.ts` in
    `node_modules/tldraw/src/lib/tools/SelectTool/childStates/`.
-2. **Stale selection is fixed in one place**: `clearStaleSelectionOnPointerDown`, registered
-   in `TablePage.tsx`'s `onTldrawMount`. No per-shape `onTranslateEnd` clears, no clears in menu
-   `commit()`s, no `SelectionClearing*` subclasses. See watch point **Stale selection**.
+2. **Stale selection is fixed in one place**: `clearStaleSelectionOnPointerDown`. No per-shape `onTranslateEnd` clears,
+   no clears in menu `commit()`s, no `SelectionClearing*` subclasses. See watch point **Stale selection**.
 3. **A multi-select drag has one destination**, for every selected card. Arming is keyed on the
    pointer (`editor.inputs.currentPagePoint`), never one zone per selected card. Gated zones arm
    only if *every* selected shape qualifies; a partial match arms nothing.
@@ -38,10 +33,8 @@ a wrong *shape moving* is ours.
    `onTranslateEnd`, never on a zone-side hook (locked shapes are never drop targets).
 5. **Passenger attachment *is* tldraw parenting.** No attachment prop on either shape.
    `PASSENGER_TYPES` (`src/shared/passengerTypes.ts`) = `mtg-counter`, `note`.
-6. **The Stack does not evict passengers**; graveyard, exile and library do
-   (`NON_BATTLEFIELD_ZONES`), and so does a commander's snap onto its ghost (counters
-   fall off). Cards arrive on the Stack and keep what rides them. The command zone is
-   not in that set: a card that fails the snap's gate keeps its riders.
+6. **The Stack does not evict passengers**; graveyard, exile and library do (`NON_BATTLEFIELD_ZONES`), and so does a
+   commander's snap onto its ghost. The command zone is not in that set: a card that fails the snap's gate keeps its riders.
 7. **Two passenger-eviction implementations, deliberately not shared.** Client
    `evictPassengers` (`cardZoneEntry.ts`) finds open spots near a zone's edge; server
    `applyCardRemoval` (`src/server/cardRemoval.ts`, no `Editor`) reparents in place as the card leaves the
@@ -52,16 +45,15 @@ a wrong *shape moving* is ours.
    the Spine accepted `card.returned`; on failure it animates back. (tldraw only: see **Two tabletops**.)
 10. **Typing a counter value means "make this say this number now"**. On a damage
     counter, only +/− presses move the linked life counter; a typed value never does.
-11. **The card context menu is curated.** It holds Transform / Turn face down-up / Tap-Untap,
-    Reorder, and Clipboard only. Lock/Unlock is absent on purpose — there is no UI path
-    to unlock furniture. A feature that needs one must ask, not restore it quietly.
+11. **The card context menu is curated**: Transform / Turn face down-up / Tap-Untap, Reorder, and Clipboard only. Lock/Unlock
+    is absent on purpose: no UI path unlocks furniture. A feature that needs one must ask, not restore it quietly.
 
 ## Where it lives (`apps/tabletop/`)
 
 | Concern | Location |
 |---|---|
 | Card shell (every override declared here, each delegating to a sibling file) | `src/client/shapes/MtgCardShapeUtil.tsx` |
-| Tap/untap + multi-select propagation | `cardTapClick.ts` (`handleCardClick`); pivot math and swing `cardTap.ts` (`tapPartial`, `playTapSwing`, `hostCenterInPassengerFrame`) |
+| Tap/untap + multi-select propagation | `cardTapClick.ts` (`handleCardClick`); pivot math `cardTap.ts` (`tapPartial`, `hostCenterInPassengerFrame`); the swing, for both tabletops, `src/client/tapSwing.ts` (`playTapSwing`; no tldraw import) |
 | Click-to-front in graveyard and exile | `cardBringToFront.ts` (`cardDrawnAtPointer`, `bringToFrontPartial`), branched from `handleCardClick` |
 | Drop/zone entry, Stack nudge, face reset, eviction | `cardZoneEntry.ts` (`handleTranslateEnd`, `evictPassengers`, `nudgeOffAnotherCard`); spot geometry (pure) `openSpotNearZoneEdge.ts` |
 | Commander snap onto its ghost | `cardCommandZoneSnap.ts` (`commanderSnapPartial`) |
@@ -226,6 +218,14 @@ a wrong *shape moving* is ours.
     - Two hands on one card: the others see it in the first (`mayShow`, server). Whoever drops first moves it; the other lets go.
     - `drop()` sends the act, *then* the empty-handed cursor; reversed, the card jumps back first. A let-go says so at
       once. Both cancel the waiting throttled message. Mid-drag, only the holding pointer feeds the cursor; a pan or zoom resends it.
+25. **A click on `/tt/`** is a press let go before it became a drag. `whatAClickMeans` (`table.ts`) goes by `Card.zone`, not the
+    card's middle: in a graveyard or exile the card comes to the front; anywhere else it taps or untaps. Keep:
+    - It reads the card *as pressed*, and the action states the `tapped` wanted, never a toggle, so two players clicking at once
+      don't undo each other. `click(pressed)` (`tableClient.ts`) re-checks `heldCard` against its own table at the release: React may lag.
+    - A tap or raise that changes nothing (`whyNothingChanges`) isn't sent; the server refuses one that arrives, with no event.
+    - A tap leaves the order of the cards alone and ends no hold. A raise is `z-index` only; the DOM order stays.
+    - The `data-card` element turns at once, and is the hit area. The element inside it swings, with `pointer-events: none`, or the
+      hit area would swing too. It swings only when `tapped` changes within one arrival: never on mount or for a replayed card.
 
 ## How tests observe it
 
