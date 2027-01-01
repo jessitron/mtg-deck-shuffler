@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
-import { heldCard, type Pointing } from "../../shared/sharedTabletop/protocol";
+import { heldCard, type Cursor, type Pointing } from "../../shared/sharedTabletop/protocol";
 import { whatAClickMeans, type Card, type Point, type Table } from "../../shared/sharedTabletop/table";
 import { inSpan } from "../observability";
 import type { CardMenuControl } from "./useCardMenu";
@@ -78,7 +78,8 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
   const gone = hold !== undefined && !card;
   useEffect(() => {
     if (!gone) return;
-    if (hold.dragging && holder) {
+    if (holder && !hold.dragging) lostTheClick(hold.pressed, holder);
+    if (holder && hold.dragging) {
       void inSpan("drop cards", () => {}, { "card.count": 1, "card.instance_ids": [hold.card], "drop.held_ms": heldMs(), "drop.outcome": "in another hand", ...aboutTheHolder(holder) });
     }
     letGo();
@@ -94,6 +95,8 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
     const meaning = action.kind === "tap card" ? (action.tapped ? "tap" : "untap") : action.kind;
     return { "card.instance_ids": [pressed.instanceId], "card.zone": pressed.zone?.kind ?? "bare table", "click.meaning": meaning };
   }
+
+  const lostTheClick = (pressed: Card, holder: Cursor) => void inSpan("click card", () => {}, { ...aboutTheClick(pressed), "click.outcome": "in another hand", ...aboutTheHolder(holder) });
 
   const click = (client: SharedTabletopClient, pressed: Card) => void inSpan("click card", (span) => span.setAttribute("click.outcome", client.click(pressed)), aboutTheClick(pressed));
 
@@ -127,7 +130,7 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
       const pressed = cardUnder(e);
       if (!pressed) return;
       const holder = client?.heldBy(pressed.instanceId);
-      if (holder) return void inSpan("click card", () => {}, { ...aboutTheClick(pressed), "click.outcome": "in another hand", ...aboutTheHolder(holder) });
+      if (holder) return lostTheClick(pressed, holder);
       pressedAtMs.current = performance.now();
       // The shared tabletop captures, not the card: a card's element can go while it's held.
       e.currentTarget.setPointerCapture(e.pointerId);
