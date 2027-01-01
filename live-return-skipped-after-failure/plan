@@ -1,0 +1,76 @@
+# Plan: returns aren't lost (three bugs)
+
+Branch `returns-not-lost`, worktree /Users/jessitron/code/jessitron/mtg-deck-shuffler/.claude/worktrees/returns-not-lost.
+Every path below is relative to it. Each bug has a failing test there already (uncommitted); no source file has changed yet.
+
+## 1. live-return-skipped-after-failure (Shuffler)
+
+Reproduced: a live `card.returned` whose save throws stays on "Table" for good once the next event applies.
+Tests: `apps/shuffler/test/port-spine/events/SpineEventsSubscription.test.ts` ("a live event that fails") and
+`apps/shuffler/test/table-sync/gameSubscriptionRegistry.test.ts` ("a live return whose save fails isn't lost").
+
+Fix, in `SpineEventsAdapter.followTable`: a failed live event does what a failed catch-up does. It abandons its
+connection, so events behind it aren't applied, and reconnects with the cursor still before it. It then arrives in that
+connection's catch-up, with what followed, and is judged with them. The two cases share one `abandon` function.
+
+- No hot loop: the reconnect waits 250 ms, doubling to 5 s, and only a catch-up that succeeds resets it.
+- An event that can never apply: a return that names a card index this game doesn't have. `cardReturnedDispatch.ts`
+  passes it over, live or missed: `card_return.outcome: "no-such-card"`, the span and an error log say so, and the cursor
+  moves on. No reconnect.
+- Every other failure belongs to the game or the disk (can't load, breaks an invariant, can't save), so the events
+  behind it would fail as well. Those retry every 5 s while a tab is open, and nothing is dropped. There is no "give up after N": it would
+  lose a return whenever the disk was full for longer than N tries.
+
+Telemetry: the log "spine sse: could not apply an event, reconnecting" covers both. The retried return's spans are
+what a missed return has now (`card_return.missed: true`, under "sse catch-up").
+
+## 2. return-overwritten-by-play-in-flight (Shuffler)
+
+Reproduced through the real routes with a Spine that holds its answer:
+`apps/shuffler/test/verification/verify-return-while-announcing.spec.ts`. All nine routes that announce to the Spine lose the
+return: play-card, discard-card, play-top-card-face-down, play-bottom-card-face-down, mill, look-at-card, put-in-hand,
+put-on-top, put-on-bottom. They all go through `applyGameCommand` (`src/apply-game-command.ts`), which loads, awaits the
+announcement (`beforeMutate`), then mutates and saves.
+
+Fix: load, mutate, save, then announce. `beforeMutate(game): Promise<void>` becomes `toAnnounce(game): Announcement | undefined`,
+where `Announcement = () => Promise<void>`. It runs before the mutation, to choose the card while it is where it was, and the
+announcement it returns runs after the save. The request still waits for the announcement before it responds. The envelopes read
+nothing from the card's location, so what the Spine hears is the same.
+
+What changes:
+- The window shrinks to load → mutate → save, where nothing waits on a network or a disk callback (better-sqlite3 is synchronous).
+- A second click during a slow announcement: today the second click's move is silently undone when the first one saves. Then, the first has saved,
+  so the second gets the existing 409 "stale" modal and nothing is lost. This is a guess for Jess.
+- If a save throws, the Spine hears nothing (today it hears about a move that never happened). If the process dies between save and
+  announcement, the Shuffler has the move and the tabletop doesn't (today, the reverse).
+- The request span keeps its attributes, and the POST to the Spine is still its child.
+
+The unit test "propagates an error thrown by beforeMutate, without persisting" describes the old order. It becomes "an announcement
+that throws leaves the move saved".
+
+General options, not done:
+- A. Expected version at `PersistStatePort.save` (refuse when the stored log length changed since the load). Catches any collision, even
+  from a second process; each caller must decide to retry or to tell the player.
+- B. A queue per game around `applyGameCommand`. No collisions inside one process.
+- Recommendation: neither now. One process with a synchronous SQLite leaves no window after this fix. Take A if the Shuffler gets a
+  second replica or an asynchronous database.
+
+Other routes that load, wait, and save: `/start-game` holds the prep while it joins, then saves it, so a table look picked in that wait is
+overwritten in the prep. `/restart-game` and `/yo` save a game nobody else knows yet. Not changed.
+
+## 3. failed-return-lands-on-a-neighbor (Tabletop, shared tabletop at /tt/<name>)
+
+Reproduced: `apps/tabletop/test/sharedTabletopFailedReturn.test.ts`, a property over every owner and every other seat. S's card lands on E's
+playmat, W's on N's.
+
+Fix: `aboveTheLibrary` in `src/server/sharedTabletop/tableServer.ts` becomes `nearTheLibrary`. The spot comes from a new
+`clearSpotNear(library)` in `src/server/cardLayout.ts`: the spot nearest the library where a whole card keeps a `GAP` from every zone of all
+four places, taken or not, and from each player's name-and-life line. N's and E's cards still land just above their libraries. S's lands beside
+its command zone, at the end of its row; W's lands up and to the left of its library, between its own name line and N's playmat.
+The card's zone stays null. `DESIGN.md` (tabletop) gets a short paragraph; `test/sync/DESIGN.md`'s "comes back above its library" becomes "near".
+
+No change to tldraw's tabletop, the protocol, the zones, or what the Spine hears.
+
+## Also
+
+`apps/shuffler/CLAUDE.md`'s event-bus section gets the new behaviors of 1 and 2.
