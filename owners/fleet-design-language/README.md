@@ -99,15 +99,19 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
     along on an approved placement/markup change is the job, not defending the status quo —
     a block that ends "stage both and ask" is success even if Jess picks the blocked one.
 16. **Another player's cursor is a creepy clawed hand** (`/tt/`, `Cursors.tsx`), reaching in
-    from the upper left: someone else leaning over your table. A card it holds looks like any
-    other card: no shadow, lift, tint or transition; the hand over it is the whole signal.
-    Hands stay above every card and the library portal; a card's menu and then the status
-    notice are higher, because a hand would hide their words. My own held card is above
-    the ones others hold. Never an arrow or the friendly pointing hand, which read as your own cursor. The index fingertip is the exact point; the
+    from the upper left: someone else leaning over your table. Hands stay above every card and
+    the library portal; a card's menu and then the status notice are higher, because a hand
+    would hide their words. Never an arrow or the friendly pointing hand, which read as your own cursor. The index fingertip is the exact point; the
     name tag sits at the wrist, clear of the hand. One size at every zoom. Everyone's hand is
     `--deep-space` with a `--light-pink` outline; the name tells players apart, not sleeve
     colour. Players customizing it, mirroring included, is the direction.
-17. **The `/tt/` page's ground is a rich brown wooden table** with a visible grain that pans and
+17. **A held card on `/tt/` casts a shadow, for everyone, its holder too**
+    (`shadowOfAHeldCard`): `0 26px 40px rgba(0, 0, 0, 0.8)` in table units, so it zooms with
+    the card, and it falls down the screen however the card is turned. It is that dark and deep
+    because walnut and a black card border hide a lighter one at the whole-table zoom. Nothing else changes: no scale,
+    tint or transition. A press that isn't a drag yet has none. My own held card is above the
+    ones others hold, and those are above the cards waiting in a library.
+18. **The `/tt/` page's ground is a rich brown wooden table** with a visible grain that pans and
     zooms with the cards. One drawing, `packages/design-tokens/table-wood.svg`, serves both
     ships; never copy it or redraw it in CSS. tldraw's `/t/` stays off-white. Wood settles the
     ground only: a mark that reads poorly on it goes to `/design`.
@@ -138,6 +142,11 @@ Not open questions; don't re-derive them.
   status notice's: a square `--deep-space` panel, one size at every zoom, no shadow or
   animation. Items take `--radius-soft`. Jess's pick makes the section standard and deletes
   the other border.
+- **The portal under a returned card that waits in its library on `/tt/` (`#departing-card`),
+  an open choice:** open under it (built, recommended: a face-down sleeved card is the colour
+  of its pile) or the pile alone. If the pile alone wins, `PortalDisc` goes from
+  `DepartingCards.tsx`, and the `shared-tabletop-turn` keyframes it carries must move, or the
+  card stops turning.
 - **Deferred:** converging the `.join-table-fields` panel (looks foreign; expected);
   removing `.cool-command-zone-surround` entirely.
 - **Known risk:** `--light-pink` ring is ~1.35:1 on white (`.modal-dialog`). A
@@ -145,7 +154,7 @@ Not open questions; don't re-derive them.
   call, not a local patch.
 - **Known risk:** at the whole-table zoom on `/tt/`, a hand covers much of the small card it
   holds, because hands stay one size and cards shrink. Jess hasn't been asked; don't shrink
-  the hand or mark the card to fix it. Stage it.
+  the hand or mark the card beyond its shadow to fix it. Stage it.
 
 ## tldraw limits
 
@@ -191,7 +200,7 @@ Recorded, not fought. Add new ones here. They bind `/t/`; the `/tt/` page has no
 | Gallery | `/design` → `views/design.ejs`; specimens use app stylesheets; `design-candidates.css` (proposals only), `design-gallery.css` (museum chrome and mocks of settled Tabletop components, never copied into the app) |
 | Table look | `src/table-look.ts`: `colorsForPlaymat`, `luminance` (BT.601, the one Shuffler copy), `SLEEVE_QUICK_PICKS` (mirror `--mana-*`), `loadPlaymats()` scans `public/images/playmats/`, `DEFAULT_PLAYMAT_PATH`. `sleeveTintStyle` in `shared-components.ts` |
 | Canvas shapes | `apps/tabletop/src/client/shapes/`: `cardRender.tsx` (card + sleeve), `MtgZoneShapeUtil.tsx` (zones, sleeve pile), `MtgCounterShapeUtil.tsx`, `MtgLifeCounterShapeUtil.tsx`, `MtgTitleShapeUtil.tsx`, `LibraryPortalOverlay.tsx` |
-| Shared tabletop page | `apps/tabletop/src/client/sharedTabletop/`: `CardPicture.tsx`, `ZonePicture.tsx` (zones, glow, portal), `Cursors.tsx`, `TableStatus.tsx`, `CardMenu.tsx`, `useWood.ts` (the ground), titles in `SharedTabletopPage.tsx`. Values match `/t/`'s shapes |
+| Shared tabletop page | `apps/tabletop/src/client/sharedTabletop/`: `CardPicture.tsx`, `ZonePicture.tsx` (zones, glow, `PortalDisc`), `DepartingCards.tsx`, `Cursors.tsx`, `TableStatus.tsx`, `CardMenu.tsx`, `useWood.ts` (the ground), titles and the held card's shadow in `SharedTabletopPage.tsx`. Values match `/t/`'s shapes |
 | Public rule | `apps/shuffler/CLAUDE.md` → "UI Style". The Tabletop's has no such section |
 
 The Tabletop has **no ship-local stylesheet**. Its looks are inline `CSSProperties` with
@@ -219,8 +228,9 @@ by starting a `:root` there.
 6. **Recipes hand-copied across files drift silently:** counter-disc chip (`game.css`
    `.hand-count`, `.counter-mock`, `MtgCounterShapeUtil.tsx`); sleeve (`cardRender.tsx`,
    `MtgZoneShapeUtil.tsx`, `sharedTabletop/CardPicture.tsx`, `.card-mock-sleeved-face`); zone box, armed glow
-   and portal (`MtgZoneShapeUtil.tsx`, `LibraryPortalOverlay.tsx`, `sharedTabletop/ZonePicture.tsx`, `.wood-zone`); cursor hand
-   (`CREEPY_HAND` in `Cursors.tsx`, the path in `design.ejs`, `.cursor-mock`; its outlines
+   and portal (`MtgZoneShapeUtil.tsx`, `LibraryPortalOverlay.tsx`, `sharedTabletop/ZonePicture.tsx`, `.wood-zone`, `.departing-mock__portal`); held card's shadow
+   (`shadowOfAHeldCard`, `.held-card-mock__card`, upright and tapped); cursor hand
+   (`CREEPY_HAND` in `Cursors.tsx`, `claw` in `design.ejs`, `.cursor-mock`; its outlines
    overlap, so without `paint-order: stroke` pink lines cross the palm); status
    (`TableStatus.tsx`, `.table-status-mock`); card menu (`CardMenu.tsx`, `.card-menu-mock`); focus values (`styles.css` plus
    inline `<style>` in `MtgLifeCounterShapeUtil`, `MtgTitleShapeUtil`, `DiagnosticButton`, `TableStatus`, `CardMenu`, and
@@ -286,5 +296,5 @@ by starting a `:root` there.
   ship with no Orbitron surface must `document.fonts.load` before `check`.
 - Also: `verify-game-seat-colors`, `verify-prep-picker`, `verify-deck-title-placement`,
   `verify-modal-focus`, `sleeve-tint.test.ts`; Tabletop `verify-deck-title`,
-  `verify-shared-tabletop` (fingertip on the point, hand up and left of it; the wood moves with the mat; the menu's lit item has the ring).
+  `verify-shared-tabletop` (fingertip on the point, hand up and left of it; a held card's shadow, upright and tapped; the wood moves with the mat; the menu's lit item has the ring).
 - Visual changes need a rendered screenshot; CSS text can't prove text breathes or aligns.
