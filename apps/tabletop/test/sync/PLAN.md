@@ -47,8 +47,8 @@ Counter, note, image. Each one brings its action to
 
 - **Visitors** can draw and paste images, once the shared tabletop has those.
 - **What tldraw's table does and the page doesn't:** life and commander tax, a commander that snaps
-  home and leaves a ghost behind, selecting several cards, resizing and turning a card, editing a
-  title, and the swirl swallowing a returned card.
+  home and leaves a ghost behind, selecting several cards, resizing and turning a card, and editing a
+  title.
 - **A tapped card in a graveyard or exile** stays tapped until a player untaps it from its menu: a click there brings it
   to the front. The yak "Tapped cards turn upright when dropped in the graveyard or exile" settles it.
 - **A card dropped on a library that doesn't take it** (another player's, say) stays on the table and
@@ -61,9 +61,6 @@ Counter, note, image. Each one brings its action to
 
 - A Honeycomb trigger fires when a tab or the server reports a gap.
 - The "Who is playing?" board counts the shared tabletop's actions.
-- A card in someone's hand is theirs: nobody else can grab, tap, or turn it. It casts a shadow.
-- A returned card spins in its library until the Spine has heard, and nobody can grab it. When the Spine
-  takes more than a few seconds, a message says so.
 - The Shuffler's links go to `/tt/<name>`, for every table at once. Until then `/t/<name>` stays up, and
   everyone at a table uses the same page.
 

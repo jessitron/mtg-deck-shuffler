@@ -116,8 +116,13 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   cursor message says which card is held. A lost one costs nothing, and the Spine hears only the drop.
 - **A hold lasts until the card moves.** It names the card, its arrival, and where it lay when it was picked
   up. So a drop ends every hold on the card at once, for every tab, and the card never jumps back first.
-  Escape, a lost pointer, or a disconnect ends it too. When two players hold one card, the others see it in
-  the hand that took it first; whoever drops it first moves it, and the other's hand is empty.
+  Escape, a lost pointer, or a disconnect ends it too, and so does 20 seconds of silence from the tab.
+- **A card in a player's hand is theirs.** No one else can grab it, tap it, or open its menu, and it casts a shadow
+  for everyone. Their tab stops them, and the server refuses what slips past. When two players grab one card, the
+  server gives it to the first it hears of, and the other's hand is empty. The Spine's word still wins over a hold.
+- **A dragger who loses the connection keeps the card in hand,** while the others see it go back and can take it. Once
+  the tab is back, it has the card again if it lies where it did and no one holds it. A card dropped meanwhile moves,
+  unless it's in another hand.
 - **The pointer decides the zone.** The zone under the pointer glows, and it's the zone the Spine hears,
   wherever the middle of the card lies. The move carries the pointer, and the card remembers its zone, so the
   next move starts from the zone this one ended in. A card whose return failed is on the battlefield.
@@ -139,13 +144,17 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   menu belongs to the card for as long as a hold would: it closes when the card moves or leaves, and when the view does.
   The press that closes it does nothing else. In the middle of a drag there's no menu.
 - **A tap stays with the card** when it's moved, held, or put back after the Spine refused its return. A card that
-  comes to the table comes untapped. A tap is no move, so a card tapped in someone's hand stays in it. Both hold for its two sides too, except that a card
+  comes to the table comes untapped. A tap is no move, so a card its holder taps stays in the hand. Both hold for its two sides too, except that a card
   played face down comes face down.
 - **The Spine hears a card brought to the front,** as a physical event. `card.moved` puts a card on top too, so the log
   knows which card lies on which.
 - **The Spine hears from the server,** one event per accepted action, in order, sent again under the
-  same id until it answers. A returned card leaves the table at once. If the Spine refuses the
-  return for good, the card comes back near its library.
+  same id until it answers.
+- **A returned card is departing** until the Spine has heard. It's in the table every tab is given, in a list of its own,
+  so no action finds it. Each page shows it swirl from where it was let go into its library, and turn there; a page that
+  has just joined shows it turning. If the Spine refuses the return for good, the card comes back near its library.
+- **The table says when the Spine is behind:** something has waited 4 seconds. Everyone sees the same message, until
+  nothing waits, and for 3 seconds at least.
 - **Any reconnect gets the whole table.** A tab that sees a gap in `seq`, in an action or in the
   answer to its ping, reconnects once. If the gap is still there, it says so and the player plays on.
   Each gap is an error in Honeycomb, and so is a retry that didn't help.
@@ -204,7 +213,7 @@ domain model; more join one at a time.
 
 - **Player actions:** move a card (along a path, or into a zone; on the shared tabletop, also picked up and
   held open across whatever else happens, then dropped or let go), tap it (there, with others' clicks between the press and
-  the release, and two players clicking one card at once); paste an image, move
+  the release, two players clicking one card at once, and two picking one up); paste an image, move
   it, resize it, rotate it, delete it; move the cursor.
 - **Server actions:** a card arrives (its owner played it), a card returns.
 - **Faults:** `Disconnect`, `Reconnect`, `Reload`, `DelayLink`, `Partition`, `Heal`,
@@ -274,7 +283,8 @@ Once quiet, every client sees the cursor of every other connected player sharing
 of a gone one. Each session's removal is reported once.
 
 A card in a player's hand is presence too. Once quiet, every client sees each held card in the right
-hand, in the right place (`sharedTabletop/hands.ts`; the model keeps who holds what).
+hand, in the right place (`sharedTabletop/hands.ts`; the model keeps who holds what). The model refuses what
+anyone else does to a held card.
 
 ### No flicker (objective 8)
 
@@ -319,7 +329,10 @@ They're in `evilServers.ts`; the Spine one is in `spineHears.test.ts`. The share
 own, `sharedTabletop/evilSharedTabletops.test.ts`, because a wrapper that breaks tldraw's frames can't break the
 shared tabletop's. It adds the wrong player told to the Spine, the zone under the card's middle told to it, a card lost when the Spine refuses it, and a
 held card that's hidden, never let go, put back before its drop, or dropped by a tap. And it adds taps: one taken for a toggle,
-kept from the others, told to the Spine the wrong way round, or done where the card should come to the front.
+kept from the others, told to the Spine the wrong way round, or done where the card should come to the front. A held
+card can be acted on by anyone, given to the last hand that wants it, or left in the hand of a player who's gone. A
+returned card can vanish at once, turn on once the Spine has heard, count as heard when the Spine is silent, or be
+missing for a joiner. And the message that the Spine is behind can fail to come, or to go.
 
 This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.
 
