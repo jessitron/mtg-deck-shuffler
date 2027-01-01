@@ -6,7 +6,7 @@
 4. `tableServer.ts`. Cards the server places know their zone: an arrival is on the Stack, a discard in its owner's graveyard, a commander in its command zone. After a failed return the card lies above its library, in whatever zone that spot is in (bare table today).
 5. `spineEnvelope.ts`. `card.moved` keeps its shape: `from`/`to` still give the card's centre, and `zone` is now the card's remembered zone / the zone under the pointer, so x,y can lie outside the zone named. `card.returned`'s `fromZone` is the remembered zone. No contract schema change.
 6. `hold.ts`. `litZone` for the command zone asks only for the pointer, not the card's middle too. Which zones glow is otherwise unchanged, and so is how the glow looks. Whatever glows is the zone the Spine hears.
-7. Telemetry, attributes only: "drop cards" gets `drop.zone`; "shared tabletop action" gets `card.zone.from`, `card.zone.to`, and `card.middle_elsewhere` when the middle lies in another zone than the pointer picked.
+7. Telemetry, attributes only: "shared tabletop action" gets `card.zone.from`, `card.zone.to`, and `card.middle_elsewhere` when the middle lies in another zone than the pointer picked.
 8. tldraw's `/t/` stays as it is, and decides by the card's centre.
 9. Tests. Unit and property (fast-check) in `test/sharedTabletopTable.test.ts`: held by its corner at a graveyard's edge; what glows is what the Spine hears; a move's `from` is the last move's `to`. Harness: cards held off-centre, the model works out zones from the pointer on its own, and an evil shared tabletop that tells the Spine the zone under the card's middle is caught. Playwright: drop by the corner at the graveyard's edge, and the fake Spine hears "graveyard".
 
@@ -18,3 +18,4 @@
 - `card.moved.v1.json`'s description of a spot changes: the zone is the one the pointer picked, not the one under the centre.
 - "What glows is what the Spine hears" holds one way: a zone that won't take a card doesn't glow, and a card let go there is still reported in it.
 - Dropping several cards from the Stack together inside it: those on the Stack stay, the rest are on the battlefield.
+
