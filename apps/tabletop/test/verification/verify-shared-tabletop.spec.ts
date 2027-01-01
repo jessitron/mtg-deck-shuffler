@@ -170,6 +170,37 @@ test("the zones are where today's table has them, and the wheel zooms and pans",
   await expect(async () => expect((await drawn("playmat")).y).toBeCloseTo(zoomed.y - 50, 0)).toPass();
 });
 
+test("the table is wood, and its grain pans and zooms with what lies on it", async ({ browser }) => {
+  const ann = await sitDown(browser, ANN);
+  const surface = ann.getByTestId("table");
+  const mat = async () => (await zone(ann, "playmat", ANN).boundingBox())!;
+  await expect(surface).toHaveCSS("background-image", /url\("blob:/);
+  /** Where the playmat lies, measured in tiles of wood. */
+  const onTheWood = async () => {
+    const [[left, top], [w, h]] = await surface.evaluate((e) => {
+      const { backgroundPosition, backgroundSize } = getComputedStyle(e);
+      return [backgroundPosition, backgroundSize].map((css) => css.split(" ").map(parseFloat));
+    });
+    const { x, y, width } = await mat();
+    return { x: (x - left) / w, y: (y - top) / h, width: width / w };
+  };
+  const [before, { y, width }] = [await onTheWood(), await mat()];
+  const staysOnTheWood = async () => {
+    const now = await onTheWood();
+    for (const key of ["x", "y", "width"] as const) expect(now[key], key).toBeCloseTo(before[key], 3);
+  };
+
+  await ann.mouse.move(640, 360);
+  await ann.mouse.wheel(30, 50);
+  await expect(async () => expect((await mat()).y).toBeCloseTo(y - 50, 0)).toPass();
+  await staysOnTheWood();
+  await ann.keyboard.down("Control");
+  await ann.mouse.wheel(0, -25);
+  await ann.keyboard.up("Control");
+  await expect(async () => expect((await mat()).width).toBeGreaterThan(width * 1.2)).toPass();
+  await staysOnTheWood();
+});
+
 test("the tldraw page still serves its own copy of the same table", async ({ page }) => {
   await page.goto(`/t/${table}?seat=${ANN}`);
   await expect(page.locator(".tl-canvas")).toBeVisible({ timeout: 15_000 });

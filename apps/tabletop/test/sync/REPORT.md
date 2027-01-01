@@ -43,5 +43,5 @@ passes them all with two actions, move a card and return a card. `/tt/<name>` dr
 
 ## Next
 
-The steps in `PLAN.md`: show a card while it's dragged, let the pointer decide the zone, a wooden table,
+The steps in `PLAN.md`: show a card while it's dragged, let the pointer decide the zone,
 then the rest of the verbs. `BRIEFING.html` is the short version of all this.

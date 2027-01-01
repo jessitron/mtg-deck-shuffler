@@ -11,9 +11,8 @@ import type { SharedTabletopClient } from "./tableClient";
 import { useSharedTabletopClient } from "./useSharedTabletopClient";
 import { CARD_ATTRIBUTE, useDrag } from "./useDrag";
 import { useView } from "./useView";
+import { useWood } from "./useWood";
 import { LibraryPortal, placed, ZonePicture } from "./ZonePicture";
-
-const TABLE_COLOR = "hsl(210, 20%, 98%)"; // tldraw's canvas
 
 function connectionOf(client: SharedTabletopClient | undefined): Connection {
   if (client?.mustReload()) return "out of date";
@@ -35,6 +34,7 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
 
   const surface = useRef<HTMLDivElement>(null);
   const view = useView(surface);
+  const wood = useWood(view);
   const { dragged, handlers } = useDrag(client, table, view, seated && connection !== "out of date");
   const lit = table && dragged ? litZone(table, dragged.card, dragged) : null;
 
@@ -48,7 +48,7 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
       ref={surface}
       data-testid="table"
       {...handlers}
-      style={{ position: "fixed", inset: 0, overflow: "hidden", background: TABLE_COLOR, touchAction: "none", userSelect: "none", cursor: dragged ? "grabbing" : undefined }}
+      style={{ position: "fixed", inset: 0, overflow: "hidden", ...wood, touchAction: "none", userSelect: "none", cursor: dragged ? "grabbing" : undefined }}
     >
       <div style={{ position: "absolute", left: 0, top: 0, isolation: "isolate", transformOrigin: "0 0", transform: `scale(${view.scale}) translate(${-view.x}px, ${-view.y}px)` }}>
         {table?.zones.map((zone) => (

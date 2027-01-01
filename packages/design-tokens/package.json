@@ -4,9 +4,11 @@
   "private": true,
   "description": "The fleet's shared visual vocabulary: one dictionary, all ships",
   "files": [
-    "tokens.css"
+    "tokens.css",
+    "table-wood.svg"
   ],
   "exports": {
-    "./tokens.css": "./tokens.css"
+    "./tokens.css": "./tokens.css",
+    "./table-wood.svg": "./table-wood.svg"
   }
 }
