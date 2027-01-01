@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="481" lang="en">
+<html data-hrv-next="497" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -150,7 +150,7 @@
           <strong>The harness can fail.</strong> Ten broken tldraw servers and twenty-four broken shared tabletops, all caught.
         </li>
         <li data-hrv="217">
-          <strong>tldraw is fast enough.</strong> 60 tables and 240 players on a laptop: a move reaches the last player within 25 ms, 99 times in 100. That's the number to beat.
+          <strong>The shared tabletop is faster.</strong> With 60 tables and 240 players on a laptop, a step of a drag reaches the last player within 7 ms, 99 times in 100. tldraw takes 19. Both use the same CPU.
         </li>
       </ul>
       <p data-hrv="218">
@@ -217,6 +217,36 @@
         </p>
         <p data-hrv="479">
           <textarea data-hrv="480" name="holding-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section data-hrv="481" class="q" id="tapping">
+        <h3 data-hrv="482">Guesses to check · Tapping a card</h3>
+        <p data-hrv="483">
+          <strong>Background.</strong> On the shared tabletop, a click taps a card, and another click untaps it. Everyone sees it turn the way it does on tldraw's table. In a graveyard or exile, a click brings the card to the front instead. The Spine hears all of these, so they needed names in <code>contracts/</code>, and you care about those words.
+        </p>
+        <p data-hrv="484">
+          <strong>The names.</strong> <code>card.tapped</code> and <code>card.untapped</code> are game events. <code>card.brought-to-front</code> is physical, not a game event. Each names the card, its owner, its zone, and the player who clicked. They aren't deployed, so a new name is cheap until they are.
+        </p>
+        <p data-hrv="485">
+          <strong>The other way.</strong> One event, <code>card.tapped</code>, that says true or false. That's one schema instead of two, but a log of them reads worse.
+        </p>
+        <p data-hrv="486"><strong>Smaller guesses:</strong></p>
+        <ul data-hrv="487">
+          <li data-hrv="488">
+            Two players click one card at once: it taps once, and the Spine hears one event.
+          </li>
+          <li data-hrv="489">
+            A tapped card stays tapped when it's dragged, into the graveyard too. There a click brings it to the front, so nobody can untap it. Turning a card upright as it enters the graveyard is a yak of its own.
+          </li>
+          <li data-hrv="490">
+            A card tapped while someone holds it turns in their hand, and they keep holding it.
+          </li>
+        </ul>
+        <p data-hrv="491">
+          <label><input data-hrv="492" checked type="radio" name="tapping" value="keep"> Keep the names and the guesses</label> <label><input data-hrv="493" type="radio" name="tapping" value="one"> One event that says tapped or not</label> <label><input data-hrv="494" type="radio" name="tapping" value="other"> Change something (say what)</label>
+        </p>
+        <p data-hrv="495">
+          <textarea data-hrv="496" name="tapping-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
     </section>
