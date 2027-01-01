@@ -105,6 +105,40 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
     10000
   );
 
+  test.each(["card.moved", "table.created", "card.sang-a-song"])(
+    "passes over %s, which the Shuffler doesn't use: the game is untouched, the next return lands, and the Spine isn't asked for it again",
+    async (name) => {
+      fakeTable = createFakeSpineTable();
+      const tableId = `table-${randomUUID()}`;
+
+      const { persistStatePort, cardRepository, gameId } = await setUp(tableId);
+      const eventsBefore = (await persistStatePort.retrieve(gameId))!.events.length;
+      const gameBefore = await loadGame(persistStatePort, cardRepository, gameId);
+      const [namedByIt, returned] = gameBefore.listLibrary();
+
+      ensureGameSpineSubscription(gameId, tableId, "seat-0000001", [], { persistStatePort, cardRepository }, new FakeSpineEventsAdapter(fakeTable));
+      openGameIds.push(gameId);
+      await waitUntil(() => fakeTable!.connectionCount() === 1);
+
+      const unused = () => cardReturnedEvent(tableId, namedByIt.gameCardIndex, namedByIt.card.cardDefinitionId, { name, schemaVersion: 7 });
+      fakeTable.publish(unused());
+      fakeTable.publish(cardReturnedEvent(tableId, returned.gameCardIndex, returned.card.cardDefinitionId));
+      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listLookAt().length > 0);
+
+      const after = await persistStatePort.retrieve(gameId);
+      expect((await loadGame(persistStatePort, cardRepository, gameId)).listLookAt().map((c) => c.gameCardIndex)).toEqual([returned.gameCardIndex]);
+      expect(after!.events).toHaveLength(eventsBefore + 1);
+      expect(fakeTable.connectionsAcceptedCount()).toBe(1);
+
+      fakeTable.publish(unused());
+      await new Promise((r) => setTimeout(r, 20));
+      fakeTable.dropConnections();
+      await waitUntil(() => fakeTable!.connectionsAcceptedCount() === 2);
+      expect(fakeTable.lastEventIdsSeen()).toEqual([undefined, 3]);
+    },
+    10000
+  );
+
   test(
     "reconnects after a dropped connection and catches up on an event published while disconnected",
     async () => {
