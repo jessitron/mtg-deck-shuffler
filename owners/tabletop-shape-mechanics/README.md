@@ -211,7 +211,8 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
     - **The pointer decides the zone there**, for moves as for returns (`/t/` uses the centre: watch point **Zone
       hit-testing**). `zoneFor` decides it and `Card.zone` remembers it. Never work a zone out from `at`: a card held
       by its corner can hang outside its zone. A seat joining leaves cards' zones alone. A return the Spine refuses
-      puts the card above its library with zone null, since that spot can lie on a neighbour's playmat.
+      puts the card on bare table near its library, zone null. `clearSpotNear` (`cardLayout.ts`) keeps it `GAP` from the Stack and every zone of
+      all four places, tapped or not, and upright from the name lines. Two refused cards of one owner land on the same spot.
 24. **A held card on `/tt/`** shows in the others' tabs at the holder's pointer plus `grab`; the table changes only at the drop.
     - `heldCard` (`protocol.ts`) is the one reading of a hold. It needs the card's *arrival* and `from`, where the card lay
       when picked up: once anyone moves the card, every hold on it is over, in every tab. Don't test a hold another way.
@@ -240,8 +241,7 @@ Specs live in `apps/tabletop/test/verification/`; pure seams in `apps/tabletop/t
   `#shape:card-<id>` is the inner `HTMLContainer`, which has none.
 - **A card stays selected after a drag**, so a click within a few screen px of its edge lands on
   tldraw's resize handle and `onClick` never fires. Click 10 px in (`verify-graveyard-front`).
-- **Wait ~500 ms** after a shape create or marquee before re-pressing there (else a double-click), and
-  200 ms for an evicted counter to settle before measuring it.
+- **Wait ~500 ms** after a shape create or marquee before re-pressing there (else a double-click), 200 ms for an evicted counter to settle.
 - **Marquee** by brushing from a point over locked furniture (locked shapes start a brush), but
   never the title bar: its input takes the pointer, no brush starts, and the old selection stays.
 - `.nth()` on shape locators is paint order, which changes on reparent — drag from known points.
