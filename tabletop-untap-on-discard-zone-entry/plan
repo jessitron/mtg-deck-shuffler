@@ -1,0 +1,47 @@
+# Plan: four small table fixes
+
+Code: git worktree /Users/jessitron/code/jessitron/mtg-deck-shuffler/.claude/worktrees/small-table-fixes (branch `small-table-fixes`).
+Ships: Tabletop, one sentence in each of three contract descriptions, and a fleet script.
+Two tabletops: `/t/<name>` is tldraw's, `/tt/<name>` is the shared tabletop (no tldraw). Paths below are under apps/tabletop/ unless they say otherwise.
+
+## 1. A tapped card turns upright when it enters a graveyard or exile (Jess asked for it, on both)
+
+### /tt/
+- `landed()` in src/shared/sharedTabletop/table.ts, which `apply("move card")` uses, sets `tapped: false` when the card's zone changes and the new one is a graveyard or exile. Server, every client and replay agree, because they share `apply`.
+- A nudge inside the zone leaves the card as it is. So a card someone taps from its menu in a graveyard stays tapped until it enters a discard zone again. From one graveyard to another, or to exile, counts as entering.
+- A card that's discarded from hand arrives untapped already ("card arrives"): no change.
+- Transform and face-down are left alone: only the tap.
+- PROTOCOL_VERSION 5 -> 6: an old tab would go on showing the card sideways.
+- The Spine: no extra event. `card.moved` into a graveyard or exile implies it; a `card.untapped` would claim the player untapped it. The descriptions of contracts/payloads/card.moved.v1, card.tapped.v1 and card.untapped.v1 each say that entering a graveyard or exile turns a card upright, with no event of its own. Descriptions only: no schema rule changes, no version bump.
+- Telemetry: on the existing "shared tabletop action" span, a move gets `card.turned_upright` true/false.
+- Animation: none added. `useTapSwing` sees `tapped` change within one arrival and plays the 0.5s swing as the card lands, in every tab. The card's `at` changes in the same render, so the dropper sees it swing where they let go. Same as a tapped commander that snaps home on /t/.
+- Harness: the model (test/sync/sharedTabletop/sharedTabletopModel.ts) gets the rule in its own words; a new evil tabletop tells the tabs a card that entered a graveyard or exile is still tapped (one lie, in the "move card" it broadcasts), and must be caught by convergence. Possibly a generator command "taps a card, then drops it in a graveyard", if it isn't reached often enough.
+
+### /t/
+- `handleTranslateEnd` (src/client/shapes/cardZoneEntry.ts), below the `zone === previousZone` debounce: if the new zone is graveyard or exile and the card is tapped, merge `tapPartial(current, false)` (x, y, rotation, props.tapped together) with the `meta` write. One partial, so one atomic write and one undo. `resetFace` is for library and `landingX` for the Stack, so they never meet it.
+- Keyed on the new zone under the card's centre, as the rest of zone entry is.
+- `evictPassengers` runs first and finds open spots around the card's *tapped* footprint. It'll measure the footprint the card is about to have, so an evicted counter doesn't end up under the upright card.
+- Every tab plays the swing, from `props.tapped`, and the 500ms catch-up is kept: same as the commander's snap.
+- The browser's existing card.untapped telemetry announcement (usePhysicsAnnouncements) fires beside card.zoneMoved from that one write. Left as is: /t/ sends the Spine nothing for either.
+- Spec: verify-graveyard-front.spec.ts: a tapped card dropped in each zone is upright for both players, with one swing; a multi-select drag of tapped and untapped cards ends with all upright; one Ctrl+Z restores place and tap; a nudge inside leaves a menu-tapped card tapped. Its "a tapped card raises without moving or swinging" case gets its tapped card by tapping from the menu inside the zone.
+
+Questions: fleet-is-observable: is no extra event right, and do the descriptions/attribute suffice? tabletop-shape-mechanics: the merge, multi-select, eviction footprint, nudge rule. animations: does the swing play right as it lands, on both?
+
+## 2. Refused cards step along (/tt/)
+A return the Spine refuses for good puts the card back at `nearTheLibrary`, the same point each time, so a second one hides the first.
+- cardLayout.ts: the nth refused card steps 36 units (the Stack's own step) from `clearSpotNear`, sideways and away from the table's middle: right for S, N, E; left for W. 10 spots, then round again. Every spot keeps clearSpotNear's promises (20 clear of every zone, tapped or not; off the name lines), checked by property test.
+- tableServer.ts: takes the first spot where no card lies now (not a running count), so a spot is used again once its card moves on, and no card is hidden while there's a free spot.
+- Harness: the model picks the spot from its own cards; a new evil tabletop puts every refused card on the first spot.
+- DESIGN.md: slot margin is 80 and the origins S (-1101, 580), N (-1101, -1532), E (580, -476), W (-2782, -476); the `// 100` comment in cardLayout.ts says 80.
+
+## 3. The notice covers no zone (/tt/)
+TableStatus.tsx: today top centre, over North's library. The four places make a compass cross, so the window's corners are bare table. Move the notice to the top left corner (12px in), as wide as that corner at most (30vw less the inset), so a long message wraps. Joining… stays in the middle: there's no table yet. Same colours, font and border. The view doesn't change.
+Other way: keep it top centre, and leave a band for it in the opening view, which makes the whole table about 3-4% smaller all the time.
+Spec: four seats, the longest notice, windows from 390x844 to 1920x1080: its box meets no zone and no seat title.
+
+## 4. scripts/merge-worktree.sh gives the stash back
+Once the merge is in, every way out pops the stash: tests fail, or Ctrl-C/kill during them (EXIT trap). The successful path is unchanged: pop after the push and `yx sync`, and a pop that conflicts stops before the worktree is removed. On a conflicted pop git keeps the stash and leaves conflict markers; the message says so. A merge that fails still leaves the stash alone: main is mid-merge, and nothing can be popped there.
+Tried in a throwaway repo with a fake failing `npm test`.
+
+## Docs
+test/sync/DESIGN.md (the tap rule, the refused spots, the notice, evil list), PLAN.md (drop "A tapped card in a graveyard or exile"), REPORT.md count, DESIGN.md. BRIEFING.html is Jess's: untouched.
