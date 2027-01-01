@@ -250,27 +250,6 @@ test("a card that's tapped when a player joins doesn't swing", async ({ browser 
   expect(await card(ann, id).evaluate((e) => e.getAnimations({ subtree: true }).length)).toBe(0);
 });
 
-test("a card that someone holds can be tapped, in their hand", async ({ browser }) => {
-  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
-  const id = await play(ann, ANN);
-  const start = await center(card(ann, id));
-  await ann.mouse.move(start.x, start.y);
-  await ann.mouse.down();
-  await ann.mouse.move(start.x + 200, start.y, { steps: 3 });
-  const held = { x: start.x + 200, y: start.y };
-  await near(bo, id, held);
-  await bo.mouse.click(held.x + 3, held.y);
-  for (const page of [ann, bo]) {
-    await expectTapped(page, id, true);
-    await near(page, id, held);
-  }
-  await ann.mouse.up();
-  for (const page of [ann, bo]) {
-    await near(page, id, held);
-    expect(await isTapped(page, id)).toBe(true);
-  }
-});
-
 test("a click in a graveyard brings a card to the front for everyone, and doesn't tap it", async ({ browser }) => {
   const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
   const bottom = await play(ann, ANN, {}, "card.discarded");
@@ -475,13 +454,6 @@ test("a right-click never drags, taps, or interrupts a drag", async ({ browser }
   await ann.mouse.click(held.x, held.y, { button: "right" });
   await expect(menu(ann)).toHaveCount(0);
   await near(bo, id, held);
-
-  // In Ann's hand, Bo can still transform it.
-  await choose(bo, id, "Transform");
-  for (const page of [ann, bo]) {
-    await shows(page, id, BACK);
-    await near(page, id, held);
-  }
   await ann.mouse.up();
   for (const page of [ann, bo]) await near(page, id, held);
 });
@@ -553,7 +525,7 @@ test("a visitor's click does nothing", async ({ browser }) => {
   for (const page of [ann, visitor]) expect(await isTapped(page, id)).toBe(false);
 });
 
-test("a player who leaves mid-drag puts the card back, and another can take it out of their hand", async ({ browser }) => {
+test("a player who leaves mid-drag puts the card back, and nobody takes it out of their hand", async ({ browser }) => {
   const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
   const id = await play(ann, ANN);
   const start = await center(card(ann, id));
@@ -565,13 +537,119 @@ test("a player who leaves mid-drag puts the card back, and another can take it o
   await bo.mouse.move(start.x + 204, start.y);
   await bo.mouse.down();
   await bo.mouse.move(start.x + 254, start.y, { steps: 3 });
-  await near(bo, id, { x: start.x + 250, y: start.y });
-  await bo.keyboard.press("Escape");
   await bo.mouse.up();
-  await near(bo, id, { x: start.x + 200, y: start.y });
+  for (const page of [ann, bo]) await near(page, id, { x: start.x + 200, y: start.y });
 
   await ann.close();
   await near(bo, id, start);
+  await dragPointTo(bo, start, { x: start.x + 50, y: start.y });
+  await near(bo, id, { x: start.x + 50, y: start.y });
+  expect((await heardBySpine(bo)).filter((e: string) => e !== "Bo card.moved")).toEqual([]);
+});
+
+/** The shadow under a card, in table units: across, down, blur. */
+const shadowOf = (page: Page, id: string) => card(page, id).evaluate((e) => getComputedStyle(e).boxShadow);
+
+test("a held card is its holder's: a shadow for everyone, and a click or right-click of another does nothing", async ({ browser }) => {
+  const [ann, bo, visitor] = [await sitDown(browser, ANN), await sitDown(browser, BO), await sitDown(browser)];
+  const id = await play(ann, BO, { backImageUrl: BACK });
+  const start = await center(card(ann, id));
+  await expect(card(bo, id)).toBeVisible();
+  expect(await shadowOf(ann, id)).toBe("none");
+  await openMenu(bo, id);
+
+  await ann.mouse.move(start.x, start.y);
+  await ann.mouse.down();
+  await ann.mouse.move(start.x + 200, start.y, { steps: 3 });
+  const held = { x: start.x + 200, y: start.y };
+  await expect(menu(bo), "an open menu closes").toHaveCount(0);
+  for (const page of [ann, bo, visitor]) {
+    await near(page, id, held);
+    await expect.poll(() => shadowOf(page, id)).toBe("rgba(0, 0, 0, 0.8) 0px 26px 40px 0px");
+  }
+  await expect(card(bo, id)).not.toHaveCSS("cursor", "grab");
+
+  const swings = await countSwings(bo);
+  await bo.mouse.click(held.x + 3, held.y);
+  expect(await bo.evaluate(({ x, y }) => {
+    const press = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 });
+    document.elementFromPoint(x, y)!.dispatchEvent(press);
+    return press.defaultPrevented;
+  }, held), "nor the browser's own menu").toBe(true);
+  await bo.waitForTimeout(300);
+  await expect(menu(bo)).toHaveCount(0);
+  expect(await swings(id)).toEqual([]);
+  expect(await isTapped(bo, id)).toBe(false);
+
+  await ann.mouse.up();
+  for (const page of [ann, bo, visitor]) await expect.poll(() => shadowOf(page, id)).toBe("none");
+  await bo.mouse.click(held.x, held.y);
+  await expectTapped(ann, id, true);
+  expect(await heardBySpine(ann)).toEqual(["Ann card.moved", "Bo card.tapped"]);
+
+  // Tapped, its shadow still falls down the screen.
+  await ann.mouse.move(held.x, held.y);
+  await ann.mouse.down();
+  await ann.mouse.move(start.x, start.y, { steps: 3 });
+  await expect.poll(() => shadowOf(bo, id)).toBe("rgba(0, 0, 0, 0.8) 26px 0px 40px 0px");
+  await ann.mouse.up();
+});
+
+test("when two players grab one card at once, one has it, and the other's hand is empty", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN);
+  await expect(card(bo, id)).toBeVisible();
+  const start = await center(card(ann, id));
+  for (const page of [ann, bo]) {
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+  }
+  const [anns, bos] = [{ x: start.x + 200, y: start.y }, { x: start.x - 200, y: start.y }];
+  await Promise.all([ann.mouse.move(anns.x, anns.y, { steps: 3 }), bo.mouse.move(bos.x, bos.y, { steps: 3 })]);
+  const holders = async () => Promise.all([ann, bo].map((page) => page.getByTestId("table").evaluate((e) => getComputedStyle(e).cursor === "grabbing")));
+  await expect.poll(async () => (await holders()).filter(Boolean).length).toBe(1);
+  const annHasIt = (await holders())[0];
+  const held = annHasIt ? anns : bos;
+  for (const page of [ann, bo]) await near(page, id, held);
+
+  const [winner, loser] = annHasIt ? [ann, bo] : [bo, ann];
+  await loser.mouse.up();
+  await winner.keyboard.press("Escape");
+  await winner.mouse.up();
+  for (const page of [ann, bo]) await near(page, id, start);
+  expect(await heardBySpine(ann)).toEqual([]);
+});
+
+test("a dragger whose connection drops keeps the card in hand, and can drop it once they're back", async ({ browser }) => {
+  const bo = await sitDown(browser, BO);
+  const ann = await (await browser.newContext()).newPage();
+  let cut = () => {};
+  let isCut = false;
+  await ann.routeWebSocket(/\/connect/, (socket) => {
+    if (isCut) return void socket.close();
+    const server = socket.connectToServer();
+    cut = () => void (server.close(), socket.close());
+  });
+  await ann.goto(`/tt/${table}?seat=${ANN}`);
+  const id = await play(bo, ANN);
+  await expect(card(ann, id)).toBeVisible();
+  const start = await center(card(ann, id));
+  await ann.mouse.move(start.x, start.y);
+  await ann.mouse.down();
+  const held = { x: start.x + 200, y: start.y };
+  await ann.mouse.move(held.x, held.y, { steps: 3 });
+  await near(bo, id, held);
+
+  isCut = true;
+  cut();
+  await near(bo, id, start);
+  await expect(ann.getByTestId("table-status")).toContainText("Reconnecting");
+  await near(ann, id, held);
+  isCut = false;
+  await near(bo, id, held);
+  await ann.mouse.up();
+  for (const page of [ann, bo]) await near(page, id, held);
+  await expect.poll(() => heardBySpine(ann)).toEqual(["Ann card.moved"]);
 });
 
 test("a card taken back while it's held just goes, and the next one can be dragged", async ({ browser }) => {

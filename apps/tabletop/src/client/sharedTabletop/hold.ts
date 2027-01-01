@@ -17,8 +17,7 @@ export interface Hold extends Holding {
 const FAR_ENOUGH_PX = 4;
 const FAR_ENOUGH_TOUCH_PX = 6;
 
-/** `drawnAt` is where the player sees the card, which is elsewhere than where it lies when it's in another's hand. */
-export function takeHold(card: Card, drawnAt: Point, view: View, pointer: Point, { pointerId, touch }: { pointerId: number; touch: boolean }): Hold {
+export function takeHold(card: Card, view: View, pointer: Point, { pointerId, touch }: { pointerId: number; touch: boolean }): Hold {
   const at = toTable(view, pointer);
   return {
     card: card.instanceId,
@@ -28,7 +27,7 @@ export function takeHold(card: Card, drawnAt: Point, view: View, pointer: Point,
     pressed: card,
     pressedAt: pointer,
     pointer,
-    grab: { x: drawnAt.x - at.x, y: drawnAt.y - at.y },
+    grab: { x: card.at.x - at.x, y: card.at.y - at.y },
     dragging: false,
     farEnoughPx: touch ? FAR_ENOUGH_TOUCH_PX : FAR_ENOUGH_PX,
   };
@@ -46,6 +45,9 @@ export function whereItIs(hold: Hold, view: View): { pointer: Point; to: Point }
   const pointer = toTable(view, hold.pointer);
   return { pointer, to: centre(pointer, hold.grab) };
 }
+
+/** For a span about a card the player couldn't touch. */
+export const aboutTheHolder = ({ session, name }: Cursor) => ({ "card.holder.session_id": session, "card.holder.name": name });
 
 /** Where to draw each card that's in someone else's hand. */
 export function inOthersHands(table: Table, cursors: readonly Cursor[]): ReadonlyMap<string, Point> {

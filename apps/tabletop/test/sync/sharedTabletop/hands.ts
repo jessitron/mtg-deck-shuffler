@@ -32,7 +32,7 @@ const gripOf = ({ x, y }: Point) => `${x},${y}`;
  * No flicker, for a card in someone's hand: once a tab has shown the hold, it shows the card in
  * that hand until it hears of the drop. Let go too soon, and the card jumps back to its old spot and
  * then to the new one. Each hold has a grip (its grab) of its own, which is how this tells them
- * apart. Another's move of the card ends the hold, and so does a disconnect; a tap, a transform or a turn doesn't.
+ * apart. A disconnect ends the hold; the holder's own tap, transform or turn of the card doesn't.
  */
 export function startHandsOracle(describeTime: () => string) {
   const drops = new Map<string, string>();

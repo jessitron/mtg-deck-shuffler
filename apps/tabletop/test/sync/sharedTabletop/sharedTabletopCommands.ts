@@ -63,16 +63,34 @@ class PicksUp extends Step {
 type Change = "tap" | "transform" | "turn over";
 const change = fc.constantFrom<Change>("tap", "transform", "turn over");
 
-/** The other player changes the card while it's held, once everyone may have seen it in the hand. */
+/** The other player tries to change the card while it's held: before their tab has heard of the hold, or after. */
 class PicksUpWhatAnotherChanges extends PicksUp {
-  constructor(name: Name, card: string, grip: Point, readonly other: Name, readonly change: Change) { super(name, card, grip); }
+  constructor(name: Name, card: string, grip: Point, readonly other: Name, readonly change: Change, readonly heardFirst: boolean) { super(name, card, grip); }
   override check(m: Readonly<TableSketch>) { return super.check(m) && !m.holding.has(this.other) && !m.pressing?.has(this.other); }
   override act(m: TableSketch, t: HarnessTable) {
     super.act(m, t);
-    t.advance(50);
+    if (this.heardFirst) t.advance(50);
     t.faces.player.act(this.other, { kind: this.change, card: this.card });
   }
-  override toString() { return `${super.toString()}, and in that hand ${this.other} ${describePlayerAction({ kind: this.change, card: this.card })}`; }
+  override toString() { return `${super.toString()}, and in that hand ${this.other}${this.heardFirst ? "" : ", who hasn't heard,"} ${describePlayerAction({ kind: this.change, card: this.card })}`; }
+}
+
+/** The table lets the holder change the card in their own hand, and the others go on seeing it there. */
+class PicksUpAndChanges extends PicksUp {
+  constructor(name: Name, card: string, grip: Point, readonly change: Change) { super(name, card, grip); }
+  override act(m: TableSketch, t: HarnessTable) {
+    super.act(m, t);
+    t.faces.player.act(this.name, { kind: this.change, card: this.card });
+  }
+  override toString() { return `${super.toString()}, and ${describePlayerAction({ kind: this.change, card: this.card })} in their own hand`; }
+}
+
+/** Neither has heard of the other. */
+class BothPickUp extends Step {
+  constructor(readonly card: string, readonly grip: Point) { super(); }
+  check(m: Readonly<TableSketch>) { return (["ann", "bo"] as const).every((n) => !m.holding.has(n) && !m.pressing?.has(n)); }
+  act(m: TableSketch, t: HarnessTable) { for (const n of ["ann", "bo"] as const) new PicksUp(n, this.card, this.grip).act(m, t); }
+  toString() { return `ann and bo both pick up ${describeCard(this.card)}`; }
 }
 
 class Carries extends WithAHeldCard {
@@ -172,7 +190,9 @@ const holder = fc.oneof({ weight: 5, arbitrary: fc.constantFrom<Name>("ann", "bo
 const handCommands: fc.Arbitrary<TableCommand>[] = [
   fc.tuple(holder, card, grip).map(([n, c, g]) => new PicksUp(n, c, g)),
   fc.tuple(holder, grip).map(([n, g]) => new PicksUp(n, instanceId(0, 0), g)),
-  fc.tuple(fc.boolean(), card, grip, change).map(([b, c, g, ch]) => new PicksUpWhatAnotherChanges(b ? "ann" : "bo", c, g, b ? "bo" : "ann", ch)),
+  fc.tuple(fc.boolean(), card, grip, change, fc.boolean()).map(([b, c, g, ch, heard]) => new PicksUpWhatAnotherChanges(b ? "ann" : "bo", c, g, b ? "bo" : "ann", ch, heard)),
+  fc.tuple(holder, card, grip, change).map(([n, c, g, ch]) => new PicksUpAndChanges(n, c, g, ch)),
+  fc.tuple(card, grip).map(([c, g]) => new BothPickUp(c, g)),
   fc.tuple(holder, step).map(([n, s]) => new Carries(n, s)),
   fc.tuple(holder, step).map(([n, s]) => new Carries(n, s)),
   holder.map((n) => new DropsIt(n)),

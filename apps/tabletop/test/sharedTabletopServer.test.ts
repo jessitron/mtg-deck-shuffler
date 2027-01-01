@@ -92,9 +92,64 @@ describe("a card in a player's hand", () => {
     expect(seen(watcher)).toMatchObject({ name: "Bo", holding });
   });
 
-  it("is in nobody's once someone moves it, even if the holder hasn't heard yet", () => {
-    const { ann, bo, watcher } = twoAndAWatcher();
+  const act = (n: number, action: object) => ({ type: "act", n, action: { card: bolt.instanceId, arrival: 1, ...action } });
+  const ACTIONS = [
+    { kind: "move card", to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } },
+    { kind: "return card" },
+    { kind: "tap card", tapped: true },
+    { kind: "turn card over", faceDown: true },
+    { kind: "bring card to front" },
+  ];
+
+  it.each(ACTIONS)("is theirs: nobody else can $kind, and they still can", (action) => {
+    const { tabletop, spine, ann, bo } = twoAndAWatcher();
+    tabletop.cardArrives({ ...bolt, instanceId: "44444444-4444-4444-8444-444444444444" });
+    const before = tabletop.table();
     ann.say(point(holding));
+    bo.say(act(1, action));
+    expect(bo.sent.at(-1)).toMatchObject({ type: "refused", n: 1, reason: expect.stringContaining("another player holds") });
+    expect([tabletop.table(), spine.told]).toEqual([before, []]);
+    ann.say(act(1, action));
+    expect(spine.told).toHaveLength(1);
+  });
+
+  it.each<[string, (ann: MinimalSocket, tabletop: SharedTabletop) => void]>([
+    ["lets go", (ann) => ann.say(point())],
+    ["picks up another card", (ann) => ann.say(point({ ...holding, card: "another" }))],
+    ["drops it", (ann) => ann.say(act(1, { kind: "move card", to: { x: 7, y: 7 }, pointer: { x: 7, y: 7 } }))],
+    ["hangs up", (ann) => ann.hangUp()],
+    ["dials again", (_, tabletop) => void sitDown(tabletop, "ann-1", "ann-1", 2)],
+    ["says something the table can't read", (ann) => ann.say({ type: "nonsense" })],
+    ["goes silent for 20 s", () => void vi.advanceTimersByTime(20_000)],
+  ])("is never stuck: once its holder %s, another can act on it", (_, ends) => {
+    const { tabletop, ann } = twoAndAWatcher();
+    ann.say(point(holding));
+    ends(ann, tabletop);
+    sitDown(tabletop, "bo-1", "bo-2").say(act(1, { kind: "tap card", tapped: true }));
+    expect(boltOn(tabletop)).toMatchObject({ tapped: true });
+  });
+
+  it("goes when the Shuffler takes it back, whoever holds it", () => {
+    const { tabletop, ann, watcher } = twoAndAWatcher();
+    ann.say(point(holding));
+    expect(tabletop.cardTakenBack(bolt.instanceId)).toBe(true);
+    ann.say(point(holding, 2));
+    expect([boltOn(tabletop), seen(watcher).holding]).toEqual([undefined, undefined]);
+  });
+
+  it("dropped by a player who was away is refused when another has it by then", () => {
+    const { tabletop, ann, bo } = twoAndAWatcher();
+    ann.say(point(holding));
+    ann.hangUp();
+    bo.say(point(holding));
+    const back = sitDown(tabletop, "ann-1", "ann-1", 2);
+    back.say(act(1, { kind: "move card", to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } }));
+    expect(back.sent.at(-1)).toMatchObject({ type: "refused", n: 1 });
+    expect(boltOn(tabletop)!.at).toEqual(holding.from);
+  });
+
+  it("is in nobody's when someone moved it before the table heard of the hold", () => {
+    const { ann, bo, watcher } = twoAndAWatcher();
     bo.say({ type: "act", n: 1, action: { kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } } });
     ann.say(point(holding, 2));
     expect(seen(watcher)).toMatchObject({ name: "Ann", at: { x: 2, y: 2 } });

@@ -3,7 +3,7 @@ import { heldCard, type Pointing } from "../../shared/sharedTabletop/protocol";
 import { whatAClickMeans, type Card, type Point, type Table } from "../../shared/sharedTabletop/table";
 import { inSpan } from "../observability";
 import type { CardMenuControl } from "./useCardMenu";
-import { moveHold, takeHold, whereItIs, type Hold } from "./hold";
+import { aboutTheHolder, moveHold, takeHold, whereItIs, type Hold } from "./hold";
 import type { SharedTabletopClient } from "./tableClient";
 import { toTable, type View } from "./view";
 
@@ -19,13 +19,14 @@ export interface Dragged {
   readonly to: Point;
 }
 
-/** A seated player drags a card, and letting go drops it; a press that isn't a drag clicks it. Everyone's pointer shows to the others, with the card it holds. A right-click on a card opens its menu, and so does a finger held still on it. `inOthersHands` says where those cards are drawn. */
-export function useDrag(client: SharedTabletopClient | undefined, table: Table | undefined, inOthersHands: ReadonlyMap<string, Point>, view: View, mayDrag: boolean, menu: CardMenuControl) {
+/** A seated player drags a card, and letting go drops it; a press that isn't a drag clicks it. Everyone's pointer shows to the others, with the card it holds. A right-click on a card opens its menu, and so does a finger held still on it. A card in another player's hand is theirs: a press on it does nothing. */
+export function useDrag(client: SharedTabletopClient | undefined, table: Table | undefined, view: View, mayDrag: boolean, menu: CardMenuControl) {
   const [hold, setHold] = useState<Hold>();
   /** What the handlers read: several events can come before React draws again. */
   const now = useRef<Hold>(undefined);
   const pressedAtMs = useRef(0);
   const pointing = useRef<Pointing>(undefined);
+  const heldMs = () => Math.round(performance.now() - pressedAtMs.current);
   const longPress = useRef<ReturnType<typeof setTimeout>>(undefined);
   const byTouch = useRef(false);
   const saying = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -72,10 +73,15 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
     };
   }, [client]);
 
-  const card = hold && table && heldCard(table, hold);
+  const holder = hold && client?.heldBy(hold.card);
+  const card = hold && table && !holder ? heldCard(table, hold) : undefined;
   const gone = hold !== undefined && !card;
   useEffect(() => {
-    if (gone) letGo();
+    if (!gone) return;
+    if (hold.dragging && holder) {
+      void inSpan("drop cards", () => {}, { "card.count": 1, "card.instance_ids": [hold.card], "drop.held_ms": heldMs(), "drop.outcome": "in another hand", ...aboutTheHolder(holder) });
+    }
+    letGo();
   }, [gone]);
 
   // The table moved under the pointer.
@@ -83,11 +89,13 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
     if (now.current?.dragging) point(whereItIs(now.current, view).pointer, now.current);
   }, [view]);
 
-  function click(client: SharedTabletopClient, pressed: Card) {
+  function aboutTheClick(pressed: Card) {
     const action = whatAClickMeans(pressed);
     const meaning = action.kind === "tap card" ? (action.tapped ? "tap" : "untap") : action.kind;
-    void inSpan("click card", (span) => span.setAttribute("click.outcome", client.click(pressed)), { "card.instance_ids": [pressed.instanceId], "card.zone": pressed.zone?.kind ?? "bare table", "click.meaning": meaning });
+    return { "card.instance_ids": [pressed.instanceId], "card.zone": pressed.zone?.kind ?? "bare table", "click.meaning": meaning };
   }
+
+  const click = (client: SharedTabletopClient, pressed: Card) => void inSpan("click card", (span) => span.setAttribute("click.outcome", client.click(pressed)), aboutTheClick(pressed));
 
   function cardUnder(e: MouseEvent): Card | undefined {
     const id = (e.target as Element).closest(`[${CARD_ATTRIBUTE}]`)?.getAttribute(CARD_ATTRIBUTE);
@@ -118,16 +126,21 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
       if (!mayDrag || now.current || e.button !== 0) return;
       const pressed = cardUnder(e);
       if (!pressed) return;
+      const holder = client?.heldBy(pressed.instanceId);
+      if (holder) return void inSpan("click card", () => {}, { ...aboutTheClick(pressed), "click.outcome": "in another hand", ...aboutTheHolder(holder) });
       pressedAtMs.current = performance.now();
       // The shared tabletop captures, not the card: a card's element can go while it's held.
       e.currentTarget.setPointerCapture(e.pointerId);
-      change(takeHold(pressed, inOthersHands.get(pressed.instanceId) ?? pressed.at, view, screen(e), { pointerId: e.pointerId, touch: byTouch.current }));
+      change(takeHold(pressed, view, screen(e), { pointerId: e.pointerId, touch: byTouch.current }));
       if (byTouch.current) longPress.current = setTimeout(() => now.current && openMenu(now.current.pressed, now.current.pointer), LONG_PRESS_MS);
     },
     onPointerMove(e: PointerEvent) {
       if (now.current && !isMine(e)) return;
+      const wasDragging = now.current?.dragging;
       if (now.current) change(moveHold(now.current, screen(e)));
       point(toTable(view, screen(e)), now.current);
+      // Two players can want one card: the table gives it to the first it hears from.
+      if (now.current?.dragging && !wasDragging) sayWhere();
     },
     onPointerUp(e: PointerEvent) {
       if (!isMine(e)) return;
@@ -140,7 +153,7 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
       void inSpan(
         "drop cards",
         (span) => span.setAttribute("drop.outcome", client.drop([{ card: dropped.card, arrival: dropped.arrival, to }], pointer)),
-        { "card.count": 1, "card.instance_ids": [dropped.card], "drop.pointer.x": pointer.x, "drop.pointer.y": pointer.y, "drop.held_ms": Math.round(performance.now() - pressedAtMs.current) }
+        { "card.count": 1, "card.instance_ids": [dropped.card], "drop.pointer.x": pointer.x, "drop.pointer.y": pointer.y, "drop.held_ms": heldMs() }
       );
     },
     onContextMenu(e: MouseEvent) {
@@ -148,6 +161,8 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
       const card = now.current?.pressed ?? cardUnder(e);
       if (!mayDrag || !card) return;
       e.preventDefault();
+      const holder = client?.heldBy(card.instanceId);
+      if (holder) return menu.refuse(card, holder);
       // A finger has its own timer. Browsers differ on when, and whether, they send this for one.
       if (!byTouch.current) openMenu(card, screen(e));
     },

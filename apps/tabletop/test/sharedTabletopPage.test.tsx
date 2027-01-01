@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CardPicture } from "../src/client/sharedTabletop/CardPicture";
 import { inOthersHands, litZone, moveHold, takeHold, whereItIs } from "../src/client/sharedTabletop/hold";
@@ -78,14 +78,14 @@ describe("holding a card", () => {
   const corner = toScreen(view, { x: bolt.at.x - 80, y: bolt.at.y - 110 });
 
   it("a press that hardly moves isn't a drag, and one that comes back still is", () => {
-    const hold = takeHold(bolt, bolt.at, view, corner, pointer);
+    const hold = takeHold(bolt, view, corner, pointer);
     expect(moveHold(hold, { x: corner.x + 3, y: corner.y }).dragging).toBe(false);
-    expect(moveHold(takeHold(bolt, bolt.at, view, corner, { pointerId: 1, touch: true }), { x: corner.x + 5, y: corner.y }).dragging).toBe(false);
+    expect(moveHold(takeHold(bolt, view, corner, { pointerId: 1, touch: true }), { x: corner.x + 5, y: corner.y }).dragging).toBe(false);
     expect(moveHold(moveHold(hold, { x: corner.x + 5, y: corner.y }), corner).dragging).toBe(true);
   });
 
   it("held by its corner, it keeps its place under the pointer, whatever the zoom", () => {
-    const hold = moveHold(takeHold(bolt, bolt.at, view, corner, pointer), { x: 400, y: 300 });
+    const hold = moveHold(takeHold(bolt, view, corner, pointer), { x: 400, y: 300 });
     for (const v of [view, zoomedAt(view, { x: 10, y: 10 }, 3)]) {
       const it = whereItIs(hold, v);
       expect(it.to.x - it.pointer.x).toBeCloseTo(80);
@@ -110,7 +110,8 @@ describe("clicking a card", () => {
     received(JSON.stringify({ type: "welcome", seq: 1, table: toWire(tabletop.table()), yourLast: 0, cursors: [] }));
     const pressed = [...client.table()!.cards.values()].at(-1)!;
     const bos = (action: object) => received(JSON.stringify({ type: "happened", seq: 2, action: { card: pressed.instanceId, arrival: 1, ...action } }));
-    return { client, pressed, bos, acts: () => sent.filter((m) => m.type === "act").map((m) => m.action), now: () => client.table()!.cards.get(pressed.instanceId) };
+    const bosHand = (holding?: object, x = 50) => received(JSON.stringify({ type: "cursor", session: "bos", name: "Bo", at: { x, y: 60 }, holding }));
+    return { client, pressed, bos, bosHand, sent, acts: () => sent.filter((m) => m.type === "act").map((m) => m.action), now: () => client.table()!.cards.get(pressed.instanceId) };
   }
 
   it("taps it at once, and again untaps it", () => {
@@ -137,6 +138,27 @@ describe("clicking a card", () => {
     expect([client.choose(pressed, over), now()!.faceDown, client.choose(pressed, over)]).toEqual(["done", true, "no change"]);
     bos({ kind: "move card", to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } });
     expect([client.choose(pressed, { ...over, faceDown: false }), acts()]).toEqual(["nothing to act on", [over]]);
+  });
+  it("in another's hand, a card can't be clicked, chosen for, or dropped, until they let go", () => {
+    const { client, pressed, bosHand, acts } = annsTab();
+    const once = { card: pressed.instanceId, arrival: 1 };
+    const over = { kind: "turn card over" as const, ...once, faceDown: true };
+    bosHand({ ...once, from: pressed.at, grab: { x: 1, y: 2 } });
+    expect(client.heldBy(pressed.instanceId)).toMatchObject({ name: "Bo" });
+    expect([client.click(pressed), client.choose(pressed, over), client.drop([{ ...once, to: { x: 3, y: 4 } }], { x: 3, y: 4 }), acts()]).toEqual(["in another hand", "in another hand", "in another hand", []]);
+    bosHand();
+    expect([client.heldBy(pressed.instanceId), client.click(pressed)]).toEqual([undefined, "done"]);
+  });
+  it("says again what its player holds, and that they let go, with each ping", () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const { client, pressed, sent } = annsTab();
+    const holding = { card: pressed.instanceId, arrival: 1, from: pressed.at, grab: { x: 0, y: 0 } };
+    client.pointAt({ x: 1, y: 2 }, holding);
+    client.pointAt({ x: 1, y: 2 });
+    sent.length = 0;
+    vi.advanceTimersByTime(5_000);
+    expect(sent).toEqual([{ type: "ping" }, { type: "cursor", at: { x: 1, y: 2 } }]);
   });
   it("in a graveyard brings it to the front, unless it's there", () => {
     const { client, pressed, bos, acts } = annsTab();
@@ -191,12 +213,6 @@ describe("cards in others' hands", () => {
   it("one is where its holder points, plus their grab", () => expect(shown({ card: "bolt", arrival: 1, from, grab })).toEqual([["bolt", { x: 130, y: 160 }]]));
   it("an empty hand, an earlier arrival, or a card that left or has moved since shows nothing", () =>
     expect([shown(), shown({ card: "bolt", arrival: 9, from, grab }), shown({ card: "gone", arrival: 1, from, grab }), shown({ card: "bolt", arrival: 1, from: { ...from, x: from.x + 1 }, grab })]).toEqual([[], [], [], []]));
-  it("picked out of someone's hand, a card stays under the pointer that took it", () => {
-    const view = wholeTable(1280, 720);
-    const drawn = { x: 130, y: 160 };
-    const { to } = whereItIs(takeHold(table.cards.get("bolt")!, drawn, view, toScreen(view, { x: 140, y: 170 }), pointer), view);
-    expect([to.x, to.y]).toEqual([expect.closeTo(130), expect.closeTo(160)]);
-  });
 });
 
 it("zooming keeps what's under the pointer there", () => {

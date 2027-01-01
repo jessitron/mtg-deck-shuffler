@@ -4,7 +4,7 @@ import { CARD_H, CARD_W } from "../../shared/cardSize";
 import { tableNameFromSlug } from "../../shared/slugify";
 import { playTapSwing, TAP_ANGLE } from "../tapSwing";
 import { CardMenu } from "./CardMenu";
-import { CardPicture } from "./CardPicture";
+import { CardPicture, cornerOf } from "./CardPicture";
 import { Cursors } from "./Cursors";
 import { inOthersHands, litZone } from "./hold";
 import { rememberSeat } from "./rememberSeat";
@@ -41,7 +41,7 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
   const theirs: ReadonlyMap<string, Point> = table ? inOthersHands(table, client!.cursors()) : new Map();
   const mayAct = seated && connection !== "out of date";
   const menu = useCardMenu(client, table, view, mayAct);
-  const { dragged, handlers } = useDrag(client, table, theirs, view, mayAct, menu);
+  const { dragged, handlers } = useDrag(client, table, view, mayAct, menu);
   const lit = table && dragged ? litZone(table, dragged.card, dragged.pointer) : null;
 
   const cards = table ? [...table.cards.values()] : [];
@@ -66,7 +66,7 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
           {inPlace.map(({ card, depth }) => {
             const mine = dragged?.card.instanceId === card.instanceId;
             const held = mine ? dragged.to : theirs.get(card.instanceId);
-            return <CardOnTheTable key={card.instanceId} card={card} at={held ?? card.at} depth={mine ? inMyHand : held ? inTheirHand : depth} owner={seats.get(card.owner)} mayDrag={seated} />;
+            return <CardOnTheTable key={card.instanceId} card={card} at={held ?? card.at} depth={mine ? inMyHand : held ? inTheirHand : depth} owner={seats.get(card.owner)} mayDrag={seated && !theirs.has(card.instanceId)} held={held !== undefined} />;
           })}
           {lit?.kind === "library" && <LibraryPortal zone={lit} zIndex={inMyHand + 1} />}
         </div>
@@ -91,12 +91,26 @@ function useTapSwing({ tapped, arrival }: Card) {
   return picture;
 }
 
-const CardOnTheTable = memo(function CardOnTheTable({ card, at, depth, owner, mayDrag }: { card: Card; at: Point; depth: number; owner: Seat | undefined; mayDrag: boolean }) {
+/** It falls down the screen, however the card is turned. */
+function shadowOfAHeldCard(angle: number): string {
+  const down = 26;
+  return `${Math.round(down * Math.sin(angle))}px ${Math.round(down * Math.cos(angle))}px 40px rgba(0, 0, 0, 0.8)`;
+}
+
+const CardOnTheTable = memo(function CardOnTheTable({ card, at, depth, owner, mayDrag, held }: { card: Card; at: Point; depth: number; owner: Seat | undefined; mayDrag: boolean; held: boolean }) {
   const picture = useTapSwing(card);
+  const angle = card.tapped ? TAP_ANGLE : 0;
   return (
     <div
       {...{ [CARD_ATTRIBUTE]: card.instanceId }}
-      style={{ ...placed({ x: at.x - CARD_W / 2, y: at.y - CARD_H / 2, w: CARD_W, h: CARD_H }), zIndex: depth, transform: card.tapped ? `rotate(${TAP_ANGLE}rad)` : undefined, cursor: mayDrag ? "grab" : undefined }}
+      data-held={held || undefined}
+      style={{
+        ...placed({ x: at.x - CARD_W / 2, y: at.y - CARD_H / 2, w: CARD_W, h: CARD_H }),
+        zIndex: depth,
+        transform: angle ? `rotate(${angle}rad)` : undefined,
+        cursor: mayDrag ? "grab" : undefined,
+        ...(held ? { boxShadow: shadowOfAHeldCard(angle), borderRadius: cornerOf(owner, CARD_W) } : {}),
+      }}
     >
       {/* The swing is for show: clicks land where the card will be. */}
       <div ref={picture} style={{ width: "100%", height: "100%", pointerEvents: "none" }}>

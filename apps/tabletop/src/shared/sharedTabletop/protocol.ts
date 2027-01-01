@@ -6,7 +6,7 @@ import { cardNamed, type Action, type Card, type CardOnce, type PlayerAction, ty
  * once however often it's sent. Every connection starts with the whole table, which is the one way
  * to recover from anything.
  */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 /** The server closes with this to say: this page is out of date, reload it. */
 export const RELOAD_CLOSE_CODE = 4001;
@@ -44,7 +44,7 @@ export interface Act {
   readonly traceparent?: string;
 }
 
-/** A card in a player's hand, mid-drag. The table doesn't change until they drop it. */
+/** A card in a player's hand, mid-drag. The table doesn't change until they drop it, and no other player can act on it. */
 export interface Holding extends CardOnce {
   /** Where the card lay when they picked it up. Once it moves, whoever moved it, nobody holds it. */
   readonly from: Point;
@@ -63,6 +63,9 @@ export function heldCard(table: Table, holding: Omit<Holding, "grab">): Card | u
   const card = cardNamed(table, holding);
   return card?.at.x === holding.from.x && card.at.y === holding.from.y ? card : undefined;
 }
+
+/** Which of these hands has the card. */
+export const handWith = <Hand extends Pointing>(table: Table, hands: readonly Hand[], cardId: string): Hand | undefined => hands.find(({ holding }) => holding?.card === cardId && heldCard(table, holding) !== undefined);
 
 export type ClientMessage =
   | Hello

@@ -81,7 +81,7 @@ it("each action is one span in the player's trace, and the Spine send and the lo
   expect(logged("refused a player's action")).toBe(moved.spanContext().spanId);
 });
 
-it("an action says whether its card was in another player's hand", () => {
+it("an action on a card in another player's hand is refused, and says whose", () => {
   exporter.reset();
   const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell() {} }, reports: { info() {}, warn() {}, error() {} } });
   const [ann, bo] = ["ann-1", "bo-1"].map((seatId, seatIndex) => {
@@ -95,7 +95,11 @@ it("an action says whether its card was in another player's hand", () => {
   ann.say({ type: "cursor", at: { x: 1, y: 1 }, holding: { card: bolt.instanceId, arrival: 1, from: tabletop.table().cards.get(bolt.instanceId)!.at, grab: { x: 0, y: 0 } } });
   for (const socket of [bo, ann]) socket.say({ type: "act", n: 1, action: { kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 1, y: 1 }, pointer: { x: 1, y: 1 } } });
   for (const socket of [bo, ann]) socket.close();
-  expect(exporter.getFinishedSpans().filter((s) => s.name === "shared tabletop action").map((s) => s.attributes["card.in_another_hand"])).toEqual([true, false]);
+  const [bos, anns] = exporter.getFinishedSpans().filter((s) => s.name === "shared tabletop action").map((s) => s.attributes);
+  expect(bos).toMatchObject({ "card.in_another_hand": true, "card.holder.session_id": "session-1", "card.holder.name": "ann-1", "card.holder.held_ms": expect.any(Number), "action.outcome": "refused", "action.refused_because": "another player holds that card" });
+  expect(bos.error).toBeUndefined();
+  expect(anns).toMatchObject({ "card.in_another_hand": false, "action.outcome": "accepted" });
+  expect(anns["card.holder.name"]).toBeUndefined();
 });
 
 it("a move says which zones it went between, and whether the card's middle lies in another", () => {

@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import { fromWire, PROTOCOL_VERSION, toWire } from "../../../src/shared/sharedTabletop/protocol";
 import { apply, contains, type Card, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
-import type { Message } from "../evilServers";
+import type { Message, Wire } from "../evilServers";
 import { checkGeneratedRuns } from "../generatedRuns";
 import { checkJoin, checkRefusal } from "./sharedTabletopJoin";
 import { sharedTabletopCommands, settleTheSharedTabletop } from "./sharedTabletopCommands";
@@ -145,7 +145,7 @@ const putsTheCardBackBeforeItsDrop: Evil = () => {
   return {
     incoming(message, wire) {
       if (message.type === "cursor") pointing.set(wire.nth, message.at);
-      if (message.type === "act" && pointing.has(wire.nth)) wire.toServer({ type: "cursor", at: pointing.get(wire.nth) });
+      if (message.type === "act" && ["move card", "return card"].includes(message.action.kind) && pointing.has(wire.nth)) wire.toServer({ type: "cursor", at: pointing.get(wire.nth) });
       return message;
     },
   };
@@ -159,6 +159,53 @@ const neverLetsGo: Evil = () => {
       if (message.type !== "cursor") return message;
       if (message.holding) held.set(wire.nth, message.holding);
       return { ...message, holding: held.get(wire.nth) };
+    },
+  };
+};
+
+/** Every connection's last word about its cursor, for an evil that reaches into other players' hands. */
+function startHands() {
+  const said = new Map<Wire, Message>();
+  return {
+    points: (wire: Wire, message: Message) => void (message.type === "cursor" && said.set(wire, message)),
+    othersHolding: (wire: Wire, card: string) => [...said].filter(([other, { holding }]) => other !== wire && holding?.card === card).map(([other, message]) => ({ other, message })),
+  };
+}
+
+/** Takes the card out of its player's hand for as long as another's action takes. */
+const letsAnyoneActOnAHeldCard: Evil = () => {
+  const hands = startHands();
+  return {
+    incoming(message, wire) {
+      hands.points(wire, message);
+      if (message.type !== "act") return message;
+      const holders = hands.othersHolding(wire, message.action.card);
+      for (const { other, message } of holders) other.toServer({ ...message, holding: undefined });
+      wire.toServer(message);
+      for (const { other, message } of holders) other.toServer(message);
+      return null;
+    },
+  };
+};
+
+const givesACardToTheLastHand: Evil = () => {
+  const hands = startHands();
+  return {
+    incoming(message, wire) {
+      hands.points(wire, message);
+      if (message.holding) for (const { other, message: theirs } of hands.othersHolding(wire, message.holding.card)) other.toServer({ ...theirs, holding: undefined });
+      return message;
+    },
+  };
+};
+
+/** Their cursor goes, unless it holds a card. */
+const leavesACardInTheHandOfTheGone: Evil = () => {
+  const holding = new Set<string>();
+  return {
+    outgoing(message) {
+      if (message.type === "cursor") holding[message.holding ? "add" : "delete"](message.session);
+      return message.type === "gone" && holding.has(message.session) ? null : message;
     },
   };
 };
@@ -266,9 +313,9 @@ describe("the harness catches a shared tabletop that", () => {
     ["keeps a tap from the others", keepsTapsFromTheOthers, /O1/],
     ["brings a card to the front only for whoever clicked it", raisesACardForWhoeverClicked, /which card lies on top/],
     ["tells the Spine an untap is a tap", tellsTheSpineAnUntapIsATap, /The Spine hears/],
-    ["empties a hand when its card is tapped", emptiesAHandAt("tap card"), /who holds what/],
-    ["empties a hand when its card is transformed", emptiesAHandAt("transform card"), /who holds what/],
-    ["empties a hand when its card is turned over", emptiesAHandAt("turn card over"), /who holds what/],
+    ["empties a hand when its card is tapped", emptiesAHandAt("tap card"), /who holds what|put a held card back/],
+    ["empties a hand when its card is transformed", emptiesAHandAt("transform card"), /who holds what|put a held card back/],
+    ["empties a hand when its card is turned over", emptiesAHandAt("turn card over"), /who holds what|put a held card back/],
     ["puts back untapped a card the Spine refused to return", putsARefusedCardBack({ tapped: false }), /O1/],
     ["puts it back front up", putsARefusedCardBack({ face: "front" }), /O1/],
     ["puts it back face up", putsARefusedCardBack({ faceDown: false }), /O1/],
@@ -283,8 +330,11 @@ describe("the harness catches a shared tabletop that", () => {
     ["tells the Spine the wrong side is up", tellsTheSpineTheFrontIsUp, /The Spine hears/],
     ["tells the Spine a card turned face down was turned face up", tellsTheSpineItWasTurnedFaceUp, /The Spine hears/],
     ["puts a held card back before its drop", putsTheCardBackBeforeItsDrop, /flicker/],
-    ["never lets go of a held card", neverLetsGo, /who holds what/],
+    ["never lets go of a held card", neverLetsGo, /who holds what|O2/],
     ["hides what players hold", hidesWhatPlayersHold, /who holds what/],
+    ["lets anyone act on a held card", letsAnyoneActOnAHeldCard, /O2/],
+    ["gives a card to the last hand that wants it", givesACardToTheLastHand, /who holds what|O2/],
+    ["leaves a card in the hand of a player who's gone", leavesACardInTheHandOfTheGone, /presence|who holds what/],
     ["forgets what it has done", forgetsWhatItHasDone, /quiesced|O1|O5/],
     ["never tells the Spine", neverTellsTheSpine, /The Spine hears/],
     ["tells the Spine the wrong player", namesTheOwner, /The Spine hears/],

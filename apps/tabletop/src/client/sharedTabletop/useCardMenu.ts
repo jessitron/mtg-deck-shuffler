@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { heldCard, type Holding } from "../../shared/sharedTabletop/protocol";
+import { heldCard, type Cursor, type Holding } from "../../shared/sharedTabletop/protocol";
 import type { Card, Point, Table } from "../../shared/sharedTabletop/table";
 import { inSpan } from "../observability";
+import { aboutTheHolder } from "./hold";
 import type { MenuItem } from "./menuItems";
 import type { SharedTabletopClient } from "./tableClient";
 import type { View } from "./view";
@@ -19,7 +20,7 @@ export interface OpenMenu {
   readonly pointer: Point;
 }
 
-/** The menu of one card, for a player who may act. It closes when its card moves or leaves, or the view does. */
+/** The menu of one card, for a player who may act. It closes when its card moves, leaves, or is in another's hand, and when the view moves. */
 export function useCardMenu(client: SharedTabletopClient | undefined, table: Table | undefined, view: View, mayAct: boolean) {
   const [open, setOpen] = useState<Open>();
   /** What the handlers read: several events can come before React draws again. */
@@ -30,7 +31,7 @@ export function useCardMenu(client: SharedTabletopClient | undefined, table: Tab
     setOpen(next);
   }
 
-  const card = open && mayAct && table && open.view === view ? heldCard(table, open) : undefined;
+  const card = open && mayAct && table && open.view === view && !client?.heldBy(open.card) ? heldCard(table, open) : undefined;
   const over = open !== undefined && !card;
   useEffect(() => {
     if (over) change(undefined);
@@ -40,6 +41,10 @@ export function useCardMenu(client: SharedTabletopClient | undefined, table: Tab
     shown: card && ({ card, pointer: open!.pointer } satisfies OpenMenu),
     isOpen: () => now.current !== undefined,
     open: ({ instanceId, arrival, at }: Card, pointer: Point) => change({ card: instanceId, arrival, from: at, pointer, view }),
+    /** The player asked for the menu of a card that another player holds: there's none. */
+    refuse({ instanceId, zone }: Card, holder: Cursor) {
+      void inSpan("choose from card menu", () => {}, { "card.instance_ids": [instanceId], "card.zone": zone?.kind ?? "bare table", "menu.outcome": "in another hand", ...aboutTheHolder(holder) });
+    },
     close: () => change(undefined),
     /** The player chose this from the menu, with the card as it was when they pressed. */
     choose({ id, label, action }: MenuItem, seen: Card) {

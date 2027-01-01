@@ -53,7 +53,7 @@ interface Accepted {
   overtaken?: boolean;
 }
 
-/** Whoever picks a card up first has it until they let go, or anyone moves it. */
+/** Whoever picks a card up first has it until they let go, and no other player can act on it. */
 interface Hand {
   player: string;
   card: string;
@@ -154,9 +154,10 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
       const player = seated(from.seatId);
       const spot = cards.get(action.card);
       const here = spot?.arrival === action.arrival ? spot : undefined;
-      if (player === undefined || !here) {
+      const inAnothersHand = here && [...hands].some(([session, hand]) => session !== connection.sessionId && hand.card === action.card && inHand(hand));
+      if (player === undefined || !here || inAnothersHand) {
         handled.set(`${from.client}#${n}`, "refused");
-        count(acts, player === undefined ? "refused: no seat" : "refused: card gone");
+        count(acts, player === undefined ? "refused: no seat" : here ? "refused: in another's hand" : "refused: card gone");
       } else {
         const to = after(action, here);
         const wontHappen = to === "the same" || to === "impossible";

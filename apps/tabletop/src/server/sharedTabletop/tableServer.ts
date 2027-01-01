@@ -22,7 +22,7 @@ import {
   type ZoneKind,
   type ZoneName,
 } from "../../shared/sharedTabletop/table.js";
-import { heldCard, parseClientMessage, RELOAD_CLOSE_CODE, toWire, type Act, type Hello, type Holding, type Missed, type Pointing, type ServerMessage } from "../../shared/sharedTabletop/protocol.js";
+import { handWith, heldCard, parseClientMessage, RELOAD_CLOSE_CODE, toWire, type Act, type Hello, type Holding, type Missed, type Pointing, type ServerMessage } from "../../shared/sharedTabletop/protocol.js";
 import { tableNameFromSlug } from "../../shared/slugify.js";
 import {
   CARD_H,
@@ -93,6 +93,8 @@ interface Session {
   readonly socket: SharedTabletopSocket;
   hello?: Hello;
   cursor?: Pointing;
+  /** When it picked up the card in its hand. */
+  heldSince?: number;
   idle?: ReturnType<typeof setTimeout>;
 }
 
@@ -197,12 +199,25 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
 
   const cursorOf = (session: Session) => ({ session: session.id, name: playerAt(session)?.playerName ?? session.hello?.visitorName ?? "a visitor", ...session.cursor! });
 
-  /** Someone else has this card in their hand. */
-  const inAnotherHand = (session: Session, { card, arrival }: CardOnce) =>
-    [...sessions.values()].some(({ id, cursor }) => id !== session.id && cursor?.holding?.card === card && cursor.holding.arrival === arrival && heldCard(table, cursor.holding) !== undefined);
+  /** Someone else who has this card in their hand. */
+  function otherHolder(session: Session, cardId: string): Session | undefined {
+    const hands = [...sessions.values()].flatMap((holder) => (holder !== session && holder.cursor ? [{ ...holder.cursor, holder }] : []));
+    return handWith(table, hands, cardId)?.holder;
+  }
 
-  /** Two hands can want one card: the others see it in the first. */
-  const mayShow = (session: Session, holding: Holding) => playerAt(session) !== undefined && heldCard(table, holding) !== undefined && !inAnotherHand(session, holding);
+  const aboutTheHolder = (holder: Session | undefined): Attributes =>
+    holder ? { "card.in_another_hand": true, "card.holder.session_id": holder.id, "card.holder.name": cursorOf(holder).name, "card.holder.held_ms": Date.now() - holder.heldSince! } : { "card.in_another_hand": false };
+
+  /** Two hands can want one card: the first this hears of has it. */
+  const mayHold = (session: Session, holding: Holding) => playerAt(session) !== undefined && heldCard(table, holding) !== undefined && !otherHolder(session, holding.card);
+
+  function point(session: Session, { at, holding }: Pointing) {
+    const held = holding && mayHold(session, holding) ? holding : undefined;
+    if (!held) session.heldSince = undefined;
+    else if (held.card !== session.cursor?.holding?.card) session.heldSince = Date.now();
+    session.cursor = { at, holding: held };
+    tellEveryone({ type: "cursor", ...cursorOf(session) }, session);
+  }
 
   function greet(session: Session, hello: Hello) {
     session.hello = hello;
@@ -220,9 +235,10 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
   }
 
   /** Why the table won't do this, or undefined when it will. */
-  function objection(action: PlayerAction, card: Card | undefined, player: SeatedPlayer | undefined): string | undefined {
+  function objection(action: PlayerAction, card: Card | undefined, player: SeatedPlayer | undefined, holder: Session | undefined): string | undefined {
     if (!player) return "only a seated player can act on cards";
     if (!card) return "that card has left the table";
+    if (holder) return "another player holds that card";
     if (action.kind === "return card" && !canGoBack(card)) return "that card can't go back: the Shuffler didn't say which it is";
     if (action.kind === "transform card" && !canTransform(card)) return "that card has no printed back";
     return undefined;
@@ -246,11 +262,11 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     }
   }
 
-  function decide(session: Session, { action, n }: Act, span: Span): Decision {
+  function decide(session: Session, { action, n }: Act, holder: Session | undefined, span: Span): Decision {
     const player = playerAt(session);
     const card = cardNamed(table, action);
     if (card) span.setAttributes(aboutTheChange(action, card));
-    const why = objection(action, card, player);
+    const why = objection(action, card, player, holder);
     if (why !== undefined || !player || !card) return { outcome: "refused", reason: why ?? "" };
 
     const nothingChanges = whyNothingChanges(table, action);
@@ -296,7 +312,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     const cause = propagation.extract(ROOT_CONTEXT, traceparent ? { traceparent } : {});
     const span = tracer.startSpan(
       "shared tabletop action",
-      { kind: SpanKind.SERVER, attributes: { ...aboutTheSession(session), "action.name": action.kind, "action.n": n, "card.instance_id": action.card, "card.arrival": action.arrival, "card.in_another_hand": inAnotherHand(session, action) } },
+      { kind: SpanKind.SERVER, attributes: { ...aboutTheSession(session), "action.name": action.kind, "action.n": n, "card.instance_id": action.card, "card.arrival": action.arrival } },
       cause
     );
     context.with(trace.setSpan(cause, span), () => answer(session, message, span));
@@ -305,12 +321,14 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
 
   function answer(session: Session, message: Act, span: Span) {
     const { action, n } = message;
-    const decision = decide(session, message, span);
+    const holder = otherHolder(session, action.card);
+    span.setAttributes(aboutTheHolder(holder));
+    const decision = decide(session, message, holder, span);
     span.setAttribute("action.outcome", decision.outcome);
     if (decision.outcome === "accepted") span.setAttribute("action.seq", decision.seq);
     else {
       span.setAttribute("action.refused_because", decision.reason);
-      if (decision.outcome === "refused") reports.warn("refused a player's action", { ...aboutTheSession(session), "action.name": action.kind, "action.n": n, "action.refused_because": decision.reason, "card.instance_id": action.card });
+      if (decision.outcome === "refused") reports.warn("refused a player's action", { ...aboutTheSession(session), "action.name": action.kind, "action.n": n, "action.refused_because": decision.reason, "card.instance_id": action.card, ...(holder ? aboutTheHolder(holder) : {}) });
       send(session, { type: "refused", n, reason: decision.reason });
     }
   }
@@ -335,8 +353,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
       case "act":
         return act(session, message);
       case "cursor":
-        session.cursor = { at: message.at, holding: message.holding && mayShow(session, message.holding) ? message.holding : undefined };
-        return tellEveryone({ type: "cursor", ...cursorOf(session) }, session);
+        return point(session, message);
       case "missed":
         return reportGap(session, message.missed);
       case "ping":

@@ -3,9 +3,8 @@ import type { Envelope } from "../../../src/server/contractValidation";
 import type { SpineGateway } from "../../../src/server/sharedTabletop/spineOutbox";
 import { startSharedTabletop, type SharedTabletop } from "../../../src/server/sharedTabletop/tableServer";
 import type { Reports } from "../../../src/server/sharedTabletop/reports";
-import { startSharedTabletopClient, type SharedTabletopClient } from "../../../src/client/sharedTabletop/tableClient";
+import { startSharedTabletopClient, type ActOutcome, type SharedTabletopClient } from "../../../src/client/sharedTabletop/tableClient";
 import { menuItems, type MenuItem } from "../../../src/client/sharedTabletop/menuItems";
-import { inOthersHands } from "../../../src/client/sharedTabletop/hold";
 import { type ArrivingCard, type Card, type CardOnce, type Point, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
 import { heldCard, type Holding, type Missed } from "../../../src/shared/sharedTabletop/protocol";
 import { CARD_H, CARD_W } from "../../../src/server/cardLayout";
@@ -180,14 +179,23 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
 
   /** The last thing that happened, as each player's tab has heard. A reload starts over, without the actions the server never heard. */
   const heard = new Map<string, number>();
-  /** Someone else's action, a refusal (the player's own card goes back), or a welcome after something the tab hadn't heard of. */
+  /** The last of their own actions each player's tab has heard an answer to. */
+  const answered = new Map<string, number>();
+  /**
+   * Someone else's action, a refusal (the player's own card goes back), or a welcome after something the tab hadn't heard of: that
+   * happened, or a refusal that got lost. A welcome's `yourLast` covers it, and `seq` doesn't.
+   */
   const isNews = (text: string, player: string) => {
     const m = JSON.parse(text);
+    const isMine = m.by?.client === players.get(player)?.clientId;
+    const unanswered = m.type === "welcome" && m.yourLast > (answered.get(player) ?? 0);
+    const answers = m.type === "welcome" ? m.yourLast : m.type === "refused" ? m.n : m.type === "happened" && isMine ? m.by.n : 0;
+    answered.set(player, Math.max(answered.get(player) ?? 0, answers));
     if (m.type === "refused") return true;
     if (m.type !== "welcome" && m.type !== "happened") return false;
     const before = heard.get(player) ?? -1;
     heard.set(player, Math.max(before, m.seq));
-    return m.type === "welcome" ? m.seq > before : m.by?.client !== players.get(player)?.clientId;
+    return m.type === "welcome" ? m.seq > before || unanswered : !isMine;
   };
   const sync = startSyncInvariants(now, isNews);
   const hands = startHandsOracle(now);
@@ -235,11 +243,13 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
     const me = { away: false, pointing: false, acted: 0, wrote: new Set(), as } as unknown as Player;
     players.set(name, me);
     heard.delete(name);
+    answered.delete(name);
     const seat = as ? as.seatId : seatOf(name);
     me.client = startSharedTabletopClient({
       seatId: seat,
       visitorName: seat === undefined ? name : undefined,
       newId: () => (me.clientId = newId()),
+      onChange: () => emptyAHandThatLostItsCard(name, me),
       onGap: (missed) => {
         gaps.push(missed);
         note(`${name}'s tab sees a gap: expected ${missed.expected}, got ${missed.got}${missed.retried ? ", after a retry" : ""}`);
@@ -305,9 +315,13 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
   }
 
   function drop(p: Player, once: CardOnce, to: Point, pointer: Point): PlayerOutcome {
-    const outcome = p.client.drop([{ ...once, to }], pointer);
+    return asItTurnedOut(p, p.client.drop([{ ...once, to }], pointer));
+  }
+
+  function asItTurnedOut(p: Player, outcome: ActOutcome): PlayerOutcome {
     if (outcome === "done") acted(p);
-    return outcome;
+    if (outcome === "in another hand") count("stopped at the tab: in another hand");
+    return outcome === "no change" || outcome === "in another hand" ? "nothing to act on" : outcome;
   }
 
   function acted(p: Player) {
@@ -321,9 +335,7 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
     const card = table.cards.get(uuidOf(cardName));
     const chosen = card && menuItems(card).find(({ id }) => id === item);
     if (!chosen) return "nothing to act on";
-    const outcome = p.client.choose(card, chosen.action);
-    if (outcome === "done") acted(p);
-    return outcome === "no change" ? "nothing to act on" : outcome;
+    return asItTurnedOut(p, p.client.choose(card, chosen.action));
   }
 
   function press(name: string, cardName: string): PlayerOutcome {
@@ -341,8 +353,7 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
     if (!pressed) return "nothing to act on";
     const outcome = p.client.click(pressed);
     count(`click: ${outcome}`);
-    if (outcome === "done") acted(p);
-    return outcome === "no change" ? "nothing to act on" : outcome;
+    return asItTurnedOut(p, outcome);
   }
 
   let holdsSoFar = 0;
@@ -352,10 +363,13 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
     if (!table) return "not loaded";
     const card = table.cards.get(uuidOf(cardName));
     if (!card) return "nothing to act on";
+    if (p.client.heldBy(card.instanceId)) {
+      count("pick up: in another hand");
+      return "nothing to act on";
+    }
     // No two holds have the same grip. A power of two keeps the sums exact.
     const grab = { x: grip.x + ++holdsSoFar / 1024, y: grip.y };
-    const at = inOthersHands(table, p.client.cursors()).get(card.instanceId) ?? card.at;
-    p.hand = { holding: { card: card.instanceId, arrival: card.arrival, from: card.at, grab }, pointer: { x: at.x - grab.x, y: at.y - grab.y } };
+    p.hand = { holding: { card: card.instanceId, arrival: card.arrival, from: card.at, grab }, pointer: { x: card.at.x - grab.x, y: card.at.y - grab.y } };
     carry(name, { x: 0, y: 0 });
     return "done";
   }
@@ -364,10 +378,20 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
     const p = player(name);
     if (!p.hand) return;
     const { holding, pointer } = p.hand;
-    if (!heldCard(p.client.table()!, holding)) return letGo(name);
     p.hand = { holding, pointer: { x: pointer.x + step.x, y: pointer.y + step.y } };
     p.pointing = true;
     p.client.pointAt(p.hand.pointer, holding);
+  }
+
+  /** As the page does: another hand has the card, or it moved, or it left. */
+  function emptyAHandThatLostItsCard(name: string, p: Player) {
+    const table = p.client?.table();
+    if (!table) return;
+    const another = (card: string) => p.client.heldBy(card) !== undefined;
+    if (p.pressed && another(p.pressed.instanceId)) p.pressed = undefined;
+    if (!p.hand || (heldCard(table, p.hand.holding) && !another(p.hand.holding.card))) return;
+    count(heldCard(table, p.hand.holding) ? "a hand empties: another has the card" : "a hand empties: the card moved or left");
+    letGo(name);
   }
 
   function dropHeld(name: string): PlayerOutcome {
