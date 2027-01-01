@@ -35,6 +35,9 @@ export interface Seat {
   readonly titleArea: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 }
 
+/** A printed side of a card. */
+export type Face = "front" | "back";
+
 /** A card as it comes to the table. */
 export interface ArrivingCard {
   readonly instanceId: string;
@@ -49,7 +52,7 @@ export interface ArrivingCard {
   /** Null when the card has no printed back. */
   readonly backImageUrl: string | null;
   /** Which printed side is up. A face-down card keeps it. */
-  readonly face: "front" | "back";
+  readonly face: Face;
   readonly faceDown: boolean;
 }
 
@@ -90,7 +93,10 @@ export type PlayerAction =
   | ({ readonly kind: "return card" } & CardOnce)
   /** Says how the card should end up, so two players who click at once don't undo each other. */
   | ({ readonly kind: "tap card"; readonly tapped: boolean } & CardOnce)
-  | ({ readonly kind: "bring card to front" } & CardOnce);
+  | ({ readonly kind: "bring card to front" } & CardOnce)
+  /** Says which printed side should be up. Under a face-down card, nobody sees it change. */
+  | ({ readonly kind: "transform card"; readonly face: Face } & CardOnce)
+  | ({ readonly kind: "turn card over"; readonly faceDown: boolean } & CardOnce);
 
 /** What the server does: on the Spine's word, or to put back a card the Spine refused to return. */
 export type ServerAction =
@@ -123,6 +129,9 @@ function withOnTop(table: Table, card: Card): Table {
   return { ...table, cards: cards.set(card.instanceId, card) };
 }
 
+/** The card changed where it lies: setting a key that's there keeps its place in the order. */
+const withInPlace = (table: Table, card: Card): Table => ({ ...table, cards: new Map(table.cards).set(card.instanceId, card) });
+
 /** The table after the action. An action on a card that has left changes nothing. */
 export function apply(table: Table, action: Action): Table {
   switch (action.kind) {
@@ -137,8 +146,15 @@ export function apply(table: Table, action: Action): Table {
     }
     case "tap card": {
       const card = cardNamed(table, action);
-      // Setting a key that's there keeps its place in the order.
-      return card ? { ...table, cards: new Map(table.cards).set(action.card, { ...card, tapped: action.tapped }) } : table;
+      return card ? withInPlace(table, { ...card, tapped: action.tapped }) : table;
+    }
+    case "transform card": {
+      const card = cardNamed(table, action);
+      return card && canTransform(card) ? withInPlace(table, { ...card, face: action.face }) : table;
+    }
+    case "turn card over": {
+      const card = cardNamed(table, action);
+      return card ? withInPlace(table, { ...card, faceDown: action.faceDown }) : table;
     }
     case "bring card to front": {
       const card = cardNamed(table, action);
@@ -162,6 +178,9 @@ export const isOverTheStack = (table: Table, point: Point): boolean => table.zon
 export const zoneAt = (table: Table, point: Point): Zone | null => table.zones.find((z) => z.kind !== "stack" && contains(z, point)) ?? null;
 
 export const canGoBack = (card: Card) => card.gameCardIndex !== null;
+
+/** It has a second printed side. */
+export const canTransform = (card: Card) => card.backImageUrl !== null;
 
 export interface DroppedCard {
   readonly card: Card;
@@ -189,11 +208,24 @@ export function whatAClickMeans({ instanceId, arrival, zone, tapped }: Card): Pl
   return zone?.kind === "graveyard" || zone?.kind === "exile" ? { kind: "bring card to front", ...once } : { kind: "tap card", ...once, tapped: !tapped };
 }
 
-/** Why the table would be the same after this tap or raise, or undefined if it wouldn't. */
+/** Why the table would be the same after this, or undefined if it wouldn't. A move always counts. */
 export function whyNothingChanges(table: Table, action: PlayerAction): string | undefined {
-  if (action.kind === "tap card" && cardNamed(table, action)?.tapped === action.tapped) return `that card is ${action.tapped ? "tapped" : "untapped"} already`;
-  if (action.kind === "bring card to front" && [...table.cards.keys()].at(-1) === action.card) return "that card is in front already";
-  return undefined;
+  const card = cardNamed(table, action);
+  if (!card) return undefined;
+  const already = (so: boolean, how: string) => (so ? `that card is ${how} already` : undefined);
+  switch (action.kind) {
+    case "tap card":
+      return already(card.tapped === action.tapped, action.tapped ? "tapped" : "untapped");
+    case "transform card":
+      return already(card.face === action.face, `${action.face} up`);
+    case "turn card over":
+      return already(card.faceDown === action.faceDown, action.faceDown ? "face down" : "face up");
+    case "bring card to front":
+      return already([...table.cards.keys()].at(-1) === action.card, "in front");
+    case "move card":
+    case "return card":
+      return undefined;
+  }
 }
 
 /** The battlefield is every playmat, and all the table no other zone claims, over the Stack included. */

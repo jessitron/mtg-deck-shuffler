@@ -48,6 +48,15 @@ describe.each<Batching>(["browser", "test"])("tldraw's faces, %s batching", (bat
       expect(settled().cards[card].tapped).toBe(false);
     });
 
+    it("turns a card face down and up, and can't transform one with no printed back", async () => {
+      await aTable();
+      expect(faces.player.act(player, { kind: "transform", card })).toBe("nothing to act on");
+      expect(faces.player.act(player, { kind: "turn over", card })).toBe("done");
+      expect(settled().cards[card]).toMatchObject({ face: "front", faceDown: true });
+      expect(faces.player.act(player, { kind: "turn over", card })).toBe("done");
+      expect(settled().cards[card]).toMatchObject({ face: "front", faceDown: false });
+    });
+
     it("moves a card along a path, and into a zone", async () => {
       await aTable();
       const before = faces.server.table().cards[card];

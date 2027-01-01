@@ -1,6 +1,7 @@
+import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import { fromWire, PROTOCOL_VERSION, toWire } from "../../../src/shared/sharedTabletop/protocol";
-import { apply, contains, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
+import { apply, contains, type Card, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
 import type { Message } from "../evilServers";
 import { checkGeneratedRuns } from "../generatedRuns";
 import { checkJoin, checkRefusal } from "./sharedTabletopJoin";
@@ -165,18 +166,23 @@ const neverLetsGo: Evil = () => {
 const hidesWhatPlayersHold: Evil = () => ({ outgoing: (message) => (message.type === "cursor" ? { ...message, holding: undefined } : message) });
 
 /** Does the opposite of what's so, whatever the player wanted. */
-const togglesTaps: Evil = () => {
-  const tapped = new Map<string, boolean>();
+const toggles = <T,>(kind: string, field: "tapped" | "face" | "faceDown", opposite: (now: T) => T): Evil => () => {
+  const now = new Map<string, T>();
   return {
     outgoing(message) {
-      if (message.type === "happened" && message.action.kind === "tap card") tapped.set(message.action.card, message.action.tapped);
-      if (message.type === "happened" && message.action.card?.instanceId) tapped.set(message.action.card.instanceId, message.action.card.tapped);
+      for (const card of message.table?.cards ?? []) now.set(card.instanceId, card[field]);
+      if (message.type === "happened" && message.action.kind === kind) now.set(message.action.card, message.action[field]);
+      if (message.type === "happened" && message.action.card?.instanceId) now.set(message.action.card.instanceId, message.action.card[field]);
       return message;
     },
     incoming: (message) =>
-      message.type === "act" && message.action.kind === "tap card" ? { ...message, action: { ...message.action, tapped: !tapped.get(message.action.card) } } : message,
+      message.type === "act" && message.action.kind === kind && now.has(message.action.card) ? { ...message, action: { ...message.action, [field]: opposite(now.get(message.action.card)!) } } : message,
   };
 };
+const not = (so: boolean) => !so;
+const togglesTaps = toggles("tap card", "tapped", not);
+const togglesTransforms = toggles("transform card", "face", (face) => (face === "front" ? "back" : "front"));
+const togglesTurns = toggles("turn card over", "faceDown", not);
 
 const tapsACardInsteadOfRaisingIt: Evil = () => ({
   incoming: (message) => (message.type === "act" && message.action.kind === "bring card to front" ? { ...message, action: { ...message.action, kind: "tap card", tapped: true } } : message),
@@ -193,20 +199,24 @@ const tellsOnlyWhoeverDidIt = (kind: string): Evil => () => {
     outgoing: (message, wire) => (message.type === "happened" && message.action.kind === kind && message.by.client !== clients.get(wire.nth) ? { ...message, action: { kind: "seat joins", seat: {}, zones: [] } } : message),
   };
 };
+const keepsTransformsFromTheOthers = tellsOnlyWhoeverDidIt("transform card");
+const keepsTurnsFromTheOthers = tellsOnlyWhoeverDidIt("turn card over");
 const keepsTapsFromTheOthers = tellsOnlyWhoeverDidIt("tap card");
 const raisesACardForWhoeverClicked = tellsOnlyWhoeverDidIt("bring card to front");
 
-const tellsTheSpineAnUntapIsATap: Evil = () => ({
-  spine: (real) => ({ tell: (envelope, answered) => real.tell(envelope.name === "card.untapped" ? { ...envelope, name: "card.tapped" } : envelope, answered) }),
-});
+const tellsTheSpine = (lie: (envelope: any) => object): Evil => () => ({ spine: (real) => ({ tell: (envelope, answered) => real.tell({ ...envelope, ...lie(envelope) }, answered) }) });
+const tellsTheSpineAnUntapIsATap = tellsTheSpine(({ name }) => (name === "card.untapped" ? { name: "card.tapped" } : {}));
+const tellsTheSpineItWasTurnedFaceUp = tellsTheSpine(({ name, payload }) => (name === "card.turned-face-down" ? { name: "card.turned-face-up", payload: { ...payload, face: "front" } } : {}));
+/** As it would if it hid what's under a face-down card, or read the side before the action. */
+const tellsTheSpineTheFrontIsUp = tellsTheSpine(({ payload }) => (payload.face ? { payload: { ...payload, face: "front" } } : {}));
 
-/** A tap takes the card out of whoever's hand it's in. */
-const emptiesAHandAtATap: Evil = () => {
+/** This takes the card out of whoever's hand it's in. */
+const emptiesAHandAt = (kind: string): Evil => () => {
   const cursors = new Map<string, Message>();
   return {
     outgoing(message, wire) {
       if (message.type === "cursor") cursors.set(`${wire.nth} ${message.session}`, message);
-      if (message.type === "happened" && message.action.kind === "tap card") {
+      if (message.type === "happened" && message.action.kind === kind) {
         for (const [key, cursor] of cursors) if (key.startsWith(`${wire.nth} `) && cursor.holding?.card === message.action.card) wire.toClient({ ...cursor, holding: undefined });
       }
       return message;
@@ -214,9 +224,28 @@ const emptiesAHandAtATap: Evil = () => {
   };
 };
 
-const untapsACardTheSpineRefused: Evil = () => ({
-  outgoing: (message) => (message.type === "happened" && message.action.kind === "return failed" ? { ...message, action: { ...message.action, card: { ...message.action.card, tapped: false } } } : message),
+/** A card the Spine refused comes back like this, whatever it was. */
+const putsARefusedCardBack = (like: object): Evil => () => ({
+  outgoing: (message) => (message.type === "happened" && message.action.kind === "return failed" ? { ...message, action: { ...message.action, card: { ...message.action.card, ...like } } } : message),
 });
+
+/** After this action, tells the tabs the card is something other than what it is. */
+const misremembersACardAfter = (kind: string, wrong: (card: Card) => Card): Evil => () => {
+  const tables = new Map<number, Table>();
+  return {
+    outgoing(message, wire) {
+      if (message.type === "welcome") tables.set(wire.nth, fromWire(message.table));
+      const before = tables.get(wire.nth);
+      if (message.type !== "happened" || !before) return message;
+      const after = apply(before, message.action);
+      tables.set(wire.nth, after);
+      const card = message.action.kind === kind && after.cards.get(message.action.card);
+      return card && !isDeepStrictEqual(wrong(card), card) ? { ...message, action: { kind: "return failed", card: wrong(card) } } : message;
+    },
+  };
+};
+const forgetsTheSideUnderneath = misremembersACardAfter("turn card over", (card) => (card.faceDown ? { ...card, face: "front" } : card));
+const turnsACardUpAtATransform = misremembersACardAfter("transform card", (card) => ({ ...card, faceDown: false }));
 
 describe("the harness catches a shared tabletop that", () => {
   it.each<[string, Evil, RegExp]>([
@@ -232,8 +261,22 @@ describe("the harness catches a shared tabletop that", () => {
     ["keeps a tap from the others", keepsTapsFromTheOthers, /O1/],
     ["brings a card to the front only for whoever clicked it", raisesACardForWhoeverClicked, /which card lies on top/],
     ["tells the Spine an untap is a tap", tellsTheSpineAnUntapIsATap, /The Spine hears/],
-    ["empties a hand when its card is tapped", emptiesAHandAtATap, /who holds what/],
-    ["puts back untapped a card the Spine refused to return", untapsACardTheSpineRefused, /O1/],
+    ["empties a hand when its card is tapped", emptiesAHandAt("tap card"), /who holds what/],
+    ["empties a hand when its card is transformed", emptiesAHandAt("transform card"), /who holds what/],
+    ["empties a hand when its card is turned over", emptiesAHandAt("turn card over"), /who holds what/],
+    ["puts back untapped a card the Spine refused to return", putsARefusedCardBack({ tapped: false }), /O1/],
+    ["puts it back front up", putsARefusedCardBack({ face: "front" }), /O1/],
+    ["puts it back face up", putsARefusedCardBack({ faceDown: false }), /O1/],
+    ["takes a transform for a toggle", togglesTransforms, /O2/],
+    ["takes a turn for a toggle", togglesTurns, /O2/],
+    ["forgets the side under a card turned face down", forgetsTheSideUnderneath, /differs from the server on card/],
+    ["turns a face-down card up when it's transformed", turnsACardUpAtATransform, /differs from the server on card/],
+    ["keeps a transform from the others", keepsTransformsFromTheOthers, /O1/],
+    ["keeps a card turned over from the others", keepsTurnsFromTheOthers, /O1/],
+    ["flickers at a transform", flickers("transform card"), /flicker/],
+    ["flickers when a card is turned over", flickers("turn card over"), /flicker/],
+    ["tells the Spine the wrong side is up", tellsTheSpineTheFrontIsUp, /The Spine hears/],
+    ["tells the Spine a card turned face down was turned face up", tellsTheSpineItWasTurnedFaceUp, /The Spine hears/],
     ["puts a held card back before its drop", putsTheCardBackBeforeItsDrop, /flicker/],
     ["never lets go of a held card", neverLetsGo, /who holds what/],
     ["hides what players hold", hidesWhatPlayersHold, /who holds what/],

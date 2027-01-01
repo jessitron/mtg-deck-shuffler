@@ -5,7 +5,7 @@ import { tapPartial } from "../../src/client/shapes/cardTap";
 import { cardShapeId, type MtgCardShape } from "../../src/shared/mtgCardShape";
 import type { EditorClient } from "./editorClient";
 import type { HeadlessClient } from "./headlessClient";
-import { clickCard, dragAlong, letGo, pickUp, pointAt, tapFromTheMenu, visiblePoint } from "./playerActions";
+import { clickCard, dragAlong, letGo, pickUp, pointAt, tapFromTheMenu, transform, turnOver, visiblePoint } from "./playerActions";
 import type { SimulatedTable } from "./simulatedTable";
 import { FRAME_MS } from "./simulatedTime";
 import type { PlayerAction, PlayerOutcome, ServerAction, ServerOutcome, TableFaces } from "./tableFaces";
@@ -117,6 +117,10 @@ function atTheEditor(client: EditorClient, action: Exclude<PlayerAction, { kind:
       const zone = projectRecords(client.documentRecords()).cards[action.card]?.zone ?? "";
       return done(DISCARD_ZONES.test(zone) ? tapFromTheMenu(client, id, at) : clickCard(client, id, at));
     }
+    case "transform":
+      return done(transform(client, cardShapeId(action.card)));
+    case "turn over":
+      return done(turnOver(client, cardShapeId(action.card)));
     case "paste image": {
       const id = imageShapeId(action.image);
       if (editor.getShape(id)) return "nothing to act on";
@@ -183,6 +187,15 @@ function inTheStore(client: HeadlessClient, action: Exclude<PlayerAction, { kind
       if (!s) return "nothing to act on";
       const p = tapPartial(s, !s.props.tapped);
       return put([{ ...s, ...p, props: { ...s.props, ...p.props } } as TLRecord]);
+    }
+    case "transform": {
+      const s = shape(cardShapeId(action.card)) as MtgCardShape | undefined;
+      if (!s || s.props.backImageUrl === null) return "nothing to act on";
+      return put([{ ...s, props: { ...s.props, face: s.props.face === "front" ? "back" : "front" } } as TLRecord]);
+    }
+    case "turn over": {
+      const s = shape(cardShapeId(action.card)) as MtgCardShape | undefined;
+      return s ? put([{ ...s, props: { ...s.props, faceDown: !s.props.faceDown } } as TLRecord]) : "nothing to act on";
     }
     case "paste image": {
       const id = imageShapeId(action.image);

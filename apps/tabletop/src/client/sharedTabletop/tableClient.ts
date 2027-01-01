@@ -35,7 +35,7 @@ export interface SharedTabletopClientOptions {
 
 export type DropOutcome = "done" | "not loaded" | "watching" | "nothing to act on";
 /** "no change": the player meant what the table shows already. */
-export type ClickOutcome = DropOutcome | "no change";
+export type ActOutcome = DropOutcome | "no change";
 
 /** A tab's side of the table: what its player sees, and what they do. */
 export interface SharedTabletopClient {
@@ -45,7 +45,9 @@ export interface SharedTabletopClient {
   /** The player lets go of these cards, their centres landing at `to`, with the pointer here. Their hand is empty after it. */
   drop(cards: readonly (CardOnce & { to: Point })[], pointer: Point): DropOutcome;
   /** The player clicks a card, as it was when they pressed. If it has moved or left since, nothing happens. */
-  click(pressed: Card): ClickOutcome;
+  click(pressed: Card): ActOutcome;
+  /** The player chooses this from the card's menu, the card as they see it. As with a click, nothing happens once it has moved or left. */
+  choose(seen: Card, action: PlayerAction): ActOutcome;
   /** Where the player points, and the card in their hand. */
   pointAt(at: Point, holding?: Holding): void;
   /** The server has welcomed this connection. */
@@ -245,11 +247,10 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
     return "done";
   }
 
-  function click(pressed: Card): ClickOutcome {
+  function choose(seen: Card, action: PlayerAction): ActOutcome {
     if (!shown) return "not loaded";
     if (seatId === undefined) return "watching";
-    if (!heldCard(shown, { card: pressed.instanceId, arrival: pressed.arrival, from: pressed.at })) return "nothing to act on";
-    const action = whatAClickMeans(pressed);
+    if (!heldCard(shown, { card: seen.instanceId, arrival: seen.arrival, from: seen.at })) return "nothing to act on";
     if (whyNothingChanges(shown, action) !== undefined) return "no change";
     act([action]);
     return "done";
@@ -272,7 +273,8 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
       pointAt(pointer);
       return outcome;
     },
-    click,
+    click: (pressed) => choose(pressed, whatAClickMeans(pressed)),
+    choose,
     pointAt,
     isConnected: () => !!line?.welcomed,
     mustReload: () => outOfDate,

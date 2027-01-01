@@ -6,7 +6,7 @@ import { spineEnvelope } from "../src/server/sharedTabletop/spineEnvelope";
 import { CARD_H, CARD_W, exileBounds, graveyardBounds, libraryBounds, playmatBounds } from "../src/server/cardLayout";
 import { validateIncomingEvent } from "../src/server/contractValidation";
 import { startSharedTabletop } from "../src/server/sharedTabletop/tableServer";
-import { apply, changesZone, whatAClickMeans, whatADropMeans, whyNothingChanges, zoneAt, type Card, type PlayerAction, type Point, type Table } from "../src/shared/sharedTabletop/table";
+import { apply, canTransform, changesZone, whatAClickMeans, whatADropMeans, whyNothingChanges, zoneAt, type Card, type PlayerAction, type Point, type Table } from "../src/shared/sharedTabletop/table";
 import { heldCard, parseClientMessage } from "../src/shared/sharedTabletop/protocol";
 
 const quiet = { info() {}, warn() {}, error() {} };
@@ -106,6 +106,41 @@ describe("a tap", () => {
   it("leaves a card in the hand that holds it", () => {
     const { at } = cardOn(table, bolt);
     expect(heldCard(tapped, { ...once, from: at })).toMatchObject({ tapped: true });
+  });
+});
+
+describe("which side of a card is up, and whether it's face down", () => {
+  const table = aTable();
+  const once = { card: bolt.instanceId, arrival: 1 };
+  const twoFaced: Table = { ...table, cards: new Map(table.cards).set(bolt.instanceId, { ...cardOn(table, bolt), backImageUrl: "https://example.com/back.jpg" }) };
+  const transform = (face: "front" | "back"): PlayerAction => ({ kind: "transform card", ...once, face });
+  const turn = (faceDown: boolean): PlayerAction => ({ kind: "turn card over", ...once, faceDown });
+  const after = (...actions: PlayerAction[]) => actions.reduce(apply, twoFaced);
+
+  it.each<[string, PlayerAction[], object]>([
+    ["a transform turns up the other printed side", [transform("back")], { face: "back", faceDown: false }],
+    ["and another turns it back", [transform("back"), transform("front")], { face: "front", faceDown: false }],
+    ["turned face down, a card keeps its side", [transform("back"), turn(true)], { face: "back", faceDown: true }],
+    ["and shows it again face up", [transform("back"), turn(true), turn(false)], { face: "back", faceDown: false }],
+    ["a transform under a face-down card leaves it face down", [turn(true), transform("back")], { face: "back", faceDown: true }],
+    ["a tapped card stays tapped through both", [{ kind: "tap card", ...once, tapped: true }, turn(true), transform("back")], { face: "back", faceDown: true, tapped: true }],
+  ])("%s", (_, actions, expected) => {
+    const now = after(...actions);
+    expect(cardOn(now, bolt)).toEqual({ ...cardOn(twoFaced, bolt), ...expected });
+    expect([...now.cards.keys()], "the order stays").toEqual([...twoFaced.cards.keys()]);
+    expect(heldCard(now, { ...once, from: cardOn(twoFaced, bolt).at }), "it stays in the hand that holds it").toBeDefined();
+  });
+  it("a card with no printed back doesn't transform", () => {
+    expect(apply(table, transform("back"))).toBe(table);
+    expect(canTransform(cardOn(table, bolt))).toBe(false);
+    expect(canTransform(cardOn(twoFaced, bolt))).toBe(true);
+  });
+  it("both say the state they want, so a second one changes nothing", () => {
+    expect(whyNothingChanges(after(transform("back")), transform("back"))).toContain("back up already");
+    expect(whyNothingChanges(after(turn(true)), turn(true))).toContain("face down already");
+    expect(whyNothingChanges(twoFaced, turn(false))).toContain("face up already");
+    expect([transform("back"), turn(true)].map((a) => whyNothingChanges(twoFaced, a))).toEqual([undefined, undefined]);
+    expect(whyNothingChanges(after(transform("back"), turn(true)), turn(false))).toBeUndefined();
   });
 });
 
@@ -276,6 +311,21 @@ describe("what the Spine hears", () => {
     for (const wrong of [{ face: "front" }, { zone: undefined }]) expect(validateIncomingEvent(JSON.parse(JSON.stringify({ ...commanders, payload: { ...commanders.payload, ...wrong } })), name).ok).toBe(false);
   });
 
+  it.each<[string, PlayerAction, object, string, object]>([
+    ["a transform says the side now up", { kind: "transform card", card: bolt.instanceId, arrival: 1, face: "back" }, {}, "card.transformed", { face: "back" }],
+    ["so does one under a face-down card", { kind: "transform card", card: bolt.instanceId, arrival: 1, face: "front" }, { face: "back", faceDown: true }, "card.transformed", { face: "front" }],
+    ["a card turned face down shows no side", { kind: "turn card over", card: bolt.instanceId, arrival: 1, faceDown: true }, { face: "back" }, "card.turned-face-down", {}],
+    ["a card turned face up shows the side it kept", { kind: "turn card over", card: bolt.instanceId, arrival: 1, faceDown: false }, { face: "back", faceDown: true }, "card.turned-face-up", { face: "back" }],
+  ])("%s", (_, action, before, expected, face) => {
+    const card = { ...cardOn(table, bolt), backImageUrl: "https://example.com/back.jpg", ...before };
+    const envelope = spineEnvelope(action, card, table, BO, "kitchen-1a2b3c4d", "44444444-4444-4444-8444-444444444444");
+    expect(validateIncomingEvent(envelope, expected)).toMatchObject({ ok: true });
+    expect([envelope.significance, envelope.initiator.playerName]).toEqual(["domain", "Bo"]);
+    expect(envelope.payload).toEqual({ card: { cardDefinitionId: bolt.cardDefinitionId, instanceId: bolt.instanceId }, owner: "ann-1", gameCardIndex: 4, zone: { kind: "stack" }, ...face });
+    const wrongFace = expected === "card.turned-face-down" ? { face: "front" } : { face: undefined };
+    expect(validateIncomingEvent(JSON.parse(JSON.stringify({ ...envelope, payload: { ...envelope.payload, ...wrongFace } })), expected).ok).toBe(false);
+  });
+
   it("a move that shows a face breaks the contract", () => {
     const envelope = tell({ kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 0, y: 0 }, pointer: { x: 0, y: 0 } }, bolt);
     expect(validateIncomingEvent({ ...envelope, payload: { ...envelope.payload, face: "front" } }, "card.moved").ok).toBe(false);
@@ -290,6 +340,8 @@ describe("reading what a tab sent", () => {
     ["a move to nowhere", JSON.stringify({ type: "act", n: 1, action: { kind: "move card", card: "x", arrival: 1, to: { x: null, y: 2 }, pointer: { x: 1, y: 2 } } })],
     ["a move that doesn't say where the pointer was", JSON.stringify({ type: "act", n: 1, action: { kind: "move card", card: "x", arrival: 1, to: { x: 1, y: 2 } } })],
     ["a tap that doesn't say which way", JSON.stringify({ type: "act", n: 1, action: { kind: "tap card", card: "x", arrival: 1 } })],
+    ["a transform to no printed side", JSON.stringify({ type: "act", n: 1, action: { kind: "transform card", card: "x", arrival: 1, face: "down" } })],
+    ["a turn that doesn't say which way", JSON.stringify({ type: "act", n: 1, action: { kind: "turn card over", card: "x", arrival: 1 } })],
     ["a hold with no grab", JSON.stringify({ type: "cursor", at: { x: 1, y: 2 }, holding: { card: "x", arrival: 1, from: { x: 1, y: 2 } } })],
     ["a server's action", JSON.stringify({ type: "act", n: 1, action: { kind: "card taken back", card: "x", arrival: 1 } })],
   ])("%s is malformed", (_, text) => expect(parseClientMessage(text)).toEqual({ type: "malformed" }));
@@ -298,7 +350,7 @@ describe("reading what a tab sent", () => {
     const missed = { expected: 3, got: 5, retried: false, noticedBy: "pong" };
     expect(parseClientMessage(JSON.stringify({ type: "hello", protocol: 99, missed }))).toEqual({ type: "out of date", missed });
   });
-  it.each([{ kind: "tap card", tapped: false }, { kind: "bring card to front" }])("$kind is an action", (kind) => {
+  it.each([{ kind: "tap card", tapped: false }, { kind: "transform card", face: "back" }, { kind: "turn card over", faceDown: true }, { kind: "bring card to front" }])("$kind is an action", (kind) => {
     const message = { type: "act", n: 1, action: { ...kind, card: "x", arrival: 1 } };
     expect(parseClientMessage(JSON.stringify(message))).toEqual(message);
   });

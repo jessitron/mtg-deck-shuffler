@@ -64,7 +64,7 @@ const everyoneSees = (tabletop: SharedTabletop, clients: SharedTabletopClient[],
     for (const table of [tabletop.table(), ...clients.map((c) => c.table()!)]) expect(table.cards.get(card)?.at).toEqual(at);
   }, 8_000);
 
-it("a move, a tap and a return reach everyone, and the Spine; a dropped connection catches up", async () => {
+it("a move, a tap, a transform, a turn and a return reach everyone, and the Spine; a dropped connection catches up", async () => {
   const { tabletop, heard, url } = await aServer();
   const ann = await sitDown(url, 0);
   const bo = await sitDown(url, 1);
@@ -80,11 +80,17 @@ it("a move, a tap and a return reach everyone, and the Spine; a dropped connecti
   ann.client.click(ann.client.table()!.cards.get(card)!);
   await vi.waitFor(() => expect([tabletop.table(), ...clients.map((c) => c.table()!)].map((t) => t.cards.get(card)?.tapped)).toEqual([true, true, true]), 8_000);
 
+  bo.client.choose(bo.client.table()!.cards.get(card)!, { kind: "transform card", card, arrival: 1, face: "back" });
+  bo.client.choose(bo.client.table()!.cards.get(card)!, { kind: "turn card over", card, arrival: 1, faceDown: true });
+  await vi.waitFor(() => {
+    for (const table of [tabletop.table(), ...clients.map((c) => c.table()!)]) expect(table.cards.get(card)).toMatchObject({ face: "back", faceDown: true });
+  }, 8_000);
+
   const library = tabletop.table().zones.find((z) => z.kind === "library" && z.seatId === seatId(0))!;
   const inIt = { x: library.x + 20, y: library.y + 20 };
   ann.client.drop([{ card, arrival: 1, to: inIt }], inIt);
   await everyoneSees(tabletop, clients, undefined);
-  expect(heard.map((e) => `${e.initiator.playerName} ${e.name}`)).toEqual(["bo card.moved", "bo card.moved", "ann card.tapped", "ann card.returned"]);
+  expect(heard.map((e) => `${e.initiator.playerName} ${e.name}`)).toEqual(["bo card.moved", "bo card.moved", "ann card.tapped", "bo card.transformed", "bo card.turned-face-down", "ann card.returned"]);
 }, 20_000);
 
 it("an out-of-date tab is told to reload", async () => {

@@ -182,6 +182,71 @@ describe("a tap", () => {
   });
 });
 
+describe("a transform, and a card turned over", () => {
+  const delver = { ...bolt, backImageUrl: "https://example.com/back.jpg" };
+  const act = (n: number, action: object) => ({ type: "act", n, action: { card: bolt.instanceId, arrival: 1, ...action } });
+  const transform = (n: number, face: string, arrival = 1) => act(n, { kind: "transform card", face, arrival });
+  const turn = (n: number, faceDown: boolean) => act(n, { kind: "turn card over", faceDown });
+  function aTableWith(card: typeof bolt | typeof delver) {
+    const spine = aSpine();
+    const { lines, reports } = aReporter();
+    const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine, reports });
+    ["Ann", "Bo"].forEach((playerName, seatIndex) => tabletop.seatJoins({ seatId: `${playerName.toLowerCase()}-1`, playerName, seatIndex }));
+    tabletop.cardArrives(card);
+    return { tabletop, spine, lines, ann: sitDown(tabletop, "ann-1"), bo: sitDown(tabletop, "bo-1") };
+  }
+  /** Each event is heard as soon as it's told. */
+  const heard = (spine: ReturnType<typeof aSpine>) => {
+    for (let i = 0; i < spine.told.length; i++) spine.told[i].answer({ kind: "heard" });
+    return spine.told.map(({ envelope: e }) => `${e.initiator.playerName} ${e.name}${e.payload.face ? ` ${e.payload.face}` : ""}`);
+  };
+
+  it("by any player changes it for everyone, and the Spine hears who did it", () => {
+    const { tabletop, spine, lines, ann, bo } = aTableWith(delver);
+    bo.say(transform(1, "back"));
+    ann.say(turn(1, true));
+    ann.say(transform(2, "front"));
+    expect(boltOn(tabletop)).toMatchObject({ face: "front", faceDown: true });
+    ann.say(turn(3, false));
+    expect(boltOn(tabletop)).toMatchObject({ face: "front", faceDown: false });
+    expect(heard(spine)).toEqual(["Bo card.transformed back", "Ann card.turned-face-down", "Ann card.transformed front", "Ann card.turned-face-up front"]);
+    expect(lines).toEqual([]);
+  });
+
+  it("by two players at once happens once, and the Spine hears one", () => {
+    const { tabletop, spine, lines, ann, bo } = aTableWith(delver);
+    for (const socket of [ann, bo]) {
+      socket.say(transform(1, "back"));
+      socket.say(turn(2, true));
+    }
+    expect(boltOn(tabletop)).toMatchObject({ face: "back", faceDown: true });
+    expect(bo.sent.at(-1)).toMatchObject({ type: "refused", n: 2, reason: expect.stringContaining("face down already") });
+    expect([heard(spine), lines]).toEqual([["Ann card.transformed back", "Ann card.turned-face-down"], []]);
+  });
+
+  it("a card with no printed back is refused a transform, and can be turned face down", () => {
+    const { tabletop, spine, ann } = aTableWith(bolt);
+    ann.say(transform(1, "back"));
+    expect(ann.sent.at(-1)).toMatchObject({ type: "refused", n: 1, reason: expect.stringContaining("no printed back") });
+    expect(boltOn(tabletop)).toMatchObject({ face: "front" });
+    ann.say(turn(2, true));
+    expect(heard(spine)).toEqual(["Ann card.turned-face-down"]);
+  });
+
+  it("goes with the card: one whose return failed is as it was, and one that comes again is as the Shuffler says", () => {
+    const { tabletop, spine, ann } = aTableWith(delver);
+    ann.say(transform(1, "back"));
+    ann.say(turn(2, true));
+    heard(spine);
+    ann.say(returnBolt(3, 1));
+    spine.told[2].answer(REFUSED);
+    expect(boltOn(tabletop)).toMatchObject({ arrival: 2, face: "back", faceDown: true });
+    ann.say(returnBolt(4, 2));
+    tabletop.cardArrives(delver);
+    expect(boltOn(tabletop)).toMatchObject({ arrival: 3, face: "front", faceDown: false });
+  });
+});
+
 describe("a return the Spine refuses for good", () => {
   it("puts the card back near its library, as a new arrival", () => {
     const { tabletop, spine, lines } = aSharedTabletop();

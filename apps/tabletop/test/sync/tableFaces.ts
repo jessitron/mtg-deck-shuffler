@@ -20,6 +20,9 @@ export type PlayerAction =
   | { kind: "move card"; card: string; path: Point[] }
   | { kind: "move card to zone"; card: string; zone: string }
   | { kind: "tap"; card: string }
+  /** From the card's menu. */
+  | { kind: "transform"; card: string }
+  | { kind: "turn over"; card: string }
   | { kind: "paste image"; image: string; at: Point }
   | { kind: "move image"; image: string; path: Point[] }
   | { kind: "resize image"; image: string; scale: number }

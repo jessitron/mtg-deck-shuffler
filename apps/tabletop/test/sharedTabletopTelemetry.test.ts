@@ -139,6 +139,34 @@ it("a tap says which way and where; one that changes nothing says so, without a 
   expect([spans[1]["event.name"], spans[2]["card.tapped"], logs]).toEqual([undefined, undefined, []]);
 });
 
+it("a transform and a turn say which side is up and whether the card is face down, done or not", () => {
+  exporter.reset();
+  const logs: string[] = [];
+  const report = (message: string) => void logs.push(message);
+  const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell() {} }, reports: { info: report, warn: report, error: report } });
+  tabletop.seatJoins({ seatId: "ann-1", playerName: "Ann", seatIndex: 0 });
+  const delver = { ...bolt, backImageUrl: "https://example.com/back.jpg" };
+  const oneFaced = { ...bolt, instanceId: "33333333-3333-4333-8333-333333333333" };
+  for (const card of [delver, oneFaced]) tabletop.cardArrives(card);
+  const socket = new MinimalSocket();
+  tabletop.connect(socket);
+  socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-1" });
+  const act = (n: number, action: object) => socket.say({ type: "act", n, action: { card: bolt.instanceId, arrival: 1, ...action } });
+  act(1, { kind: "turn card over", faceDown: true });
+  act(2, { kind: "transform card", face: "back" });
+  act(3, { kind: "transform card", face: "back" });
+  expect(logs).toEqual([]);
+  act(4, { kind: "transform card", face: "back", card: oneFaced.instanceId });
+  socket.close();
+  const spans = exporter.getFinishedSpans().filter((s) => s.name === "shared tabletop action").map((s) => s.attributes);
+  expect(spans[0]).toMatchObject({ "action.outcome": "accepted", "event.name": "card.turned-face-down", "card.face": "front", "card.face_down": true, "card.zone": "stack" });
+  expect(spans[1]).toMatchObject({ "action.outcome": "accepted", "event.name": "card.transformed", "card.face": "back", "card.face_down": true, "card.has_printed_back": true });
+  expect(spans[2]).toMatchObject({ "action.outcome": "no change", "card.face": "back", "card.face_down": true });
+  expect(spans[3]).toMatchObject({ "action.outcome": "refused", "card.face_down": false, "card.has_printed_back": false, "card.zone": "stack" });
+  expect(spans.map((s) => s.error)).toEqual([undefined, undefined, undefined, undefined]);
+  expect(logs).toEqual(["refused a player's action"]);
+});
+
 it("an event the contract refuses marks the action's span", () => {
   exporter.reset();
   const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell() {} }, reports: { info() {}, warn() {}, error() {} } });

@@ -2,9 +2,11 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CardPicture } from "../src/client/sharedTabletop/CardPicture";
 import { inOthersHands, litZone, moveHold, takeHold, whereItIs } from "../src/client/sharedTabletop/hold";
+import { menuItems, menuSpot } from "../src/client/sharedTabletop/cardMenu";
 import { rememberSeat } from "../src/client/sharedTabletop/rememberSeat";
 import { toScreen, toTable, wholeTable, zoomedAt } from "../src/client/sharedTabletop/view";
 import { startSharedTabletopClient } from "../src/client/sharedTabletop/tableClient";
+import type { Card } from "../src/shared/sharedTabletop/table";
 import { toWire } from "../src/shared/sharedTabletop/protocol";
 import { startSharedTabletop } from "../src/server/sharedTabletop/tableServer";
 import { commandZoneBounds, graveyardBounds, libraryBounds, playmatBounds } from "../src/server/cardLayout";
@@ -129,12 +131,55 @@ describe("clicking a card", () => {
       expect([client.click(pressed), acts()]).toEqual(["nothing to act on", []]);
     }
   });
+  it("chosen from its menu, an action happens at once, once, and only while the card is there", () => {
+    const { client, pressed, bos, acts, now } = annsTab();
+    const over = { kind: "turn card over" as const, card: pressed.instanceId, arrival: 1, faceDown: true };
+    expect([client.choose(pressed, over), now()!.faceDown, client.choose(pressed, over)]).toEqual(["done", true, "no change"]);
+    bos({ kind: "move card", to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } });
+    expect([client.choose(pressed, { ...over, faceDown: false }), acts()]).toEqual(["nothing to act on", [over]]);
+  });
   it("in a graveyard brings it to the front, unless it's there", () => {
     const { client, pressed, bos, acts } = annsTab();
     const inIt = { x: graveyardBounds(0).x + 90, y: graveyardBounds(0).y + 90 };
     bos({ kind: "move card", to: inIt, pointer: inIt });
     expect([client.click(client.table()!.cards.get(pressed.instanceId)!), acts()]).toEqual(["no change", []]);
   });
+});
+
+describe("what a card's menu offers", () => {
+  const card = aTable().cards.get("bolt")!;
+  const twoFaced = { ...card, backImageUrl: BACK };
+  const once = { card: "bolt", arrival: 1 };
+  const offers = (card: Card) => menuItems(card).map((i) => i.label);
+  it("the words tldraw's table has, each for what the card isn't yet", () => {
+    expect(offers(twoFaced)).toEqual(["Transform", "Turn face down", "Tap"]);
+    expect(offers({ ...twoFaced, face: "back", faceDown: true, tapped: true })).toEqual(["Transform", "Turn face up", "Untap"]);
+  });
+  it("no Transform, for a card with no printed back", () => expect(offers(card)).toEqual(["Turn face down", "Tap"]));
+  it("the state it wants, in a graveyard too", () => {
+    const zone = { kind: "graveyard" as const, seatId: "ann-1" };
+    expect(menuItems({ ...twoFaced, zone }).map((i) => i.action)).toEqual([
+      { kind: "transform card", ...once, face: "back" },
+      { kind: "turn card over", ...once, faceDown: true },
+      { kind: "tap card", ...once, tapped: true },
+    ]);
+    expect(menuItems({ ...twoFaced, face: "back", faceDown: true, tapped: true }).map((i) => i.action)).toEqual([
+      { kind: "transform card", ...once, face: "front" },
+      { kind: "turn card over", ...once, faceDown: false },
+      { kind: "tap card", ...once, tapped: false },
+    ]);
+  });
+});
+
+describe("where a menu opens", () => {
+  const menu = { w: 180, h: 140 };
+  const page = { w: 1280, h: 720 };
+  it.each([
+    ["at the pointer", { x: 400, y: 300 }, { left: 400, top: 300 }],
+    ["to the left of it, near the right edge", { x: 1200, y: 300 }, { left: 1020, top: 300 }],
+    ["above it, near the bottom", { x: 400, y: 700 }, { left: 400, top: 560 }],
+  ])("%s", (_, at, expected) => expect(menuSpot(at, menu, page)).toEqual(expected));
+  it("never off the page, however small", () => expect(menuSpot({ x: 90, y: 60 }, menu, { w: 150, h: 100 })).toEqual({ left: 0, top: 0 }));
 });
 
 describe("cards in others' hands", () => {

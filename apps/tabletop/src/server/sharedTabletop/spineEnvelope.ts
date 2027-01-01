@@ -45,6 +45,12 @@ export function spineEnvelope(action: PlayerAction, card: Card, table: Table, pl
     }
     case "tap card":
       return { ...envelope, name: action.tapped ? "card.tapped" : "card.untapped", schemaVersion: 1, significance: "domain", payload: whereItLies(card) };
+    case "transform card":
+      return { ...envelope, name: "card.transformed", schemaVersion: 1, significance: "domain", payload: { ...whereItLies(card), face: action.face } };
+    case "turn card over":
+      return action.faceDown
+        ? { ...envelope, name: "card.turned-face-down", schemaVersion: 1, significance: "domain", payload: whereItLies(card) }
+        : { ...envelope, name: "card.turned-face-up", schemaVersion: 1, significance: "domain", payload: { ...whereItLies(card), face: card.face } };
     case "bring card to front":
       return { ...envelope, name: "card.brought-to-front", schemaVersion: 1, significance: "physical", payload: whereItLies(card) };
     case "return card":

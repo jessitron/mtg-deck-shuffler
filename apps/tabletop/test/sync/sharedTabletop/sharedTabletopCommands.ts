@@ -7,6 +7,7 @@ import {
   ComeBack,
   Delay,
   describeCard,
+  describePlayerAction,
   everyoneDropsAndComesBack,
   GoAway,
   Heal,
@@ -58,16 +59,20 @@ class PicksUp extends Step {
   toString() { return `${this.name} picks up ${describeCard(this.card)}, its middle ${this.grip.x},${this.grip.y} from the pointer`; }
 }
 
-/** The other player taps the card while it's held, once everyone may have seen it in the hand. */
-class PicksUpWhatAnotherTaps extends PicksUp {
-  constructor(name: Name, card: string, grip: Point, readonly other: Name) { super(name, card, grip); }
+/** What changes a card where it lies. */
+type Change = "tap" | "transform" | "turn over";
+const change = fc.constantFrom<Change>("tap", "transform", "turn over");
+
+/** The other player changes the card while it's held, once everyone may have seen it in the hand. */
+class PicksUpWhatAnotherChanges extends PicksUp {
+  constructor(name: Name, card: string, grip: Point, readonly other: Name, readonly change: Change) { super(name, card, grip); }
   override check(m: Readonly<TableSketch>) { return super.check(m) && !m.holding.has(this.other) && !m.pressing?.has(this.other); }
   override act(m: TableSketch, t: HarnessTable) {
     super.act(m, t);
     t.advance(50);
-    t.faces.player.act(this.other, { kind: "tap", card: this.card });
+    t.faces.player.act(this.other, { kind: this.change, card: this.card });
   }
-  override toString() { return `${super.toString()}, and ${this.other} taps it in that hand`; }
+  override toString() { return `${super.toString()}, and in that hand ${this.other} ${describePlayerAction({ kind: this.change, card: this.card })}`; }
 }
 
 class Carries extends WithAHeldCard {
@@ -114,14 +119,26 @@ class Releases extends Step {
   toString() { return `${this.name} lets go: a click`; }
 }
 
-/** So a return the Spine refuses has a tap to put back. */
-class TapsAndReturns extends PlayerActs {
-  constructor(name: Name, readonly card: string, seat: number) { super(name, { kind: "move card to zone", card, zone: `library of seat-${seat}` }); }
+/** So a return the Spine refuses has something to put back: a tap, the side that was up, a card that was face down. */
+class ChangesAndReturns extends PlayerActs {
+  constructor(name: Name, readonly card: string, seat: number, readonly changes: readonly Change[]) { super(name, { kind: "move card to zone", card, zone: `library of seat-${seat}` }); }
   override act(m: TableSketch, t: HarnessTable) {
-    t.faces.player.act(this.name, { kind: "tap", card: this.card });
+    for (const kind of this.changes) t.faces.player.act(this.name, { kind, card: this.card });
     super.act(m, t);
   }
-  override toString() { return `${this.name} taps ${describeCard(this.card)}, and ${super.toString()}`; }
+  override toString() { return [...this.changes.map((kind) => `${this.name} ${describePlayerAction({ kind, card: this.card })}`), super.toString()].join(", and "); }
+}
+
+/** Nobody sees the transform until the card is turned face up. */
+class TransformsUnderneath extends PlayerActs {
+  constructor(name: Name, readonly card: string) { super(name, { kind: "turn over", card }); }
+  override act(m: TableSketch, t: HarnessTable) {
+    super.act(m, t);
+    t.faces.player.act(this.name, { kind: "transform", card: this.card });
+    t.advance(50);
+    super.act(m, t);
+  }
+  override toString() { return `${super.toString()}, transforms it, and turns it back over`; }
 }
 
 /** A discard pile with the most-clicked card under another, so a click has something to bring to the front. */
@@ -155,12 +172,23 @@ const holder = fc.oneof({ weight: 5, arbitrary: fc.constantFrom<Name>("ann", "bo
 const handCommands: fc.Arbitrary<TableCommand>[] = [
   fc.tuple(holder, card, grip).map(([n, c, g]) => new PicksUp(n, c, g)),
   fc.tuple(holder, grip).map(([n, g]) => new PicksUp(n, instanceId(0, 0), g)),
-  fc.tuple(fc.boolean(), card, grip).map(([b, c, g]) => new PicksUpWhatAnotherTaps(b ? "ann" : "bo", c, g, b ? "bo" : "ann")),
+  fc.tuple(fc.boolean(), card, grip, change).map(([b, c, g, ch]) => new PicksUpWhatAnotherChanges(b ? "ann" : "bo", c, g, b ? "bo" : "ann", ch)),
   fc.tuple(holder, step).map(([n, s]) => new Carries(n, s)),
   fc.tuple(holder, step).map(([n, s]) => new Carries(n, s)),
   holder.map((n) => new DropsIt(n)),
   holder.map((n) => new DropsIt(n)),
   holder.map((n) => new LetsGo(n)),
+];
+
+const changes = fc.uniqueArray(change, { minLength: 1, maxLength: 3 });
+
+/** From the card's menu. Two players choose for one card at once, mostly. */
+const menuChoices: fc.Arbitrary<TableCommand>[] = [
+  fc.tuple(name, card, change).map(([n, card, kind]) => new PlayerActs(n, { kind, card })),
+  fc.tuple(name, card, change).map(([n, card, kind]) => new PlayerActs(n, { kind, card })),
+  fc.tuple(holder, change).map(([n, kind]) => new PlayerActs(n, { kind, card: instanceId(0, 0) })),
+  fc.tuple(holder, change).map(([n, kind]) => new PlayerActs(n, { kind, card: instanceId(0, 0) })),
+  fc.tuple(holder, seat).map(([n, s]) => new TransformsUnderneath(n, instanceId(s, 0))),
 ];
 
 /** One card is clicked most, so two players click it at once. */
@@ -171,8 +199,8 @@ const clicks: fc.Arbitrary<TableCommand>[] = [
   fc.tuple(name, card).map(([n, card]) => new PlayerActs(n, { kind: "tap", card })),
   holder.map((n) => new PlayerActs(n, { kind: "tap", card: instanceId(0, 0) })),
   holder.map((n) => new PlayerActs(n, { kind: "tap", card: instanceId(0, 0) })),
-  fc.tuple(holder, seat, nth).map(([n, s, c]) => new TapsAndReturns(n, instanceId(s, c), s)),
-  fc.tuple(holder, seat).map(([n, s]) => new TapsAndReturns(n, instanceId(s, 0), s)),
+  fc.tuple(holder, seat, nth, changes).map(([n, s, c, ch]) => new ChangesAndReturns(n, instanceId(s, c), s, ch)),
+  fc.tuple(holder, seat, changes).map(([n, s, ch]) => new ChangesAndReturns(n, instanceId(s, 0), s, ch)),
   holder.map((n) => new Presses(n, instanceId(0, 0))),
   holder.map((n) => new Releases(n)),
   holder.map((n) => new Releases(n)),
@@ -190,6 +218,7 @@ export const sharedTabletopCommands: fc.Arbitrary<TableCommand>[] = [
   returns,
   ...handCommands,
   ...clicks,
+  ...menuChoices,
   fc.tuple(name, tablePoint).map(([n, at]) => new PlayerActs(n, { kind: "move cursor", at })),
   arrives,
   arrives,

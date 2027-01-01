@@ -3,6 +3,7 @@ import { context, propagation, ROOT_CONTEXT, SpanKind, trace, type Attributes, t
 import {
   apply,
   canGoBack,
+  canTransform,
   cardNamed,
   EMPTY_TABLE,
   isOverTheStack,
@@ -223,17 +224,35 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     if (!player) return "only a seated player can act on cards";
     if (!card) return "that card has left the table";
     if (action.kind === "return card" && !canGoBack(card)) return "that card can't go back: the Shuffler didn't say which it is";
+    if (action.kind === "transform card" && !canTransform(card)) return "that card has no printed back";
     return undefined;
+  }
+
+  /** What the action asks of the card. A move says its own zones. */
+  function aboutTheChange(action: PlayerAction, card: Card): Attributes {
+    const where = { "card.zone": card.zone?.kind ?? "bare table" };
+    switch (action.kind) {
+      case "tap card":
+        return { ...where, "card.tapped": action.tapped };
+      case "transform card":
+        return { ...where, "card.face": action.face, "card.face_down": card.faceDown, "card.has_printed_back": canTransform(card) };
+      case "turn card over":
+        return { ...where, "card.face": card.face, "card.face_down": action.faceDown };
+      case "bring card to front":
+        return where;
+      case "move card":
+      case "return card":
+        return {};
+    }
   }
 
   function decide(session: Session, { action, n }: Act, span: Span): Decision {
     const player = playerAt(session);
     const card = cardNamed(table, action);
+    if (card) span.setAttributes(aboutTheChange(action, card));
     const why = objection(action, card, player);
     if (why !== undefined || !player || !card) return { outcome: "refused", reason: why ?? "" };
 
-    if (action.kind === "tap card") span.setAttribute("card.tapped", action.tapped);
-    if (action.kind === "tap card" || action.kind === "bring card to front") span.setAttribute("card.zone", card.zone?.kind ?? "bare table");
     const nothingChanges = whyNothingChanges(table, action);
     if (nothingChanges !== undefined) return { outcome: "no change", reason: nothingChanges };
 

@@ -102,6 +102,8 @@ export function describePlayerAction(a: PlayerAction) {
     case "move card": return `moves ${describeCard(a.card)} ${describePath(a.path)}`;
     case "move card to zone": return `moves ${describeCard(a.card)} to ${describeZone(a.zone)}`;
     case "tap": return `taps ${describeCard(a.card)} (or untaps it)`;
+    case "transform": return `transforms ${describeCard(a.card)}`;
+    case "turn over": return `turns ${describeCard(a.card)} over`;
     case "paste image": return `pastes ${a.image} at ${a.at.x},${a.at.y}`;
     case "move image": return `moves ${a.image} ${describePath(a.path)}`;
     case "resize image": return `resizes ${a.image} ×${a.scale}`;

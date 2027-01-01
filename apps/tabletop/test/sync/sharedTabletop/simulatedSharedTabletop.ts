@@ -4,6 +4,7 @@ import type { SpineGateway } from "../../../src/server/sharedTabletop/spineOutbo
 import { startSharedTabletop, type SharedTabletop } from "../../../src/server/sharedTabletop/tableServer";
 import type { Reports } from "../../../src/server/sharedTabletop/reports";
 import { startSharedTabletopClient, type SharedTabletopClient } from "../../../src/client/sharedTabletop/tableClient";
+import { menuItems, type MenuItem } from "../../../src/client/sharedTabletop/cardMenu";
 import { inOthersHands } from "../../../src/client/sharedTabletop/hold";
 import { type ArrivingCard, type Card, type CardOnce, type Point, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
 import { heldCard, type Holding, type Missed } from "../../../src/shared/sharedTabletop/protocol";
@@ -112,9 +113,12 @@ const seatOf = (name: string) => {
   return seat < 0 ? undefined : seatId(seat);
 };
 
+/** Each player's card0 has two printed sides. So has card1, and it comes face down with its back up. The rest have one. */
 export function arrivingCard(name: string): ArrivingCard {
   const [, seat, nth] = /^s(\d)(?:c(\d+)|cmd)$/.exec(name)!;
-  return { instanceId: uuidOf(name), cardDefinitionId: uuidOf(name), cardSource: "scryfall", owner: seatId(Number(seat)), gameCardIndex: nth === undefined ? null : Number(nth), face: "front", faceDown: false, ...PRINTED };
+  const twoFaced = nth === "0" || nth === "1";
+  const comesFaceDown = nth === "1";
+  return { instanceId: uuidOf(name), cardDefinitionId: uuidOf(name), cardSource: "scryfall", owner: seatId(Number(seat)), gameCardIndex: nth === undefined ? null : Number(nth), ...PRINTED, face: comesFaceDown ? "back" : "front", faceDown: comesFaceDown, backImageUrl: twoFaced ? "https://example.com/back.jpg" : null };
 }
 
 export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }: { frameLog?: Frame[]; evil?: Evil } = {}): SimulatedSharedTabletop {
@@ -169,7 +173,10 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
       invariants.sessionRemoved(sessionId, numSessionsRemaining);
     },
   });
-  const model = startSharedTabletopModel(tabletop.table, (seat) => SEATED.find((n) => seatOf(n) === seat));
+  const model = startSharedTabletopModel(tabletop.table, (seat) => SEATED.find((n) => seatOf(n) === seat), (card) => {
+    const { face, faceDown, backImageUrl } = arrivingCard(nameOf(card));
+    return { face, faceDown, hasPrintedBack: backImageUrl !== null };
+  });
 
   /** The last thing that happened, as each player's tab has heard. A reload starts over, without the actions the server never heard. */
   const heard = new Map<string, number>();
@@ -281,6 +288,7 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
       const pressed = press(name, action.card);
       return pressed === "done" ? release(name) : pressed;
     }
+    if (action.kind === "transform" || action.kind === "turn over") return choose(p, action.card, action.kind);
     if (action.kind !== "move card" && action.kind !== "move card to zone") return "nothing to act on";
     const table = p.client.table();
     const card = table?.cards.get(uuidOf(action.card));
@@ -305,6 +313,17 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
   function acted(p: Player) {
     p.acted++;
     for (const wrote of p.wrote) wrote();
+  }
+
+  function choose(p: Player, cardName: string, item: MenuItem["id"]): PlayerOutcome {
+    const table = p.client.table();
+    if (!table) return "not loaded";
+    const card = table.cards.get(uuidOf(cardName));
+    const chosen = card && menuItems(card).find(({ id }) => id === item);
+    if (!chosen) return "nothing to act on";
+    const outcome = p.client.choose(card, chosen.action);
+    if (outcome === "done") acted(p);
+    return outcome === "no change" ? "nothing to act on" : outcome;
   }
 
   function press(name: string, cardName: string): PlayerOutcome {
