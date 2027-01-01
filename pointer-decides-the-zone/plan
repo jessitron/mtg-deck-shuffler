@@ -9,3 +9,12 @@
 7. Telemetry, attributes only: "drop cards" gets `drop.zone`; "shared tabletop action" gets `card.zone.from`, `card.zone.to`, and `card.middle_elsewhere` when the middle lies in another zone than the pointer picked.
 8. tldraw's `/t/` stays as it is, and decides by the card's centre.
 9. Tests. Unit and property (fast-check) in `test/sharedTabletopTable.test.ts`: held by its corner at a graveyard's edge; what glows is what the Spine hears; a move's `from` is the last move's `to`. Harness: cards held off-centre, the model works out zones from the pointer on its own, and an evil shared tabletop that tells the Spine the zone under the card's middle is caught. Playwright: drop by the corner at the graveyard's edge, and the fake Spine hears "graveyard".
+
+
+## After the owner's review
+- Overrides step 4: a card whose return failed is on the battlefield (zone null) wherever the spot above the library lies. That spot can lie on a neighbour's playmat, and nobody put the card there. `zone` is set by hand in `returnSettled`; spreading the old card would bring back its old zone. Tested with a return from the Stack.
+- A seat that joins leaves cards' zones alone.
+- The stack cascade (`alreadyThere`) still counts by position.
+- `card.moved.v1.json`'s description of a spot changes: the zone is the one the pointer picked, not the one under the centre.
+- "What glows is what the Spine hears" holds one way: a zone that won't take a card doesn't glow, and a card let go there is still reported in it.
+- Dropping several cards from the Stack together inside it: those on the Stack stay, the rest are on the battlefield.
