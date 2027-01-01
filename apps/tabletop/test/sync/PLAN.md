@@ -57,8 +57,9 @@ Transform, turn face down, counter, note, image. Each one brings its action to
 
 - A Honeycomb trigger fires when a tab or the server reports a gap.
 - The "Who is playing?" board counts the shared tabletop's actions.
-- Decide what a player sees while the Spine is down: a returned card is off the table, and the
-  Shuffler doesn't have it yet.
+- A card in someone's hand is theirs: nobody else can grab, tap, or turn it. It casts a shadow.
+- A returned card spins in its library until the Spine has heard, and nobody can grab it. When the Spine
+  takes more than a few seconds, a message says so.
 - The Shuffler's links go to `/tt/<name>`, for every table at once. Until then `/t/<name>` stays up, and
   everyone at a table uses the same page.
 
