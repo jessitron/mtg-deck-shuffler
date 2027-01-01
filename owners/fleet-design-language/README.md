@@ -101,8 +101,13 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
 16. **Another player's cursor is a creepy clawed hand** (`/tt/`, `Cursors.tsx`), reaching in
     from the upper left: someone else leaning over your table. Never an arrow or the friendly
     pointing hand, which read as your own cursor. The index fingertip is the exact point; the
-    name tag sits at the wrist, clear of the hand. One size at every zoom. Only its colour is
-    open. Players customizing it, mirroring included, is the direction.
+    name tag sits at the wrist, clear of the hand. One size at every zoom. Everyone's hand is
+    `--deep-space` with a `--light-pink` outline; the name tells players apart, not sleeve
+    colour. Players customizing it, mirroring included, is the direction.
+17. **The `/tt/` page's ground is a rich brown wooden table** with a visible grain that pans and
+    zooms with the cards. One drawing, `packages/design-tokens/table-wood.svg`, serves both
+    ships; never copy it or redraw it in CSS. tldraw's `/t/` stays off-white. Wood settles the
+    ground only: a mark that reads poorly on it goes to `/design`.
 
 ## Decided, not shipped — and awaiting Jess
 
@@ -119,9 +124,12 @@ Not open questions; don't re-derive them.
 - **Staged on `/design`, awaiting sign-off — don't cite as precedent:** counter disc
   (`#counter-disc`), life-counter corner radius (`#life-counter`; whichever wins also
   applies to the labelled split-radius branch), library order toggle, a card's custom
-  `indicator()` (undecided; block it if it rides along), the `/tt/` page's cursor colour and
-  status notices (`#shared-tabletop-cursors-status`; built with `--deep-space` hands for
-  everyone, the alternative is sleeve colour), "Look at" vs "Look At" casing.
+  `indicator()` (undecided; block it if it rides along), "Look at" vs "Look At" casing.
+- **The wooden table, four choices (`#wooden-table`):** which wood (walnut is built); zone
+  outlines and labels; seat titles; the gray face-down card. The page keeps the off-white
+  table's marks until each is picked, and dark ones read poorly (zone outline 2.6:1, a dark
+  seat title under 2:1). Don't copy them onto wood. A light-pink title would limit decision
+  12's colour to light grounds.
 - **Deferred:** converging the `.join-table-fields` panel (looks foreign; expected);
   removing `.cool-command-zone-surround` entirely.
 - **Known risk:** `--light-pink` ring is ~1.35:1 on white (`.modal-dialog`). A
@@ -169,11 +177,11 @@ Recorded, not fought. Add new ones here. They bind `/t/`; the `/tt/` page has no
 | Global rules | `styles.css`: reset, `.pushable-flat`, focus ring |
 | Both play pages | `playmat.css`: bare `.playmat`, library stack, command zone, `.game-title` looks, modals, card modal |
 | One page | `game.css` (`.playmat-game`, hand, menu, seat-colour overrides), `prepare.css` (`.playmat-prepare` grid, table-look panel), `site.css`, `deck-selection.css`, `docs.css` |
-| Gallery | `/design` → `views/design.ejs`; specimens use app stylesheets; `design-candidates.css` (proposals only), `design-gallery.css` (museum chrome, never copied into the app) |
+| Gallery | `/design` → `views/design.ejs`; specimens use app stylesheets; `design-candidates.css` (proposals only), `design-gallery.css` (museum chrome and mocks of settled Tabletop components, never copied into the app) |
 | Table look | `src/table-look.ts`: `colorsForPlaymat`, `luminance` (BT.601, the one Shuffler copy), `SLEEVE_QUICK_PICKS` (mirror `--mana-*`), `loadPlaymats()` scans `public/images/playmats/`, `DEFAULT_PLAYMAT_PATH`. `sleeveTintStyle` in `shared-components.ts` |
 | Canvas shapes | `apps/tabletop/src/client/shapes/`: `cardRender.tsx` (card + sleeve), `MtgZoneShapeUtil.tsx` (zones, sleeve pile), `MtgCounterShapeUtil.tsx`, `MtgLifeCounterShapeUtil.tsx`, `MtgTitleShapeUtil.tsx`, `LibraryPortalOverlay.tsx` |
-| Shared tabletop page | `apps/tabletop/src/client/sharedTabletop/`: `CardPicture.tsx`, `ZonePicture.tsx` (zones, glow, portal), `Cursors.tsx`, `TableStatus.tsx`, titles in `SharedTabletopPage.tsx`. Values match `/t/`'s shapes |
-| Public rule | `apps/shuffler/CLAUDE.md` → "UI Style"; `apps/tabletop/CLAUDE.md` → "UI Style" |
+| Shared tabletop page | `apps/tabletop/src/client/sharedTabletop/`: `CardPicture.tsx`, `ZonePicture.tsx` (zones, glow, portal), `Cursors.tsx`, `TableStatus.tsx`, `useWood.ts` (the ground), titles in `SharedTabletopPage.tsx`. Values match `/t/`'s shapes |
+| Public rule | `apps/shuffler/CLAUDE.md` → "UI Style". The Tabletop's has no such section |
 
 The Tabletop has **no ship-local stylesheet**. Its looks are inline `CSSProperties` with
 `var()` tokens. Whoever writes the first Tabletop-only rule decides where it lives — never
@@ -195,15 +203,15 @@ by starting a `:root` there.
    `verify-design-gallery.spec.ts`. `site.css` must never reach `/game`.
 5. **A new component gets a `/design` specimen in the same commit.** A second way to do an
    existing thing becomes a `.choice` block for Jess. Tabletop mocks are labelled mocks in
-   their `section-note` and staged on `.stage-white` (the canvas is white), never
-   `.stage-dark`.
+   their `section-note` and staged on their own ground: `.stage-white` for `/t/`,
+   `.stage-wood` for `/tt/`, never `.stage-dark`.
 6. **Recipes hand-copied across files drift silently:** counter-disc chip (`game.css`
    `.hand-count`, `.counter-mock`, `MtgCounterShapeUtil.tsx`); sleeve (`cardRender.tsx`,
    `MtgZoneShapeUtil.tsx`, `sharedTabletop/CardPicture.tsx`, `.card-mock-sleeved-face`); zone box, armed glow
-   and portal (`MtgZoneShapeUtil.tsx`, `LibraryPortalOverlay.tsx`, `sharedTabletop/ZonePicture.tsx`); cursor hand
+   and portal (`MtgZoneShapeUtil.tsx`, `LibraryPortalOverlay.tsx`, `sharedTabletop/ZonePicture.tsx`, `.wood-zone`); cursor hand
    (`CREEPY_HAND` in `Cursors.tsx`, the path in `design.ejs`, `.cursor-mock`; its outlines
    overlap, so without `paint-order: stroke` pink lines cross the palm); status
-   (`TableStatus.tsx`, its mock in `design-candidates.css`); focus values (`styles.css` plus
+   (`TableStatus.tsx`, `.table-status-mock`); focus values (`styles.css` plus
    inline `<style>` in `MtgLifeCounterShapeUtil`, `MtgTitleShapeUtil`, `DiagnosticButton`, `TableStatus`);
    BT.601 dark test (`table-look.ts` `luminance` and `isDarkHex` in
    `MtgLifeCounterShapeUtil.tsx`); `#bb5277` as the colour input default; identity hexes in
@@ -242,6 +250,11 @@ by starting a `:root` there.
 18. **`.dev-only` hides, it doesn't style**: dev-mode UI wears the ordinary component plus this
     class. The rule is in `game.css` alone, so on other pages the element shows to everyone. Keep
     its `body:not(.dev-mode)` form; a bare `.dev-only` loses to `.table-section .pushable-flat`.
+19. **The wood is a bitmap on the page, on purpose.** `useWood.ts` draws the SVG once; as a live
+    background its filters rerun at each zoom step, and Firefox crawls. Its `TILE` is the
+    drawing's size and `PLAIN_BROWN` its mean colour (not a token): change them with the
+    drawing. A new drawing must tile. Once a wood is picked, delete the losing SVGs in
+    `apps/shuffler/public/images/design-candidates/`.
 
 ## How tests observe it
 
@@ -255,9 +268,7 @@ by starting a `:root` there.
   `--armed-glow`, which the Tabletop's armed-zone ring (`MtgZoneShapeUtil.tsx`) and
   library portal (`LibraryPortalOverlay.tsx`) read. Browsers fetch fonts lazily, so a
   ship with no Orbitron surface must `document.fonts.load` before `check`.
-- A boot check isn't a link check: `import.meta.resolve` passes with a dangling workspace
-  symlink. Curl `/fleet/tokens.css` on the built image.
 - Also: `verify-game-seat-colors`, `verify-prep-picker`, `verify-deck-title-placement`,
   `verify-modal-focus`, `sleeve-tint.test.ts`; Tabletop `verify-deck-title`,
-  `verify-shared-tabletop` (fingertip on the point, hand up and left of it).
+  `verify-shared-tabletop` (fingertip on the point, hand up and left of it; the wood moves with the mat).
 - Visual changes need a rendered screenshot; CSS text can't prove text breathes or aligns.

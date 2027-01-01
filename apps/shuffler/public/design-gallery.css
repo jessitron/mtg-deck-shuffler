@@ -395,3 +395,11 @@
   border: var(--narrow-border) solid var(--dark-pink);
   border-radius: var(--radius-soft);
 }
+
+.wood-empty-mat {
+  width: 420px;
+  height: 200px;
+  box-sizing: border-box;
+  border: 10px solid black;
+  border-radius: 10px;
+}
