@@ -1,0 +1,1 @@
+merge-worktree.sh leaves your uncommitted work in the stash when tests fail
