@@ -1,0 +1,27 @@
+# The load harness drives either tabletop
+
+`test/sync/load/load.sh` gains `LOAD_SYNC=tldraw|shared-tabletop` (default tldraw; the values of the server's `sync.kind`). Test code and docs only; no change under `src/`.
+
+Files, all in `apps/tabletop/test/sync/load/`:
+
+- `load.run.ts`: the phases, table sizes and report lines, the same for both. It drives a `LoadDriver` (sit down, step a drag, let go, reconnect, leave, latencies).
+- `tldrawPlayers.ts` (today's `players.ts`) and `sharedTabletopPlayers.ts`: one driver each.
+- `onTheWay.ts`: which peers have yet to show a move. Both drivers use it.
+- `loadSpine.ts`: a fake Spine in the driver process. It holds every table's SSE stream open, answers each POSTed event 201, and broadcasts it on that table's stream, as the real one does. It counts distinct event ids.
+
+The same game: 4 seated players, each dragging a card of their own for 1 s in every 3.
+tldraw steps 30 times a second (its client's cap). The shared tabletop sends `pointAt` with the held card 20 times a second (the page's throttle), then one `drop`. Cards drag over bare table, outside every zone. Both tables get four seats.
+
+Measured for the shared tabletop:
+- held step -> the last peer draws the card there (`load.fan_out.*`, the same name as tldraw's: a step of a drag reaching the last peer; this is the one that compares with tldraw's 25 ms)
+- drop -> the last peer's table has it (`load.drop.*`)
+- drop -> the dragger's own tab has the server's word (`load.ack.*`)
+- drops accepted minus events the fake Spine heard: `load.outbox.depth`, per drag phase and at the end. `load.sh` also shows the server's own shutdown log about unsent events.
+
+Reconnect storm: every socket drops, each tab dials 0.5-2 s later, timed from the dial to online, both.
+
+Telemetry: `load.sync` on the root and every phase span (dataset `mtg-fleet-verify`, env local, as today). The server under load sends its own spans and logs to env `local`, as today; the shared tabletop makes a span per drop and per Spine send. No wiring, sampler or env change.
+
+Proof the measure can fail: a temporary 40 ms delay per message in the built server, run, reverted, not committed.
+
+Docs: DESIGN.md "The load harness" to the present; PLAN.md's item about running the harness becomes the quiet baseline run.
