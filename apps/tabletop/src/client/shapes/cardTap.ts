@@ -1,7 +1,6 @@
-import { TLShapePartial, Vec, type VecLike } from "tldraw";
+import { TLShapePartial, Vec } from "tldraw";
 import { MtgCardShape } from "../../shared/mtgCardShape";
-
-const TAP_ANGLE = Math.PI / 2;
+import { TAP_ANGLE } from "../tapSwing";
 
 export function tapPartial(shape: MtgCardShape, tapped: boolean): TLShapePartial<MtgCardShape> {
   const delta = tapped ? TAP_ANGLE : -TAP_ANGLE;
@@ -20,22 +19,6 @@ export function tapPartial(shape: MtgCardShape, tapped: boolean): TLShapePartial
     rotation,
     props: { ...shape.props, tapped },
   };
-}
-
-/**
- * The store lands a tap in one write, so the element is already at its final angle: this plays it
- * from the old angle back to rest. Without a pivot it turns about the element's own center.
- */
-export function playTapSwing(el: HTMLElement, tapped: boolean, pivot?: VecLike) {
-  const transformOrigin = pivot ? { transformOrigin: `${pivot.x}px ${pivot.y}px` } : {};
-  el.getAnimations().forEach((a) => a.cancel());
-  el.animate(
-    [
-      { transform: `rotate(${tapped ? -TAP_ANGLE : TAP_ANGLE}rad)`, ...transformOrigin },
-      { transform: "rotate(0rad)", ...transformOrigin },
-    ],
-    { duration: 500, easing: "ease-out" },
-  );
 }
 
 /** The host card's center, in the frame of a shape parented to that card. */

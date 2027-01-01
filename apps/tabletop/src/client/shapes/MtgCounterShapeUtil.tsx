@@ -1,7 +1,8 @@
 import { BaseBoxShapeUtil, HTMLContainer, useValue } from "tldraw";
 import { MtgCounterShape, mtgCounterShapeProps } from "../../shared/mtgCounterShape";
 import { fitCounterFont } from "./counterTextFit";
-import { hostCenterInPassengerFrame, playTapSwing } from "./cardTap";
+import { playTapSwing } from "../tapSwing";
+import { hostCenterInPassengerFrame } from "./cardTap";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 export const COUNTER_SIZE = 44;

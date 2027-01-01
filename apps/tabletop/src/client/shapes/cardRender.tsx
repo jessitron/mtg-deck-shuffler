@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { HTMLContainer } from "tldraw";
 import type { CSSProperties } from "react";
 import { MtgCardShape } from "../../shared/mtgCardShape";
-import { playTapSwing } from "./cardTap";
+import { playTapSwing } from "../tapSwing";
 
 
 export function CardFace({ shape }: { shape: MtgCardShape }) {
