@@ -1,7 +1,7 @@
 # Plan: returns aren't lost (three bugs)
 
 Branch `returns-not-lost`, worktree /Users/jessitron/code/jessitron/mtg-deck-shuffler/.claude/worktrees/returns-not-lost.
-Every path below is relative to it. Each bug has a failing test there already (uncommitted); no source file has changed yet.
+Every path below is relative to it. Each bug was reproduced with a failing test before its fix.
 
 ## 1. live-return-skipped-after-failure (Shuffler)
 
@@ -15,13 +15,13 @@ connection's catch-up, with what followed, and is judged with them. The two case
 
 - No hot loop: the reconnect waits 250 ms, doubling to 5 s, and only a catch-up that succeeds resets it.
 - An event that can never apply: a return that names a card index this game doesn't have. `cardReturnedDispatch.ts`
-  passes it over, live or missed: `card_return.outcome: "no-such-card"`, the span and an error log say so, and the cursor
-  moves on. No reconnect.
+  passes it over: `card_return.outcome: "no-such-card"` and an error on both its spans and in the log, and the cursor moves on. No reconnect.
+  A missed one usually has a verdict first (`another-game`, `never-arrived`).
 - Every other failure belongs to the game or the disk (can't load, breaks an invariant, can't save), so the events
   behind it would fail as well. Those retry every 5 s while a tab is open, and nothing is dropped. There is no "give up after N": it would
   lose a return whenever the disk was full for longer than N tries.
 
-Telemetry: the log "spine sse: could not apply an event, reconnecting" covers both. The retried return's spans are
+Telemetry: the log "spine sse: could not apply an event, reconnecting" covers both, with `spine.failed_delivery` ("live" or "catch-up"), `spine.seq` and `spine.reconnect_delay_ms`. The retried return's spans are
 what a missed return has now (`card_return.missed: true`, under "sse catch-up").
 
 ## 2. return-overwritten-by-play-in-flight (Shuffler)
@@ -43,6 +43,8 @@ What changes:
   so the second gets the existing 409 "stale" modal and nothing is lost. This is a guess for Jess.
 - If a save throws, the Spine hears nothing (today it hears about a move that never happened). If the process dies between save and
   announcement, the Shuffler has the move and the tabletop doesn't (today, the reverse).
+- The card's attributes go on the request span when the announcement is chosen, so a failed save still names its card. The 409 stamps
+  `game.command.outcome: "version-conflict"` with the expected and current versions and the missed event count.
 - The request span keeps its attributes, and the POST to the Spine is still its child.
 
 The unit test "propagates an error thrown by beforeMutate, without persisting" describes the old order. It becomes "an announcement
@@ -64,9 +66,9 @@ Reproduced: `apps/tabletop/test/sharedTabletopFailedReturn.test.ts`, a property 
 playmat, W's on N's.
 
 Fix: `aboveTheLibrary` in `src/server/sharedTabletop/tableServer.ts` becomes `nearTheLibrary`. The spot comes from a new
-`clearSpotNear(library)` in `src/server/cardLayout.ts`: the spot nearest the library where a whole card keeps a `GAP` from every zone of all
-four places, taken or not, and from each player's name-and-life line. N's and E's cards still land just above their libraries. S's lands beside
-its command zone, at the end of its row; W's lands up and to the left of its library, between its own name line and N's playmat.
+`clearSpotNear(library)` in `src/server/cardLayout.ts`: the spot nearest the library where a card, tapped or not, keeps a `GAP` from the Stack and every zone of all
+four places, taken or not, and an upright one from each player's name-and-life line. N's and E's cards still land just above their libraries.
+S's lands past its command zone, at the end of its row; W's up and to the left of its library, short of N's playmat.
 The card's zone stays null. `DESIGN.md` (tabletop) gets a short paragraph; `test/sync/DESIGN.md`'s "comes back above its library" becomes "near".
 
 No change to tldraw's tabletop, the protocol, the zones, or what the Spine hears.
