@@ -75,12 +75,23 @@ class EventContractTest < Minitest::Test
     end
   end
 
-  def test_taps_and_raises_pass_and_one_that_shows_a_face_or_forgets_its_zone_is_rejected
-    %w[card.tapped card.untapped card.brought-to-front].each do |name|
+  def test_taps_raises_and_turns_face_down_pass_and_one_that_shows_a_face_or_forgets_its_zone_is_rejected
+    %w[card.tapped card.untapped card.brought-to-front card.turned-face-down].each do |name|
       payload = card_moved["payload"].slice("card", "owner").merge("zone" => nil)
       event = card_moved.merge("name" => name, "payload" => payload)
       Spine::EventContract.validate!(event)
       [payload.merge("face" => "front"), payload.except("zone")].each do |wrong|
+        assert_raises(Spine::EventContract::Violation) { Spine::EventContract.validate!(event.merge("payload" => wrong)) }
+      end
+    end
+  end
+
+  def test_transforms_and_turns_face_up_say_which_side_shows
+    %w[card.transformed card.turned-face-up].each do |name|
+      payload = card_moved["payload"].slice("card", "owner").merge("zone" => nil, "face" => "back")
+      event = card_moved.merge("name" => name, "payload" => payload)
+      Spine::EventContract.validate!(event)
+      [payload.merge("face" => "down"), payload.except("face"), payload.except("zone")].each do |wrong|
         assert_raises(Spine::EventContract::Violation) { Spine::EventContract.validate!(event.merge("payload" => wrong)) }
       end
     end
