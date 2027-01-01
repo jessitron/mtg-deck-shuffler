@@ -87,7 +87,7 @@ invent): `table.name` (bare human name), `player.name`, `seat.id` (Spine-minted)
 browser's global attrs and the server's "ws connect" span: one filter finds both sides of a
 tab and its reconnects); `sync.session_id` (server-minted `session-N`, one per connection,
 unique per room per process, so query it with `table.slug`); `sync.client_id` (shared tabletop: one
-per page load, across its connections); `sync.kind` (`shared-tabletop` or `tldraw`, on "ws connect"). Spine: `join.request_id` (the Shuffler sends its
+per page load, across its connections) and `sync.dial` (which of its connections, from 1); `sync.kind` (`shared-tabletop` or `tldraw`, on "ws connect"). Spine: `join.request_id` (the Shuffler sends its
 game id; the Spine doesn't say "game"). `game.id` is on the Shuffler browser resource only;
 the server spells it `http.route.param.gameId`.
 
@@ -212,14 +212,18 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
       `action.refused_because`, not an error. "shared tabletop action" stays in `is-anyone-playing.mjs`.
     - The outbox holds the act's context, so each "tell the Spine" try, however late, joins the player's
       trace. It calls the gateway inside that span, or fetch's instrumentation has no parent to send.
-    - Each Spine event stamps `shared_tabletop.outcome` on the active span; the shared tabletop's failure is caught there,
-      so `shared_tabletop.outcome = failed` is how you see it while tldraw's half succeeds.
+    - Each Spine event stamps `shared_tabletop.outcome` on the active span: `failed` is how you see the shared
+      tabletop's failure while tldraw's half succeeds; `not used` is an event it passes over, still visible by its
+      "sse subscription: <name>" span.
     - The tab logs a gap and tells the server, which logs it too (`gap.*`, `sync.client_id`): alert on
       `gap.retried`, not on message text.
     - `logWhatTheSpineHasNotHeard` runs ahead of `tracing.ts`'s signal handler, which flushes and exits.
-    - The first dial runs inside "table page opened", so "ws connect" joins it. A redial's "ws connect" is
-      a root with no `sync.client_id`: join it to its tab by `sync.session_id` + `table.slug`, on its
-      "shared tabletop action" spans. Its end is the "shared tabletop session removed" log. `room.tldraw_sessions` above 0 there means both pages are open on one table.
+      `test/shutdownLog.test.ts` checks the log, not that order: check the order with a real SIGTERM.
+    - The first dial runs inside "table page opened", so "ws connect" joins it. A redial's is a
+      root, with `sync.dial` above 1: find its tab by `sync.client_id`. The span ends before the tab's hello, so
+      the tab's `sync.client_id`, `sync.dial` and `seat.id` come from the connect address (`whoIsDialing`), as labels
+      only: the table believes the hello, and a bad value is left off, never refused. No `sync.client_id` means a
+      page older than the server. A connection's end is the "shared tabletop session removed" log. `room.tldraw_sessions` above 0 there means both pages are open on one table.
 24. **No ship stamps its build yet.** A new init path should put the short sha on its
     resource as `service.version` (the harness does). Until then, deploy markers are the only
     build signal.
