@@ -81,3 +81,19 @@ piece is a new `src/client/swirl.ts`, like `tapSwing.ts`: the duration and the t
 - Unit: server, table, page, telemetry, the departures tracker. Real sockets. Playwright with two browsers, and a fake Spine that can go down for one table.
 - Existing tests that say others can tap, transform or grab a held card change to the new rule.
 - The `two-faced-cards` picture is reused (`CardPicture`), unchanged: a departing card shows the side it had.
+
+## 8. What the owners changed (all adopted; where this differs from the above, this wins)
+
+Hold (tabletop-shape-mechanics): one function beside `heldCard` in `protocol.ts` says whose hand has a card; server and client both use it. The loser's hand empties in the
+render, not in an effect. A right-click on a held card still prevents the browser's menu. The first drag step goes through `sayWhere()`. With each ping the client resends its own `myCursor`.
+A hold also ends when the server cuts a tab off, and when a tab hangs up after a gap.
+Departing: keyed by instance id, matched on arrival. A late answer for an old arrival does nothing, and costs no `seq`. `card taken back` clears a departing card as a numbered action and counts as taken back.
+Wire: `toWire`/`fromWire` carry `departing`, `actionIn` requires `to`, `whatADropMeans` supplies it.
+Layers, bottom to top: cards, departing disc, departing cards, others' hands, my hand, armed portal, cursors, menu, notice.
+Shadow (fleet-design-language): `0 14px 28px rgba(0, 0, 0, 0.6)` in table units, the offset turned back from the card's angle; the radius rule is exported from `CardPicture.tsx`. Specimen on `/design`.
+Disc: the portal's disc, shared, one per library, under the spinning cards: a face-down sleeved card is invisible on its pile without it. With or without is a choice on `/design`. The new notice joins the mocks.
+Swirl (animations): nested elements for entry, spin and exit, so phases don't chain. Entry keyframes are `translate() rotate() scale()`. The exit waits out the entry, and fills forwards.
+Key = instance + arrival; flies in only if the table shown just before had that arrival in `cards`; stops at once when any arrival is back in `cards`; forgets the key when it stops. Fed from the client's `onChange`, not a render.
+Reduced motion: the tap, the entry and the exit stay as they are; the endless spin is skipped, and the card rests small on its library. Jess may overrule.
+Telemetry (fleet-is-observable): a press or right-click on a held card, and a hand emptied mid-drag, each make their usual span with outcome "in another hand". `card.holder.*` says who and for how long.
+The 4 s count from when the event was added (`addedAt`); the two logs about the Spine run in the trace of the event that waited.
