@@ -1,3 +1,4 @@
+import { PROTOCOL_VERSION } from "../src/shared/sharedTabletop/protocol";
 import { PRINTED } from "./support/aCard";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aboveTheLibrary, startSharedTabletop, type SharedTabletop } from "../src/server/sharedTabletop/tableServer";
@@ -34,7 +35,7 @@ function aSharedTabletop() {
 function sitDown(tabletop: SharedTabletop, seatId?: string, client = seatId ?? "visitor", dial = 1) {
   const socket = new MinimalSocket();
   tabletop.connect(socket);
-  socket.say({ type: "hello", protocol: 1, client, dial, seatId });
+  socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client, dial, seatId });
   return socket;
 }
 const returnBolt = (n: number, arrival: number) => ({ type: "act", n, action: { kind: "return card", card: bolt.instanceId, arrival } });
@@ -94,7 +95,7 @@ describe("a card in a player's hand", () => {
   it("is in nobody's once someone moves it, even if the holder hasn't heard yet", () => {
     const { ann, bo, watcher } = twoAndAWatcher();
     ann.say(point(holding));
-    bo.say({ type: "act", n: 1, action: { kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 9, y: 9 } } });
+    bo.say({ type: "act", n: 1, action: { kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } } });
     ann.say(point(holding, 2));
     expect(seen(watcher)).toMatchObject({ name: "Ann", at: { x: 2, y: 2 } });
     expect(seen(watcher).holding).toBeUndefined();
@@ -137,7 +138,7 @@ describe("a return the Spine refuses for good", () => {
     expect(boltOn(tabletop)).toBeUndefined();
     spine.told[0].answer(REFUSED);
     const library = tabletop.table().zones.find((z) => z.kind === "library")!;
-    expect(boltOn(tabletop)).toMatchObject({ arrival: 2, at: aboveTheLibrary(library) });
+    expect(boltOn(tabletop)).toMatchObject({ arrival: 2, at: aboveTheLibrary(library), zone: null });
     expect(lines).toContainEqual(expect.stringContaining("error: the Spine refused an event for good"));
   });
 

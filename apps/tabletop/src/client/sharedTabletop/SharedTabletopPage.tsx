@@ -37,7 +37,7 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
   const wood = useWood(view);
   const theirs: ReadonlyMap<string, Point> = table ? inOthersHands(table, client!.cursors()) : new Map();
   const { dragged, handlers } = useDrag(client, table, theirs, view, seated && connection !== "out of date");
-  const lit = table && dragged ? litZone(table, dragged.card, dragged) : null;
+  const lit = table && dragged ? litZone(table, dragged.card, dragged.pointer) : null;
 
   const cards = table ? [...table.cards.values()] : [];
   const inTheirHand = cards.length + 1;

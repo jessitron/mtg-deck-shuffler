@@ -1,3 +1,4 @@
+import { PROTOCOL_VERSION } from "../src/shared/sharedTabletop/protocol";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -68,7 +69,7 @@ it("a tab connects to its table's shared tabletop", async () => {
   const ws = new WebSocket(`ws://localhost:${port}/tt/${slug}/connect`);
   const heard: any[] = [];
   ws.on("message", (data) => heard.push(JSON.parse(data.toString())));
-  ws.on("open", () => ws.send(JSON.stringify({ type: "hello", protocol: 1, client: "tab", dial: 1, seatId: "ann-1" })));
+  ws.on("open", () => ws.send(JSON.stringify({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-1" })));
   await vi.waitFor(() => expect(heard[0]).toMatchObject({ type: "welcome", table: { seats: [{ seatId: "ann-1" }] } }));
   expect(getRoomRegistry().get(slug)!.syncTable.activeSessionCount()).toBe(0);
   ws.close();

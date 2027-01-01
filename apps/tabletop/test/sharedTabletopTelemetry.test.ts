@@ -1,9 +1,11 @@
+import { PROTOCOL_VERSION } from "../src/shared/sharedTabletop/protocol";
 import { PRINTED } from "./support/aCard";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { context, propagation, ROOT_CONTEXT, SpanStatusCode, trace, type Context, type ContextManager } from "@opentelemetry/api";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
 import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
 import { startSharedTabletop } from "../src/server/sharedTabletop/tableServer";
+import { graveyardBounds } from "../src/server/cardLayout";
 import { MinimalSocket } from "./sync/minimalSocket";
 
 /** Holds the active context for as long as a synchronous call runs. */
@@ -52,9 +54,9 @@ it("each action is one span in the player's trace, and the Spine send and the lo
   const socket = new MinimalSocket();
   tabletop.connect(socket);
   const act = (n: number, action: object, traceparent?: string) => socket.say({ type: "act", n, action: { card: bolt.instanceId, arrival: 1, ...action }, traceparent });
-  socket.say({ type: "hello", protocol: 1, client: "tab", dial: 1, seatId: "ann-1" });
+  socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-1" });
   act(1, { kind: "return card" }, `00-${TRACE}-b7ad6b7169203331-01`);
-  act(2, { kind: "move card", to: { x: 1, y: 2 } }, "nonsense");
+  act(2, { kind: "move card", to: { x: 1, y: 2 }, pointer: { x: 1, y: 2 } }, "nonsense");
   socket.say({ type: "cursor", at: { x: 1, y: 1 } });
   socket.say({ type: "ping" });
   socket.close();
@@ -86,14 +88,33 @@ it("an action says whether its card was in another player's hand", () => {
     tabletop.seatJoins({ seatId, playerName: seatId, seatIndex });
     const socket = new MinimalSocket();
     tabletop.connect(socket);
-    socket.say({ type: "hello", protocol: 1, client: seatId, dial: 1, seatId });
+    socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: seatId, dial: 1, seatId });
     return socket;
   });
   tabletop.cardArrives(bolt);
   ann.say({ type: "cursor", at: { x: 1, y: 1 }, holding: { card: bolt.instanceId, arrival: 1, from: tabletop.table().cards.get(bolt.instanceId)!.at, grab: { x: 0, y: 0 } } });
-  for (const socket of [bo, ann]) socket.say({ type: "act", n: 1, action: { kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 1, y: 1 } } });
+  for (const socket of [bo, ann]) socket.say({ type: "act", n: 1, action: { kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 1, y: 1 }, pointer: { x: 1, y: 1 } } });
   for (const socket of [bo, ann]) socket.close();
   expect(exporter.getFinishedSpans().filter((s) => s.name === "shared tabletop action").map((s) => s.attributes["card.in_another_hand"])).toEqual([true, false]);
+});
+
+it("a move says which zones it went between, and whether the card's middle lies in another", () => {
+  exporter.reset();
+  const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell() {} }, reports: { info() {}, warn() {}, error() {} } });
+  tabletop.seatJoins({ seatId: "ann-1", playerName: "Ann", seatIndex: 0 });
+  tabletop.cardArrives(bolt);
+  const socket = new MinimalSocket();
+  tabletop.connect(socket);
+  socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-1" });
+  const { x, y } = graveyardBounds(0);
+  const move = (n: number, to: object, pointer: object) => socket.say({ type: "act", n, action: { kind: "move card", card: bolt.instanceId, arrival: 1, to, pointer } });
+  move(1, { x: x - 70, y: y + 5 }, { x: x + 5, y: y + 5 });
+  move(2, { x: 0, y: 0 }, { x: 0, y: 0 });
+  socket.close();
+  expect(exporter.getFinishedSpans().filter((s) => s.name === "shared tabletop action").map(({ attributes: a }) => [a["card.zone.from"], a["card.zone.to"], a["card.middle_elsewhere"]])).toEqual([
+    ["stack", "graveyard", true],
+    ["graveyard", "bare table", false],
+  ]);
 });
 
 it("an event the contract refuses marks the action's span", () => {
@@ -103,7 +124,7 @@ it("an event the contract refuses marks the action's span", () => {
   tabletop.cardArrives({ ...bolt, cardDefinitionId: "not-a-uuid" });
   const socket = new MinimalSocket();
   tabletop.connect(socket);
-  socket.say({ type: "hello", protocol: 1, client: "tab", dial: 1, seatId: "ann-1" });
+  socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-1" });
   socket.say({ type: "act", n: 1, action: { kind: "return card", card: bolt.instanceId, arrival: 1 } });
   socket.close();
   expect(exporter.getFinishedSpans().map((s) => s.attributes)).toEqual([expect.objectContaining({ error: true, "contract.error": expect.any(String), "action.outcome": "refused" })]);

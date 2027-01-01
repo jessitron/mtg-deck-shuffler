@@ -119,8 +119,8 @@ it("zooming keeps what's under the pointer there", () => {
 describe("the zone that lights up", () => {
   const table = aTable();
   const middle = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
-  const lit = (card: string, at: { x: number; y: number }, to = at) => {
-    const zone = litZone(table, table.cards.get(card)!, { pointer: at, to });
+  const lit = (card: string, pointer: { x: number; y: number }) => {
+    const zone = litZone(table, table.cards.get(card)!, pointer);
     return zone && `${zone.kind} ${zone.seatId}`;
   };
   it.each([
@@ -133,5 +133,4 @@ describe("the zone that lights up", () => {
     ["not the command zone, for another card", "bolt", middle(commandZoneBounds(0)), null],
     ["never the Stack", "bolt", { x: 0, y: 0 }, null],
   ])("%s", (_, card, at, expected) => expect(lit(card, at)).toBe(expected));
-  it("not the command zone, when the commander's middle would land outside", () => expect(lit("commander", middle(commandZoneBounds(0)), middle(playmatBounds(0)))).toBeNull());
 });

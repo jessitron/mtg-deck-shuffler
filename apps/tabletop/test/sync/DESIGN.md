@@ -119,7 +119,8 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   Escape, a lost pointer, or a disconnect ends it too. When two players hold one card, the others see it in
   the hand that took it first; whoever drops it first moves it, and the other's hand is empty.
 - **The pointer decides the zone.** The zone under the pointer glows, and it's the zone the Spine hears,
-  wherever the middle of the card lies.
+  wherever the middle of the card lies. The move carries the pointer, and the card remembers its zone, so the
+  next move starts from the zone this one ended in. A card whose return failed is on the battlefield.
 - **The Stack is a source.** Cards arrive there from a hand; nothing can be dropped there. A card on the
   Stack, let go with the pointer still inside it, stays on the Stack. A dropped
   card lies on top of the others.
@@ -296,7 +297,7 @@ require each one to fail with a shrunk trace:
 
 They're in `evilServers.ts`; the Spine one is in `spineHears.test.ts`. The shared tabletop has a gallery of its
 own, `sharedTabletop/evilSharedTabletops.test.ts`, because a wrapper that breaks tldraw's frames can't break the
-shared tabletop's. It adds the wrong player told to the Spine, a card lost when the Spine refuses it, and a
+shared tabletop's. It adds the wrong player told to the Spine, the zone under the card's middle told to it, a card lost when the Spine refuses it, and a
 held card that's hidden, never let go, or put back before its drop.
 
 This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.

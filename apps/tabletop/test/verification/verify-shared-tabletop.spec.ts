@@ -105,6 +105,26 @@ test("a card dropped on its owner's library goes back, for everyone", async ({ b
   await expect(card(ann, id)).toHaveCount(0);
 });
 
+test("the pointer decides the zone: held by its corner over the graveyard's edge, a card is in the graveyard", async ({ browser }) => {
+  const ann = await sitDown(browser, ANN);
+  const id = await play(ann, ANN);
+  const box = (await card(ann, id).boundingBox())!;
+  const graveyard = (await zone(ann, "graveyard", ANN).boundingBox())!;
+  const corner = { x: box.x + box.width - 3, y: box.y + 5 };
+  await ann.mouse.move(corner.x, corner.y);
+  await ann.mouse.down();
+  const pointer = { x: graveyard.x + 4, y: graveyard.y + graveyard.height / 2 };
+  await ann.mouse.move(pointer.x, pointer.y, { steps: 5 });
+  await expect(zone(ann, "graveyard", ANN)).toHaveAttribute("data-lit", "true");
+  await ann.mouse.up();
+  const middle = { x: pointer.x + box.width / 2 - (corner.x - box.x), y: pointer.y + box.height / 2 - (corner.y - box.y) };
+  expect(middle.x, "the card's middle is outside").toBeLessThan(graveyard.x - 5);
+  await near(ann, id, middle);
+
+  const heard = async () => (await (await ann.request.get(`${process.env.SPINE_URL}/tables/${table}/events`)).json()).filter((e: any) => e.name === "card.moved");
+  await expect(async () => expect((await heard()).map((e: any) => e.payload.to.zone)).toEqual([{ kind: "graveyard", seat: ANN }])).toPass({ timeout: 5_000 });
+});
+
 test("a tab keeps its seat over a reload, out of the address, and a copied address only watches", async ({ browser }) => {
   const ann = await sitDown(browser, ANN);
   expect(ann.url()).not.toContain("seat");

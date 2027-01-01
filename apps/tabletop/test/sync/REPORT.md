@@ -11,7 +11,7 @@ objectives and the oracles that check them. The harness checks all eight, and th
 passes them all with two actions, move a card and return a card. `/tt/<name>` draws it.
 
 - **Simulation:** generated games through a player face and a server face, against every oracle.
-- **Evil servers:** ten broken tldraw servers and fifteen broken shared tabletops, each caught.
+- **Evil servers:** ten broken tldraw servers and sixteen broken shared tabletops, each caught.
 - **Real sockets:** `realSockets.test.ts` runs the same clients over `ws` through the server's
   upgrade; `verify-shared-canvas.spec.ts` and `verify-shared-tabletop.spec.ts` drag a card between two browsers.
 - **Load:** `load/load.sh`; the baseline is in `FINDINGS.md`.
@@ -43,5 +43,5 @@ passes them all with two actions, move a card and return a card. `/tt/<name>` dr
 
 ## Next
 
-The steps in `PLAN.md`: let the pointer decide the zone,
-then the rest of the verbs. `BRIEFING.html` is the short version of all this.
+The rest of the verbs, one at a time, in `PLAN.md`.
+`BRIEFING.html` is the short version of all this.

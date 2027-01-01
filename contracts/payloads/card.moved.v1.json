@@ -46,12 +46,12 @@
   "$defs": {
     "spot": {
       "type": "object",
-      "description": "Where the card's centre is, in the table's own units, and the zone under it.",
+      "description": "Where the card's centre is, in the table's own units, and the zone it's in. The pointer picks the zone when the player lets go, so a card held by its corner can have its centre outside it.",
       "properties": {
         "x": { "type": "number" },
         "y": { "type": "number" },
         "zone": {
-          "description": "The zone the card is in, or null on bare table. A card lying over the Stack is in it only if it was played there and hasn't left since.",
+          "description": "The zone the card was put in, or null on bare table. A card lying over the Stack is in it only if it was played there and hasn't left since.",
           "anyOf": [
             { "type": "null" },
             {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fromWire, toWire } from "../../../src/shared/sharedTabletop/protocol";
-import { apply, type Table } from "../../../src/shared/sharedTabletop/table";
+import { fromWire, PROTOCOL_VERSION, toWire } from "../../../src/shared/sharedTabletop/protocol";
+import { apply, contains, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
 import type { Message } from "../evilServers";
 import { checkGeneratedRuns } from "../generatedRuns";
 import { checkJoin, checkRefusal } from "./sharedTabletopJoin";
@@ -114,6 +114,25 @@ const namesTheOwner: Evil = () => ({
   spine: (real) => ({ tell: (envelope: any, answered) => real.tell({ ...envelope, initiator: { ...envelope.initiator, playerName: "ann" } }, answered) }),
 });
 
+/** Tells the Spine the zone under the middle of the card, not the one the pointer picked. */
+const asksTheMiddleOfTheCard: Evil = () => {
+  let zones: Zone[] = [];
+  return {
+    outgoing(message) {
+      if (message.type === "welcome") zones = message.table.zones;
+      return message;
+    },
+    spine: (real) => ({
+      tell(envelope: any, answered) {
+        const { to } = envelope.payload;
+        if (!to || to.zone?.kind === "stack") return real.tell(envelope, answered);
+        const zone = zones.find((z) => z.kind !== "stack" && contains(z, to));
+        real.tell({ ...envelope, payload: { ...envelope.payload, to: { ...to, zone: zone ? { kind: zone.kind, seat: zone.seatId } : null } } }, answered);
+      },
+    }),
+  };
+};
+
 /** Hears no for an answer, and tells the table yes. */
 const losesTheCardTheSpineRefused: Evil = () => ({
   spine: (real) => ({ tell: (envelope, answered) => real.tell(envelope, (a) => answered(a.kind === "refused" ? { kind: "heard" } : a)) }),
@@ -159,6 +178,7 @@ describe("the harness catches a shared tabletop that", () => {
     ["forgets what it has done", forgetsWhatItHasDone, /quiesced|O1|O5/],
     ["never tells the Spine", neverTellsTheSpine, /The Spine hears/],
     ["tells the Spine the wrong player", namesTheOwner, /The Spine hears/],
+    ["tells the Spine the zone under the card's middle", asksTheMiddleOfTheCard, /The Spine hears/],
     ["loses a card the Spine refused to return", losesTheCardTheSpineRefused, /O2/],
   ])("%s", async (what, evil, caughtBy) => {
     const failure = await failureOf(evil);
@@ -172,7 +192,7 @@ describe("the harness catches a shared tabletop that", () => {
   });
 
   it("lets an out-of-date tab in", async () => {
-    const letsAnyoneIn: Evil = () => ({ incoming: (m) => (m.type === "hello" ? { ...m, protocol: 1 } : m) });
+    const letsAnyoneIn: Evil = () => ({ incoming: (m) => (m.type === "hello" ? { ...m, protocol: PROTOCOL_VERSION } : m) });
     expect(await checkRefusal(letsAnyoneIn)).toEqual([expect.stringContaining("isn't told to reload"), expect.stringContaining("changed card s0c0")]);
   });
 });

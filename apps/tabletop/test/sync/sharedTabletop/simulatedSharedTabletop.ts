@@ -5,7 +5,7 @@ import { startSharedTabletop, type SharedTabletop } from "../../../src/server/sh
 import type { Reports } from "../../../src/server/sharedTabletop/reports";
 import { startSharedTabletopClient, type SharedTabletopClient } from "../../../src/client/sharedTabletop/tableClient";
 import { inOthersHands } from "../../../src/client/sharedTabletop/hold";
-import { zoneOf, type ArrivingCard, type CardOnce, type Point, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
+import { type ArrivingCard, type CardOnce, type Point, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
 import { heldCard, type Holding, type Missed } from "../../../src/shared/sharedTabletop/protocol";
 import { CARD_H, CARD_W } from "../../../src/server/cardLayout";
 import { tamperWithTheWire, type Tampering } from "../evilServers";
@@ -41,10 +41,9 @@ export function projectTable(table: Table): TableState {
   return {
     cards: Object.fromEntries(
       [...table.cards.values()].map((c) => {
-        const zone = zoneOf(table, c);
         return [
           nameOf(c.instanceId),
-          { owner: c.owner, definition: c.cardDefinitionId, x: c.at.x - CARD_W / 2, y: c.at.y - CARD_H / 2, zone: zone && zoneName(zone), tapped: false, face: c.faceDown ? "down" : c.face, counters: [], notes: [] },
+          { owner: c.owner, definition: c.cardDefinitionId, x: c.at.x - CARD_W / 2, y: c.at.y - CARD_H / 2, zone: c.zone && zoneName(c.zone), tapped: false, face: c.faceDown ? "down" : c.face, counters: [], notes: [] },
         ];
       })
     ),
@@ -79,6 +78,9 @@ export interface SimulatedSharedTabletop extends HarnessTable {
   /** The gaps players' tabs saw. */
   gaps(): Missed[];
 }
+
+/** A hand that moves a card in one go holds it near a corner, so the pointer and the card's middle can be in different zones. */
+const GRIP: Point = { x: 60, y: -90 };
 
 /** Steps with nothing in flight before Quiesce calls the table idle. */
 const QUIET_STEPS = 6;
@@ -275,15 +277,14 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
     const card = table?.cards.get(uuidOf(action.card));
     if (!table) return "not loaded";
     if (!card) return "nothing to act on";
-    let to = card.at;
-    if (action.kind === "move card") for (const step of action.path) to = { x: to.x + step.x, y: to.y + step.y };
+    let pointer = { x: card.at.x - GRIP.x, y: card.at.y - GRIP.y };
+    if (action.kind === "move card") for (const step of action.path) pointer = { x: pointer.x + step.x, y: pointer.y + step.y };
     else {
       const zone = table.zones.find((z) => zoneName(z) === action.zone);
       if (!zone) return "nothing to act on";
-      to = { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 };
+      pointer = { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 };
     }
-    // The hand holds the card by its middle.
-    return drop(p, { card: card.instanceId, arrival: card.arrival }, to, to);
+    return drop(p, { card: card.instanceId, arrival: card.arrival }, { x: pointer.x + GRIP.x, y: pointer.y + GRIP.y }, pointer);
   }
 
   function drop(p: Player, once: CardOnce, to: Point, pointer: Point): PlayerOutcome {

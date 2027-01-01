@@ -49,10 +49,10 @@ export function inOthersHands(table: Table, cursors: readonly Cursor[]): Readonl
   return new Map(cursors.flatMap(({ at, holding }) => (holding && heldCard(table, holding) ? [[holding.card, centre(at, holding.grab)] as const] : [])));
 }
 
-/** The zone that lights up under a dragged card. The Stack never does: nothing can be put there. */
-export function litZone(table: Table, card: Card, { pointer, to }: { pointer: Point; to: Point }): Zone | null {
+/** The zone that lights up under a dragged card: the one it will be in, if that zone is for it. The Stack never does: nothing can be put there. */
+export function litZone(table: Table, card: Card, pointer: Point): Zone | null {
   const zone = zoneAt(table, pointer);
-  if (zone?.kind === "library") return whatADropMeans(table, [{ card, to }], pointer)[0].kind === "return card" ? zone : null;
-  if (zone?.kind === "command") return card.isCommander && card.owner === zone.seatId && zoneAt(table, to) === zone ? zone : null;
+  if (zone?.kind === "library") return whatADropMeans(table, [{ card, to: pointer }], pointer)[0].kind === "return card" ? zone : null;
+  if (zone?.kind === "command") return card.isCommander && card.owner === zone.seatId ? zone : null;
   return zone;
 }

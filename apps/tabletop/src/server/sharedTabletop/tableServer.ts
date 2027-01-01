@@ -6,6 +6,8 @@ import {
   cardNamed,
   EMPTY_TABLE,
   isOverTheStack,
+  sameZone,
+  zoneFor,
   type Action,
   type ArrivingCard,
   type Card,
@@ -16,6 +18,7 @@ import {
   type Table,
   type Zone,
   type ZoneKind,
+  type ZoneName,
 } from "../../shared/sharedTabletop/table.js";
 import { heldCard, parseClientMessage, RELOAD_CLOSE_CODE, toWire, type Act, type Hello, type Holding, type Missed, type Pointing, type ServerMessage } from "../../shared/sharedTabletop/protocol.js";
 import { tableNameFromSlug } from "../../shared/slugify.js";
@@ -236,6 +239,10 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     }
 
     span.setAttributes({ "event.id": envelope.id, "event.name": envelope.name, "event.significance": envelope.significance });
+    if (action.kind === "move card") {
+      const zone = zoneFor(table, card, action.pointer);
+      span.setAttributes({ "card.zone.from": card.zone?.kind ?? "bare table", "card.zone.to": zone?.kind ?? "bare table", "card.middle_elsewhere": !sameZone(zone, zoneFor(table, card, action.to)) });
+    }
     const accepted = happen(action, { client: session.hello!.client, n });
     if (action.kind === "return card") departing.set(key(action), card);
     outbox.add(envelope, trace.setSpan(ROOT_CONTEXT, span), (outcome) => action.kind === "return card" && returnSettled(action, outcome));
@@ -248,7 +255,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     departing.delete(key(once));
     if (outcome === "heard" || !card || table.cards.has(once.card)) return;
     const library = table.zones.find((z) => z.kind === "library" && z.seatId === card.owner);
-    happen({ kind: "return failed", card: { ...card, arrival: nextArrival(once.card), at: library ? aboveTheLibrary(library) : card.at, onTheStack: false } });
+    happen({ kind: "return failed", card: { ...card, arrival: nextArrival(once.card), at: library ? aboveTheLibrary(library) : card.at, zone: null } });
   }
 
   function act(session: Session, message: Act) {
@@ -322,9 +329,9 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     return arrival;
   }
 
-  function arrive(card: ArrivingCard, corner: Point, onTheStack: boolean) {
+  function arrive(card: ArrivingCard, corner: Point, zone: ZoneName) {
     forgetDepartures(card.instanceId);
-    happen({ kind: "card arrives", card: { ...card, arrival: nextArrival(card.instanceId), at: middleOf(corner), onTheStack } });
+    happen({ kind: "card arrives", card: { ...card, arrival: nextArrival(card.instanceId), at: middleOf(corner), zone } });
   }
 
   return {
@@ -352,17 +359,17 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
           zone("exile", seatId, exileBounds(seatIndex)),
         ],
       });
-      commanders.forEach((card, slot) => arrive(card, commandZoneCardPosition(seatIndex, slot, commanders.length as 1 | 2), false));
+      commanders.forEach((card, slot) => arrive(card, commandZoneCardPosition(seatIndex, slot, commanders.length as 1 | 2), { kind: "command", seatId }));
       return true;
     },
     cardArrives(card, onto = "stack") {
       const seat = seats.get(card.owner);
       if (!seat) return "no seat";
       if (table.cards.has(card.instanceId)) return "already here";
-      if (onto === "graveyard") arrive(card, graveyardCardPosition(seat.seatIndex, seat.discards++), false);
+      if (onto === "graveyard") arrive(card, graveyardCardPosition(seat.seatIndex, seat.discards++), { kind: "graveyard", seatId: card.owner });
       else {
         const alreadyThere = [...table.cards.values()].filter((c) => c.owner === card.owner && isOverTheStack(table, c.at)).length;
-        arrive(card, stackCardPosition(seat.seatIndex, alreadyThere), true);
+        arrive(card, stackCardPosition(seat.seatIndex, alreadyThere), { kind: "stack", seatId: null });
       }
       return "landed";
     },

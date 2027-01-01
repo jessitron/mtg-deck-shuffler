@@ -1,4 +1,4 @@
-import { changesZone, landed, zoneOf, type Card, type PlayerAction, type Table, type Zone } from "../../shared/sharedTabletop/table.js";
+import { changesZone, landed, type Card, type PlayerAction, type Table, type ZoneName } from "../../shared/sharedTabletop/table.js";
 import type { Envelope } from "../contractValidation.js";
 
 /** Marks what this shared tabletop sent, so it knows its own events when the Spine broadcasts them. */
@@ -9,8 +9,8 @@ export interface SeatedPlayer {
   readonly playerName: string;
 }
 
-const zoneInWords = (zone: Zone | null) => zone && { kind: zone.kind, ...(zone.seatId !== null ? { seat: zone.seatId } : {}) };
-const spot = (table: Table, card: Card) => ({ x: card.at.x, y: card.at.y, zone: zoneInWords(zoneOf(table, card)) });
+const zoneInWords = (zone: ZoneName | null) => zone && { kind: zone.kind, ...(zone.seatId !== null ? { seat: zone.seatId } : {}) };
+const spot = ({ at, zone }: Card) => ({ x: at.x, y: at.y, zone: zoneInWords(zone) });
 
 const cardIdentity = (card: Card) => ({
   cardDefinitionId: card.cardDefinitionId,
@@ -30,16 +30,15 @@ export function spineEnvelope(action: PlayerAction, card: Card, table: Table, pl
     occurredIn: "tabletop",
     origin: SHARED_TABLETOP_ORIGIN,
   };
-  const from = zoneOf(table, card);
   switch (action.kind) {
     case "move card": {
-      const after = landed(table, card, action.to);
+      const after = landed(table, card, action);
       return {
         ...envelope,
         name: "card.moved",
         schemaVersion: 1,
-        significance: changesZone(from, zoneOf(table, after)) ? "domain" : "physical",
-        payload: { card: cardIdentity(card), owner: card.owner, ...indexOf(card), from: spot(table, card), to: spot(table, after) },
+        significance: changesZone(card.zone, after.zone) ? "domain" : "physical",
+        payload: { card: cardIdentity(card), owner: card.owner, ...indexOf(card), from: spot(card), to: spot(after) },
       };
     }
     case "return card":
@@ -48,7 +47,7 @@ export function spineEnvelope(action: PlayerAction, card: Card, table: Table, pl
         name: "card.returned",
         schemaVersion: 2,
         significance: "domain",
-        payload: { card: cardIdentity(card), ...indexOf(card), seat: card.owner, ...(from ? { fromZone: from.kind } : {}) },
+        payload: { card: cardIdentity(card), ...indexOf(card), seat: card.owner, ...(card.zone ? { fromZone: card.zone.kind } : {}) },
       };
   }
 }

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { startSharedTabletop } from "../src/server/sharedTabletop/tableServer";
 import { startSpineFeed } from "../src/server/sharedTabletop/spineFeed";
 import { commandZoneBounds, graveyardBounds } from "../src/server/cardLayout";
-import { contains, zoneOf, type Card } from "../src/shared/sharedTabletop/table";
+import { contains, type Card } from "../src/shared/sharedTabletop/table";
 
 const SLUG = "kitchen-1a2b3c4d";
 const ANN = "ann-1";
@@ -62,11 +62,11 @@ describe("a seat joins", () => {
   it("lays its commanders in the command zone, front and face up, with their backs", () => {
     const { table, cards } = annSeated({ commanders: [aCommander(), aCommander({ backImageUrl: null })] });
     expect(cards()).toEqual([
-      expect.objectContaining({ isCommander: true, face: "front", faceDown: false, gameCardIndex: null, backImageUrl: BACK, owner: ANN, onTheStack: false }),
+      expect.objectContaining({ isCommander: true, face: "front", faceDown: false, gameCardIndex: null, backImageUrl: BACK, owner: ANN, zone: { kind: "command", seatId: ANN } }),
       expect.objectContaining({ isCommander: true, backImageUrl: null }),
     ]);
     const [one, two] = cards();
-    for (const c of [one, two]) expect(zoneOf(table.table(), c)?.kind).toBe("command");
+    for (const c of [one, two]) expect(c.zone?.kind).toBe("command");
     expect(two.at.x).toBeGreaterThan(one.at.x);
     expect(contains({ kind: "command", seatId: ANN, ...commandZoneBounds(0) }, one.at)).toBe(true);
   });
@@ -92,7 +92,7 @@ describe("a card arrives", () => {
     expect(feed.hear(event(name, played))).toEqual({ outcome: "landed" });
     const [card] = cards();
     expect(card).toMatchObject({ instanceId: played.card.instanceId, cardDefinitionId: played.card.cardDefinitionId, cardSource: "scryfall", cardName: "Delver of Secrets", face, faceDown, frontImageUrl: FRONT, backImageUrl, owner: ANN, isCommander: false, gameCardIndex: 4 });
-    expect(zoneOf(table.table(), card)?.kind).toBe(zone);
+    expect(card.zone?.kind).toBe(zone);
   });
 
   it("a custom card keeps its source", () => {

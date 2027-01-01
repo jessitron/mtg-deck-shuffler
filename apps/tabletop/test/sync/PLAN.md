@@ -26,25 +26,17 @@ draws a wooden table, and a player drags a card while the others watch it move. 
 flowchart TD
   H["The harness"] --> S["The shared tabletop syncs<br/>move a card, return a card"]
   S --> D["A page draws it<br/>drag a card, everyone sees it land"]
-  D --> F["How dragging feels<br/>the pointer picks the zone"]
-  F --> V["The rest of the verbs, one at a time"]
+  D --> V["The rest of the verbs, one at a time"]
   V --> G["The shared tabletop goes live"] --> R(["tldraw is gone"])
   H --> L["A load run that lasts hours"]
 
-  HERE{{"📍 you are here"}} -.-> F
+  HERE{{"📍 you are here"}} -.-> V
 
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
-  class HERE,F here
+  class HERE,V here
   class H,S,D done
 ```
-
-## How dragging feels
-
-Before the next verb. Each is a yak beside the briefing's:
-
-- **The pointer decides which zone a card lands in** (`pointer-decides-the-zone`), for the glow, the
-  Spine, and the Stack.
 
 ## The rest of the verbs, one at a time
 

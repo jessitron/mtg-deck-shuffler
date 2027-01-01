@@ -6,7 +6,7 @@ import { cardNamed, type Action, type Card, type CardOnce, type PlayerAction, ty
  * once however often it's sent. Every connection starts with the whole table, which is the one way
  * to recover from anything.
  */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** The server closes with this to say: this page is out of date, reload it. */
 export const RELOAD_CLOSE_CODE = 4001;
@@ -131,8 +131,8 @@ function actionIn(v: unknown): PlayerAction | undefined {
   if (!isRecord(v) || !isName(v.card) || !isCount(v.arrival)) return undefined;
   const once = { card: v.card, arrival: v.arrival };
   if (v.kind === "return card") return { kind: "return card", ...once };
-  const to = pointIn(v.to);
-  return v.kind === "move card" && to ? { kind: "move card", ...once, to } : undefined;
+  const [to, pointer] = [pointIn(v.to), pointIn(v.pointer)];
+  return v.kind === "move card" && to && pointer ? { kind: "move card", ...once, to, pointer } : undefined;
 }
 
 /** Reads what a client sent, trusting none of it. */

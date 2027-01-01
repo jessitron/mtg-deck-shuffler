@@ -1,10 +1,12 @@
 import { PRINTED } from "./support/aCard";
 import { describe, expect, it } from "vitest";
+import fc from "fast-check";
+import { litZone } from "../src/client/sharedTabletop/hold";
 import { spineEnvelope } from "../src/server/sharedTabletop/spineEnvelope";
 import { CARD_H, CARD_W, graveyardBounds, libraryBounds, playmatBounds } from "../src/server/cardLayout";
 import { validateIncomingEvent } from "../src/server/contractValidation";
 import { startSharedTabletop } from "../src/server/sharedTabletop/tableServer";
-import { apply, changesZone, whatADropMeans, zoneAt, zoneOf, type Card, type PlayerAction, type Table } from "../src/shared/sharedTabletop/table";
+import { apply, changesZone, whatADropMeans, zoneAt, type Card, type PlayerAction, type Point, type Table } from "../src/shared/sharedTabletop/table";
 import { parseClientMessage } from "../src/shared/sharedTabletop/protocol";
 
 const quiet = { info() {}, warn() {}, error() {} };
@@ -58,15 +60,15 @@ it("an action on an earlier arrival of a card changes nothing", () => {
 it("a moved card lies on top of the rest", () => {
   const table = aTable();
   expect([...table.cards.keys()].at(-1)).toBe(commander.instanceId);
-  const after = apply(table, { kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 1, y: 1 } });
+  const after = apply(table, { kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 1, y: 1 }, pointer: { x: 1, y: 1 } });
   expect([...after.cards.keys()]).toEqual([commander.instanceId, bolt.instanceId]);
 });
 
 describe("the Stack is where cards come from, never where they go", () => {
   const table = aTable();
   const onTheStack = { x: 30, y: 30 };
-  const move = (from: Table, to: { x: number; y: number }) => apply(from, { kind: "move card", card: bolt.instanceId, arrival: 1, to });
-  const zoneOfBolt = (t: Table) => zoneOf(t, cardOn(t, bolt))?.kind ?? "bare table";
+  const move = (from: Table, to: { x: number; y: number }, pointer = to) => apply(from, { kind: "move card", card: bolt.instanceId, arrival: 1, to, pointer });
+  const zoneOfBolt = (t: Table) => cardOn(t, bolt).zone?.kind ?? "bare table";
 
   it("a card that just arrived is on it", () => expect(zoneOfBolt(table)).toBe("stack"));
   it("a nudge within it leaves the card on it", () => expect(zoneOfBolt(move(table, onTheStack))).toBe("stack"));
@@ -75,7 +77,76 @@ describe("the Stack is where cards come from, never where they go", () => {
     expect(zoneOfBolt(onTheMat)).toBe("playmat");
     expect(zoneOfBolt(move(onTheMat, onTheStack))).toBe("bare table");
   });
+  it("the pointer decides whether a card has left it, not the card's middle", () => {
+    expect(zoneOfBolt(move(table, { x: 540, y: 0 }, { x: 480, y: 0 }))).toBe("stack");
+    expect(zoneOfBolt(move(table, { x: 480, y: 0 }, { x: 540, y: 0 }))).toBe("bare table");
+  });
+  it("of cards dropped together inside it, only those on it stay on it", () => {
+    const onTheMat = apply(table, { kind: "move card", card: commander.instanceId, arrival: 1, to: middle(playmatBounds(0)), pointer: middle(playmatBounds(0)) });
+    const both = [bolt, commander].map((c, i) => ({ card: cardOn(onTheMat, c), to: { x: 50 * i, y: 0 } }));
+    const after = whatADropMeans(onTheMat, both, onTheStack).reduce(apply, onTheMat);
+    expect([bolt, commander].map((c) => cardOn(after, c).zone)).toEqual([{ kind: "stack", seatId: null }, null]);
+  });
   it("a card that leaves it for bare table and comes back is not on it", () => expect(zoneOfBolt(move(move(table, { x: 560, y: 0 }), onTheStack))).toBe("bare table"));
+});
+
+describe("the pointer decides which zone a card is in", () => {
+  const table = aTable();
+  const graveyard = graveyardBounds(0);
+  const drop = (from: Table, card: { instanceId: string }, pointer: Point, to: Point) => whatADropMeans(from, [{ card: cardOn(from, card), to }], pointer).reduce(apply, from);
+
+  it("held by its corner at the graveyard's edge, a card is where the pointer is, and lies where it was let go", () => {
+    const inside = { x: graveyard.x + 2, y: graveyard.y + 2 };
+    const outside = { x: graveyard.x - 2, y: graveyard.y + 2 };
+    const fromItsBottomRight = ({ x, y }: Point) => ({ x: x - CARD_W / 2, y: y - CARD_H / 2 });
+    const fromItsBottomLeft = ({ x, y }: Point) => ({ x: x + CARD_W / 2, y: y + CARD_H / 2 });
+    expect(zoneAt(table, fromItsBottomRight(inside))?.kind).not.toBe("graveyard");
+    expect(cardOn(drop(table, bolt, inside, fromItsBottomRight(inside)), bolt)).toMatchObject({ zone: { kind: "graveyard", seatId: ANN.seatId }, at: fromItsBottomRight(inside) });
+    expect(zoneAt(table, fromItsBottomLeft(outside))?.kind).toBe("graveyard");
+    expect(cardOn(drop(table, bolt, outside, fromItsBottomLeft(outside)), bolt).zone).toBeNull();
+  });
+
+  it("a card remembers its zone when a seat joins and lays one under it", () => {
+    const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell() {} }, reports: quiet });
+    tabletop.seatJoins(ANN);
+    tabletop.cardArrives(bolt);
+    const onBareTable = drop(tabletop.table(), bolt, middle(graveyardBounds(1)), middle(graveyardBounds(1)));
+    const zones = [{ kind: "graveyard" as const, seatId: BO.seatId, ...graveyardBounds(1) }];
+    expect(cardOn(apply(onBareTable, { kind: "seat joins", seat: table.seats[1], zones }), bolt).zone).toBeNull();
+  });
+
+  const offset = fc.integer({ min: -6, max: 6 });
+  /** Mostly about the edges of zones. */
+  const pointer = fc.oneof(
+    fc.tuple(fc.constantFrom(...table.zones), fc.constantFrom(0, 0.5, 1), fc.constantFrom(0, 0.5, 1), offset, offset).map(([z, across, down, dx, dy]) => ({ x: z.x + z.w * across + dx, y: z.y + z.h * down + dy })),
+    fc.record({ x: fc.integer({ min: -1400, max: 1400 }), y: fc.integer({ min: -1600, max: 1600 }) })
+  );
+  const grab = fc.record({ x: fc.integer({ min: -CARD_W / 2, max: CARD_W / 2 }), y: fc.integer({ min: -CARD_H / 2, max: CARD_H / 2 }) });
+  const drops = fc.array(fc.tuple(fc.constantFrom(bolt, commander), pointer, grab), { minLength: 1, maxLength: 8 });
+
+  it("what glows is what the Spine hears, and each move starts from the zone the last one ended in", () =>
+    fc.assert(
+      fc.property(drops, (drops) => {
+        let now = table;
+        const lastHeard = new Map<string, unknown>();
+        for (const [which, pointer, grab] of drops) {
+          const card = now.cards.get(which.instanceId);
+          if (!card) continue;
+          const to = { x: pointer.x + grab.x, y: pointer.y + grab.y };
+          const lit = litZone(now, card, pointer);
+          const [action] = whatADropMeans(now, [{ card, to }], pointer);
+          const { name, payload } = spineEnvelope(action, card, now, BO, "kitchen-1a2b3c4d", "44444444-4444-4444-8444-444444444444") as { name: string; payload: any };
+          if (lit?.kind === "library") expect(name).toBe("card.returned");
+          else if (lit) expect(payload.to.zone).toEqual({ kind: lit.kind, seat: lit.seatId });
+          if (name === "card.moved") {
+            if (lastHeard.has(which.instanceId)) expect(payload.from).toEqual(lastHeard.get(which.instanceId));
+            lastHeard.set(which.instanceId, payload.to);
+            expect(payload.to).toMatchObject(to);
+          }
+          now = apply(now, action);
+        }
+      })
+    ));
 });
 
 describe("whether a move likely means something", () => {
@@ -104,23 +175,23 @@ describe("what the Spine hears", () => {
 
   it("a move names the player who moved it, and the zones before and after", () => {
     const to = middle(playmatBounds(0));
-    const { initiator, significance, payload } = tell({ kind: "move card", card: bolt.instanceId, arrival: 1, to }, bolt);
+    const { initiator, significance, payload } = tell({ kind: "move card", card: bolt.instanceId, arrival: 1, to, pointer: to }, bolt);
     expect(initiator).toEqual({ seatId: "bo-1", playerName: "Bo" });
     expect(significance).toBe("domain");
     expect(payload).toMatchObject({ owner: "ann-1", gameCardIndex: 4, from: { zone: { kind: "stack" } }, to: { ...to, zone: { kind: "playmat", seat: "ann-1" } } });
   });
 
   it("a nudge within the Stack is physical; a drop there from a graveyard lands on the battlefield", () => {
-    const nudge = tell({ kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 30, y: 30 } }, bolt);
+    const nudge = tell({ kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 30, y: 30 }, pointer: { x: 30, y: 30 } }, bolt);
     expect([nudge.significance, nudge.payload]).toEqual(["physical", expect.objectContaining({ to: { x: 30, y: 30, zone: { kind: "stack" } } })]);
 
-    const inTheGraveyard = apply(table, { kind: "move card", card: bolt.instanceId, arrival: 1, to: middle(graveyardBounds(0)) });
-    const back = spineEnvelope({ kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 30, y: 30 } }, cardOn(inTheGraveyard, bolt), inTheGraveyard, BO, "kitchen-1a2b3c4d", "44444444-4444-4444-8444-444444444444");
+    const inTheGraveyard = apply(table, { kind: "move card", card: bolt.instanceId, arrival: 1, to: middle(graveyardBounds(0)), pointer: middle(graveyardBounds(0)) });
+    const back = spineEnvelope({ kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 30, y: 30 }, pointer: { x: 30, y: 30 } }, cardOn(inTheGraveyard, bolt), inTheGraveyard, BO, "kitchen-1a2b3c4d", "44444444-4444-4444-8444-444444444444");
     expect([back.significance, back.payload]).toEqual(["domain", expect.objectContaining({ from: expect.objectContaining({ zone: { kind: "graveyard", seat: "ann-1" } }), to: { x: 30, y: 30, zone: null } })]);
   });
 
   it("a commander's move leaves out the index it doesn't have", () =>
-    expect(tell({ kind: "move card", card: commander.instanceId, arrival: 1, to: { x: 0, y: 0 } }, commander).payload).not.toHaveProperty("gameCardIndex"));
+    expect(tell({ kind: "move card", card: commander.instanceId, arrival: 1, to: { x: 0, y: 0 }, pointer: { x: 0, y: 0 } }, commander).payload).not.toHaveProperty("gameCardIndex"));
 
   it("a return names who returned it, and whose library takes it", () => {
     const { name, initiator, payload } = tell({ kind: "return card", card: bolt.instanceId, arrival: 1 }, bolt);
@@ -128,7 +199,7 @@ describe("what the Spine hears", () => {
   });
 
   it("a move that shows a face breaks the contract", () => {
-    const envelope = tell({ kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 0, y: 0 } }, bolt);
+    const envelope = tell({ kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 0, y: 0 }, pointer: { x: 0, y: 0 } }, bolt);
     expect(validateIncomingEvent({ ...envelope, payload: { ...envelope.payload, face: "front" } }, "card.moved").ok).toBe(false);
   });
 });
@@ -138,7 +209,8 @@ describe("reading what a tab sent", () => {
     ["not JSON", "{"],
     ["no type", "{}"],
     ["an action that isn't one", JSON.stringify({ type: "act", n: 1, action: { kind: "steal card", card: "x", arrival: 1 } })],
-    ["a move to nowhere", JSON.stringify({ type: "act", n: 1, action: { kind: "move card", card: "x", arrival: 1, to: { x: null, y: 2 } } })],
+    ["a move to nowhere", JSON.stringify({ type: "act", n: 1, action: { kind: "move card", card: "x", arrival: 1, to: { x: null, y: 2 }, pointer: { x: 1, y: 2 } } })],
+    ["a move that doesn't say where the pointer was", JSON.stringify({ type: "act", n: 1, action: { kind: "move card", card: "x", arrival: 1, to: { x: 1, y: 2 } } })],
     ["a hold with no grab", JSON.stringify({ type: "cursor", at: { x: 1, y: 2 }, holding: { card: "x", arrival: 1, from: { x: 1, y: 2 } } })],
     ["a server's action", JSON.stringify({ type: "act", n: 1, action: { kind: "card taken back", card: "x", arrival: 1 } })],
   ])("%s is malformed", (_, text) => expect(parseClientMessage(text)).toEqual({ type: "malformed" }));

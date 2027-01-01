@@ -9,10 +9,13 @@ export interface Point {
 
 export type ZoneKind = "stack" | "playmat" | "library" | "graveyard" | "exile" | "command";
 
-export interface Zone {
+export interface ZoneName {
   readonly kind: ZoneKind;
   /** Whose zone it is; null for the Stack, which is everyone's. */
   readonly seatId: string | null;
+}
+
+export interface Zone extends ZoneName {
   readonly x: number;
   readonly y: number;
   readonly w: number;
@@ -55,8 +58,8 @@ export interface Card extends ArrivingCard {
   readonly arrival: number;
   /** The card's centre. */
   readonly at: Point;
-  /** It was played and hasn't left the Stack since. Lying over the Stack isn't enough: players fight there. */
-  readonly onTheStack: boolean;
+  /** The zone it was put in, whatever it lies over: a card held by its corner can hang outside. Null on bare table. */
+  readonly zone: ZoneName | null;
 }
 
 export interface Table {
@@ -72,8 +75,16 @@ export interface CardOnce {
   readonly arrival: number;
 }
 
+/** Where a card is let go. */
+export interface Landing {
+  /** Where its centre lands. */
+  readonly to: Point;
+  /** Where the player points. This decides the zone. */
+  readonly pointer: Point;
+}
+
 /** What a player does. */
-export type PlayerAction = ({ readonly kind: "move card"; readonly to: Point } & CardOnce) | ({ readonly kind: "return card" } & CardOnce);
+export type PlayerAction = ({ readonly kind: "move card" } & Landing & CardOnce) | ({ readonly kind: "return card" } & CardOnce);
 
 /** What the server does: on the Spine's word, or to put back a card the Spine refused to return. */
 export type ServerAction =
@@ -91,8 +102,14 @@ export function cardNamed(table: Table, { card, arrival }: CardOnce): Card | und
   return found?.arrival === arrival ? found : undefined;
 }
 
-/** The card once it lands here. Off the Stack is for good; within it, a nudge. */
-export const landed = (table: Table, card: Card, to: Point): Card => ({ ...card, at: to, onTheStack: card.onTheStack && isOverTheStack(table, to) });
+/** The zone a card let go here is in. Off the Stack is for good; within it, a nudge. */
+export function zoneFor(table: Table, card: Card, point: Point): ZoneName | null {
+  if (card.zone?.kind === "stack" && isOverTheStack(table, point)) return card.zone;
+  const zone = zoneAt(table, point);
+  return zone && { kind: zone.kind, seatId: zone.seatId };
+}
+
+export const landed = (table: Table, card: Card, { to, pointer }: Landing): Card => ({ ...card, at: to, zone: zoneFor(table, card, pointer) });
 
 function withOnTop(table: Table, card: Card): Table {
   const cards = new Map(table.cards);
@@ -110,7 +127,7 @@ export function apply(table: Table, action: Action): Table {
       return withOnTop(table, action.card);
     case "move card": {
       const card = cardNamed(table, action);
-      return card ? withOnTop(table, landed(table, card, action.to)) : table;
+      return card ? withOnTop(table, landed(table, card, action)) : table;
     }
     case "return card":
     case "card taken back": {
@@ -124,17 +141,10 @@ export function apply(table: Table, action: Action): Table {
 
 export const contains = (zone: Zone, { x, y }: Point) => x >= zone.x && x <= zone.x + zone.w && y >= zone.y && y <= zone.y + zone.h;
 
-const theStack = (table: Table) => table.zones.find((z) => z.kind === "stack");
+export const isOverTheStack = (table: Table, point: Point): boolean => table.zones.some((z) => z.kind === "stack" && contains(z, point));
 
-export function isOverTheStack(table: Table, point: Point): boolean {
-  const stack = theStack(table);
-  return stack !== undefined && contains(stack, point);
-}
-
-/** The zone a card dropped here lands in: never the Stack, which only a played card is on. Null on bare table. Zones never overlap (`cardLayout.ts` checks). */
+/** The zone a card from elsewhere lands in here: never the Stack, which only a played card is on. Null on bare table. Zones never overlap (`cardLayout.ts` checks). */
 export const zoneAt = (table: Table, point: Point): Zone | null => table.zones.find((z) => z.kind !== "stack" && contains(z, point)) ?? null;
-
-export const zoneOf = (table: Table, card: Card): Zone | null => (card.onTheStack && theStack(table)) || zoneAt(table, card.at);
 
 export const canGoBack = (card: Card) => card.gameCardIndex !== null;
 
@@ -147,22 +157,24 @@ export interface DroppedCard {
 /**
  * What a player means by letting go of these cards with the pointer here. The pointer decides,
  * not where the cards land: over a library that takes every one of them, they go back; anywhere
- * else, each one moves.
+ * else, each one moves, into the zone the pointer is in.
  */
 export function whatADropMeans(table: Table, dropped: readonly DroppedCard[], pointer: Point): PlayerAction[] {
   const zone = zoneAt(table, pointer);
   const goesBack = zone?.kind === "library" && dropped.every(({ card }) => card.owner === zone.seatId && canGoBack(card));
   return dropped.map(({ card, to }) => {
     const once = { card: card.instanceId, arrival: card.arrival };
-    return goesBack ? { kind: "return card", ...once } : { kind: "move card", ...once, to };
+    return goesBack ? { kind: "return card", ...once } : { kind: "move card", ...once, to, pointer };
   });
 }
 
 /** The battlefield is every playmat, and all the table no other zone claims, over the Stack included. */
-const isBattlefield = (zone: Zone | null) => zone === null || zone.kind === "playmat";
+const isBattlefield = (zone: ZoneName | null) => zone === null || zone.kind === "playmat";
 
-/** Whether a move between these spots likely means something in the game. Off the edge of a playmat is still the battlefield. */
-export function changesZone(from: Zone | null, to: Zone | null): boolean {
+export const sameZone = (a: ZoneName | null, b: ZoneName | null) => a?.kind === b?.kind && a?.seatId === b?.seatId;
+
+/** Whether a move between these zones likely means something in the game. Off the edge of a playmat is still the battlefield. */
+export function changesZone(from: ZoneName | null, to: ZoneName | null): boolean {
   if ((from === null || to === null) && isBattlefield(from) && isBattlefield(to)) return false;
-  return from?.kind !== to?.kind || from?.seatId !== to?.seatId;
+  return !sameZone(from, to);
 }
