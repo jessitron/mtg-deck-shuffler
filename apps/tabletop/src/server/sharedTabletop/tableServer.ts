@@ -26,6 +26,7 @@ import { tableNameFromSlug } from "../../shared/slugify.js";
 import {
   CARD_H,
   CARD_W,
+  clearSpotNear,
   commandZoneBounds,
   commandZoneCardPosition,
   exileBounds,
@@ -120,8 +121,8 @@ const titleArea = (seatIndex: number): Bounds => ({ ...nameLabelPosition(seatInd
 
 const key = ({ card, arrival }: CardOnce) => `${arrival} ${card}`;
 
-/** Where a card goes when the Spine refuses to take it back: just above its owner's library. */
-export const aboveTheLibrary = (library: Pick<Zone, "x" | "y" | "w">): Point => ({ x: library.x + library.w / 2, y: library.y - GAP - CARD_H / 2 });
+/** Where a card goes when the Spine refuses to take it back: bare table near its owner's library. */
+export const nearTheLibrary = (library: Point): Point => middleOf(clearSpotNear(library));
 
 export function startSharedTabletop({ slug, spine, reports = log, newId = randomUUID, onSessionRemoved = () => {} }: SharedTabletopOptions): SharedTabletop {
   const aboutTheTable: Attributes = { "table.name": tableNameFromSlug(slug), "table.slug": slug };
@@ -261,7 +262,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     departing.delete(key(once));
     if (outcome === "heard" || !card || table.cards.has(once.card)) return;
     const library = table.zones.find((z) => z.kind === "library" && z.seatId === card.owner);
-    happen({ kind: "return failed", card: { ...card, arrival: nextArrival(once.card), at: library ? aboveTheLibrary(library) : card.at, zone: null } });
+    happen({ kind: "return failed", card: { ...card, arrival: nextArrival(once.card), at: library ? nearTheLibrary(library) : card.at, zone: null } });
   }
 
   function act(session: Session, message: Act) {

@@ -1,5 +1,5 @@
 import type { Card, Point, Table } from "../../../src/shared/sharedTabletop/table";
-import { aboveTheLibrary } from "../../../src/server/sharedTabletop/tableServer";
+import { nearTheLibrary } from "../../../src/server/sharedTabletop/tableServer";
 import type { Envelope } from "../../../src/server/contractValidation";
 import type { TableModel } from "../harnessTable";
 import type { Connection, WireObserver } from "../network";
@@ -226,7 +226,7 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
       const library = server().zones.find((z) => z.kind === "library" && z.seatId === owner)!;
       const arrival = (arrivals.get(a.card) ?? 0) + 1;
       arrivals.set(a.card, arrival);
-      cards.set(a.card, { arrival, at: aboveTheLibrary(library), zone: null, tapped: a.from.tapped });
+      cards.set(a.card, { arrival, at: nearTheLibrary(library), zone: null, tapped: a.from.tapped });
     },
     untrueToTheSpine(reached) {
       const move = (from: string, to: string) => `from ${from} to ${to}`;

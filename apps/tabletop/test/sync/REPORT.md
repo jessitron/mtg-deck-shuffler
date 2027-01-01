@@ -39,7 +39,7 @@ passes them all with four actions: move a card, return it, tap it, and bring it 
 - The other players' cursors look the same for everyone, a dark claw with a pink outline. The status
   messages and the grey face-down card keep their look.
 - The table is a rich brown, like a table. Wood grain is better still.
-- When the Spine refuses a card's return for good, the card comes back above its library.
+- When the Spine refuses a card's return for good, the card comes back near its library.
 
 ## Next
 

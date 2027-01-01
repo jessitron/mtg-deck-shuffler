@@ -1,7 +1,7 @@
 import { PROTOCOL_VERSION } from "../src/shared/sharedTabletop/protocol";
 import { PRINTED } from "./support/aCard";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { aboveTheLibrary, startSharedTabletop, type SharedTabletop } from "../src/server/sharedTabletop/tableServer";
+import { nearTheLibrary, startSharedTabletop, type SharedTabletop } from "../src/server/sharedTabletop/tableServer";
 import { startSpineOutbox, STUCK_AFTER_MS, STUCK_AGAIN_EVERY_MS, type SpineAnswer } from "../src/server/sharedTabletop/spineOutbox";
 import type { Envelope } from "../src/server/contractValidation";
 import { ROOT_CONTEXT } from "@opentelemetry/api";
@@ -183,13 +183,13 @@ describe("a tap", () => {
 });
 
 describe("a return the Spine refuses for good", () => {
-  it("puts the card back above its library, as a new arrival", () => {
+  it("puts the card back near its library, as a new arrival", () => {
     const { tabletop, spine, lines } = aSharedTabletop();
     sitDown(tabletop, "ann-1").say(returnBolt(1, 1));
     expect(boltOn(tabletop)).toBeUndefined();
     spine.told[0].answer(REFUSED);
     const library = tabletop.table().zones.find((z) => z.kind === "library")!;
-    expect(boltOn(tabletop)).toMatchObject({ arrival: 2, at: aboveTheLibrary(library), zone: null });
+    expect(boltOn(tabletop)).toMatchObject({ arrival: 2, at: nearTheLibrary(library), zone: null });
     expect(lines).toContainEqual(expect.stringContaining("error: the Spine refused an event for good"));
   });
 

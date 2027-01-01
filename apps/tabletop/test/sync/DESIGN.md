@@ -135,7 +135,7 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   knows which card lies on which.
 - **The Spine hears from the server,** one event per accepted action, in order, sent again under the
   same id until it answers. A returned card leaves the table at once. If the Spine refuses the
-  return for good, the card comes back above its library.
+  return for good, the card comes back near its library.
 - **Any reconnect gets the whole table.** A tab that sees a gap in `seq`, in an action or in the
   answer to its ping, reconnects once. If the gap is still there, it says so and the player plays on.
   Each gap is an error in Honeycomb, and so is a retry that didn't help.

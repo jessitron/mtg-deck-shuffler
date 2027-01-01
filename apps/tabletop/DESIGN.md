@@ -58,6 +58,11 @@ player's mat — S bottom, N top, E right, W left — centered on that side, so 
 sees who played it (`stackCardPosition`). Each further card on that seat's side steps
 36 along the side and 14 inward, keeping earlier arrivals visible.
 
+**A card the Spine won't take back** (the shared tabletop) lies on bare table: the spot nearest its
+library that stays 20 clear of the Stack and every zone of all four places, tapped or not, and off every
+name-and-life line (`clearSpotNear`). For N and E that's just above the library. For S it's past the end of
+the library's row, since E's playmat hangs over the library. For W it's up and to the left, short of N's playmat.
+
 The client frames the table's full fixed extent on open (`TABLE_EXTENT` in
 `TablePage.tsx`), not a fit-to-content.
 

@@ -215,7 +215,8 @@ export function graveyardCardPosition(seatIndex: number, graveyardCount: number)
   };
 }
 
-function assertLayoutInvariants(): void {
+/** The Stack, and every zone of every place, taken or not. */
+function allZones(): Record<string, Bounds> {
   const zones: Record<string, Bounds> = { stack: stackBounds() };
   for (let seat = 0; seat < MAX_SEATS; seat++) {
     zones[`seat${seat}.playmat`] = playmatBounds(seat);
@@ -224,7 +225,44 @@ function assertLayoutInvariants(): void {
     zones[`seat${seat}.graveyard`] = graveyardBounds(seat);
     zones[`seat${seat}.exile`] = exileBounds(seat);
   }
-  checkZonesDisjoint(zones, GAP);
+  return zones;
+}
+
+/** The line above a playmat: the player's name, and their life at its end. */
+function nameAndLifeBounds(seatIndex: number): Bounds {
+  const mat = playmatBounds(seatIndex);
+  const { y } = lifeCounterPosition(seatIndex);
+  return { x: mat.x, y, w: mat.w, h: mat.y - y };
+}
+
+/** A tapped card turns about its middle. */
+const tapped = ({ x, y }: { x: number; y: number }): Bounds => ({ x: x + (CARD_W - CARD_H) / 2, y: y + (CARD_H - CARD_W) / 2, w: CARD_H, h: CARD_W });
+
+/**
+ * The bare table nearest this library where a card lies in no zone, tapped or not, and covers
+ * nobody's name. Top-left of the card; nearest is from the library's own top-left.
+ */
+export function clearSpotNear(library: { x: number; y: number }): { x: number; y: number } {
+  const zones = Object.values(allZones());
+  const nameLines = Array.from({ length: MAX_SEATS }, (_, seat) => nameAndLifeBounds(seat));
+  const isClear = (spot: { x: number; y: number }) => {
+    const upright = { ...spot, w: CARD_W, h: CARD_H };
+    return zones.every((zone) => separation(zone, upright) >= GAP && separation(zone, tapped(spot)) >= GAP) && nameLines.every((line) => separation(line, upright) >= GAP);
+  };
+
+  const turn = (CARD_H - CARD_W) / 2;
+  const obstacles = [...zones, ...nameLines];
+  const xs = [library.x, ...obstacles.flatMap(({ x, w }) => [0, turn].flatMap((more) => [x - GAP - CARD_W - more, x + w + GAP + more]))];
+  const ys = [library.y, ...obstacles.flatMap(({ y, h }) => [y - GAP - CARD_H, y + h + GAP])];
+  const distance = (spot: { x: number; y: number }) => Math.hypot(spot.x - library.x, spot.y - library.y);
+  return xs
+    .flatMap((x) => ys.map((y) => ({ x, y })))
+    .filter(isClear)
+    .reduce((nearest, spot) => (distance(spot) < distance(nearest) ? spot : nearest), { x: Infinity, y: Infinity });
+}
+
+function assertLayoutInvariants(): void {
+  checkZonesDisjoint(allZones(), GAP);
 }
 
 assertLayoutInvariants();
