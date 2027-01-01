@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="511" lang="en">
+<html data-hrv-next="528" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -176,6 +176,36 @@
       <p data-hrv="464">
         <strong>The wooden table</strong> is on <code>/tt/</code>, in walnut. The pink outlines and dark titles are hard to read on it. Four picks wait on the <a data-hrv="465" href="http://localhost:3344/design#wooden-table">/design page</a>, each with its own background.
       </p>
+      <section data-hrv="511" class="q" id="turning-over">
+        <h3 data-hrv="512">Guesses to check · Transform and Turn face down</h3>
+        <p data-hrv="513">
+          <strong>Background.</strong> On <code>/tt/</code>, a right-click on a card opens a menu: Transform (when the card has a printed back), Turn face down or up, and Tap or Untap. On a phone, hold a finger still on the card for half a second. We haven't tried that on a real phone. The menu's border is a pick of its own, on the <a data-hrv="514" href="http://localhost:3344/design#card-menu">/design page</a>.
+        </p>
+        <p data-hrv="515">
+          <strong>The names.</strong> The Spine hears <code>card.transformed</code>, <code>card.turned-face-down</code>, and <code>card.turned-face-up</code>, all game events. Turning down and turning up get their own names, as tapping and untapping do. They aren't deployed, so a new name is cheap until they are.
+        </p>
+        <p data-hrv="516">
+          <strong>Transforming a face-down card.</strong> tldraw's table allows it, so we do too. Nobody sees a change until the card is turned up. But <code>card.transformed</code> says which side is up, even then, so the Spine's log knows something the table hides. The other way is to leave Transform out of the menu while a card is face down, and then there's nothing to hide. <strong class="rec">Recommendation: leave it out.</strong> Turn the card up first, then transform it.
+        </p>
+        <p data-hrv="517"><strong>Smaller guesses:</strong></p>
+        <ul data-hrv="518">
+          <li data-hrv="519">
+            A click outside the menu closes it and does nothing else, so clicking another card takes a second click.
+          </li>
+          <li data-hrv="520">
+            The menu can untap a card in a graveyard or exile, where a click brings it to the front.
+          </li>
+          <li data-hrv="521">
+            A transformed or face-down card stays that way in the command zone. On tldraw's table, a commander that snaps home turns front side up and face up.
+          </li>
+        </ul>
+        <p data-hrv="522">
+          <label><input data-hrv="523" checked type="radio" name="turning-over" value="leave-out"> No Transform while face down</label> <label><input data-hrv="524" type="radio" name="turning-over" value="keep"> Keep it, like tldraw</label> <label><input data-hrv="525" type="radio" name="turning-over" value="other"> Change something (say what)</label>
+        </p>
+        <p data-hrv="526">
+          <textarea data-hrv="527" name="turning-over-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
     </section>
     <p data-hrv="162" class="sub">
       Full list with the subagent's notes: <a data-hrv="163" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/REPORT.md">REPORT.md</a> · the steps: <a data-hrv="164" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/PLAN.md">PLAN.md</a> · the spec: <a data-hrv="165" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/DESIGN.md">DESIGN.md</a>
