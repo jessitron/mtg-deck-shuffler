@@ -164,6 +164,12 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
     so solo games carry no `table.name`/`player.name` — absence means solo. GET routes that
     rebuild a `GameState` stamp `table.name`/`player.name` themselves; mutation routes get it
     from `applyGameCommand`.
+    - `applyGameCommand` saves, then announces to the Spine, inside the request: the POST is the request
+      span's child, and its wait is in the request's duration. Card attributes are stamped when the
+      announcement is chosen, before the save, so they name the card even if the save throws; the POST, not they,
+      shows the Spine was told. `spine_send.send_failed` means the move is saved and the table doesn't know.
+    - A 409 is `game.command.outcome: "version-conflict"`, with `game.expected_version`,
+      `game.current_version` and `game.missed_event_count`.
 14. **Callbacks, timers and SSE readers have no live span.** AsyncLocalStorage hands back an
     *ended* span; writing to it throws. Use the logger. The SSE subscribers log connects, drops
     and parse failures; the dispatch layer opens a span per **live** event, every kind, and
@@ -178,11 +184,20 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
       span: `is-anyone-playing.mjs` counts "sse subscription: card.played" as play.
     - `catch_up.returns_outstanding` counts returns judged to need applying, not returns applied.
       `catch_up.returns_failed` is 0 or 1: the first throw stops the catch-up, and the
-      reconnect makes another "sse catch-up". An apply refused without a throw errors only the child.
+      reconnect makes another "sse catch-up". An apply that is refused or passed over leaves the root
+      unerrored with `returns_failed` 0, so look for it on the child and on "move returned card to Look At".
+    - An event that fails to apply, live or missed, drops the connection and comes back in the next
+      "sse catch-up". A failed live return is so in two traces: the drag's, with `card_return.outcome: "error"`, and
+      the catch-up's; join them by `event.id`. The log "spine sse: could not apply an event, reconnecting" has
+      `spine.failed_delivery` (`live` or `catch-up`), `spine.seq` for a live one, and `spine.reconnect_delay_ms`.
+      The retries back off to every 5 s and last as long as the failure does.
+    - `card_return.outcome: "no-such-card"` (an index outside this game's deck) is never retried. Keep the
+      error on both the receiving span and "move returned card to Look At", with `game.game_card_index` and `game.total_cards`.
     - The stream's logs name the table `spine.table_id`; the spans say `table.slug`. Same value.
 15. **Best-effort outbound sends** never throw: set `<name>.send_failed: true` (or a
     `*.result` vocabulary) on the active span plus `log.warn`. Single requests bound with
-    `AbortSignal.timeout`; don't reuse the stream dispatcher. Every Shuffler→Spine failure is
+    `AbortSignal.timeout`; don't reuse the stream dispatcher. Open: `HttpSpineEventsGateway` has no
+    timeout, so a hung Spine holds the player's request. Every Shuffler→Spine failure is
     `exception.type: SpineGatewayError`, so filter on the span attributes (`spine_join.failed`,
     `spine_send.send_failed`) or log message. A new error-wrapping gateway should add a
     bounded `*.failure_reason` (`timeout`/`non_2xx`/`network_error`), as `spineOutbox.ts` does.
