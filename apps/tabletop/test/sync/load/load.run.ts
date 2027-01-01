@@ -1,36 +1,43 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import http from "node:http";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { it } from "vitest";
+import { testCardSeedUrl } from "../../../src/server/testSeedRoute";
 import { createHarnessTracing, isTelemetryConfigured } from "../../harness-telemetry/harnessTracing";
 import type { SpanNode } from "../../harness-telemetry/spanPlan";
 import { cardPlayedEvent, seatJoinedEvent } from "./events";
-import { isOnline, LoadDriver, type LoadTable } from "./players";
+import type { LoadDriver, LoadPlayer } from "./loadDriver";
+import { startLoadSpine } from "./loadSpine";
+import { sharedTabletopDriver } from "./sharedTabletopPlayers";
+import { tldrawDriver } from "./tldrawPlayers";
+import { sleep, until } from "./waiting";
 
 /**
  * What the sync server can carry. One server process, one driver process with every player in
  * it, on one machine. Each phase prints a line and becomes a span.
  */
+const DRIVERS: Record<string, (serverUrl: string) => LoadDriver> = { tldraw: tldrawDriver, "shared-tabletop": sharedTabletopDriver };
+const SYNC = process.env.LOAD_SYNC!;
 const SERVER = process.env.LOAD_SERVER_URL!;
 const PID = Number(process.env.LOAD_SERVER_PID);
 const PLAYERS = 4;
 /** Table counts to try, each on top of the tables before. */
 const STEPS = (process.env.LOAD_TABLES ?? "1,5,10,20,40").split(",").map(Number);
 const PHASE_MS = Number(process.env.LOAD_PHASE_MS ?? 10_000);
-/** A browser sends at most 30 pushes a second. */
-const MOVE_EVERY_MS = 1000 / 30;
 /** Each player drags for a second in every three. */
 const DRAG_MS = 1_000;
 const REST_MS = 2_000;
 const CARDS_IN_A_BURST = 7;
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const round = (n: number, digits = 1) => Number(n.toFixed(digits));
-const percentile = (values: number[], p: number) => {
+const percentile = (values: readonly number[], p: number) => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted.length ? round(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))]) : NaN;
 };
+const percentiles = (name: string, values: readonly number[]) => ({
+  [`load.${name}.p50_ms`]: percentile(values, 0.5),
+  [`load.${name}.p99_ms`]: percentile(values, 0.99),
+});
 
 /** The server process's CPU so far, and its memory now. */
 function serverUse(): { cpuMs: number; rssMb: number } {
@@ -39,34 +46,23 @@ function serverUse(): { cpuMs: number; rssMb: number } {
   return { cpuMs, rssMb: Number(rss) / 1024 };
 }
 
-async function until(condition: () => boolean, limitMs: number): Promise<boolean> {
-  const deadline = performance.now() + limitMs;
-  while (!condition()) {
-    if (performance.now() > deadline) return false;
-    await sleep(5);
-  }
-  return true;
-}
-
-/** A Spine that keeps every stream open and says nothing, so no table retries its subscription. */
-async function startQuietSpine() {
-  const server = http.createServer((_req, res) => {
-    res.writeHead(200, { "content-type": "text/event-stream" });
-    res.flushHeaders();
-  });
-  await new Promise<void>((resolve) => server.listen(Number(process.env.LOAD_SPINE_PORT), resolve));
-  return () => {
-    server.closeAllConnections();
-    server.close();
-  };
-}
-
 const post = async (path: string, body: unknown) => {
   const res = await fetch(`${SERVER}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   if (!res.ok) throw new Error(`${path}: ${res.status} ${await res.text()}`);
 };
 
+interface LoadTable {
+  slug: string;
+  /** The seat whose hand is played in an arrivals phase. */
+  dealtTo: string;
+  players: LoadPlayer[];
+}
+
 it("load", async () => {
+  const driver = DRIVERS[SYNC](SERVER);
+  const spine = await startLoadSpine(Number(process.env.LOAD_SPINE_PORT));
+  /** The Spine can hear of a drop before the player does. */
+  const unheard = () => Math.max(0, driver.dropsAccepted() - spine.heard());
   const phases: SpanNode[] = [];
   const startedAt = Date.now();
 
@@ -83,6 +79,7 @@ it("load", async () => {
       "load.tables": tables,
       "load.players": tables * PLAYERS,
       ...measured,
+      "load.spine.unheard": unheard(),
       "load.server.cpu_percent": round((100 * (after.cpuMs - before.cpuMs)) / (endTimeMs - startTimeMs)),
       "load.server.rss_mb": round(after.rssMb),
       /** High means the driver is the bottleneck, and the latencies say more about it than the server. */
@@ -93,36 +90,43 @@ it("load", async () => {
     process.stdout.write(`${name}: ${Object.entries(attributes).map(([k, v]) => `${k.replace("load.", "")}=${v}`).join(" ")}\n`);
   }
 
-  const stopSpine = await startQuietSpine();
-  const driver = new LoadDriver(SERVER);
   const tables: LoadTable[] = [];
   const everyone = () => tables.flatMap((t) => t.players);
-  const allOnline = () => everyone().every(isOnline);
+
+  async function sitDown(): Promise<LoadTable> {
+    const slug = `load-${randomUUID().slice(0, 8)}`;
+    const seats = Array.from({ length: PLAYERS }, (_, i) => ({ seatId: `seat-${i}`, card: randomUUID() }));
+    for (const { seatId } of seats) await post(`/api/tables/${slug}/events`, seatJoinedEvent(slug, seatId));
+    for (const { seatId, card } of seats) await post(testCardSeedUrl(slug), cardPlayedEvent(slug, seatId, card));
+    const players = driver.sitDown(slug, seats);
+    const ready = () => players.every((p) => p.isOnline() && seats.every(({ card }) => p.shows(card)));
+    if (!(await until(ready, 10_000))) throw new Error(`${slug} never came online`);
+    return { slug, dealtTo: seats[0].seatId, players };
+  }
 
   async function drags() {
-    driver.takeLatencies();
-    const movesBefore = driver.moves;
+    driver.takeMeasures();
     const start = performance.now();
-    const timers = tables.flatMap((t) =>
-      t.players.map((p) => {
-        const offset = Math.random() * (DRAG_MS + REST_MS);
-        return setInterval(() => {
-          if ((performance.now() - start + offset) % (DRAG_MS + REST_MS) < DRAG_MS) driver.move(t, p);
-        }, MOVE_EVERY_MS);
-      })
-    );
+    const timers = everyone().map((p) => {
+      const offset = Math.random() * (DRAG_MS + REST_MS);
+      return setInterval(() => {
+        if ((performance.now() - start + offset) % (DRAG_MS + REST_MS) < DRAG_MS) p.step();
+        else p.letGo();
+      }, 1_000 / driver.stepsPerSecond);
+    });
+    let mostUnheard = 0;
+    const watchingTheSpine = setInterval(() => (mostUnheard = Math.max(mostUnheard, unheard())), 20);
     await sleep(PHASE_MS);
     timers.forEach(clearInterval);
-    await until(() => driver.unseenMoves() === 0, 10_000);
-    const unseen = driver.unseenMoves();
-    const { fanOut, acknowledged } = driver.takeLatencies();
+    everyone().forEach((p) => p.letGo());
+    await until(driver.isSettled, 10_000);
+    clearInterval(watchingTheSpine);
+    const { counts, latencies } = driver.takeMeasures();
     return {
-      "load.moves": driver.moves - movesBefore,
-      "load.moves_unseen": unseen,
-      "load.fan_out.p50_ms": percentile(fanOut, 0.5),
-      "load.fan_out.p99_ms": percentile(fanOut, 0.99),
-      "load.ack.p50_ms": percentile(acknowledged, 0.5),
-      "load.ack.p99_ms": percentile(acknowledged, 0.99),
+      "load.steps_per_second": driver.stepsPerSecond,
+      ...Object.fromEntries(Object.entries(counts).map(([name, n]) => [`load.${name}`, n])),
+      ...Object.assign({}, ...Object.entries(latencies).map(([name, ms]) => percentiles(name, ms))),
+      "load.spine.unheard_max": mostUnheard,
     };
   }
 
@@ -134,59 +138,41 @@ it("load", async () => {
         for (let i = 0; i < CARDS_IN_A_BURST; i++) {
           const instanceId = randomUUID();
           const at = performance.now();
-          await post(`/test/tables/${t.slug}/cards`, cardPlayedEvent(t.slug, instanceId));
-          const seen = await until(() => t.players.every((p) => p.client.store.has(`shape:card-${instanceId}` as never)), 10_000);
+          await post(testCardSeedUrl(t.slug), cardPlayedEvent(t.slug, t.dealtTo, instanceId));
+          const seen = await until(() => t.players.every((p) => p.shows(instanceId)), 10_000);
           shown.push(seen ? performance.now() - at : Infinity);
         }
       })
     );
-    return { "load.arrivals": shown.length, "load.arrival.p50_ms": percentile(shown, 0.5), "load.arrival.p99_ms": percentile(shown, 0.99) };
+    return { "load.arrivals": shown.length, ...percentiles("arrival", shown) };
   }
 
   /** A deploy: every connection drops, and every tab dials again within two seconds. */
   async function reconnectStorm() {
-    for (const p of everyone()) p.endpoint.goAway();
-    await sleep(500);
-    const back: number[] = [];
-    await Promise.all(
-      everyone().map(async (p) => {
-        await sleep(Math.random() * 2_000);
-        const at = performance.now();
-        p.endpoint.comeBack();
-        back.push((await until(() => isOnline(p), 30_000)) ? performance.now() - at : Infinity);
-      })
-    );
-    return { "load.reconnect.p50_ms": percentile(back, 0.5), "load.reconnect.p99_ms": percentile(back, 0.99) };
+    return percentiles("reconnect", await Promise.all(everyone().map((p) => p.dropAndRedial())));
   }
 
   try {
     const empty = serverUse();
     for (const count of STEPS) {
-      while (tables.length < count) {
-        const slug = `load-${randomUUID().slice(0, 8)}`;
-        await post(`/api/tables/${slug}/events`, seatJoinedEvent(slug));
-        const table = driver.sitDown(slug, PLAYERS);
-        tables.push(table);
-        if (!(await until(() => table.players.every(isOnline), 10_000))) throw new Error(`${slug} never came online`);
-        driver.putCards(table);
-      }
+      while (tables.length < count) tables.push(await sitDown());
       await sleep(1_000);
       await phase("drags", count, drags);
       await phase("arrivals", count, arrivals);
       await phase("reconnect storm", count, reconnectStorm);
-      if (!(await until(allOnline, 30_000))) throw new Error("someone never came back");
+      if (!(await until(() => everyone().every((p) => p.isOnline()), 30_000))) throw new Error("someone never came back");
     }
     await phase("everyone leaves", tables.length, async () => {
       const full = serverUse();
-      for (const t of tables) driver.leave(t);
+      everyone().forEach((p) => p.leave());
       await sleep(20_000);
       return { "load.rss_mb_before_any_table": round(empty.rssMb), "load.rss_mb_with_every_table": round(full.rssMb) };
     });
   } finally {
-    stopSpine();
+    spine.stop();
     if (isTelemetryConfigured(process.env)) {
-      const tracing = createHarnessTracing({ runAttributes: { "load.run.id": randomUUID() }, serviceVersion: process.env.LOAD_GIT_SHA });
-      tracing.emit({ name: "sync load run", startTimeMs: startedAt, endTimeMs: Date.now(), attributes: { "load.sync": "tldraw" }, children: phases });
+      const tracing = createHarnessTracing({ runAttributes: { "load.run.id": randomUUID(), "load.sync": SYNC }, serviceVersion: process.env.LOAD_GIT_SHA });
+      tracing.emit({ name: "sync load run", startTimeMs: startedAt, endTimeMs: Date.now(), attributes: {}, children: phases });
       await tracing.flush(5_000);
     } else process.stdout.write("no telemetry configured: nothing sent to Honeycomb\n");
   }
