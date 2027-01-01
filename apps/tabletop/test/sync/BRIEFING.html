@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="528" lang="en">
+<html data-hrv-next="543" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -159,9 +159,7 @@
       <p data-hrv="377">
         <strong>What it doesn't do yet:</strong> counters, notes, life, commander tax, the commander's snap home and ghost, selecting several cards, resizing, and editing titles.
       </p>
-      <p data-hrv="378">
-        <strong>Next:</strong> those verbs, one at a time.
-      </p>
+      <p data-hrv="378"><strong>Next:</strong> those verbs, one at a time.</p>
     </section>
     <section data-hrv="449" id="questions">
       <h2 data-hrv="450">5 · For you to decide</h2>
@@ -196,6 +194,35 @@
         </p>
         <p data-hrv="526">
           <textarea data-hrv="527" name="turning-over-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section data-hrv="528" class="q" id="whose-hand">
+        <h3 data-hrv="529">Guesses to check · Held cards and returning cards</h3>
+        <p data-hrv="530">
+          <strong>Background.</strong> On <code>/tt/</code>, a card in someone's hand is theirs until they let go, and it casts a shadow. A returned card swirls into its library and turns there until the Spine has heard. After four seconds of waiting, everyone sees “The Shuffler hasn't heard yet. Returned cards will arrive when it does.” Whether the library's portal stays open under a waiting card is a pick on the <a data-hrv="531" href="http://localhost:3344/design#departing-card">/design page</a>.
+        </p>
+        <ul data-hrv="532">
+          <li data-hrv="533">
+            <strong>Nothing happens when you press a card someone else holds.</strong> Their hand is on it, which says why. It could shake, or say who has it.
+          </li>
+          <li data-hrv="534">
+            <strong>A player can hold a card as long as they like.</strong> If their tab goes silent, it lets go after 20 seconds. We could also make a hand let go after a minute without moving.
+          </li>
+          <li data-hrv="535">
+            <strong>Your connection drops while you hold a card.</strong> If someone else is holding it when you're back, your hand empties. If they moved it and let go, your drop still counts, and the card goes where you put it. The other way is that their move wins, and your hand empties.
+          </li>
+          <li data-hrv="536">
+            <strong>The message is the same when only a move is waiting,</strong> though it mentions returned cards.
+          </li>
+          <li data-hrv="537">
+            <strong>For people who ask for less motion,</strong> the card still swirls in, and then lies still in the library.
+          </li>
+        </ul>
+        <p data-hrv="538">
+          <label><input data-hrv="539" checked type="radio" name="whose-hand" value="keep"> Keep all five</label> <label><input data-hrv="540" type="radio" name="whose-hand" value="other"> Change something (say what)</label>
+        </p>
+        <p data-hrv="541">
+          <textarea data-hrv="542" name="whose-hand-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
     </section>
