@@ -27,7 +27,8 @@ const PHASE_MS = Number(process.env.LOAD_PHASE_MS ?? 10_000);
 /** Each player drags for a second in every three. */
 const DRAG_MS = 1_000;
 const REST_MS = 2_000;
-const CARDS_IN_A_BURST = 7;
+const CARDS_IN_A_HAND = 7;
+const DEAL_EVERY_MS = 100;
 
 const round = (n: number, digits = 1) => Number(n.toFixed(digits));
 const percentile = (values: readonly number[], p: number) => {
@@ -110,16 +111,18 @@ it("load", async () => {
     const timers = everyone().map((p) => {
       const offset = Math.random() * (DRAG_MS + REST_MS);
       return setInterval(() => {
-        if ((performance.now() - start + offset) % (DRAG_MS + REST_MS) < DRAG_MS) p.step();
+        const elapsed = performance.now() - start;
+        const sincePickup = (elapsed + offset) % (DRAG_MS + REST_MS);
+        if (sincePickup < DRAG_MS && elapsed - sincePickup < PHASE_MS) p.step();
         else p.letGo();
       }, 1_000 / driver.stepsPerSecond);
     });
     let mostUnheard = 0;
     const watchingTheSpine = setInterval(() => (mostUnheard = Math.max(mostUnheard, unheard())), 20);
-    await sleep(PHASE_MS);
+    /** A drag begun in the phase goes on to its end. */
+    await sleep(PHASE_MS + DRAG_MS + 100);
     timers.forEach(clearInterval);
-    everyone().forEach((p) => p.letGo());
-    await until(driver.isSettled, 10_000);
+    await until(() => driver.isSettled() && unheard() === 0, 10_000);
     clearInterval(watchingTheSpine);
     const { counts, latencies } = driver.takeMeasures();
     return {
@@ -130,12 +133,14 @@ it("load", async () => {
     };
   }
 
-  /** Every table's first seat plays a hand at once: how long until all its players show each card. */
+  /** Every table's first seat plays a hand, a card at each tick: how long until all its players show it. The ticks keep time by the clock, or a faster server would get the cards faster too. */
   async function arrivals() {
     const shown: number[] = [];
+    const start = performance.now();
     await Promise.all(
       tables.map(async (t) => {
-        for (let i = 0; i < CARDS_IN_A_BURST; i++) {
+        for (let i = 0; i < CARDS_IN_A_HAND; i++) {
+          await sleep(start + i * DEAL_EVERY_MS - performance.now());
           const instanceId = randomUUID();
           const at = performance.now();
           await post(testCardSeedUrl(t.slug), cardPlayedEvent(t.slug, t.dealtTo, instanceId));
