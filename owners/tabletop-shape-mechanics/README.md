@@ -70,68 +70,56 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
 
 ## Watch points
 
-1. **Stale selection.** tldraw's `PointingShape.onEnter` *defers* selecting a shape whose util
-   defines `onClick` (the card) until pointer-up. If the drag starts first, `startTranslating`
-   reselects the hit shape only when *nothing* is selected — so any leftover selection (from a
-   prior drag, a right-click, or a plain click on a stock shape) gets dragged instead of the
-   card under the pointer. `clearStaleSelectionOnPointerDown` clears the selection on every
-   `pointer_down` whose hit shape isn't already selected. Keep it registered and keep its
-   conditions; narrowing it reopens the bug for every shape type. Its own traps:
-   - `editor.on('event', …)` **never sees `target: 'shape'`** for a real pointer-down — always
-     `'canvas'`; `Idle` retargets internally. Find the hit shape with
-     `getHitShapeOnCanvasPointerDown(editor)`, which also skips locked shapes.
+1. **Stale selection.** tldraw's `PointingShape.onEnter` *defers* selecting a shape whose util defines `onClick` (the card)
+   until pointer-up. If the drag starts first, `startTranslating` reselects the hit shape only when *nothing* is selected, so
+   any leftover selection (a prior drag, a right-click, a click on a stock shape) gets dragged instead of the card under the
+   pointer. `clearStaleSelectionOnPointerDown` clears the selection on every `pointer_down` whose hit shape isn't already
+   selected. Keep it registered and keep its conditions; narrowing it reopens the bug for every shape type. Its own traps:
+   - `editor.on('event', …)` **never sees `target: 'shape'`** for a real pointer-down, always `'canvas'`; `Idle` retargets
+     internally. Find the hit shape with `getHitShapeOnCanvasPointerDown(editor)`, which also skips locked shapes.
    - Controls that call `editor.markEventAsHandled(e)` never reach `dispatch`, so they're immune.
-2. **`onClick` returning a change is load-bearing.** When `onClick` returns a partial,
-   `PointingShape.onPointerUp` early-returns, which keeps a marquee selection alive — so the
-   clicked card's partial must stay a synchronous return. Multi-select tap propagation is
-   deferred with `queueMicrotask` so it lands after `onPointerUp`'s
-   `markHistoryStoppingPoint` and joins the same undo entry (one Ctrl+Z). Never `setTimeout`.
-   The batch re-fetches each shape, skips non-cards, skips cards in a discard zone, and skips
-   cards already at the target state (rotation is a delta; a redundant ±90° corrupts free
+2. **`onClick` returning a change is load-bearing.** When `onClick` returns a partial, `PointingShape.onPointerUp`
+   early-returns, which keeps a marquee selection alive — so the clicked card's partial must stay a synchronous return.
+   Multi-select tap propagation is deferred with `queueMicrotask` so it lands after `onPointerUp`'s `markHistoryStoppingPoint`
+   and joins the same undo entry (one Ctrl+Z). Never `setTimeout`. The batch re-fetches each shape, skips non-cards, skips
+   cards in a discard zone, and skips cards already at the target state (rotation is a delta; a redundant ±90° corrupts free
    rotation).
 3. **Rotation pivots around `x,y` (top-left), not the centre.** Writing rotation: recompute
    `x`/`y` to hold the centre fixed (`tapPartial`; the same math zeroes a dropped passenger's
    rotation). Reading a footprint: use `editor.getShapePageBounds()` — raw
    `x`/`y`/`props.w`/`h` is wrong for a tapped card.
-4. **Locked shapes.** Locking gates tldraw's gesture machine (`Idle` never sends them to
-   `PointingShape`; `getDraggingOverShape` filters them out as drop targets) but **not** DOM
-   events inside `component()`. A locked shape with live controls (life counter, title) needs:
-   (a) `pointerEvents: "all"` inline and `editor.markEventAsHandled(e)` on pointer handlers;
-   (b) an always-live `<input>` must `stopPropagation()` keydowns or typing fires tool hotkeys
-   (shapes using tldraw's editing state get this free); (c) **every write to its own props
-   wrapped in `editor.run(fn, { ignoreShapeLock: true })`** — `updateShape(s)` silently drops
-   partials on locked shapes, no error. Assert the rendered value, not "didn't throw".
-5. **Registering a shape type** fails differently at each missed step:
-   (1) `TLGlobalShapePropsMap` augmentation in `src/shared/` (else `BaseBoxShapeUtil` won't
-   typecheck); (2) client `shapeUtils` keeps the `...defaultShapeUtils` spread (`useSync` does
-   *not* fill defaults — furniture silently fails validation); (3) server `createTLSchema` keeps
-   `...defaultShapeSchemas` (else the server rejects furniture and disconnects clients);
-   (4) interactive `component()` content needs inline `pointer-events: all` — `.tl-html-container`
-   is `none` and inherits; pasted-image specs locate `.tl-image-container`, so don't reuse that
-   class. (5) Replacing a stock util means filtering it out of `defaultShapeUtils` —
-   `useSync` throws on a duplicate `type`; `<Tldraw>` doesn't.
+4. **Locked shapes.** Locking gates tldraw's gesture machine (`Idle` never sends them to `PointingShape`;
+   `getDraggingOverShape` filters them out as drop targets) but **not** DOM events inside `component()`. A locked shape with
+   live controls (life counter, title) needs: (a) `pointerEvents: "all"` inline and `editor.markEventAsHandled(e)` on pointer
+   handlers; (b) an always-live `<input>` must `stopPropagation()` keydowns or typing fires tool hotkeys (shapes using
+   tldraw's editing state get this free); (c) **every write to its own props wrapped in
+   `editor.run(fn, { ignoreShapeLock: true })`** — `updateShape(s)` silently drops partials on locked shapes, no error. Assert the rendered value, not "didn't
+   throw".
+5. **Registering a shape type** fails differently at each missed step: (1) client `shapeUtils` keeps the
+   `...defaultShapeUtils` spread (`useSync` does *not* fill defaults: furniture silently fails validation); (2) server
+   `createTLSchema` keeps `...defaultShapeSchemas` (else it rejects furniture and disconnects clients); (3) interactive
+   `component()` content needs inline `pointer-events: all`, since `.tl-html-container` is `none` and inherits; pasted-image
+   specs locate `.tl-image-container`, so don't reuse that class. (4) Replacing a stock util means filtering it out of
+   `defaultShapeUtils`: `useSync` throws on a duplicate `type`; `<Tldraw>` doesn't.
 6. **Props and migrations.** Every new prop on a persisted shape gets an appended migration step with
    a real `down` (without it, old tabs get `CLIENT_TOO_OLD` mid-deploy), wired both as `static
    override migrations` on the util and `migrations:` in `rooms.ts`. Old tabs round-trip the prop
    to its default — fine for telemetry, not for a gesture guard. `mtg-card` props go through
    `mtgCardShape()`'s signature as a required argument so the compiler finds every mint site.
    Read `cardSource` through `cardSourceOf()`.
-7. **Any drag hook makes every instance a drop target.** `getDraggingOverShape` checks only
-   that hooks exist. Narrow both gates: `canReceiveNewChildrenOfType` (unlocked host,
-   passenger type) and `canRemoveChildrenOfType` (default `true` for all types — omit it and
-   dragging card A across card B fires `B.onDragShapesOut`). `onDragShapesOut` filters to
+7. **Any drag hook makes every instance a drop target.** `getDraggingOverShape` checks only that hooks exist. Narrow both
+   gates: `canReceiveNewChildrenOfType` (unlocked host, passenger type) and `canRemoveChildrenOfType` (default `true` for all
+   types — omit it and dragging card A across card B fires `B.onDragShapesOut`). `onDragShapesOut` filters to
    `parentId === card.id` and ignores a drag moving on to another host.
-8. **Passengers.** `reparentShapes` preserves *page* rotation, so a counter dropped on a tapped
-   card keeps a compensating tilt — `handleDragShapesIn` zeroes it, at the drop only: a hosted
-   counter can be rotated after landing, so its local rotation can be nonzero. Its tap swing is
-   one rotation about `hostCenterInPassengerFrame`, and only when the same host flipped (deps
-   `[hostId, hostTapped]`): a drag straight from an untapped to a tapped card flips `hostTapped`
-   with no tap, so a host change cancels any running swing. A child's `onTranslateEnd` never
-   fires when only its parent moves: drive passenger effects from the card's hooks.
-   `applyCardRemoval` moves riders to `card.parentId`, composing only the card's rotation.
-   Cards mint page-parented but needn't stay so: the toolbar's frame tool reparents a card it
-   encloses, so client position writes go through parent space. New passenger type → update
-   `PASSENGER_TYPES`, both eviction paths, and use geometry bounds (stock `note` has no `w`/`h`).
+8. **Passengers.** `reparentShapes` preserves *page* rotation, so a counter dropped on a tapped card keeps a compensating tilt
+   — `handleDragShapesIn` zeroes it, at the drop only: a hosted counter can be rotated after landing, so its local rotation
+   can be nonzero. Its tap swing is one rotation about `hostCenterInPassengerFrame`, and only when the same host flipped (deps
+   `[hostId, hostTapped]`): a drag straight from an untapped to a tapped card flips `hostTapped` with no tap, so a host change
+   cancels any running swing. A child's `onTranslateEnd` never fires when only its parent moves: drive passenger effects from
+   the card's hooks. `applyCardRemoval` moves riders to `card.parentId`, composing only the card's rotation. Cards mint
+   page-parented but needn't stay so: the toolbar's frame tool reparents a card it encloses, so client position writes go
+   through parent space. New passenger type → update `PASSENGER_TYPES`, both eviction paths, and use geometry bounds (stock
+   `note` has no `w`/`h`).
 9. **Zone hit-testing.** `handleTranslateEnd` and `isInDiscardZone` resolve the zone at the
    card's *centre* (`zoneAtCardCentre`); arming, the swallow and the commander snap resolve it at
    the *pointer*, so the two can disagree on one drop. `topmostZoneAt` picks the greatest `index`,
@@ -169,11 +157,10 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
     clone: fresh shape id, copied props, refused by the `cardShapeId(instanceId)` check. The snap
     lands a card out of play: the ghost's `w`/`h`, upright, untapped, `face: "front"`, `faceDown:
     false`, riders evicted. Mint and look up through `cardShapeId`/`commanderGhostShapeId`.
-16. **Context menu.** Right-click selects the card. `DefaultContextMenu`'s `children` *replace*
-    the stock content — anything not re-added is gone. tldraw's `MenuClickCapture` (not
-    overridable) closes on outside click by clearing `tlmenus`, desyncing Radix so the menu never
-    reopens; the capture-phase Escape in `closeContextMenuBeforeOutsideClick.ts` prevents it and
-    must skip clicks on the menu itself.
+16. **Context menu on `/t/`.** Right-click selects the card. `DefaultContextMenu`'s `children` *replace* the stock content:
+    anything not re-added is gone. tldraw's `MenuClickCapture` (not overridable) closes on outside click by clearing `tlmenus`,
+    desyncing Radix so the menu never reopens; the capture-phase Escape in `closeContextMenuBeforeOutsideClick.ts` prevents it
+    and must skip clicks on the menu itself.
 17. **Life and damage counters.** `setValue` does both writes (its own value and, for +/−,
     the linked life counter via `takeFromLife`) inside one `ignoreShapeLock` run. Keep:
     the `movesLife` flag false for typed values (never default it true or route `commitDraft`
@@ -222,11 +209,21 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
 25. **A click on `/tt/`** is a press let go before it became a drag. `whatAClickMeans` (`table.ts`) goes by `Card.zone`, not the
     card's middle: in a graveyard or exile the card comes to the front; anywhere else it taps or untaps. Keep:
     - It reads the card *as pressed*, and the action states the `tapped` wanted, never a toggle, so two players clicking at once
-      don't undo each other. `click(pressed)` (`tableClient.ts`) re-checks `heldCard` against its own table at the release: React may lag.
-    - A tap or raise that changes nothing (`whyNothingChanges`) isn't sent; the server refuses one that arrives, with no event.
-    - A tap leaves the order of the cards alone and ends no hold. A raise is `z-index` only; the DOM order stays.
+      don't undo each other. `choose` (`tableClient.ts`; `click` goes through it) re-checks `heldCard` against its own table: React may lag.
+    - An act that changes nothing (`whyNothingChanges`) isn't sent; the server refuses one that arrives, with no event.
+    - A tap, transform or turn leaves the order of the cards alone. None of them, nor a raise, ends a hold. A raise is `z-index` only; the DOM order stays.
     - The `data-card` element turns at once, and is the hit area. The element inside it swings, with `pointer-events: none`, or the
       hit area would swing too. It swings only when `tapped` changes within one arrival: never on mount or for a replayed card.
+26. **The card menu on `/tt/`** (`CardMenu.tsx`, `useCardMenu.ts`, pure `menuItems.ts`) opens from `useDrag.ts`: by right-click, or
+    by a finger held still for `LONG_PRESS_MS`. Nothing opens it from the keyboard: cards take no focus. Keep:
+    - It's a sibling of the surface, as `TableStatus` is, so its presses never reach the drag handlers, and its wheel never pans.
+    - Opening it ends the press, so the release is no click. A press on the surface closes it and does nothing else. No menu mid-drag.
+    - Touch has its own timer, and the browser's `contextmenu` for a finger is prevented; a drag or a second finger stops the timer.
+    - What an item does is fixed at `pointerdown`, so another player's transform before the release isn't undone. Only a press begun
+      in the menu chooses, or the finger that opened it would. Item ids stay while labels change, so press and release share a button.
+    - It closes with `heldCard`, as a hold does: when its card moves or leaves; also when the view changes. It follows a tap or turn.
+    - A new kind of action must say whether it ends a hold: `ENDS_A_HOLD` in `test/sync/sharedTabletop/hands.ts`.
+    - Untested: a real iPhone or Android. `verify-shared-tabletop.spec.ts` sends Chromium touch events over CDP.
 
 ## How tests observe it
 
