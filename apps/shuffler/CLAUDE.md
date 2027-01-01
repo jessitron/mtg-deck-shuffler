@@ -153,7 +153,7 @@ The short version:
 - `packages/design-tokens/tokens.css` (**repo root, not this ship** — the fleet's shared tokens, served at `/fleet/tokens.css`), `public/site.css` (site-wide), `styles.css` (global reset, `.pushable-flat`, the focus ring, `--background-color`), `playmat.css` (shared by game and prepare), `game.css`, `prepare.css`, `deck-selection.css`, `docs.css`
 - `/design` → `views/design.ejs` — the component gallery (see UI Style above).
   `public/design-candidates.css` holds proposals not yet adopted; `public/design-gallery.css`
-  is gallery chrome only and must never be copied into the app
+  holds gallery chrome and mocks of settled Tabletop components, and must never be copied into the app
 
 ## Development Commands
 

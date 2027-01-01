@@ -316,3 +316,76 @@
 .design-page .rule-list strong {
   color: white;
 }
+
+/* === Mocks of settled Tabletop components, whose real styles are inline === */
+
+.cursor-mock-surface {
+  flex: 1 1 300px;
+  height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cursor-mock-surface--mat {
+  background: url('/images/playmats/aeoe-43-cascading-cataracts.png') 82% 6% / 300%;
+  border: 10px solid black;
+  border-radius: 5.5px; /* height * 0.05, as on the canvas */
+}
+
+.cursor-mock {
+  position: relative;
+  width: 80px; /* room for the name, which hangs outside the hand */
+  height: 74px;
+}
+
+.cursor-mock svg {
+  position: absolute;
+  left: 6px;
+  bottom: 0;
+  overflow: visible;
+}
+
+.cursor-mock path {
+  fill: var(--deep-space);
+  stroke: var(--light-pink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.cursor-mock__name {
+  position: absolute;
+  left: 0;
+  bottom: 54px;
+  box-sizing: content-box;
+  max-width: 160px;
+  padding: 2px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--deep-space);
+  color: var(--light-pink);
+  font-family: var(--font-chrome);
+  font-size: 12px;
+}
+
+.table-status-mock {
+  padding: 8px 12px;
+  background: var(--deep-space);
+  color: var(--light-pink);
+  border: var(--narrow-border) solid var(--dark-pink);
+  font-family: var(--font-chrome);
+  font-size: 14px;
+}
+
+.table-status-mock__reload {
+  font: inherit;
+  margin-left: 8px;
+  padding: 4px 10px;
+  cursor: pointer;
+  background: var(--light-pink);
+  color: var(--deep-space);
+  border: var(--narrow-border) solid var(--dark-pink);
+  border-radius: var(--radius-soft);
+}
