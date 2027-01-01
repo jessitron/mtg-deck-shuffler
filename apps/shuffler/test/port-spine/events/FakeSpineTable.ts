@@ -56,7 +56,8 @@ export interface FakeSpineTable extends SpineStreamGateway {
 /**
  * A scriptable in-memory double standing in for the Spine's whole per-table SSE broadcast —
  * multiple `openStream()` calls (one per game's `followTable`), fanning a single `publish()`
- * out to every live connection, with replay-on-connect for whatever a `lastEventId` missed.
+ * out to every live connection, with replay-on-connect for whatever a `lastEventId` missed. Like the real Spine
+ * (`services/spine/lib/sse_stream.rb`), it replays nothing to a connection with no `lastEventId`.
  * No socket, no HTTP: this is the multi-connection test-harness analog of
  * `src/port-spine/events/FakeSpineStreamGateway.ts`, which models a single attempt.
  */
@@ -75,7 +76,7 @@ export function createFakeSpineTable(): FakeSpineTable {
       clients.push(client);
       handlers.onOpen();
       for (const stored of publishedEvents) {
-        if (lastEventId === undefined || stored.seq > lastEventId) handlers.onFrame({ event: stored.event });
+        if (lastEventId !== undefined && stored.seq > lastEventId) handlers.onFrame({ event: stored.event });
       }
       return {
         close(): void {
