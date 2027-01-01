@@ -33,7 +33,8 @@ All Shuffler paths are under `apps/shuffler/`.
 | Library shuffle | `.shuffling` on `.library-stack` (animates `.library-card-back`) | 1.5s | `WhatHappened.shuffling` from `shuffle()` and `mulligan()` |
 | Card flip | `.card-flipped` on `.flip-container-outer` | 0.8s `transition` | server re-render + htmx settle (see Mechanisms) |
 | Deck tile fade-in | `.precon-tile` `fadeInTile`, staggered by `--animation-order` | 0.4s | page load; suppressed by `.search-active` (`deck-selection.js`) |
-| Tabletop tap / untap | `.tl-image-container` in `CardFace` (`cardRender.tsx`) | 0.5s ease-out | `props.tapped` changing |
+| Tap / untap, `/t/` | `.tl-image-container` in `CardFace` (`cardRender.tsx`) | 0.5s ease-out | `props.tapped` changing |
+| Tap / untap, `/tt/` | inner div of `CardOnTheTable` (`SharedTabletopPage.tsx`) | 0.5s ease-out | `card.tapped` changing within one `arrival` |
 | Hosted counter rides the tap | counter's `.tl-image-container` (`MtgCounterShapeUtil.tsx`) | 0.5s ease-out | same host's `props.tapped` changing |
 | Library portal swirl | `LibraryPortalOverlay.tsx`, inline `@keyframes` | 1.6s infinite | a card dragged over a library zone |
 | Diagnostic button spin | `DiagnosticButton.tsx`, inline `@keyframes` | 0.5s | send click |
@@ -53,42 +54,43 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
    *old* element's attributes onto the new element with the **same `id`**, then swaps in the
    new classes ~20ms later. The `id="card-N-outer-flip-container"` on `.flip-container-outer`
    is what makes the flip animate rather than snap.
-3. **Prop-derived local catch-up (Tabletop).** A tap is one synced write of `props.tapped`
-   plus `shape.rotation` ±90° (`tapPartial()` in `apps/tabletop/src/client/shapes/cardTap.ts`,
-   centre-preserving `Vec.Rot` math). Nothing to interpolate, so on the frame `tapped` changes
-   a `useLayoutEffect` calls `playTapSwing()` (`rotate(∓90deg) → rotate(0)`) on the card's inner
-   `.tl-image-container`. Because the trigger is a synced prop, undo and remote peers animate
-   with no extra work. `tapPartial()` is not the only writer: `commanderSnapPartial()`
-   (`cardCommandZoneSnap.ts`) lands a commander dropped in its command zone on its ghost,
-   position instant. A tapped one plays this same untap swing there; an untapped re-drop
-   plays nothing (`verify-commander-snap.spec.ts`).
+3. **Prop-derived local catch-up (Tabletop, both tables).** The card's element lands at its new
+   angle at once. When `tapped` changes, a `useLayoutEffect` calls `playTapSwing()`
+   (`rotate(∓90deg) → rotate(0)`) on an inner element, so other players' tabs animate with no
+   extra work. `playTapSwing()` and `TAP_ANGLE` live in `apps/tabletop/src/client/tapSwing.ts`,
+   the one definition; keep tldraw out of it.
+   - **`/t/` (tldraw):** one synced write of `props.tapped` plus `shape.rotation` ±90°
+     (`tapPartial()` in `shapes/cardTap.ts`, centre-preserving `Vec.Rot` math); undo swings too.
+     `commanderSnapPartial()` (`cardCommandZoneSnap.ts`) also writes it: a tapped commander
+     dropped in its command zone swings upright on its ghost, an untapped one plays nothing.
+   - **`/tt/` (the shared tabletop):** the `data-card` element turns in CSS; `useTapSwing`
+     plays the swing on the div inside it.
 
 ## Standing decisions — do not reopen
 
-1. **No exit animations.** The play exit animation (JS class + `hx-swap` delay) never
-   worked and was removed. All game actions use immediate `hx-swap` with no `swap:` delay.
-   A future exit animation needs a new approach, not that one.
+1. **No exit animations.** All game actions use immediate `hx-swap` with no `swap:` delay: a JS
+   class plus a swap delay doesn't work. A future exit animation needs a new approach.
 2. **The flip is not a `WhatHappened` field and not JS-timed.** Both were tried and reverted.
 3. **The Tabletop tap is not FLIP.** FLIP's banned part is *measuring* an unknown delta at
    runtime. ±90° is a constant known from the state change. Don't veto a local catch-up by
    citing "no animation library". The counter's pivot is likewise computed
    analytically — never `getBoundingClientRect` before/after.
-4. **No CSS-only tap rotation.** Rotating only inside the component leaves tldraw's hit-test
-   box, selection indicator and resize handles portrait while the card draws landscape —
-   *a lie about where the object is, on the gesture players repeat more than any other*.
+4. **No CSS-only tap rotation on `/t/`.** Rotating only inside the component leaves tldraw's
+   hit-test box, selection indicator and resize handles portrait while the card draws landscape.
    Also rejected: overriding `getGeometry()` (resize then works in a swapped frame) and
    `editor.animateShapes()` (per-frame synced writes plus an undo trail).
-5. **Tap is 0.5s ease-out, not 0.8s.** Tap
-   happens often mid-turn and reads better snappy. It matches the Shuffler's slides.
+5. **Tap is 0.5s ease-out, not 0.8s**, on both tables. Tap happens often mid-turn and reads
+   better snappy. It matches the Shuffler's slides. Neither table handles reduced motion; add
+   it to both or neither.
 6. **Tap is a plain click, except on a card centred in a graveyard or exile, where click
    raises** (`onClick` → `handleCardClick` in `cardTapClick.ts`). tldraw's rotate handle and
    `onRotate*` hooks stay reserved for free rotation, so a 90° tap and a free 90° rotate never
-   become ambiguous. Tap is never read back out of an angle.
-7. **`dropppedFromLeft/Right` keeps its three p's.** Not worth a rename.
-8. **Refused drop zones get native feedback only.** The two zones beside the dragged card
-   don't light up, which would be confusing; the browser's no-drop cursor is the feedback.
-   Don't add a "rejected" style without a design decision. Only the hovered zone gets
-   `.drag-over` — lighting its overlapping twin too would double the colour.
+   become ambiguous. Tap is never read back out of an angle. On `/tt/` the card's `zone`
+   decides, not its centre (`whatAClickMeans`).
+7. **`dropppedFromLeft/Right` keeps its three p's.**
+8. **Refused drop zones get native feedback only**: the browser's no-drop cursor. Don't add a
+   "rejected" style without a design decision. Only the hovered zone gets `.drag-over` —
+   lighting its overlapping twin too would double the colour.
 
 ## Watch points
 
@@ -114,28 +116,21 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
    `isolation` on the slot traps the zones under the next card. Card animations stay on
    `.card-container`, never move up to the slot.
 6. **Nothing once-per-hand goes in flex flow inside `.hand-cards`.** It skews the wrapped rows.
-7. **Twin zones share a `data-hand-position`.** A selector on `.hand-drop-zone[data-hand-position=N]`
-   matches two overlapping elements, and Playwright stalls dragging onto the covered one.
-   Target `-before` or `-after` explicitly.
-8. **No-op refusal is numeric.** `isDropBesideDraggedCard()` refuses the zones at
-   `draggedFromPosition` and `+1`, in `handleDragOver` (before `preventDefault`) and again in
-   `handleDrop`. It must stay true only for a numeric position, or the hand-symbol loses its
-   drops.
+7. **Twin zones share a `data-hand-position`**, so a selector on it matches two overlapping
+   elements, and Playwright stalls dragging onto the covered one. Target `-before` or `-after`.
+8. **No-op refusal is numeric.** `isDropBesideDraggedCard()` (in `handleDragOver` and again in
+   `handleDrop`) must stay true only for a numeric position, or the hand-symbol loses its drops.
 9. **The hand-symbol is the template for a non-card draggable in `#hand-cards`.** It has no
    server state: `handleDragStart`/`handleDrop` check `HAND_SYMBOL_SENTINEL` **first**; the
    drop is a DOM move beside the zone's `.hand-slot` (never inside it) plus a `sessionStorage`
    write; `restoreHandSymbolPosition()` re-applies it on every `afterSwap` and
    `DOMContentLoaded`, because `hand-components.ts` always renders the symbol last.
 10. **`#game-container` swaps can arrive any time.** In table mode, `game.js` opens an
-    `EventSource` on `/game-events/:gameId` (when `data-spine-table-id` is present) and
-    dispatches `game-state-updated` on `body` — the same trigger as a player's own action.
-    A swap mid-drag is safe today because drag cleanup runs on `dragstart` and drops write
-    synchronously. A drop handler that does async work must re-check this.
-11. **New chrome in the game's top strip is a sibling of `#game-menu`, never a child.**
-    `game.js` closes the menu on `!evt.target.closest("#game-menu")` (a child swallows its
-    own dismiss click), and `.game-menu` is the dropdown's positioning ancestor (a child
-    pushes the panel down). `.game-header-row` holds the siblings;
-    `verify-deck-title-placement.spec.ts` is the guard to copy.
+    `EventSource` that dispatches `game-state-updated` on `body`. A swap mid-drag is safe only
+    because drag cleanup runs on `dragstart` and drops write synchronously.
+11. **New chrome in the game's top strip is a sibling of `#game-menu`, never a child**, inside
+    `.game-header-row`. A child swallows its own dismiss click and pushes the dropdown panel
+    down. `verify-deck-title-placement.spec.ts` is the guard to copy.
 12. **Play-button classes are a three-way contract.** Solo Play/Discard carry `play-button`
     (the clipboard-copy hook in `game.js`); table mode renders `table-play-button` /
     `table-face-down-button` instead (optimistic "Sent to table"). Renaming touches
@@ -144,7 +139,7 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
     without it the table-mode buttons' conditional close hides the failure modal.
 13. **A custom property read by `playmat.css` must be defined where both pages load it**
     (`styles.css` `:root` or `playmat.css`), not in `game.css` or `prepare.css`: one page each.
-14. **Tabletop tap invariants** (`cardRender.tsx` `CardFace`):
+14. **`/t/` tap invariants** (`cardRender.tsx` `CardFace`):
     - **Every writer of `tapped` lands `rotation` in the same atomic write.** The swing plays
       from the old angle to an element already at its new one; split them and it lies, no crash.
     - The effect keys off `props.tapped`, never a ±90 rotation delta (that misfires on a
@@ -162,29 +157,33 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
     - A raise is z-index only. tldraw renders in id-sorted order and `InnerShape`'s memo
       ignores `index`, so a raise neither remounts nor re-renders `CardFace`. Recheck both on
       tldraw upgrades.
-15. **A hosted counter plays the card's own swing, about the card's center.** `playTapSwing()`
-    (`cardTap.ts`) is the one definition; `CardFace` and `MtgCounterShapeUtil` both call it, so
-    the two start in one frame and can't drift. The counter's pivot is
+15. **A hosted counter plays the card's own swing, about the card's center.** `CardFace` and
+    `MtgCounterShapeUtil` both call `playTapSwing()`, so the two start in one frame. The pivot is
     `hostCenterInPassengerFrame()`: only the host's `props.w`/`h` and the counter's own
-    x/y/rotation, so no zoom, card rotation or page coordinates, and a counter rotated after
-    landing still holds. It assumes the ride-along div sits at the shape's origin. A host change
-    cancels any swing and plays none: a straight drag between hosts flips `hostTapped` with no
-    tap. Host id and `tapped` come via `useValue`; `shape.parentId` isn't reactive.
-    Stock notes on a card have no ride-along: they jump on tap, no swing
+    x/y/rotation, so a counter rotated after landing still holds. It assumes the ride-along div
+    sits at the shape's origin. A host change cancels any swing and plays none: a straight drag
+    between hosts flips `hostTapped` with no tap. Host id and `tapped` come via `useValue`;
+    `shape.parentId` isn't reactive. Stock notes on a card jump on tap, no swing
     (yak `note-on-a-tapped-card-jumps-instead-of-swinging-3dqh`).
+16. **`/tt/` tap invariants** (`CardOnTheTable`, `useTapSwing` in `SharedTabletopPage.tsx`):
+    - The inner div fills the outer, so both turn about one centre.
+    - The inner div takes no pointer events, or the hit area would swing with the picture.
+      Clicks land where the card will be.
+    - It swings only when `tapped` changes within one `arrival`: a card that left and came back
+      upright wasn't untapped. The ref starts at the first-seen value, so joining shows no swing.
+    - The clicker's tab swings from its own waiting action. The server's confirmation must not
+      replay it, so the effect depends on `tapped` and `arrival`, never the `card` object.
+    - A raise is z-index only: cards render sorted by `instanceId`, so no element moves in the DOM.
 
 ## Observing animations in tests
 
 - **On the Shuffler, the class never tells you an animation finished.** Nothing removes
-  `.shuffling`, `.card-moved-*` or `.dropped-from-*`; they ride until the next swap.
-  `not.toHaveClass(/shuffling/)` passes instantly and proves nothing. The class arrives in
-  the same swap as the new state, so asserting the state *is* the synchronization — no
-  animation wait, no sleep.
+  `.shuffling`, `.card-moved-*` or `.dropped-from-*` until the next swap. The class arrives in
+  the same swap as the new state, so assert the state; no animation wait, no sleep.
 - When the next step measures a box an animation is still transforming, wait on
   `page.waitForFunction(() => document.getAnimations().length === 0)`
   (`verify-hand-drop-zones-line-break.spec.ts`).
-- The `Mulligan #2` assertion in `verify-mulligan.spec.ts` is load-bearing synchronization
-  for the Ctrl+Z after it. Don't simplify it away.
+- The `Mulligan #2` assertion in `verify-mulligan.spec.ts` synchronizes the Ctrl+Z after it. Keep it.
 - **Click-straddles-settle flake:** a Playwright-speed click on a freshly swapped modal
   button can land mousedown on a node htmx replaces before mouseup. Wrap such clicks in
   `expect(async () => { click; assert }).toPass()` (`verify-discard.spec.ts`,
@@ -198,3 +197,4 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
   it and seek `currentTime` to fixed progress points, then measure (`pinningErrorAt` in
   `verify-tap-animation.spec.ts`): a first keyframe alone can't see a mid-swing error. To
   prove no swing ran, count `Element.animate` calls; a host-swap drag needs overlapped cards.
+  `/tt/` uses both in `verify-shared-tabletop.spec.ts` (`countSwings`, `drawn`).
