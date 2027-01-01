@@ -68,8 +68,6 @@ Tap, transform, turn face down, counter, note, image. Each one brings its action
 - The "Who is playing?" board counts the shared tabletop's actions.
 - Decide what a player sees while the Spine is down: a returned card is off the table, and the
   Shuffler doesn't have it yet.
-- Check what each Spine subscriber does with an event name it doesn't know.
-- A reconnect's "ws connect" span says which tab it is. It has no `sync.client_id` today.
 - The Shuffler's links go to `/tt/<name>`, for every table at once. Until then `/t/<name>` stays up, and
   everyone at a table uses the same page.
 - Run the load harness against the shared tabletop. tldraw's baseline is in `FINDINGS.md`.

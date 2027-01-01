@@ -3,7 +3,14 @@ import { fromWire, PING_EVERY_MS, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type Clie
 
 /** The port to the network: one call dials one connection. */
 export interface SharedTabletopNetwork {
-  dial(handlers: { opened(): void; received(text: string): void; closed(code?: number): void }): SharedTabletopConnection;
+  dial(handlers: { opened(): void; received(text: string): void; closed(code?: number): void }, caller: Caller): SharedTabletopConnection;
+}
+
+/** Who is dialing, for telemetry. The hello is what the server believes. */
+export interface Caller {
+  readonly client: string;
+  readonly dial: number;
+  readonly seatId?: string;
 }
 
 export interface SharedTabletopConnection {
@@ -102,6 +109,7 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
     const mine: Dialed = { dialedAt: Date.now(), welcomed: false, heardAt: Date.now(), pingedAt: Date.now() };
     line = mine;
     dials++;
+    const caller: Caller = { client, dial: dials, seatId };
     mine.connection = network.dial({
       opened() {
         if (line === mine) say({ type: "hello", protocol: PROTOCOL_VERSION, client, dial: dials, seatId, visitorName, missed, traceparent: traceparent() });
@@ -120,7 +128,7 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
           close();
         } else dialSoon();
       },
-    });
+    }, caller);
   }
 
   function dialSoon() {

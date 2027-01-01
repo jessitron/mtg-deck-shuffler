@@ -3,9 +3,10 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer, type WebSocket } from "ws";
-import { trace, context, propagation, SpanKind, type Span } from "@opentelemetry/api";
+import { trace, context, propagation, SpanKind, type Attributes, type Span } from "@opentelemetry/api";
 import { getOrCreateRoom, getRoomRegistry } from "./rooms.js";
 import { slugifyTableName, tableNameFromSlug } from "../shared/slugify.js";
+import { isName } from "../shared/sharedTabletop/protocol.js";
 import { handleSeatJoined } from "./seatJoined.js";
 import { handleCardReturned } from "./cardReturned.js";
 import { handleDiagnostic } from "./diagnostic.js";
@@ -109,7 +110,10 @@ export function startServer(port: number): Promise<http.Server> {
         (span) => {
           try {
             span.setAttribute("sync.kind", tabletop ? "shared-tabletop" : "tldraw");
-            if (tabletop) return connectToSharedTabletop(slug, span, (connected) => wss.handleUpgrade(request, socket, head, connected));
+            if (tabletop) {
+              span.setAttributes(whoIsDialing(url.searchParams));
+              return connectToSharedTabletop(slug, span, (connected) => wss.handleUpgrade(request, socket, head, connected));
+            }
             // tldraw's client sends its tab id as ?sessionId=; it only labels the span. The table names the session.
             const tabId = url.searchParams.get("sessionId");
             if (tabId) span.setAttribute("tldraw.tab_id", tabId);
@@ -130,6 +134,17 @@ export function startServer(port: number): Promise<http.Server> {
   return new Promise((resolve) => {
     server.listen(port, () => resolve(server));
   });
+}
+
+/** Labels for the connect span, which ends before the tab says hello. The table believes the hello. */
+function whoIsDialing(query: URLSearchParams): Attributes {
+  const [client, seat] = [query.get("client"), query.get("seat")];
+  const dial = Number(query.get("dial"));
+  return {
+    ...(isName(client) ? { "sync.client_id": client } : {}),
+    ...(Number.isSafeInteger(dial) && dial > 0 ? { "sync.dial": dial } : {}),
+    ...(isName(seat) ? { "seat.id": seat } : {}),
+  };
 }
 
 function connectToSharedTabletop(slug: string, span: Span, upgrade: (connected: (ws: WebSocket) => void) => void): void {

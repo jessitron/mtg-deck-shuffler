@@ -90,7 +90,7 @@ const MALFORMED = { type: "malformed" } as const;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
-const isName = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 200;
+export const isName = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 200;
 const optionalName = (v: unknown): string | undefined => (isName(v) ? v : undefined);
 
 function pointIn(v: unknown): Point | undefined {
