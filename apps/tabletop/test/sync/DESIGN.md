@@ -114,6 +114,10 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   of the address bar. The server checks the seat is at this table. A visitor with no seat watches.
 - **Only the drop is an action.** While a card is dragged, the others see it move under the cursor: the
   cursor message says which card is held. A lost one costs nothing, and the Spine hears only the drop.
+- **A hold lasts until the card moves.** It names the card, its arrival, and where it lay when it was picked
+  up. So a drop ends every hold on the card at once, for every tab, and the card never jumps back first.
+  Escape, a lost pointer, or a disconnect ends it too. When two players hold one card, the others see it in
+  the hand that took it first; whoever drops it first moves it, and the other's hand is empty.
 - **The pointer decides the zone.** The zone under the pointer glows, and it's the zone the Spine hears,
   wherever the middle of the card lies.
 - **The Stack is a source.** Cards arrive there from a hand; nothing can be dropped there. A card on the
@@ -178,7 +182,8 @@ Determinism takes no seam in production code. tldraw draws ids from `crypto` thr
 can happen at a table. The actions are a basis for judging sync, and they don't wait on the
 domain model; more join one at a time.
 
-- **Player actions:** move a card (along a path, or into a zone), tap it; paste an image, move
+- **Player actions:** move a card (along a path, or into a zone; on the shared tabletop, also picked up and
+  held open across whatever else happens, then dropped or let go), tap it; paste an image, move
   it, resize it, rotate it, delete it; move the cursor.
 - **Server actions:** a card arrives (its owner played it), a card returns.
 - **Faults:** `Disconnect`, `Reconnect`, `Reload`, `DelayLink`, `Partition`, `Heal`,
@@ -247,12 +252,18 @@ server on a table that lost an action (`FINDINGS.md`, a change set back offline)
 Once quiet, every client sees the cursor of every other connected player sharing one, and none
 of a gone one. Each session's removal is reported once.
 
+A card in a player's hand is presence too. Once quiet, every client sees each held card in the right
+hand, in the right place (`sharedTabletop/hands.ts`; the model keeps who holds what).
+
 ### No flicker (objective 8)
 
 Checked after every step, not only at quiesce. A client's view of a card goes back to a value it
 showed before, then forward again, with no action in between: that's a flicker. To a client, an
 action is its player's, or news of another's from the server; an acknowledgment of its own
 action is no news. A tab shows all the news it has heard at once, so one change spends it.
+
+A held card has a flicker of its own: back to its old spot when the hold ends, then to where it was
+dropped. Checked at every frame a tab hears (`sharedTabletop/hands.ts`).
 
 ### The Spine hears (objective 6)
 
@@ -285,7 +296,8 @@ require each one to fail with a shrunk trace:
 
 They're in `evilServers.ts`; the Spine one is in `spineHears.test.ts`. The shared tabletop has a gallery of its
 own, `sharedTabletop/evilSharedTabletops.test.ts`, because a wrapper that breaks tldraw's frames can't break the
-shared tabletop's. It adds the wrong player told to the Spine, and a card lost when the Spine refuses it.
+shared tabletop's. It adds the wrong player told to the Spine, a card lost when the Spine refuses it, and a
+held card that's hidden, never let go, or put back before its drop.
 
 This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.
 

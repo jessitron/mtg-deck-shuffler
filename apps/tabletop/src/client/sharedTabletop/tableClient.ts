@@ -1,5 +1,5 @@
 import { apply, cardNamed, whatADropMeans, type CardOnce, type PlayerAction, type Point, type Table } from "../../shared/sharedTabletop/table.js";
-import { fromWire, PING_EVERY_MS, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ClientMessage, type Cursor, type Missed, type ServerMessage } from "../../shared/sharedTabletop/protocol.js";
+import { fromWire, PING_EVERY_MS, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ClientMessage, type Cursor, type Holding, type Missed, type Pointing, type ServerMessage } from "../../shared/sharedTabletop/protocol.js";
 
 /** The port to the network: one call dials one connection. */
 export interface SharedTabletopNetwork {
@@ -40,9 +40,10 @@ export interface SharedTabletopClient {
   /** The table as the player sees it: the server's, with this player's own waiting actions on top. Undefined until it loads. */
   table(): Table | undefined;
   cursors(): readonly Cursor[];
-  /** The player lets go of these cards, their centres landing at `to`, with the pointer here. */
+  /** The player lets go of these cards, their centres landing at `to`, with the pointer here. Their hand is empty after it. */
   drop(cards: readonly (CardOnce & { to: Point })[], pointer: Point): DropOutcome;
-  pointAt(at: Point): void;
+  /** Where the player points, and the card in their hand. */
+  pointAt(at: Point, holding?: Holding): void;
   /** The server has welcomed this connection. */
   isConnected(): boolean;
   /** The page is out of date, and the server won't have it. */
@@ -81,7 +82,7 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
   let waiting: Waiting[] = [];
   let lastN = 0;
   let cursors = new Map<string, Cursor>();
-  let myCursor: Point | undefined;
+  let myCursor: Pointing | undefined;
   let line: Dialed | undefined;
   let dials = 0;
   let redial: ReturnType<typeof setTimeout> | undefined;
@@ -152,7 +153,7 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
       cursors = new Map(message.cursors.map((c) => [c.session, c]));
       waiting = waiting.filter((w) => w.n > message.yourLast);
       waiting.forEach(sendAct);
-      if (myCursor) say({ type: "cursor", at: myCursor });
+      if (myCursor) say({ type: "cursor", ...myCursor });
       return show();
     }
     if (!from.welcomed) return;
@@ -170,7 +171,7 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
         waiting = waiting.filter((w) => w.n !== message.n);
         return show();
       case "cursor":
-        cursors.set(message.session, { session: message.session, name: message.name, at: message.at });
+        cursors.set(message.session, { session: message.session, name: message.name, at: message.at, holding: message.holding });
         return onChange();
       case "gone":
         cursors.delete(message.session);
@@ -218,6 +219,29 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
     hangUp();
   }
 
+  function act(cards: readonly (CardOnce & { to: Point })[], pointer: Point): DropOutcome {
+    const table = shown;
+    if (!table) return "not loaded";
+    if (seatId === undefined) return "watching";
+    const dropped = cards.flatMap(({ to, ...once }) => {
+      const found = cardNamed(table, once);
+      return found ? [{ card: found, to }] : [];
+    });
+    if (dropped.length === 0) return "nothing to act on";
+    for (const action of whatADropMeans(table, dropped, pointer)) {
+      const mine: Waiting = { n: ++lastN, action, traceparent: traceparent(), sentAt: 0 };
+      waiting.push(mine);
+      if (line?.welcomed) sendAct(mine);
+    }
+    show();
+    return "done";
+  }
+
+  function pointAt(at: Point, holding?: Holding) {
+    myCursor = { at, holding };
+    if (line?.welcomed) say({ type: "cursor", ...myCursor });
+  }
+
   const checking = setInterval(checkTheLine, CHECK_EVERY_MS);
   dial();
 
@@ -225,26 +249,12 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
     table: () => shown,
     cursors: () => [...cursors.values()],
     drop(cards, pointer) {
-      const table = shown;
-      if (!table) return "not loaded";
-      if (seatId === undefined) return "watching";
-      const dropped = cards.flatMap(({ to, ...once }) => {
-        const found = cardNamed(table, once);
-        return found ? [{ card: found, to }] : [];
-      });
-      if (dropped.length === 0) return "nothing to act on";
-      for (const action of whatADropMeans(table, dropped, pointer)) {
-        const mine: Waiting = { n: ++lastN, action, traceparent: traceparent(), sentAt: 0 };
-        waiting.push(mine);
-        if (line?.welcomed) sendAct(mine);
-      }
-      show();
-      return "done";
+      const outcome = act(cards, pointer);
+      // After the act: before it, the others would see the card jump back to where it was.
+      pointAt(pointer);
+      return outcome;
     },
-    pointAt(at) {
-      myCursor = at;
-      if (line?.welcomed) say({ type: "cursor", at });
-    },
+    pointAt,
     isConnected: () => !!line?.welcomed,
     mustReload: () => outOfDate,
     waiting: () => waiting.length,

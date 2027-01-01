@@ -6,6 +6,7 @@ import {
   advanceMs,
   ComeBack,
   Delay,
+  describeCard,
   everyoneDropsAndComesBack,
   GoAway,
   Heal,
@@ -19,9 +20,11 @@ import {
   settleAndCheck,
   Step,
   tail,
+  type Name,
   type TableCommand,
   type TableSketch,
 } from "../tableCommands";
+import type { Point } from "../tableFaces";
 import { commanderInstanceId, instanceId } from "../tableSetting";
 import type { SharedTabletopSpineMood, SimulatedSharedTabletop } from "./simulatedSharedTabletop";
 
@@ -37,6 +40,46 @@ class SpineTakes extends Step {
   toString() { return `the Spine takes ${this.ms}ms`; }
 }
 
+/** A drag stays open across whatever else happens: the other players, the network, the Shuffler. */
+abstract class WithAHeldCard extends Step {
+  constructor(readonly name: Name) { super(); }
+  check(m: Readonly<TableSketch>) { return m.holding.has(this.name); }
+}
+
+class PicksUp extends Step {
+  constructor(readonly name: Name, readonly card: string, readonly grip: Point) { super(); }
+  check(m: Readonly<TableSketch>) { return !m.holding.has(this.name); }
+  act(m: TableSketch, t: HarnessTable) {
+    const outcome = (t as SimulatedSharedTabletop).pickUp(this.name, this.card, this.grip);
+    t.count(`pick up: ${outcome}`);
+    if (outcome === "done") m.holding.add(this.name);
+    else t.note(`  (${outcome})`);
+  }
+  toString() { return `${this.name} picks up ${describeCard(this.card)}, its middle ${this.grip.x},${this.grip.y} from the pointer`; }
+}
+
+class Carries extends WithAHeldCard {
+  constructor(name: Name, readonly step: Point) { super(name); }
+  act(_m: TableSketch, t: HarnessTable) { (t as SimulatedSharedTabletop).carry(this.name, this.step); }
+  toString() { return `${this.name} carries the card by ${this.step.x},${this.step.y}`; }
+}
+
+class DropsIt extends WithAHeldCard {
+  act(m: TableSketch, t: HarnessTable) {
+    m.holding.delete(this.name);
+    t.count(`drop a held card: ${(t as SimulatedSharedTabletop).dropHeld(this.name)}`);
+  }
+  toString() { return `${this.name} drops the card`; }
+}
+
+class LetsGo extends WithAHeldCard {
+  act(m: TableSketch, t: HarnessTable) {
+    m.holding.delete(this.name);
+    (t as SimulatedSharedTabletop).letGo(this.name);
+  }
+  toString() { return `${this.name} presses Escape, and the card goes back`; }
+}
+
 const seat = fc.integer({ min: 0, max: SEATED.length - 1 });
 const nth = fc.integer({ min: 0, max: 2 });
 const card = fc.oneof({ weight: 5, arbitrary: fc.tuple(seat, nth).map(([s, n]) => instanceId(s, n)) }, { weight: 1, arbitrary: seat.map(commanderInstanceId) });
@@ -50,6 +93,21 @@ const moves = fc.tuple(name, card, path).map(([n, card, path]) => new PlayerActs
 const drops = fc.tuple(name, card, zone).map(([n, card, zone]) => new PlayerActs(n, { kind: "move card to zone", card, zone }));
 /** Into the library that takes it. */
 const returns = fc.tuple(name, seat, nth).map(([n, s, c]) => new PlayerActs(n, { kind: "move card to zone", card: instanceId(s, c), zone: `library of seat-${s}` }));
+const grip = fc.record({ x: fc.integer({ min: -85, max: 84 }), y: fc.integer({ min: -119, max: 119 }) });
+const step = fc.record({ x: fc.integer({ min: -900, max: 900 }), y: fc.integer({ min: -900, max: 900 }) });
+/** cy has no seat. Her page won't let her hold a card, and the table mustn't either. */
+const holder = fc.oneof({ weight: 5, arbitrary: fc.constantFrom<Name>("ann", "bo") }, { weight: 1, arbitrary: fc.constant<Name>("cy") });
+/** One card is picked up most, so two hands want it at once. */
+const handCommands: fc.Arbitrary<TableCommand>[] = [
+  fc.tuple(holder, card, grip).map(([n, c, g]) => new PicksUp(n, c, g)),
+  fc.tuple(holder, grip).map(([n, g]) => new PicksUp(n, instanceId(0, 0), g)),
+  fc.tuple(holder, step).map(([n, s]) => new Carries(n, s)),
+  fc.tuple(holder, step).map(([n, s]) => new Carries(n, s)),
+  holder.map((n) => new DropsIt(n)),
+  holder.map((n) => new DropsIt(n)),
+  holder.map((n) => new LetsGo(n)),
+];
+
 const arrives = fc.tuple(seat, nth).map(([seat, n]) => new ServerActs({ kind: "card arrives", seat, n }));
 
 /** A game on the shared tabletop, over everything ws can do to a connection, and a Spine that isn't always there. */
@@ -60,6 +118,7 @@ export const sharedTabletopCommands: fc.Arbitrary<TableCommand>[] = [
   drops,
   returns,
   returns,
+  ...handCommands,
   fc.tuple(name, tablePoint).map(([n, at]) => new PlayerActs(n, { kind: "move cursor", at })),
   arrives,
   arrives,

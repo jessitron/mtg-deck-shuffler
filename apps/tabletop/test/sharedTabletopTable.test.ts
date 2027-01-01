@@ -139,12 +139,18 @@ describe("reading what a tab sent", () => {
     ["no type", "{}"],
     ["an action that isn't one", JSON.stringify({ type: "act", n: 1, action: { kind: "steal card", card: "x", arrival: 1 } })],
     ["a move to nowhere", JSON.stringify({ type: "act", n: 1, action: { kind: "move card", card: "x", arrival: 1, to: { x: null, y: 2 } } })],
+    ["a hold with no grab", JSON.stringify({ type: "cursor", at: { x: 1, y: 2 }, holding: { card: "x", arrival: 1, from: { x: 1, y: 2 } } })],
     ["a server's action", JSON.stringify({ type: "act", n: 1, action: { kind: "card taken back", card: "x", arrival: 1 } })],
   ])("%s is malformed", (_, text) => expect(parseClientMessage(text)).toEqual({ type: "malformed" }));
 
   it("another version is out of date, and its gap still gets read", () => {
     const missed = { expected: 3, got: 5, retried: false, noticedBy: "pong" };
     expect(parseClientMessage(JSON.stringify({ type: "hello", protocol: 99, missed }))).toEqual({ type: "out of date", missed });
+  });
+  it("a cursor says what its player holds, or nothing", () => {
+    const holding = { card: "x", arrival: 1, from: { x: 5, y: 6 }, grab: { x: -3, y: 4 } };
+    expect(parseClientMessage(JSON.stringify({ type: "cursor", at: { x: 1, y: 2 }, holding }))).toEqual({ type: "cursor", at: { x: 1, y: 2 }, holding });
+    expect(parseClientMessage(JSON.stringify({ type: "cursor", at: { x: 1, y: 2 } }))).toEqual({ type: "cursor", at: { x: 1, y: 2 } });
   });
   it("a bad traceparent doesn't matter", () =>
     expect(parseClientMessage(JSON.stringify({ type: "act", n: 1, action: { kind: "return card", card: "x", arrival: 1 }, traceparent: 7 }))).toMatchObject({ type: "act", traceparent: undefined }));

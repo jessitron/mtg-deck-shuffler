@@ -60,6 +60,60 @@ describe("who may act", () => {
   });
 });
 
+describe("a card in a player's hand", () => {
+  const holding = { card: bolt.instanceId, arrival: 1, from: boltOn(aSharedTabletop().tabletop)!.at, grab: { x: 5, y: -6 } };
+  const point = (held?: object, x = 1) => ({ type: "cursor", at: { x, y: 2 }, holding: held });
+  /** What a watcher last heard of someone's cursor. */
+  const seen = (watcher: MinimalSocket) => (watcher.sent as any[]).filter((m) => m.type === "cursor").at(-1);
+  function twoAndAWatcher() {
+    const { tabletop, spine } = aSharedTabletop();
+    tabletop.seatJoins({ seatId: "bo-1", playerName: "Bo", seatIndex: 1 });
+    return { tabletop, spine, ann: sitDown(tabletop, "ann-1"), bo: sitDown(tabletop, "bo-1"), watcher: sitDown(tabletop) };
+  }
+
+  it("shows to the others, and to whoever joins, and changes neither the table nor the Spine", () => {
+    const { tabletop, spine, ann, watcher } = twoAndAWatcher();
+    const before = tabletop.table();
+    ann.say(point(holding));
+    expect(seen(watcher)).toMatchObject({ name: "Ann", at: { x: 1, y: 2 }, holding });
+    expect(sitDown(tabletop, undefined, "late").sent.at(-1)).toMatchObject({ type: "welcome", cursors: [expect.objectContaining({ name: "Ann", holding })] });
+    expect([tabletop.table(), spine.told]).toEqual([before, []]);
+  });
+
+  it("is the first one's who picked it up, until they let go", () => {
+    const { ann, bo, watcher } = twoAndAWatcher();
+    ann.say(point(holding));
+    bo.say(point(holding, 50));
+    expect(seen(watcher)).toMatchObject({ name: "Bo", at: { x: 50, y: 2 } });
+    expect(seen(watcher).holding).toBeUndefined();
+    ann.say(point());
+    bo.say(point(holding, 51));
+    expect(seen(watcher)).toMatchObject({ name: "Bo", holding });
+  });
+
+  it("is in nobody's once someone moves it, even if the holder hasn't heard yet", () => {
+    const { ann, bo, watcher } = twoAndAWatcher();
+    ann.say(point(holding));
+    bo.say({ type: "act", n: 1, action: { kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 9, y: 9 } } });
+    ann.say(point(holding, 2));
+    expect(seen(watcher)).toMatchObject({ name: "Ann", at: { x: 2, y: 2 } });
+    expect(seen(watcher).holding).toBeUndefined();
+    bo.say(point({ ...holding, from: { x: 9, y: 9 } }));
+    expect(seen(watcher)).toMatchObject({ name: "Bo", holding: { from: { x: 9, y: 9 } } });
+  });
+
+  it.each([
+    ["a visitor", undefined, holding],
+    ["an earlier arrival", "ann-1", { ...holding, arrival: 7 }],
+    ["a card that isn't here", "ann-1", { ...holding, card: "nothing" }],
+  ])("%s holds nothing", (_, seat, held) => {
+    const { tabletop, watcher } = twoAndAWatcher();
+    sitDown(tabletop, seat, "another").say(point(held));
+    expect(seen(watcher).at).toEqual({ x: 1, y: 2 });
+    expect(seen(watcher).holding).toBeUndefined();
+  });
+});
+
 it("an older connection of a tab that arrives late can't take over from the newer one", () => {
   const { tabletop } = aSharedTabletop();
   const newer = sitDown(tabletop, "ann-1", "tab", 2);

@@ -79,6 +79,23 @@ it("each action is one span in the player's trace, and the Spine send and the lo
   expect(logged("refused a player's action")).toBe(moved.spanContext().spanId);
 });
 
+it("an action says whether its card was in another player's hand", () => {
+  exporter.reset();
+  const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell() {} }, reports: { info() {}, warn() {}, error() {} } });
+  const [ann, bo] = ["ann-1", "bo-1"].map((seatId, seatIndex) => {
+    tabletop.seatJoins({ seatId, playerName: seatId, seatIndex });
+    const socket = new MinimalSocket();
+    tabletop.connect(socket);
+    socket.say({ type: "hello", protocol: 1, client: seatId, dial: 1, seatId });
+    return socket;
+  });
+  tabletop.cardArrives(bolt);
+  ann.say({ type: "cursor", at: { x: 1, y: 1 }, holding: { card: bolt.instanceId, arrival: 1, from: tabletop.table().cards.get(bolt.instanceId)!.at, grab: { x: 0, y: 0 } } });
+  for (const socket of [bo, ann]) socket.say({ type: "act", n: 1, action: { kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 1, y: 1 } } });
+  for (const socket of [bo, ann]) socket.close();
+  expect(exporter.getFinishedSpans().filter((s) => s.name === "shared tabletop action").map((s) => s.attributes["card.in_another_hand"])).toEqual([true, false]);
+});
+
 it("an event the contract refuses marks the action's span", () => {
   exporter.reset();
   const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell() {} }, reports: { info() {}, warn() {}, error() {} } });

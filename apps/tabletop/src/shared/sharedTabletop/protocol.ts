@@ -1,4 +1,4 @@
-import type { Action, Card, PlayerAction, Point, Seat, Table, Zone } from "./table.js";
+import { cardNamed, type Action, type Card, type CardOnce, type PlayerAction, type Point, type Seat, type Table, type Zone } from "./table.js";
 
 /**
  * What a tab and the table server say to each other. The server numbers what happens (`seq`), so a
@@ -44,18 +44,37 @@ export interface Act {
   readonly traceparent?: string;
 }
 
+/** A card in a player's hand, mid-drag. The table doesn't change until they drop it. */
+export interface Holding extends CardOnce {
+  /** Where the card lay when they picked it up. Once it moves, whoever moved it, nobody holds it. */
+  readonly from: Point;
+  /** From the pointer to the card's centre. */
+  readonly grab: Point;
+}
+
+/** A player's pointer, and the card it holds. Each message says all of it, so a lost one costs nothing. */
+export interface Pointing {
+  readonly at: Point;
+  readonly holding?: Holding;
+}
+
+/** The card, if this hold still has it. */
+export function heldCard(table: Table, holding: Omit<Holding, "grab">): Card | undefined {
+  const card = cardNamed(table, holding);
+  return card?.at.x === holding.from.x && card.at.y === holding.from.y ? card : undefined;
+}
+
 export type ClientMessage =
   | Hello
   | Act
-  | { readonly type: "cursor"; readonly at: Point }
+  | ({ readonly type: "cursor" } & Pointing)
   /** It reconnected once for a gap, sees another, and plays on. */
   | { readonly type: "missed"; readonly missed: Missed }
   | { readonly type: "ping" };
 
-export interface Cursor {
+export interface Cursor extends Pointing {
   readonly session: string;
   readonly name: string;
-  readonly at: Point;
 }
 
 export type ServerMessage =
@@ -102,6 +121,12 @@ function missedIn(v: unknown): Missed | undefined {
   return { expected: v.expected, got: v.got, retried: v.retried === true, noticedBy: v.noticedBy === "pong" ? "pong" : "happened" };
 }
 
+function holdingIn(v: unknown): Holding | undefined {
+  if (!isRecord(v) || !isName(v.card) || !isCount(v.arrival)) return undefined;
+  const [from, grab] = [pointIn(v.from), pointIn(v.grab)];
+  return from && grab && { card: v.card, arrival: v.arrival, from, grab };
+}
+
 function actionIn(v: unknown): PlayerAction | undefined {
   if (!isRecord(v) || !isName(v.card) || !isCount(v.arrival)) return undefined;
   const once = { card: v.card, arrival: v.arrival };
@@ -132,7 +157,8 @@ export function parseClientMessage(text: string): ParsedMessage {
     }
     case "cursor": {
       const at = pointIn(m.at);
-      return at ? { type: "cursor", at } : MALFORMED;
+      const holding = holdingIn(m.holding);
+      return at && (holding || m.holding === undefined) ? { type: "cursor", at, holding } : MALFORMED;
     }
     case "missed": {
       const missed = missedIn(m.missed);

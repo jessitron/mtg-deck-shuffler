@@ -4,6 +4,7 @@ import { aboveTheLibrary } from "../../../src/server/sharedTabletop/tableServer"
 import type { Envelope } from "../../../src/server/contractValidation";
 import type { TableModel } from "../harnessTable";
 import type { Connection, WireObserver } from "../network";
+import { holds } from "./hands";
 
 /**
  * O2 for the shared tabletop: a dumb model of the table, kept apart from the code under test. It watches
@@ -19,6 +20,8 @@ export interface SharedTabletopModel extends TableModel {
   cardTakenBack(card: string): void;
   /** The Spine refuses the event it's hearing now; `nth` counts the events that have reached it. */
   spineRefuses(nth: number): void;
+  /** The cards others hold, as this player should see them. */
+  hands(player: string): string[];
   /** What's wrong with the events that reached the Spine, once none is on its way. */
   untrueToTheSpine(reached: ReadonlyArray<Envelope<any>>): string[];
 }
@@ -42,6 +45,15 @@ interface Accepted {
   overtaken?: boolean;
 }
 
+/** Whoever picks a card up first has it until they let go, or anyone moves it. */
+interface Hand {
+  player: string;
+  card: string;
+  arrival: number;
+  from: Point;
+  at: Point;
+}
+
 type Seen = { client?: string; dial?: number; seatId?: string };
 
 export function startSharedTabletopModel(server: () => Table, seated: (seatId: string | undefined) => string | undefined): SharedTabletopModel {
@@ -52,6 +64,7 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
   const newestDial = new Map<string, number>();
   const handled = new Map<string, "accepted" | "refused">();
   const ended = new Set<string>();
+  const hands = new Map<string, Hand>();
   const accepted: Accepted[] = [];
   const violations: string[] = [];
   const acts: Record<string, number> = {};
@@ -102,6 +115,21 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
     hold(label);
   }
 
+  const inHand = ({ card, arrival, from }: Pick<Hand, "card" | "arrival" | "from">) => {
+    const spot = cards.get(card);
+    return spot?.arrival === arrival && spot.at.x === from.x && spot.at.y === from.y;
+  };
+
+  function heardCursor({ id, sessionId }: Connection, { at, holding }: { at: Point; holding?: { card: string; arrival: number; from: Point; grab: Point } }) {
+    const player = seated(connections.get(id)?.seatId);
+    hands.delete(sessionId);
+    if (!holding || player === undefined || !inHand(holding)) return;
+    const { card, arrival, from, grab } = holding;
+    if ([...hands.values()].some((h) => h.card === card && inHand(h))) return void count(acts, "held by another already");
+    count(acts, "held");
+    hands.set(sessionId, { player, card, arrival, from, at: { x: at.x + grab.x, y: at.y + grab.y } });
+  }
+
   return {
     observer: {
       serverReceived(connection, text) {
@@ -113,6 +141,7 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
           connections.set(connection.id, { client: m.client, dial: m.dial, seatId: m.seatId });
           newestDial.set(m.client, Math.max(newestDial.get(m.client) ?? 0, m.dial));
         } else if (m.type === "act") heardAct(connection, m);
+        else if (m.type === "cursor") heardCursor(connection, m);
       },
       clientReceived(connection, text) {
         const m = JSON.parse(text);
@@ -125,7 +154,11 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
         if (did !== said) violations.push(`${connection.client} was told action #${n} was ${said}, but it was ${did ?? "never handled"}`);
       },
     },
-    sessionEnded: (sessionId) => void ended.add(sessionId),
+    sessionEnded(sessionId) {
+      ended.add(sessionId);
+      hands.delete(sessionId);
+    },
+    hands: (player) => [...hands.values()].filter((h) => h.player !== player && inHand(h)).map((h) => holds(h.player, h.card, h.at)),
     cardArrived(card) {
       overtake(card);
       const theirs: Card | undefined = server().cards.get(card);

@@ -35,19 +35,38 @@ const near = async (page: Page, id: string, spot: { x: number; y: number }) =>
     expect(Math.hypot(x - spot.x, y - spot.y)).toBeLessThan(2);
   }).toPass({ timeout: 5_000 });
 
-test("one player drags a card: it follows the pointer, and the other sees it land", async ({ browser }) => {
+/** Where the card is drawn at every frame, until `stop`. */
+async function watch(page: Page, id: string): Promise<{ stop(): Promise<Array<{ x: number; y: number }>> }> {
+  await page.evaluate((id) => {
+    const seen: Array<{ x: number; y: number }> = ((window as any).seen = []);
+    const look = () => {
+      const box = document.querySelector(`[data-card="${id}"]`)?.getBoundingClientRect();
+      if (box) seen.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }, id);
+  return { stop: () => page.evaluate(() => (window as any).seen.splice(0)) };
+}
+
+test("one player drags a card: the other sees it move, and then land, and never jump back", async ({ browser }) => {
   const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
   const id = await play(ann, ANN);
-  await expect(card(bo, id)).toBeVisible();
+  const other = await play(ann, ANN);
+  await expect(card(bo, other)).toBeVisible();
   const start = await center(card(ann, id));
   const onTheMat = await center(zone(ann, "playmat", ANN));
 
-  await ann.mouse.move(start.x, start.y);
+  // The other card covers all but the left edge of this one.
+  const grip = 16;
+  await ann.mouse.move(start.x - grip, start.y);
   await ann.mouse.down();
-  await ann.mouse.move(onTheMat.x, onTheMat.y, { steps: 5 });
+  await ann.mouse.move(onTheMat.x - grip, onTheMat.y, { steps: 5 });
   await near(ann, id, onTheMat);
   await expect(zone(ann, "playmat", ANN)).toHaveAttribute("data-lit", "true");
-  // Bo sees Ann's pointer go, and the card stay.
+  await near(bo, id, onTheMat);
+  const depth = (held: string) => card(bo, held).evaluate((e) => Number(getComputedStyle(e).zIndex));
+  expect(await depth(id), "a held card is above the rest").toBeGreaterThan(await depth(other));
   await expect(bo.getByTestId("cursor")).toHaveText("Ann");
   await expect(async () => {
     const { tip, box } = await bo.getByTestId("cursor").locator("path").evaluate((path: SVGPathElement) => {
@@ -55,13 +74,18 @@ test("one player drags a card: it follows the pointer, and the other sees it lan
       const { left, right, top, bottom } = path.getBoundingClientRect();
       return { tip: { x, y }, box: { left, right, top, bottom } };
     });
-    expect(Math.hypot(tip.x - onTheMat.x, tip.y - onTheMat.y), "the fingertip is where Ann points").toBeLessThan(2);
+    expect(Math.hypot(tip.x - (onTheMat.x - grip), tip.y - onTheMat.y), "the fingertip is where Ann points").toBeLessThan(2);
     expect(box.right - tip.x, "the hand reaches in from the left").toBeLessThan(tip.x - box.left);
     expect(box.bottom - tip.y, "the hand reaches in from above").toBeLessThan(tip.y - box.top);
   }).toPass({ timeout: 5_000 });
-  await near(bo, id, start);
 
+  const watching = await watch(bo, id);
   await ann.mouse.up();
+  await expect(zone(ann, "playmat", ANN)).not.toHaveAttribute("data-lit");
+  await bo.waitForTimeout(500);
+  const seen = await watching.stop();
+  expect(seen.length).toBeGreaterThan(5);
+  expect(seen.filter(({ x, y }) => Math.hypot(x - onTheMat.x, y - onTheMat.y) > 2), "the card never jumps").toEqual([]);
   await near(bo, id, onTheMat);
   await near(ann, id, onTheMat);
   await expect(zone(ann, "playmat", ANN)).not.toHaveAttribute("data-lit");
@@ -100,18 +124,41 @@ test("a tab keeps its seat over a reload, out of the address, and a copied addre
 });
 
 test("Escape and a click leave a card where it was", async ({ browser }) => {
-  const ann = await sitDown(browser, ANN);
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
   const id = await play(ann, ANN);
   const start = await center(card(ann, id));
   await ann.mouse.move(start.x, start.y);
   await ann.mouse.down();
   await ann.mouse.move(start.x + 100, start.y, { steps: 3 });
+  await near(bo, id, { x: start.x + 100, y: start.y });
   await ann.keyboard.press("Escape");
   await near(ann, id, start);
+  await near(bo, id, start);
   await ann.mouse.up();
   await near(ann, id, start);
   await ann.mouse.click(start.x + 2, start.y);
   await near(ann, id, start);
+});
+
+test("a player who leaves mid-drag puts the card back, and another can take it out of their hand", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN);
+  const start = await center(card(ann, id));
+  await ann.mouse.move(start.x, start.y);
+  await ann.mouse.down();
+  await ann.mouse.move(start.x + 200, start.y, { steps: 3 });
+  await near(bo, id, { x: start.x + 200, y: start.y });
+
+  await bo.mouse.move(start.x + 204, start.y);
+  await bo.mouse.down();
+  await bo.mouse.move(start.x + 254, start.y, { steps: 3 });
+  await near(bo, id, { x: start.x + 250, y: start.y });
+  await bo.keyboard.press("Escape");
+  await bo.mouse.up();
+  await near(bo, id, { x: start.x + 200, y: start.y });
+
+  await ann.close();
+  await near(bo, id, start);
 });
 
 test("a card taken back while it's held just goes, and the next one can be dragged", async ({ browser }) => {

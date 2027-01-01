@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CardPicture } from "../src/client/sharedTabletop/CardPicture";
-import { litZone, moveHold, takeHold, whereItIs } from "../src/client/sharedTabletop/hold";
+import { inOthersHands, litZone, moveHold, takeHold, whereItIs } from "../src/client/sharedTabletop/hold";
 import { rememberSeat } from "../src/client/sharedTabletop/rememberSeat";
 import { toScreen, toTable, wholeTable, zoomedAt } from "../src/client/sharedTabletop/view";
 import { startSharedTabletop } from "../src/server/sharedTabletop/tableServer";
@@ -74,19 +74,36 @@ describe("holding a card", () => {
   const corner = toScreen(view, { x: bolt.at.x - 80, y: bolt.at.y - 110 });
 
   it("a press that hardly moves isn't a drag, and one that comes back still is", () => {
-    const hold = takeHold(bolt, view, corner, pointer);
+    const hold = takeHold(bolt, bolt.at, view, corner, pointer);
     expect(moveHold(hold, { x: corner.x + 3, y: corner.y }).dragging).toBe(false);
-    expect(moveHold(takeHold(bolt, view, corner, { pointerId: 1, touch: true }), { x: corner.x + 5, y: corner.y }).dragging).toBe(false);
+    expect(moveHold(takeHold(bolt, bolt.at, view, corner, { pointerId: 1, touch: true }), { x: corner.x + 5, y: corner.y }).dragging).toBe(false);
     expect(moveHold(moveHold(hold, { x: corner.x + 5, y: corner.y }), corner).dragging).toBe(true);
   });
 
   it("held by its corner, it keeps its place under the pointer, whatever the zoom", () => {
-    const hold = moveHold(takeHold(bolt, view, corner, pointer), { x: 400, y: 300 });
+    const hold = moveHold(takeHold(bolt, bolt.at, view, corner, pointer), { x: 400, y: 300 });
     for (const v of [view, zoomedAt(view, { x: 10, y: 10 }, 3)]) {
       const it = whereItIs(hold, v);
       expect(it.to.x - it.pointer.x).toBeCloseTo(80);
       expect(it.to.y - it.pointer.y).toBeCloseTo(110);
     }
+  });
+});
+
+describe("cards in others' hands", () => {
+  const table = aTable();
+  const cursor = { session: "s", name: "Bo", at: { x: 100, y: 200 } };
+  const shown = (holding?: object) => [...inOthersHands(table, [{ ...cursor, holding } as Parameters<typeof inOthersHands>[1][number]])];
+  const grab = { x: 30, y: -40 };
+  const from = table.cards.get("bolt")!.at;
+  it("one is where its holder points, plus their grab", () => expect(shown({ card: "bolt", arrival: 1, from, grab })).toEqual([["bolt", { x: 130, y: 160 }]]));
+  it("an empty hand, an earlier arrival, or a card that left or has moved since shows nothing", () =>
+    expect([shown(), shown({ card: "bolt", arrival: 9, from, grab }), shown({ card: "gone", arrival: 1, from, grab }), shown({ card: "bolt", arrival: 1, from: { ...from, x: from.x + 1 }, grab })]).toEqual([[], [], [], []]));
+  it("picked out of someone's hand, a card stays under the pointer that took it", () => {
+    const view = wholeTable(1280, 720);
+    const drawn = { x: 130, y: 160 };
+    const { to } = whereItIs(takeHold(table.cards.get("bolt")!, drawn, view, toScreen(view, { x: 140, y: 170 }), pointer), view);
+    expect([to.x, to.y]).toEqual([expect.closeTo(130), expect.closeTo(160)]);
   });
 });
 

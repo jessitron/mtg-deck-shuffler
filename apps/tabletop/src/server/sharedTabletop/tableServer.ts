@@ -17,7 +17,7 @@ import {
   type Zone,
   type ZoneKind,
 } from "../../shared/sharedTabletop/table.js";
-import { parseClientMessage, RELOAD_CLOSE_CODE, toWire, type Act, type Hello, type Missed, type ServerMessage } from "../../shared/sharedTabletop/protocol.js";
+import { heldCard, parseClientMessage, RELOAD_CLOSE_CODE, toWire, type Act, type Hello, type Holding, type Missed, type Pointing, type ServerMessage } from "../../shared/sharedTabletop/protocol.js";
 import { tableNameFromSlug } from "../../shared/slugify.js";
 import {
   CARD_H,
@@ -86,7 +86,7 @@ interface Session {
   readonly id: string;
   readonly socket: SharedTabletopSocket;
   hello?: Hello;
-  cursor?: Point;
+  cursor?: Pointing;
   idle?: ReturnType<typeof setTimeout>;
 }
 
@@ -189,7 +189,14 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     });
   }
 
-  const cursorOf = (session: Session) => ({ session: session.id, name: playerAt(session)?.playerName ?? session.hello?.visitorName ?? "a visitor", at: session.cursor! });
+  const cursorOf = (session: Session) => ({ session: session.id, name: playerAt(session)?.playerName ?? session.hello?.visitorName ?? "a visitor", ...session.cursor! });
+
+  /** Someone else has this card in their hand. */
+  const inAnotherHand = (session: Session, { card, arrival }: CardOnce) =>
+    [...sessions.values()].some(({ id, cursor }) => id !== session.id && cursor?.holding?.card === card && cursor.holding.arrival === arrival && heldCard(table, cursor.holding) !== undefined);
+
+  /** Two hands can want one card: the others see it in the first. */
+  const mayShow = (session: Session, holding: Holding) => playerAt(session) !== undefined && heldCard(table, holding) !== undefined && !inAnotherHand(session, holding);
 
   function greet(session: Session, hello: Hello) {
     session.hello = hello;
@@ -256,7 +263,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     const cause = propagation.extract(ROOT_CONTEXT, traceparent ? { traceparent } : {});
     const span = tracer.startSpan(
       "shared tabletop action",
-      { kind: SpanKind.SERVER, attributes: { ...aboutTheSession(session), "action.name": action.kind, "action.n": n, "card.instance_id": action.card, "card.arrival": action.arrival } },
+      { kind: SpanKind.SERVER, attributes: { ...aboutTheSession(session), "action.name": action.kind, "action.n": n, "card.instance_id": action.card, "card.arrival": action.arrival, "card.in_another_hand": inAnotherHand(session, action) } },
       cause
     );
     context.with(trace.setSpan(cause, span), () => answer(session, message, span));
@@ -295,7 +302,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
       case "act":
         return act(session, message);
       case "cursor":
-        session.cursor = message.at;
+        session.cursor = { at: message.at, holding: message.holding && mayShow(session, message.holding) ? message.holding : undefined };
         return tellEveryone({ type: "cursor", ...cursorOf(session) }, session);
       case "missed":
         return reportGap(session, message.missed);

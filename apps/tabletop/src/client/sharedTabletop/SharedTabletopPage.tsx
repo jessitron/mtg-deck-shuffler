@@ -4,7 +4,7 @@ import { CARD_H, CARD_W } from "../../shared/cardSize";
 import { tableNameFromSlug } from "../../shared/slugify";
 import { CardPicture } from "./CardPicture";
 import { Cursors } from "./Cursors";
-import { litZone } from "./hold";
+import { inOthersHands, litZone } from "./hold";
 import { rememberSeat } from "./rememberSeat";
 import { TableStatus, type Connection } from "./TableStatus";
 import type { SharedTabletopClient } from "./tableClient";
@@ -35,11 +35,13 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
   const surface = useRef<HTMLDivElement>(null);
   const view = useView(surface);
   const wood = useWood(view);
-  const { dragged, handlers } = useDrag(client, table, view, seated && connection !== "out of date");
+  const theirs: ReadonlyMap<string, Point> = table ? inOthersHands(table, client!.cursors()) : new Map();
+  const { dragged, handlers } = useDrag(client, table, theirs, view, seated && connection !== "out of date");
   const lit = table && dragged ? litZone(table, dragged.card, dragged) : null;
 
   const cards = table ? [...table.cards.values()] : [];
-  const onTop = cards.length + 1;
+  const inTheirHand = cards.length + 1;
+  const inMyHand = inTheirHand + 1;
   // In an order that never changes: a card comes to the front by z-index, so its element stays put.
   const inPlace = cards.map((card, depth) => ({ card, depth: depth + 1 })).sort((a, b) => (a.card.instanceId < b.card.instanceId ? -1 : 1));
 
@@ -56,10 +58,11 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
         ))}
         {table?.seats.map((seat) => <Title key={seat.seatId} seat={seat} />)}
         {inPlace.map(({ card, depth }) => {
-          const held = dragged?.card.instanceId === card.instanceId;
-          return <CardOnTheTable key={card.instanceId} card={card} at={held ? dragged.to : card.at} depth={held ? onTop : depth} owner={seats.get(card.owner)} mayDrag={seated} />;
+          const mine = dragged?.card.instanceId === card.instanceId;
+          const held = mine ? dragged.to : theirs.get(card.instanceId);
+          return <CardOnTheTable key={card.instanceId} card={card} at={held ?? card.at} depth={mine ? inMyHand : held ? inTheirHand : depth} owner={seats.get(card.owner)} mayDrag={seated} />;
         })}
-        {lit?.kind === "library" && <LibraryPortal zone={lit} zIndex={onTop + 1} />}
+        {lit?.kind === "library" && <LibraryPortal zone={lit} zIndex={inMyHand + 1} />}
       </div>
       <Cursors cursors={client?.cursors() ?? []} view={view} />
       <TableStatus connection={connection} watching={!seated} tableName={tableName} />

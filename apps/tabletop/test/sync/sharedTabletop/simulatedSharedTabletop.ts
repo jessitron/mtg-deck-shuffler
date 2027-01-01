@@ -4,8 +4,9 @@ import type { SpineGateway } from "../../../src/server/sharedTabletop/spineOutbo
 import { startSharedTabletop, type SharedTabletop } from "../../../src/server/sharedTabletop/tableServer";
 import type { Reports } from "../../../src/server/sharedTabletop/reports";
 import { startSharedTabletopClient, type SharedTabletopClient } from "../../../src/client/sharedTabletop/tableClient";
-import { zoneOf, type ArrivingCard, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
-import type { Missed } from "../../../src/shared/sharedTabletop/protocol";
+import { inOthersHands } from "../../../src/client/sharedTabletop/hold";
+import { zoneOf, type ArrivingCard, type CardOnce, type Point, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
+import { heldCard, type Holding, type Missed } from "../../../src/shared/sharedTabletop/protocol";
 import { CARD_H, CARD_W } from "../../../src/server/cardLayout";
 import { tamperWithTheWire, type Tampering } from "../evilServers";
 import type { HarnessTable } from "../harnessTable";
@@ -18,6 +19,7 @@ import { PLAYERS, SEATED } from "../tableCommands";
 import type { PlayerAction, PlayerOutcome, ServerAction, ServerOutcome, TableFaces } from "../tableFaces";
 import { commanderInstanceId, instanceId, seatId } from "../tableSetting";
 import { differingEntities, type TableState } from "../tableState";
+import { handsShown, startHandsOracle } from "./hands";
 import { startSharedTabletopModel, type SharedTabletopModel } from "./sharedTabletopModel";
 
 /** The contracts want UUIDs; the harness says "s0c1". */
@@ -66,6 +68,12 @@ export interface SimulatedSharedTabletop extends HarnessTable {
   reachedTheSpine(): Array<Envelope<any>>;
   client(name: string): SharedTabletopClient;
   join(name: string, as?: { seatId?: string }): void;
+  /** A drag, held open. `grip` runs from the pointer to the card's centre. */
+  pickUp(name: string, card: string, grip: Point): PlayerOutcome;
+  carry(name: string, step: Point): void;
+  dropHeld(name: string): PlayerOutcome;
+  /** Escape, say: the card goes back. */
+  letGo(name: string): void;
   /** What the server reported. */
   reports(level: "error" | "warn" | "info"): Array<{ message: string; attributes: Record<string, unknown> }>;
   /** The gaps players' tabs saw. */
@@ -85,6 +93,9 @@ interface Player {
   dropped?(): void;
   away: boolean;
   pointing: boolean;
+  /** How many actions this page load has made. */
+  acted: number;
+  hand?: { holding: Holding; pointer: Point };
   wrote: Set<() => void>;
   unwatch(): void;
 }
@@ -164,7 +175,9 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
     heard.set(player, Math.max(before, m.seq));
     return m.type === "welcome" ? m.seq > before : m.by?.client !== players.get(player)?.clientId;
   };
-  const invariants = startSyncInvariants(now, isNews);
+  const sync = startSyncInvariants(now, isNews);
+  const hands = startHandsOracle(now);
+  const invariants: typeof sync = { ...sync, violations: () => [...sync.violations(), ...hands.violations()] };
   const connect = tricks ? tamperWithTheWire(tabletop.connect as never, tricks) : tabletop.connect;
   const network = startNetwork(
     {
@@ -186,6 +199,7 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
         clientReceived(c, text) {
           model.observer.clientReceived?.(c, text);
           invariants.observer.clientReceived?.(c, text);
+          hands.heard(c.client, player(c.client).client, text);
         },
       },
     }
@@ -204,7 +218,7 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
   };
 
   function join(name: string, as?: { seatId?: string }) {
-    const me = { away: false, pointing: false, wrote: new Set(), as } as unknown as Player;
+    const me = { away: false, pointing: false, acted: 0, wrote: new Set(), as } as unknown as Player;
     players.set(name, me);
     heard.delete(name);
     const seat = as ? as.seatId : seatOf(name);
@@ -269,9 +283,57 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
       to = { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 };
     }
     // The hand holds the card by its middle.
-    const outcome = p.client.drop([{ card: card.instanceId, arrival: card.arrival, to }], to);
-    if (outcome === "done") for (const wrote of p.wrote) wrote();
+    return drop(p, { card: card.instanceId, arrival: card.arrival }, to, to);
+  }
+
+  function drop(p: Player, once: CardOnce, to: Point, pointer: Point): PlayerOutcome {
+    const outcome = p.client.drop([{ ...once, to }], pointer);
+    if (outcome !== "done") return outcome;
+    p.acted++;
+    for (const wrote of p.wrote) wrote();
     return outcome;
+  }
+
+  let holdsSoFar = 0;
+  function pickUp(name: string, cardName: string, grip: Point): PlayerOutcome {
+    const p = player(name);
+    const table = p.client.table();
+    if (!table) return "not loaded";
+    const card = table.cards.get(uuidOf(cardName));
+    if (!card) return "nothing to act on";
+    // No two holds have the same grip. A power of two keeps the sums exact.
+    const grab = { x: grip.x + ++holdsSoFar / 1024, y: grip.y };
+    const at = inOthersHands(table, p.client.cursors()).get(card.instanceId) ?? card.at;
+    p.hand = { holding: { card: card.instanceId, arrival: card.arrival, from: card.at, grab }, pointer: { x: at.x - grab.x, y: at.y - grab.y } };
+    carry(name, { x: 0, y: 0 });
+    return "done";
+  }
+
+  function carry(name: string, step: Point) {
+    const p = player(name);
+    if (!p.hand) return;
+    const { holding, pointer } = p.hand;
+    if (!heldCard(p.client.table()!, holding)) return letGo(name);
+    p.hand = { holding, pointer: { x: pointer.x + step.x, y: pointer.y + step.y } };
+    p.pointing = true;
+    p.client.pointAt(p.hand.pointer, holding);
+  }
+
+  function dropHeld(name: string): PlayerOutcome {
+    const p = player(name);
+    if (!p.hand) return "nothing to act on";
+    const { holding, pointer } = p.hand;
+    const { card, arrival, grab } = holding;
+    p.hand = undefined;
+    const outcome = drop(p, { card, arrival }, { x: pointer.x + grab.x, y: pointer.y + grab.y }, pointer);
+    if (outcome === "done") hands.dropped(p.clientId, p.acted, grab);
+    return outcome;
+  }
+
+  function letGo(name: string) {
+    const p = player(name);
+    if (p.hand) p.client.pointAt(p.hand.pointer);
+    p.hand = undefined;
   }
 
   function serverActs(action: ServerAction): ServerOutcome {
@@ -319,6 +381,10 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
     reachedTheSpine: () => [...reached],
     client: (name) => player(name).client,
     join,
+    pickUp,
+    carry,
+    dropHeld,
+    letGo,
     reports: (level) => reported.filter((r) => r.level === level),
     gaps: () => [...gaps],
     note,
@@ -351,6 +417,8 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
         const entities = differingEntities(server, projectTable(shown));
         const onTop = (t: Table) => [...t.cards.keys()].join();
         if (onTop(shown) !== onTop(tabletop.table())) entities.push("which card lies on top");
+        const [shows, should] = [handsShown(p.client), model.hands(name)].map((hands) => hands.sort().join("; ") || "no one holds a card");
+        if (shows !== should) entities.push(`who holds what (it shows: ${shows}; it should show: ${should})`);
         return entities.length ? [`${name} differs from the server on ${entities.join(", ")}`] : [];
       });
     },

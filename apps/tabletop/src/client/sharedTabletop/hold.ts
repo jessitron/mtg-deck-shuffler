@@ -1,14 +1,13 @@
-import { whatADropMeans, zoneAt, type Card, type CardOnce, type Point, type Table, type Zone } from "../../shared/sharedTabletop/table";
+import { heldCard, type Cursor, type Holding } from "../../shared/sharedTabletop/protocol";
+import { whatADropMeans, zoneAt, type Card, type Point, type Table, type Zone } from "../../shared/sharedTabletop/table";
 import { toTable, type View } from "./view";
 
 /** A card under a player's finger. It's a drag once the pointer has gone far enough; until then, a click. */
-export interface Hold extends CardOnce {
+export interface Hold extends Holding {
   readonly pointerId: number;
   readonly pressedAt: Point;
   /** On screen, so the card keeps up when the view moves under it. */
   readonly pointer: Point;
-  /** From the pointer to the card's centre, in table units. */
-  readonly grab: Point;
   readonly dragging: boolean;
   readonly farEnoughPx: number;
 }
@@ -16,15 +15,17 @@ export interface Hold extends CardOnce {
 const FAR_ENOUGH_PX = 4;
 const FAR_ENOUGH_TOUCH_PX = 6;
 
-export function takeHold(card: Card, view: View, pointer: Point, { pointerId, touch }: { pointerId: number; touch: boolean }): Hold {
+/** `drawnAt` is where the player sees the card, which is elsewhere than where it lies when it's in another's hand. */
+export function takeHold(card: Card, drawnAt: Point, view: View, pointer: Point, { pointerId, touch }: { pointerId: number; touch: boolean }): Hold {
   const at = toTable(view, pointer);
   return {
     card: card.instanceId,
     arrival: card.arrival,
+    from: card.at,
     pointerId,
     pressedAt: pointer,
     pointer,
-    grab: { x: card.at.x - at.x, y: card.at.y - at.y },
+    grab: { x: drawnAt.x - at.x, y: drawnAt.y - at.y },
     dragging: false,
     farEnoughPx: touch ? FAR_ENOUGH_TOUCH_PX : FAR_ENOUGH_PX,
   };
@@ -35,10 +36,17 @@ export function moveHold(hold: Hold, pointer: Point): Hold {
   return { ...hold, pointer, dragging: hold.dragging || Math.hypot(pointer.x - pressedAt.x, pointer.y - pressedAt.y) > farEnoughPx };
 }
 
+const centre = (pointer: Point, grab: Point): Point => ({ x: pointer.x + grab.x, y: pointer.y + grab.y });
+
 /** Where the pointer is on the table, and where the card's centre would land. */
 export function whereItIs(hold: Hold, view: View): { pointer: Point; to: Point } {
   const pointer = toTable(view, hold.pointer);
-  return { pointer, to: { x: pointer.x + hold.grab.x, y: pointer.y + hold.grab.y } };
+  return { pointer, to: centre(pointer, hold.grab) };
+}
+
+/** Where to draw each card that's in someone else's hand. */
+export function inOthersHands(table: Table, cursors: readonly Cursor[]): ReadonlyMap<string, Point> {
+  return new Map(cursors.flatMap(({ at, holding }) => (holding && heldCard(table, holding) ? [[holding.card, centre(at, holding.grab)] as const] : [])));
 }
 
 /** The zone that lights up under a dragged card. The Stack never does: nothing can be put there. */

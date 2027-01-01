@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fromWire, toWire } from "../../../src/shared/sharedTabletop/protocol";
 import { apply, type Table } from "../../../src/shared/sharedTabletop/table";
+import type { Message } from "../evilServers";
 import { checkGeneratedRuns } from "../generatedRuns";
 import { checkJoin, checkRefusal } from "./sharedTabletopJoin";
 import { sharedTabletopCommands, settleTheSharedTabletop } from "./sharedTabletopCommands";
@@ -65,7 +66,16 @@ const greetsWithAStaleTable: Evil = () => {
   };
 };
 
-const keepsPresenceOfTheGone: Evil = () => ({ outgoing: (message) => (message.type === "gone" ? null : message) });
+/** Their cursor stays, with an empty hand. */
+const keepsPresenceOfTheGone: Evil = () => {
+  const cursors = new Map<string, Message>();
+  return {
+    outgoing(message) {
+      for (const c of message.type === "welcome" ? message.cursors : message.type === "cursor" ? [message] : []) cursors.set(c.session, { ...c, type: "cursor", holding: undefined });
+      return message.type === "gone" ? (cursors.get(message.session) ?? null) : message;
+    },
+  };
+};
 
 /** After each move, shows the table from before it for a moment, then the right one again. */
 const flickers: Evil = () => {
@@ -109,6 +119,32 @@ const losesTheCardTheSpineRefused: Evil = () => ({
   spine: (real) => ({ tell: (envelope, answered) => real.tell(envelope, (a) => answered(a.kind === "refused" ? { kind: "heard" } : a)) }),
 });
 
+/** Takes the card out of a player's hand, for everyone, before it does what they did with it. */
+const putsTheCardBackBeforeItsDrop: Evil = () => {
+  const pointing = new Map<number, unknown>();
+  return {
+    incoming(message, wire) {
+      if (message.type === "cursor") pointing.set(wire.nth, message.at);
+      if (message.type === "act" && pointing.has(wire.nth)) wire.toServer({ type: "cursor", at: pointing.get(wire.nth) });
+      return message;
+    },
+  };
+};
+
+/** Once a player holds a card, they never let go. */
+const neverLetsGo: Evil = () => {
+  const held = new Map<number, unknown>();
+  return {
+    incoming(message, wire) {
+      if (message.type !== "cursor") return message;
+      if (message.holding) held.set(wire.nth, message.holding);
+      return { ...message, holding: held.get(wire.nth) };
+    },
+  };
+};
+
+const hidesWhatPlayersHold: Evil = () => ({ outgoing: (message) => (message.type === "cursor" ? { ...message, holding: undefined } : message) });
+
 describe("the harness catches a shared tabletop that", () => {
   it.each<[string, Evil, RegExp]>([
     ["drops actions silently", dropsActionsSilently, /O2|O1/],
@@ -117,6 +153,9 @@ describe("the harness catches a shared tabletop that", () => {
     ["greets with a stale table", greetsWithAStaleTable, /O1/],
     ["keeps presence of the gone", keepsPresenceOfTheGone, /presence/],
     ["flickers", flickers, /flicker/],
+    ["puts a held card back before its drop", putsTheCardBackBeforeItsDrop, /flicker/],
+    ["never lets go of a held card", neverLetsGo, /who holds what/],
+    ["hides what players hold", hidesWhatPlayersHold, /who holds what/],
     ["forgets what it has done", forgetsWhatItHasDone, /quiesced|O1|O5/],
     ["never tells the Spine", neverTellsTheSpine, /The Spine hears/],
     ["tells the Spine the wrong player", namesTheOwner, /The Spine hears/],
