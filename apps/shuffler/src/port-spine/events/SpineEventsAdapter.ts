@@ -71,6 +71,9 @@ export abstract class SpineEventsAdapter implements SpineEventsPort {
    * into live delivery. The replayed events are held until the last of them is in, then handed
    * to `listener.catchUp` together; a connection that breaks before then has delivered nothing,
    * and the next one asks for the same events.
+   *
+   * An event the listener couldn't apply, live or missed, costs the connection too. The next one
+   * brings it back with everything after it, so the cursor never passes it by.
    */
   followTable(tableId: string, listener: TableEventListener, appliedThrough: number): TableEventStream {
     let stopped = false;
@@ -84,8 +87,8 @@ export abstract class SpineEventsAdapter implements SpineEventsPort {
 
     const connectOnce = (): void => {
       let held: unknown[] | undefined = [];
-      // Set when this connection's catch-up failed: its later events must not be applied,
-      // or the cursor would move past what failed.
+      // Set when something from this connection couldn't be applied: its later events must not be
+      // applied either, or the cursor would move past what failed.
       let abandoned = false;
       let ended = false;
       let stream: OpenSpineStream | null = null;
@@ -130,6 +133,14 @@ export abstract class SpineEventsAdapter implements SpineEventsPort {
         }
       };
 
+      const abandon = (failed: Record<string, string | number | undefined>): void => {
+        abandoned = true;
+        if (stopped || ended) return;
+        log.warn("spine sse: could not apply an event, reconnecting", { ...connectionState(), ...failed, "spine.reconnect_delay_ms": reconnectDelayMs });
+        stream?.close();
+        scheduleReconnect();
+      };
+
       const catchUp = async (replayed: unknown[]): Promise<void> => {
         if (stopped) return;
         const events = replayed.filter(isNews);
@@ -138,16 +149,13 @@ export abstract class SpineEventsAdapter implements SpineEventsPort {
           reconnectDelayMs = RECONNECT_DELAY_MS;
           return;
         }
-        abandoned = true;
-        if (stopped || ended) return;
-        log.warn("spine sse: could not apply what was missed, reconnecting", connectionState());
-        stream?.close();
-        scheduleReconnect();
+        abandon({ "spine.failed_delivery": "catch-up" });
       };
 
       const applyLive = async (event: unknown): Promise<void> => {
         if (stopped || abandoned || !isNews(event)) return;
-        await deliver([event], () => listener.applyEvent(event));
+        if (await deliver([event], () => listener.applyEvent(event))) return;
+        abandon({ "spine.failed_delivery": "live", "spine.seq": extractSeq(event) });
       };
 
       stream = this.openStream(tableId, lastAppliedSeq, {

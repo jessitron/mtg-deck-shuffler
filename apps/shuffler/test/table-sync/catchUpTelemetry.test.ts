@@ -55,7 +55,7 @@ async function catchUp(eventsFor: (cards: readonly GameCard[]) => Array<Record<s
     }
   });
   const spans = exporter.getFinishedSpans();
-  return { answer, catchUpSpan: spans.find((s) => s.name === "sse catch-up")!, returnSpans: spans.filter((s) => s.name === "sse subscription: card.returned") };
+  return { answer, spans, catchUpSpan: spans.find((s) => s.name === "sse catch-up")!, returnSpans: spans.filter((s) => s.name === "sse subscription: card.returned") };
 }
 
 const played = (card: GameCard) => ({ name: "card.played", payload: { card: { instanceId: card.cardInstanceId } } });
@@ -120,4 +120,21 @@ test("a return that can't be applied stops the catch-up, so the later ones aren'
   expect(catchUpSpan.status.code).toBe(SpanStatusCode.ERROR);
   expect(catchUpSpan.attributes["catch_up.returns_failed"]).toBe(1);
   expect(returnSpans.map((s) => s.attributes["card_return.outcome"])).toEqual(["error"]);
+});
+
+test("a return naming a card this game doesn't have is an error on both its spans, and the catch-up goes on", async () => {
+  const { answer, spans, catchUpSpan, returnSpans } = await catchUp(([a, b]) => {
+    const impossible = returnedByInstance(a, a.cardInstanceId!);
+    return [played(a), played(b), { ...impossible, payload: { ...impossible.payload, gameCardIndex: 9999 } }, returned(b)];
+  });
+
+  expect(answer).toEqual({ applied: true });
+  expect(returnSpans.map((s) => s.attributes["card_return.outcome"])).toEqual(["no-such-card", "applied"]);
+  const [moveSpan] = spans.filter((s) => s.name === "move returned card to Look At");
+  for (const span of [returnSpans[0], moveSpan]) {
+    expect(span.status.code).toBe(SpanStatusCode.ERROR);
+    expect(span.attributes).toMatchObject({ error: true, "card_return.outcome": "no-such-card", "game.game_card_index": 9999, "game.total_cards": expect.any(Number) });
+  }
+  expect(catchUpSpan.status.code).toBe(SpanStatusCode.UNSET);
+  expect(catchUpSpan.attributes["catch_up.returns_failed"]).toBe(0);
 });

@@ -6,16 +6,34 @@ import { InMemoryCardRepositoryAdapter } from "../../src/port-card-repository/In
 import { CardRepositoryPort } from "../../src/port-card-repository/types.js";
 import { GameState } from "../../src/GameState.js";
 import { deckWithOneCommander, createTestPersistedGameState } from "../generators.js";
-import { GameStatus } from "../../src/domain-types.js";
+import { GameId, GameStatus } from "../../src/domain-types.js";
+import { PersistedGameState } from "../../src/port-persist-state/types.js";
 import { ensureGameSpineSubscription, getGameSubscriptionRegistry } from "../../src/table-sync/gameSubscriptionRegistry.js";
 import { createFakeSpineTable, cardReturnedEvent, waitUntil, FakeSpineTable } from "../port-spine/events/FakeSpineTable.js";
 import { FakeSpineEventsAdapter } from "../../src/port-spine/events/FakeSpineEventsAdapter.js";
 
 let nextGameId = 900000;
 
+/** A disk that is full for a while. */
+class SometimesFullPersistStateAdapter extends InMemoryPersistStateAdapter {
+  private failuresLeft = 0;
+
+  failNextSaves(count: number): void {
+    this.failuresLeft = count;
+  }
+
+  override async save(psg: PersistedGameState): Promise<GameId> {
+    if (this.failuresLeft > 0) {
+      this.failuresLeft--;
+      throw new Error("database or disk is full");
+    }
+    return super.save(psg);
+  }
+}
+
 async function setUp(spineTableId: string) {
   const cardRepository: CardRepositoryPort = new InMemoryCardRepositoryAdapter();
-  const persistStatePort = new InMemoryPersistStateAdapter(cardRepository);
+  const persistStatePort = new SometimesFullPersistStateAdapter(cardRepository);
   // At least 2 non-commander cards — the reconnect test needs a second library card to return.
   const deck = fc.sample(deckWithOneCommander.filter((d) => d.cards.length >= 2), { numRuns: 1 })[0];
   await cardRepository.saveCards([...deck.cards, ...deck.commanders]);
@@ -181,6 +199,66 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
       const seqsSeen = fakeTable.lastEventIdsSeen();
       expect(seqsSeen).toHaveLength(2);
       expect(seqsSeen[1]).toBe(1);
+    },
+    10000
+  );
+
+  test(
+    "a live return whose save fails isn't lost: it lands on the next try, and so does the one right behind it",
+    async () => {
+      fakeTable = createFakeSpineTable();
+      const tableId = `table-${randomUUID()}`;
+
+      const { persistStatePort, cardRepository, gameId } = await setUp(tableId);
+      const [firstCard, secondCard] = (await loadGame(persistStatePort, cardRepository, gameId)).listLibrary();
+      await putOnTable(persistStatePort, cardRepository, gameId, firstCard.gameCardIndex);
+      await putOnTable(persistStatePort, cardRepository, gameId, secondCard.gameCardIndex);
+
+      ensureGameSpineSubscription(gameId, tableId, "seat-0000001", [], { persistStatePort, cardRepository }, new FakeSpineEventsAdapter(fakeTable));
+      openGameIds.push(gameId);
+
+      fakeTable.publish({ name: "card.tapped" });
+      persistStatePort.failNextSaves(1);
+      fakeTable.publish(cardReturnedEvent(tableId, firstCard.gameCardIndex, firstCard.card.cardDefinitionId));
+      fakeTable.publish(cardReturnedEvent(tableId, secondCard.gameCardIndex, secondCard.card.cardDefinitionId));
+
+      const lookedAt = async () => (await loadGame(persistStatePort, cardRepository, gameId)).listLookAt().map((c) => c.gameCardIndex);
+      await waitUntil(async () => (await lookedAt()).includes(secondCard.gameCardIndex));
+      expect(await lookedAt()).toEqual([firstCard.gameCardIndex, secondCard.gameCardIndex]);
+    },
+    10000
+  );
+
+  test.each([
+    ["live", false],
+    ["missed", true],
+  ])(
+    "a %s return naming a card this game doesn't have is passed over, and the next return lands without a reconnect",
+    async (_when, missed) => {
+      fakeTable = createFakeSpineTable();
+      const tableId = `table-${randomUUID()}`;
+
+      const { persistStatePort, cardRepository, gameId } = await setUp(tableId);
+      await putOnTable(persistStatePort, cardRepository, gameId, 0);
+      const game = await loadGame(persistStatePort, cardRepository, gameId);
+      const card = game.getCards()[0];
+      const impossible = cardReturnedEvent(tableId, game.getCards().length, card.card.cardDefinitionId, {
+        payload: { card: { cardDefinitionId: card.card.cardDefinitionId, instanceId: card.cardInstanceId }, gameCardIndex: game.getCards().length, seat: "seat-0000001", fromZone: "battlefield" },
+      });
+      const follow = () => {
+        ensureGameSpineSubscription(gameId, tableId, "seat-0000001", [], { persistStatePort, cardRepository }, new FakeSpineEventsAdapter(fakeTable!));
+        openGameIds.push(gameId);
+      };
+
+      if (!missed) follow();
+      fakeTable.publish({ name: "card.played", payload: { card: { instanceId: card.cardInstanceId } } });
+      fakeTable.publish(impossible);
+      if (missed) follow();
+      await new Promise((r) => setTimeout(r, 50));
+      fakeTable.publish(cardReturnedEvent(tableId, card.gameCardIndex, card.card.cardDefinitionId));
+
+      await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listLookAt().length === 1);
+      expect(fakeTable.connectionsAcceptedCount()).toBe(1);
     },
     10000
   );

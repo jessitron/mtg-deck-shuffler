@@ -2,7 +2,7 @@ import { describe, test, expect } from "@jest/globals";
 import { FakeSpineEventsAdapter } from "../../../src/port-spine/events/FakeSpineEventsAdapter.js";
 import { FakeSpineStreamGateway } from "../../../src/port-spine/events/FakeSpineStreamGateway.js";
 import { MissedEvents, TableEventListener } from "../../../src/port-spine/events/types.js";
-import { waitUntil } from "./FakeSpineTable.js";
+import { createFakeSpineTable, waitUntil } from "./FakeSpineTable.js";
 
 /** For tests where nothing is missed: being asked to catch up is a failure. */
 function liveOnly(applyEvent: TableEventListener["applyEvent"]): TableEventListener {
@@ -118,6 +118,92 @@ describe("SpineEventsPort.followTable reconnect orchestration", () => {
     expect(stream.lastOpenLastEventId()).toBe(12);
 
     subscription.stop();
+  });
+
+  describe("a live event that fails", () => {
+    function failsOn(badSeq: number, failures: number) {
+      const live: number[] = [];
+      const missed: number[][] = [];
+      let failuresLeft = failures;
+      const attempt = (seqs: number[]) => ({ applied: !(seqs.includes(badSeq) && failuresLeft-- > 0) });
+      const seqOf = (event: unknown) => (event as { seq: number }).seq;
+      const listener: TableEventListener = {
+        applyEvent: (event) => {
+          live.push(seqOf(event));
+          return attempt([seqOf(event)]);
+        },
+        catchUp: ({ events }) => {
+          missed.push(events.map(seqOf));
+          return attempt(events.map(seqOf));
+        },
+      };
+      return { live, missed, listener };
+    }
+
+    test("is delivered again with everything after it, and no later event slips past it", async () => {
+      const table = createFakeSpineTable();
+      const { live, missed, listener } = failsOn(2, 1);
+      const subscription = new FakeSpineEventsAdapter(table).followTable("table-1", listener, 0);
+
+      table.publish({ name: "one" });
+      table.publish({ name: "two" });
+      table.publish({ name: "three" });
+      await waitUntil(() => missed.length === 1);
+      expect(live).toEqual([1, 2]);
+      expect(missed).toEqual([[2, 3]]);
+      expect(table.lastEventIdsSeen()).toEqual([0, 1]);
+      expect(table.connectionCount()).toBe(1);
+
+      table.publish({ name: "four" });
+      await waitUntil(() => live.length === 3);
+      expect(live).toEqual([1, 2, 4]);
+      subscription.stop();
+    });
+
+    test("backs off while it keeps failing", async () => {
+      const table = createFakeSpineTable();
+      const { missed, listener } = failsOn(1, Infinity);
+      const subscription = new FakeSpineEventsAdapter(table).followTable("table-1", listener, 0);
+
+      table.publish({ name: "one" });
+      await waitUntil(() => missed.length === 2);
+      await new Promise((r) => setTimeout(r, 700));
+      expect(table.connectionsAcceptedCount()).toBe(3);
+      subscription.stop();
+    });
+
+    test("leads to one reconnect, not two, when its connection drops meanwhile", async () => {
+      const stream = new FakeSpineStreamGateway();
+      const subscription = new FakeSpineEventsAdapter(stream).followTable(
+        "table-1",
+        liveOnly(async () => {
+          await new Promise((r) => setTimeout(r, 50));
+          return { applied: false };
+        }),
+        0
+      );
+
+      stream.catchUp();
+      stream.emitFrame({ seq: 1 });
+      await new Promise((r) => setTimeout(r, 10));
+      stream.dropConnection();
+      await new Promise((r) => setTimeout(r, 700));
+      expect(stream.openCalls).toHaveLength(2);
+      subscription.stop();
+    });
+
+    test("doesn't reconnect a subscription that was stopped meanwhile", async () => {
+      const table = createFakeSpineTable();
+      let answer = (_: { applied: boolean }): void => {};
+      const subscription = new FakeSpineEventsAdapter(table).followTable("table-1", liveOnly(() => new Promise((resolve) => (answer = resolve))), 0);
+
+      table.publish({ name: "one" });
+      await new Promise((r) => setTimeout(r, 10));
+      subscription.stop();
+      answer({ applied: false });
+      await new Promise((r) => setTimeout(r, 400));
+      expect(table.connectionsAcceptedCount()).toBe(1);
+    });
   });
 
   describe("catching up", () => {

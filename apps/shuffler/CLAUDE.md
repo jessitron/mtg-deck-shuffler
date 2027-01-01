@@ -336,8 +336,12 @@ join and records all three on BOTH `PersistedGamePrep` and `PersistedGameState`
   `lastEventId` on **every** connect, zero included: the Spine (`services/spine/lib/sse_stream.rb`)
   replays nothing to a connection without one. It holds the replay until the gateway says
   `onCaughtUp` (the heartbeat that follows a replay); a connection that breaks sooner has
-  delivered nothing. A catch-up that fails drops its connection and reconnects with backoff,
-  so no later event moves the cursor past it. Deliveries run on one promise chain per subscription.
+  delivered nothing. An event that can't be applied, live or missed, costs the connection: the
+  adapter reconnects with backoff (250 ms, doubling to 5 s) and that event comes back in the next
+  catch-up with everything after it, so no later event moves the cursor past it. It retries for as long as a
+  tab is open, because what fails is the game or the disk, and the later events would fail too. The one failure that belongs to the event, a return
+  naming a card index this game doesn't have, is passed over as `card_return.outcome: "no-such-card"`
+  (a missed one often has a verdict first: `another-game` or `never-arrived`). Deliveries run on one promise chain per subscription.
   **Missed events can't be applied one by one.** The log may hold a return and then the same
   card played again, or the returns of the game this one restarted (same seat, same decklist
   indexes). `table-sync/missedReturns.ts` judges each missed return against what follows it and where the

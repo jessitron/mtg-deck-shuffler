@@ -1,4 +1,4 @@
-import { Context, context, propagation, ROOT_CONTEXT, trace, SpanKind } from "@opentelemetry/api";
+import { Context, context, propagation, ROOT_CONTEXT, trace, SpanKind, SpanStatusCode } from "@opentelemetry/api";
 import { GameId } from "../domain-types.js";
 import { PersistStatePort } from "../port-persist-state/types.js";
 import { CardRepositoryPort } from "../port-card-repository/types.js";
@@ -17,6 +17,17 @@ const APPLIED: EventApplication = { applied: true };
 
 function isEnvelopeLike(value: unknown): value is { name: string; traceparent?: unknown } {
   return typeof value === "object" && value !== null && "name" in value && typeof (value as { name: unknown }).name === "string";
+}
+
+/** The event names a card outside this game's decklist. Seeing it again won't help. */
+class NoSuchCardError extends Error {
+  constructor(
+    readonly gameCardIndex: number,
+    readonly totalCards: number
+  ) {
+    super(`card.returned names card ${gameCardIndex}, and the game has ${totalCards} cards`);
+    this.name = "NoSuchCardError";
+  }
 }
 
 export interface CardReturnedDispatchDeps {
@@ -43,8 +54,9 @@ export interface MissedReturnContext {
  *
  * Resolves with `applied: true` once the event has been fully handled and confirmed to
  * have actually landed — applied, or correctly passed over as a duplicate/other-seat/
- * self-initiated/invalid event. Resolves with `applied: false` when the apply itself threw,
- * so the table delivers that event again rather than it being silently skipped.
+ * self-initiated/invalid event, or one naming a card this game doesn't have. Resolves with
+ * `applied: false` when the apply itself threw, so the table delivers that event again rather
+ * than it being silently skipped.
  */
 export async function dispatchSpineEventForGame(
   gameId: GameId,
@@ -142,7 +154,9 @@ export async function dispatchSpineEventForGame(
             async (doingSpan) => {
               try {
                 const outcome = await applyGameCommand(deps, gameId, undefined, (game) => {
-                  game.moveByGameCardIndex(envelope.payload.gameCardIndex, "LookAt", undefined, "returned", envelope.seq);
+                  const { gameCardIndex } = envelope.payload;
+                  if (!game.findCardByIndex(gameCardIndex)) throw new NoSuchCardError(gameCardIndex, game.getCards().length);
+                  game.moveByGameCardIndex(gameCardIndex, "LookAt", undefined, "returned", envelope.seq);
                 });
 
                 if (outcome.kind === "applied") {
@@ -161,10 +175,27 @@ export async function dispatchSpineEventForGame(
                   });
                 }
               } catch (error) {
+                if (error instanceof NoSuchCardError) {
+                  const noSuchCard = {
+                    "card_return.outcome": "no-such-card",
+                    "game.game_card_index": error.gameCardIndex,
+                    "game.total_cards": error.totalCards,
+                  };
+                  span.setAttributes({ ...noSuchCard, error: true });
+                  span.setStatus({ code: SpanStatusCode.ERROR, message: error.message });
+                  markCurrentSpanAsError(error.message, { ...noSuchCard, error: true });
+                  log.error("spine sse: passed over a card.returned for a card this game doesn't have", {
+                    "game.game_id": String(gameId),
+                    "table.slug": spineTableId,
+                    "event.id": envelope.id,
+                    ...noSuchCard,
+                  });
+                  return;
+                }
                 applyThrew = true;
                 span.setAttribute("card_return.outcome", "error");
                 markCurrentSpanAsError(error instanceof Error ? error.message : String(error));
-                log.error("spine sse: card.returned dispatch failed", { "game.game_id": String(gameId), "table.slug": spineTableId }, error);
+                log.error("spine sse: card.returned dispatch failed", { "game.game_id": String(gameId), "table.slug": spineTableId, "event.id": envelope.id }, error);
               } finally {
                 doingSpan.end();
               }
