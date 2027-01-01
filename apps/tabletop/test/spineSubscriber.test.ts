@@ -5,6 +5,7 @@ import { Agent } from "undici";
 import { subscribeToSpine, SpineSubscription } from "../src/server/spineSubscriber";
 import { dispatchSpineEvent } from "../src/server/spineEventDispatch";
 import { getOrCreateRoom, getRoomRegistry } from "../src/server/rooms";
+import { sharedTabletopFor } from "../src/server/sharedTabletop/sharedTabletops";
 import { ensurePlayerArea, pageIdOf } from "../src/server/tableFurniture";
 import { slugFor } from "./support/tableSlug";
 
@@ -165,21 +166,31 @@ describe("Spine SSE subscriber", () => {
     expect(shape.props.face).toBe("front");
   });
 
-  it("ignores non-card.played kinds on the stream (e.g. seat.taken)", async () => {
+  it.each(["card.moved", "table.created", "card.sang-a-song"])("passes over %s, which neither tabletop uses: the next card lands on both, and the Spine isn't asked for it again", async (name) => {
     fakeServer = createFakeSpineServer();
     const port = await fakeServer.listen();
-    const tableName = "sse-ignore-kind";
+    const tableName = `sse-unused-${name.replace(/\W/g, "-")}`;
     const tableId = slugFor(tableName);
+    const sharedTabletop = sharedTabletopFor(tableId);
+    sharedTabletop.seatJoins({ seatId: "seat-0000001", seatIndex: 0, playerName: "Jess" });
 
     subscription = subscribeToSpine(tableId, (event) => dispatchSpineEvent(tableId, event), `http://localhost:${port}`);
     await waitUntil(() => fakeServer!.connectionCount() === 1);
     await seatUp(tableName, "seat-0000001", "Jess");
 
-    fakeServer.publish({ id: randomUUID(), name: "seat.taken", tableId, payload: {} });
+    fakeServer.publish(cardPlayedEvent(tableName, { name, schemaVersion: 7, payload: { surprise: true } }));
     fakeServer.publish(cardPlayedEvent(tableName));
-
     await waitUntil(() => shapesOf(tableName).length === 1);
-    expect(shapesOf(tableName)).toHaveLength(1);
+    expect(sharedTabletop.table().cards.size).toBe(1);
+    expect(fakeServer.connectionsAcceptedCount()).toBe(1);
+
+    const last = cardPlayedEvent(tableName, { name, payload: {} });
+    fakeServer.publish(last);
+    await new Promise((r) => setTimeout(r, 50));
+    fakeServer.dropConnections();
+    await waitUntil(() => fakeServer!.connectionsAcceptedCount() === 2);
+    expect(fakeServer.lastEventIdHeaders()).toEqual([undefined, String(last.seq)]);
+    expect([shapesOf(tableName).length, sharedTabletop.table().cards.size]).toEqual([1, 1]);
   });
 
   it("dedups the same event id delivered twice: one card", async () => {
