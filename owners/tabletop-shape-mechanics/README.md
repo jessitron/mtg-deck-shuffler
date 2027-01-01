@@ -59,7 +59,7 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
 | Commander snap onto its ghost | `cardCommandZoneSnap.ts` (`commanderSnapPartial`) |
 | Passenger gates and drag hooks | `cardPassengers.ts` |
 | Hit test and arming | `zoneHitTest.ts` (`topmostZoneAt`, `zoneAtCardCentre`, `isInDiscardZone`, `armedZoneIdSignal`, `useIsZoneArmed`, `allDraggedCardsBelongToOwner`, `allDraggedCardsAreOwnersCommander`, `useArmedLibraryZoneId`) |
-| Library-portal swallow | `cardSwallow.ts`; arming visual `LibraryPortalOverlay.tsx` via `TLComponents.InFrontOfTheCanvas` |
+| Library-portal swallow | `cardSwallow.ts`; its length and turns, for both tabletops, `src/client/swirl.ts` (no tldraw import); arming visual `LibraryPortalOverlay.tsx` via `TLComponents.InFrontOfTheCanvas` |
 | Zones, counters, life counter, title | `MtgZoneShapeUtil.tsx`, `MtgCounterShapeUtil.tsx` + `MtgCounterTool.ts`, `MtgLifeCounterShapeUtil.tsx`, `MtgTitleShapeUtil.tsx` |
 | Stale-selection fix | `src/client/clearStaleSelectionOnPointerDown.ts` (background: `notes/RESEARCH-stale-selection-bug.md`) |
 | Context menu | `src/client/CardContextMenu.tsx`; outside-click fix `closeContextMenuBeforeOutsideClick.ts` |
@@ -84,10 +84,9 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
    and joins the same undo entry (one Ctrl+Z). Never `setTimeout`. The batch re-fetches each shape, skips non-cards, skips
    cards in a discard zone, and skips cards already at the target state (rotation is a delta; a redundant ±90° corrupts free
    rotation).
-3. **Rotation pivots around `x,y` (top-left), not the centre.** Writing rotation: recompute
-   `x`/`y` to hold the centre fixed (`tapPartial`; the same math zeroes a dropped passenger's
-   rotation). Reading a footprint: use `editor.getShapePageBounds()` — raw
-   `x`/`y`/`props.w`/`h` is wrong for a tapped card.
+3. **Rotation pivots around `x,y` (top-left), not the centre.** Writing rotation: recompute `x`/`y` to hold the centre fixed
+   (`tapPartial`; the same math zeroes a dropped passenger's rotation). Reading a footprint: use
+   `editor.getShapePageBounds()` — raw `x`/`y`/`props.w`/`h` is wrong for a tapped card.
 4. **Locked shapes.** Locking gates tldraw's gesture machine (`Idle` never sends them to `PointingShape`;
    `getDraggingOverShape` filters them out as drop targets) but **not** DOM events inside `component()`. A locked shape with
    live controls (life counter, title) needs: (a) `pointerEvents: "all"` inline and `editor.markEventAsHandled(e)` on pointer
@@ -101,12 +100,11 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
    `component()` content needs inline `pointer-events: all`, since `.tl-html-container` is `none` and inherits; pasted-image
    specs locate `.tl-image-container`, so don't reuse that class. (4) Replacing a stock util means filtering it out of
    `defaultShapeUtils`: `useSync` throws on a duplicate `type`; `<Tldraw>` doesn't.
-6. **Props and migrations.** Every new prop on a persisted shape gets an appended migration step with
-   a real `down` (without it, old tabs get `CLIENT_TOO_OLD` mid-deploy), wired both as `static
-   override migrations` on the util and `migrations:` in `rooms.ts`. Old tabs round-trip the prop
-   to its default — fine for telemetry, not for a gesture guard. `mtg-card` props go through
-   `mtgCardShape()`'s signature as a required argument so the compiler finds every mint site.
-   Read `cardSource` through `cardSourceOf()`.
+6. **Props and migrations.** Every new prop on a persisted shape gets an appended migration step with a real `down` (without
+   it, old tabs get `CLIENT_TOO_OLD` mid-deploy), wired both as `static override migrations` on the util and `migrations:`
+   in `rooms.ts`. Old tabs round-trip the prop to its default — fine for telemetry, not for a gesture guard. `mtg-card`
+   props go through `mtgCardShape()`'s signature as a required argument so the compiler finds every mint site. Read
+   `cardSource` through `cardSourceOf()`.
 7. **Any drag hook makes every instance a drop target.** `getDraggingOverShape` checks only that hooks exist. Narrow both
    gates: `canReceiveNewChildrenOfType` (unlocked host, passenger type) and `canRemoveChildrenOfType` (default `true` for all
    types — omit it and dragging card A across card B fires `B.onDragShapesOut`). `onDragShapesOut` filters to
@@ -127,13 +125,11 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
 10. **Zone entry is debounced on `meta.zone`.** `handleTranslateEnd` returns early when
     `zone === previousZone`; anything that must run on *every* drop goes above that line or
     pre-empts it, as the commander snap does. Card `meta` holds only `zone`.
-11. **Arming signal.** `armedZoneIdSignal` is one `computed` per `Editor` (a `WeakMap`), read
-    via `use*` hooks, writing nothing to the store. It starts with
-    `editor.isIn("select.translating")` — if a tldraw upgrade renames that state, arming goes
-    dark with no error. Gates: command zone arms only if every selected card is that seat's
-    commander; library only if every selected shape is a card owned by that seat with a
-    non-null `gameCardIndex`. A new card-aware zone extends this branch shape, inside this
-    signal — not a parallel one.
+11. **Arming signal.** `armedZoneIdSignal` is one `computed` per `Editor` (a `WeakMap`), read via `use*` hooks, writing
+    nothing to the store. It starts with `editor.isIn("select.translating")` — if a tldraw upgrade renames that state,
+    arming goes dark with no error. Gates: command zone arms only if every selected card is that seat's commander; library
+    only if every selected shape is a card owned by that seat with a non-null `gameCardIndex`. A new card-aware zone extends
+    this branch shape, inside this signal — not a parallel one.
 12. **Pre-empting `handleTranslateEnd`.** `onTranslateEnd` tries the pointer zones first; a hit
     returns before `handleTranslateEnd`, so none of its side effects run. `swallowCard` calls
     `evictPassengers` itself or riders die with the card. `commanderSnapPartial` calls it too,
@@ -145,9 +141,9 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
       means nothing; those get the centre-based `handleTranslateEnd` alone.
     - No synchronous delete inside `onTranslateEnd`: tldraw non-null-asserts every
       still-settling shape in a multi-select drag (`swallowCard` defers with `setTimeout(0)`).
-13. **Store readers see every pointer-move.** `Translating` writes `x`/`y` on each move, so a
-    `store.listen()` needs a per-shape debounce (`GENERIC_SETTLE_MS` in `usePhysicsAnnouncements.ts`),
-    and a snapshot read (`stackCardCount` in `rooms.ts`) can count a card mid-drag. ShapeUtil hooks are settled.
+13. **Store readers see every pointer-move.** `Translating` writes `x`/`y` on each move, so a `store.listen()` needs a
+    per-shape debounce (`GENERIC_SETTLE_MS` in `usePhysicsAnnouncements.ts`), and a snapshot read (`stackCardCount` in
+    `rooms.ts`) can count a card mid-drag. ShapeUtil hooks are settled.
 14. **Furniture paints below every card.** Furniture mints use `nextFurnitureIndex` (a band below
     `"a0"`), cards `nextIndex`. Nothing enforces it: a new furniture mint site must call the first.
 15. **Ghosts.** A commander mints twice in one spot: a `ghost:`-prefixed `instanceId`, locked,
@@ -194,16 +190,22 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
     pinned in `spineHears.test.ts`. Run it on swallow changes.
 23. **Two tabletops.** `/tt/<name>` (`src/{shared,server,client}/sharedTabletop/`) has no tldraw and its own drag
     (`useDrag.ts`, `hold.ts`); the swallow's gate must match its `whatADropMeans`. Keep: the container, not
-    the card, captures the pointer; card elements keep their DOM order; a return leaves at once.
+    the card, captures the pointer; card elements keep their DOM order.
+    - **A returned card is departing** (`Table.departing`) until the Spine answers: out of `cards`, so no action finds it, and
+      drawn with no `data-card` and no pointer events. It's keyed by instance id, but match the *arrival* (`departingCard`): a late
+      answer for an old arrival must do nothing. Whatever puts a card in `cards`, or takes it back, clears it from `departing`.
     - **The pointer decides the zone there**, for moves as for returns (`/t/` uses the centre: watch point **Zone
       hit-testing**). `zoneFor` decides it and `Card.zone` remembers it. Never work a zone out from `at`: a card held
       by its corner can hang outside its zone. A seat joining leaves cards' zones alone. A return the Spine refuses
       puts the card on bare table near its library, zone null. `clearSpotNear` (`cardLayout.ts`) keeps it `GAP` from the Stack and every zone of
       all four places, tapped or not, and upright from the name lines. Two refused cards of one owner land on the same spot.
-24. **A held card on `/tt/`** shows in the others' tabs at the holder's pointer plus `grab`; the table changes only at the drop.
-    - `heldCard` (`protocol.ts`) is the one reading of a hold. It needs the card's *arrival* and `from`, where the card lay
-      when picked up: once anyone moves the card, every hold on it is over, in every tab. Don't test a hold another way.
-    - Two hands on one card: the others see it in the first (`mayShow`, server). Whoever drops first moves it; the other lets go.
+24. **A held card on `/tt/`** is its holder's: nobody else can press it, open its menu, or act on it. It shows in the others'
+    tabs at the holder's pointer plus `grab`; the table changes only at the drop.
+    - `heldCard` (`protocol.ts`) is the one reading of a hold, by *arrival* and `from`, where the card lay when picked up: once it
+      moves, every hold on it is over. `handWith` says whose hand has a card, for server and client. Don't test either another way.
+    - The server gives a card to the first hand it hears of (`mayHold`), so a drag's first step is said at once. The loser's hand,
+      dragging or only pressed, empties in the *render* (`useDrag.ts`); an effect would leave it there a frame too long.
+    - No hold may outlive its player: a drop, let-go, hang-up, redial or 20 s of silence ends it. Each ping says the cursor again.
     - `drop()` sends the act, *then* the empty-handed cursor; reversed, the card jumps back first. A let-go says so at
       once. Both cancel the waiting throttled message. Mid-drag, only the holding pointer feeds the cursor; a pan or zoom resends it.
 25. **A click on `/tt/`** is a press let go before it became a drag. `whatAClickMeans` (`table.ts`) goes by `Card.zone`, not the
@@ -221,7 +223,8 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
     - Touch has its own timer, and the browser's `contextmenu` for a finger is prevented; a drag or a second finger stops the timer.
     - What an item does is fixed at `pointerdown`, so another player's transform before the release isn't undone. Only a press begun
       in the menu chooses, or the finger that opened it would. Item ids stay while labels change, so press and release share a button.
-    - It closes with `heldCard`, as a hold does: when its card moves or leaves; also when the view changes. It follows a tap or turn.
+    - It closes when its card moves or leaves (`heldCard`), is in another's hand, or the view changes. It follows a tap or turn.
+      A right-click on a card in another's hand opens nothing, the browser's menu included.
     - A new kind of action must say whether it ends a hold: `ENDS_A_HOLD` in `test/sync/sharedTabletop/hands.ts`.
     - Untested: a real iPhone or Android. `verify-shared-tabletop.spec.ts` sends Chromium touch events over CDP.
 
