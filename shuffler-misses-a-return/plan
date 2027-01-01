@@ -25,18 +25,22 @@ Inside one subscription, hearing any event (even our own card.played echo) sets 
    - arrival of OUR card (seat.joined commanders, card.played, card.played-face-down, card.discarded, matched by cardInstanceId) => on the table, no outstanding return
    - our own card.returned (occurredIn shuffler, by instanceId) => settled
    - a Tabletop card.returned for our seat (by instanceId when it has one, else gameCardIndex) => outstanding, if the card was on the table: seen to arrive in these events, or, when the events don't start at the table's beginning, assumed (this game was following through the cursor)
-   What is still outstanding at the end, AND whose card is now in the Shuffler's Table or CommandZone, is applied. Everything else is passed over.
+   The function answers a verdict for every one of these returns. What is still outstanding at the end, AND whose card is now in the Shuffler's Table or CommandZone, is applied. Everything else is passed over.
 5. Applying goes through the existing dispatch: same move to Look At, same spineSeq record, same dedup, same browser push. Live events behave exactly as now. So the "returned twice" yak is NOT taken on: this check is only for catch-up.
 
 ## Why a card can't come back twice
 Applied only if: it arrived as this game's card, was returned after, nothing later in the log moved it, and the Shuffler still believes it's away. Once applied, its location is Look At and its spineSeq is the cursor of the next subscription.
 Known remainder: a missed return, then the player's own Return AND a second play both fail to reach the Spine. Then the card (which is on no table) shows up in Look At. Needs two failed sends within one outage; the card is movable and not duplicated.
 
-## Telemetry
-- `spine.cursor` on the request span that opens a subscription.
-- One new span per catch-up that holds events: "sse catch-up", CONSUMER, a root (the SSE reader and timers only have an ended span as their context). Attributes: game.game_id, table.slug, spine.cursor-equivalent (catch_up.since_table_began), catch_up.event_count, catch_up.returns_seen, catch_up.returns_applied.
-- Each applied missed return gets its usual "sse subscription: card.returned" span with `card_return.missed: true`. Replayed envelopes have no traceparent, so it's a child of the catch-up span.
-- Passed-over replayed events get NO span of their own. A page refresh can replay the table's whole log for a game that has never applied a return; one root span per event there would be hundreds.
+## Telemetry (as the fleet-is-observable owner asked)
+- `spine.last_applied_seq` on the request span that opens a subscription, stamped only when this request opened it.
+- One root CONSUMER span per catch-up that holds events, "sse catch-up", opened in table-sync: game.game_id, table.slug, seat.id, spine.last_applied_seq, catch_up.since_table_began, catch_up.event_count, catch_up.returns_seen, catch_up.returns_outstanding, catch_up.returns_failed, catch_up.invalid_count.
+- Every Tabletop return to our seat in the catch-up gets a child "sse subscription: card.returned" span with card_return.missed true and a card_return.outcome: applied, played-again, already-home, another-game, never-arrived, superseded. Live ones carry card_return.missed false.
+- Other replayed events get no span. Besides the noise, replayed card.played spans would make scripts/is-anyone-playing.mjs think someone is playing and block a fleet deploy after the Spine restarts.
+- Drop logs carry spine.last_applied_seq, spine.caught_up, spine.held_count. The gateway logs every finished replay, with its count.
+
+## Failure
+Missed returns are applied in order and stop at the first failure. A failed catch-up abandons its connection and reconnects with backoff, so no later event moves the cursor past it. The backoff resets once a connection has caught up, not when it opens, so a replay that keeps breaking doesn't pull the whole log every 250ms.
 
 ## Cost
 A game with no applied return replays the table's whole log on each open, one SQLite query and some KB-to-MB over the cluster network.
