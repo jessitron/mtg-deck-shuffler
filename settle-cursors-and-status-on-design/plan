@@ -2,7 +2,8 @@
 
 Ship: apps/shuffler (gallery only; no app look changes).
 
-1. views/design.ejs #shared-tabletop-cursors-status: heading badge becomes `standard`; the `.choice` block goes and one specimen of the dark hand with the pink outline and the "Ann" tag stays, plus the three status notices. Text states the rule: every player has the same hand, at one size on screen whatever the zoom. Nav link unchanged.
-2. public/design-candidates.css holds proposals only, so the cursor and status mocks move to public/design-gallery.css, as labelled mocks (the real ones are inline styles in the Tabletop). `--cursor-fill`/`--cursor-ink` were variables only for the sleeve-color option: gone, replaced by the tokens.
+1. views/design.ejs #shared-tabletop-cursors-status: heading badge becomes `standard`; the `.choice` block goes and one specimen of the dark hand with the pink outline and the "Ann" tag stays, plus the four status notices. Text states the rule: every player has the same hand, at one size on screen whatever the zoom. Nav link unchanged.
+2. public/design-candidates.css holds proposals only, so the cursor and status mocks move to public/design-gallery.css, as labelled mocks (the real ones are inline styles in the Tabletop). The sleeve-color data and inline styles go.
 3. owners/fleet-design-language/README.md (by the owner update): off the staged list; decision 16 says the color is settled.
 4. Check: verify-design-gallery spec, and a screenshot of the section.
+
