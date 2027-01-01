@@ -183,8 +183,8 @@ code { font-size: .85em; background: var(--external); padding: 0 4px; }
         <h2>Spine: the log</h2>
         <figure>
           <div class="scroll">
-            <svg viewBox="0 0 760 130" role="img" aria-label="An append-only strip of events numbered by seq. Each is an envelope with sender-set and Spine-set fields.">
-              <text class="m" x="10" y="20">one Spine event log per Table, ordered by seq the Spine assigns</text> <g> <rect class="spn" x="10" y="34" width="106" height="52"></rect><text class="spn-t" x="63" y="56" text-anchor="middle" style="font-size:11px">1 · seat.taken</text><text class="spn-t" x="63" y="74" text-anchor="middle" style="font-size:10px">by Spine</text> <rect class="spn" x="126" y="34" width="106" height="52"></rect><text class="spn-t" x="179" y="56" text-anchor="middle" style="font-size:11px">2 · seat.joined</text><text class="spn-t" x="179" y="74" text-anchor="middle" style="font-size:10px">by Spine</text> <rect class="spn" x="242" y="34" width="106" height="52"></rect><text class="spn-t" x="295" y="56" text-anchor="middle" style="font-size:11px">3 · card.played</text><text class="spn-t" x="295" y="74" text-anchor="middle" style="font-size:10px">by Shuffler</text> <rect class="spn" x="358" y="34" width="106" height="52"></rect><text class="spn-t" x="411" y="56" text-anchor="middle" style="font-size:11px">4 · card.discarded</text><text class="spn-t" x="411" y="74" text-anchor="middle" style="font-size:10px">by Shuffler</text> <rect class="spn" x="474" y="34" width="106" height="52"></rect><text class="spn-t" x="527" y="56" text-anchor="middle" style="font-size:11px">5 · card.returned</text><text class="spn-t" x="527" y="74" text-anchor="middle" style="font-size:10px">by Tabletop</text> <rect class="plan" x="590" y="34" width="106" height="52"></rect><text class="warn" x="643" y="56" text-anchor="middle" style="fill:var(--warn);font-size:11px">Tabletop</text><text class="warn" x="643" y="74" text-anchor="middle" style="fill:var(--warn);font-size:11px">gestures…</text> </g> <line class="arrow" x1="700" y1="60" x2="750" y2="60" marker-end="url(#ah)"></line> <text class="m" x="10" y="118">Also in the contract: card.played-face-down. Nothing is edited or removed. A duplicate send is dropped by its event id.</text>
+            <svg viewBox="0 0 760 148" role="img" aria-label="An append-only strip of events numbered by seq. Each is an envelope with sender-set and Spine-set fields.">
+              <text class="m" x="10" y="20">one Spine event log per Table, ordered by seq the Spine assigns</text> <g> <rect class="spn" x="10" y="34" width="106" height="52"></rect><text class="spn-t" x="63" y="56" text-anchor="middle" style="font-size:11px">1 · seat.taken</text><text class="spn-t" x="63" y="74" text-anchor="middle" style="font-size:10px">by Spine</text> <rect class="spn" x="126" y="34" width="106" height="52"></rect><text class="spn-t" x="179" y="56" text-anchor="middle" style="font-size:11px">2 · seat.joined</text><text class="spn-t" x="179" y="74" text-anchor="middle" style="font-size:10px">by Spine</text> <rect class="spn" x="242" y="34" width="106" height="52"></rect><text class="spn-t" x="295" y="56" text-anchor="middle" style="font-size:11px">3 · card.played</text><text class="spn-t" x="295" y="74" text-anchor="middle" style="font-size:10px">by Shuffler</text> <rect class="spn" x="358" y="34" width="106" height="52"></rect><text class="spn-t" x="411" y="56" text-anchor="middle" style="font-size:11px">4 · card.discarded</text><text class="spn-t" x="411" y="74" text-anchor="middle" style="font-size:10px">by Shuffler</text> <rect class="spn" x="474" y="34" width="106" height="52"></rect><text class="spn-t" x="527" y="56" text-anchor="middle" style="font-size:11px">5 · card.returned</text><text class="spn-t" x="527" y="74" text-anchor="middle" style="font-size:10px">by Tabletop</text> <rect class="plan" x="590" y="34" width="106" height="52"></rect><text class="warn" x="643" y="56" text-anchor="middle" style="fill:var(--warn);font-size:11px">Tabletop</text><text class="warn" x="643" y="74" text-anchor="middle" style="fill:var(--warn);font-size:11px">gestures…</text> </g> <line class="arrow" x1="700" y1="60" x2="750" y2="60" marker-end="url(#ah)"></line> <text class="m" x="10" y="118">Also in the contract: card.played-face-down, and card.moved from the shared tabletop.</text> <text class="m" x="10" y="136">Nothing is edited or removed. A duplicate send is dropped by its event id.</text>
             </svg>
           </div>
           <figcaption>
@@ -259,12 +259,12 @@ code { font-size: .85em; background: var(--external); padding: 0 4px; }
                 <td>
                   "Transform": swap the printed face of a two-faced card, a physical event. Separately, "Turn face down/up": concealment (<code>faceDown</code> on the card shape), on every card
                 </td>
-                <td><code>card.played-face-down</code> today; Tabletop gestures are not modeled yet</td>
+                <td><code>card.played-face-down</code> today; transforms and turns at the Tabletop are not modeled yet</td>
               </tr>
               <tr>
                 <td><b>Initiator</b></td>
                 <td colspan="2">
-                  <code>seatId</code>: the saved state, a player's place at the Table. <code>sessionId</code>: one browser tab, whatever value each ship uses. <code>playerName</code>: for human readability. A Tabletop initiator without a seat is anonymous. Attribution, never authority: there is no permission system. Not the same as a card's <code>owner</code> (whose deck it is in).
+                  <code>seatId</code>: the saved state, a player's place at the Table. <code>sessionId</code>: one browser tab, whatever value each ship uses. <code>playerName</code>: for human readability. A Tabletop initiator without a seat is anonymous; the shared tabletop has none, since its visitors only watch. Attribution, never authority: there is no permission system. Not the same as a card's <code>owner</code> (whose deck it is in).
                 </td>
                 <td>Validates the wire shape.</td>
               </tr>
@@ -273,7 +273,9 @@ code { font-size: .85em; background: var(--external); padding: 0 4px; }
                 <td>
                   A card location: the cards on the shared table. The Shuffler tracks that a card is there, never what it does there (tapped, counters, position). The table name is data it carries and never interprets
                 </td>
-                <td>The state of the game. It is represented on the canvas (tldraw's Room).</td>
+                <td>
+                  The state of the game. There are two copies, each fed by the same Spine events: tldraw's Room at <code>/t/&lt;name&gt;</code>, and the shared tabletop at <code>/tt/&lt;name&gt;</code>. They don't share moves, so they can disagree about where a card lies
+                </td>
                 <td>The unit that owns a log</td>
               </tr>
             </tbody>
@@ -352,7 +354,13 @@ code { font-size: .85em; background: var(--external); padding: 0 4px; }
                 Duplicate arrivals dropped: by event id, or by the card's instance id (the Shuffler mints one per card at game start) <span class="tag code">code</span>
               </li>
               <li>
-                Send-then-commit: a returned card vanishes only after the Spine confirms <span class="tag code">code</span>
+                A returned card, on tldraw's page: it vanishes only after the Spine confirms <span class="tag code">code</span>
+              </li>
+              <li>
+                A returned card, on the shared tabletop: it leaves at once, and the server tells the Spine until it answers. If the Spine refuses for good, the card comes back above its library <span class="tag test">test</span>
+              </li>
+              <li>
+                On the shared tabletop, the server numbers every accepted action, and sends the Spine one event for each <span class="tag test">test</span>
               </li>
               <li>No persistence yet; the Table lives in memory <span class="tag code">code</span></li>
             </ul>
@@ -392,7 +400,7 @@ code { font-size: .85em; background: var(--external); padding: 0 4px; }
             Every join appends both <code>seat.taken</code> (Seat number) and <code>seat.joined</code> (deck, playmat, sleeve, game URL). Only <code>seat.joined</code> has a consumer; the two could fold into one.
           </li>
           <li>
-            The Spine puts <code>?seat=</code> on each player's Table URL, but the Tabletop never reads it: <code>getOrCreateSessionId</code> exists and only tests call it.
+            The Spine puts <code>?seat=</code> on each player's Table URL. The shared tabletop reads it: only a player with a seat at the table can act, and anyone else watches. tldraw's page never reads it: <code>getOrCreateSessionId</code> exists and only tests call it.
           </li>
           <li>
             The Tabletop sends moves to the Spine only from its shared tabletop (<code>/tt/&lt;name&gt;</code>), not from tldraw. Taps and transforms reach Honeycomb as spans but never the Spine. They will; shown as planned.
