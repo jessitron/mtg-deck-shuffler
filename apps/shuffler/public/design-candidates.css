@@ -304,3 +304,45 @@
 .card-menu-mock-over-a-card .card-menu-mock {
   position: relative;
 }
+
+.departing-mock {
+  position: relative;
+  width: 154px;
+  height: 238px;
+  background: #336699;
+  display: grid;
+  place-items: center;
+}
+
+.departing-mock__portal {
+  position: absolute;
+  inset: 33px -9px;
+  border-radius: 50%;
+  background: linear-gradient(rgba(10, 6, 20, 0.4), rgba(10, 6, 20, 0.4)), conic-gradient(var(--dark-pink), var(--armed-glow), var(--dark-pink));
+}
+
+.departing-mock__card {
+  position: relative;
+  box-sizing: border-box;
+  width: 85px;
+  height: 119px;
+  border: 3px solid #336699;
+  background: #c9d6b0;
+}
+
+.departing-mock__card--face-down {
+  background: #336699;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .departing-mock__portal,
+  .departing-mock__card {
+    animation: departing-mock-turn 1.6s linear infinite;
+  }
+}
+
+@keyframes departing-mock-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

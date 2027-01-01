@@ -352,7 +352,8 @@
   overflow: visible;
 }
 
-.cursor-mock path {
+.cursor-mock path,
+.held-card-mock path {
   fill: var(--deep-space);
   stroke: var(--light-pink);
   stroke-width: 2;
@@ -374,6 +375,35 @@
   color: var(--light-pink);
   font-family: var(--font-chrome);
   font-size: 12px;
+}
+
+.held-card-mock {
+  position: relative;
+  width: 280px;
+  height: 290px;
+}
+
+.held-card-mock__card {
+  box-sizing: border-box;
+  width: 170px;
+  height: 238px;
+  border-radius: 8.5px;
+  background: #c9d6b0;
+  box-shadow: 0 26px 40px rgba(0, 0, 0, 0.8);
+}
+
+.held-card-mock--tapped .held-card-mock__card {
+  border-radius: 0;
+  border: 5px solid #336699;
+  transform: translateX(35px) rotate(90deg);
+  box-shadow: 26px 0 40px rgba(0, 0, 0, 0.8);
+}
+
+.held-card-mock svg {
+  position: absolute;
+  left: 40px;
+  top: 60px;
+  overflow: visible;
 }
 
 .table-status-mock {
