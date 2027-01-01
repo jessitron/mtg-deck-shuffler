@@ -30,7 +30,18 @@ passes them all with two actions, move a card and return a card. `/tt/<name>` dr
   is yak `domain-model-names-table-things`.
 - The Editor crash (a card returned under someone's drag) gets no yak: it leaves with tldraw.
 - Bo may drag Ann's card onto Ann's library, and the Spine should hear that Bo did it.
+- The address picks the tabletop: `/t/<name>` is tldraw, `/tt/<name>` is the shared tabletop. tldraw stays
+  up until the Shuffler's links switch, for every table at once.
+- The others see a card move while it's dragged. That's for people: the Spine hears only the drop.
+- A card on the Stack, nudged and let go still inside it, stays on the Stack.
+- A dropped card lands on top.
+- The pointer decides everything about a drop: which zone glows, and which zone the Spine hears.
+- The other players' cursors look the same for everyone, a dark claw with a pink outline. The status
+  messages and the grey face-down card keep their look.
+- The table is a rich brown, like a table. Wood grain is better still.
+- When the Spine refuses a card's return for good, the card comes back above its library.
 
 ## Next
 
-The rest of the verbs, in `PLAN.md`. `BRIEFING.html` holds the guesses for Jess to check.
+The steps in `PLAN.md`: show a card while it's dragged, let the pointer decide the zone, a wooden table,
+then the rest of the verbs. `BRIEFING.html` is the short version of all this.

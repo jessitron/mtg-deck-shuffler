@@ -26,17 +26,28 @@ draws a table, and a player drags a card. `/t/<name>` serves tldraw, for the sam
 flowchart TD
   H["The harness"] --> S["The shared tabletop syncs<br/>move a card, return a card"]
   S --> D["A page draws it<br/>drag a card, everyone sees it land"]
-  D --> V["The rest of the verbs, one at a time"]
+  D --> F["How dragging feels<br/>others see the held card, the pointer picks the zone, a wooden table"]
+  F --> V["The rest of the verbs, one at a time"]
   V --> G["The shared tabletop goes live"] --> R(["tldraw is gone"])
   H --> L["A load run that lasts hours"]
 
-  HERE{{"📍 you are here"}} -.-> V
+  HERE{{"📍 you are here"}} -.-> F
 
   classDef here fill:#ffd54f,stroke:#e65100,stroke-width:3px,color:#000
   classDef done fill:#c8e6c9,stroke:#2e7d32,color:#000
-  class HERE,V here
+  class HERE,F here
   class H,S,D done
 ```
+
+## How dragging feels
+
+Before the next verb. Each is a yak beside the briefing's:
+
+- **The others see a held card move** (`show-the-held-card`). The cursor message says which card its
+  player holds. The table changes only at the drop, and the Spine hears one event.
+- **The pointer decides which zone a card lands in** (`pointer-decides-the-zone`), for the glow, the
+  Spine, and the Stack.
+- **The table is wood** (`wooden-table`).
 
 ## The rest of the verbs, one at a time
 
@@ -59,6 +70,8 @@ Tap, transform, turn face down, counter, note, image. Each one brings its action
   Shuffler doesn't have it yet.
 - Check what each Spine subscriber does with an event name it doesn't know.
 - A reconnect's "ws connect" span says which tab it is. It has no `sync.client_id` today.
+- The Shuffler's links go to `/tt/<name>`, for every table at once. Until then `/t/<name>` stays up, and
+  everyone at a table uses the same page.
 - Run the load harness against the shared tabletop. tldraw's baseline is in `FINDINGS.md`.
 
 ## A load run that lasts hours

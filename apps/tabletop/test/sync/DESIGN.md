@@ -112,8 +112,12 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   table can disagree about where a card lies.
 - **The seat comes from the table link's `?seat=`.** The tab keeps it across reloads and takes it out
   of the address bar. The server checks the seat is at this table. A visitor with no seat watches.
-- **Only the drop is an action.** While a card is dragged, the others see the cursor move.
-- **The Stack is a source.** Cards arrive there from a hand; nothing can be dropped there. A dropped
+- **Only the drop is an action.** While a card is dragged, the others see it move under the cursor: the
+  cursor message says which card is held. A lost one costs nothing, and the Spine hears only the drop.
+- **The pointer decides the zone.** The zone under the pointer glows, and it's the zone the Spine hears,
+  wherever the middle of the card lies.
+- **The Stack is a source.** Cards arrive there from a hand; nothing can be dropped there. A card on the
+  Stack, let go with the pointer still inside it, stays on the Stack. A dropped
   card lies on top of the others.
 - **The Spine hears from the server,** one event per accepted action, in order, sent again under the
   same id until it answers. A returned card leaves the table at once. If the Spine refuses the
