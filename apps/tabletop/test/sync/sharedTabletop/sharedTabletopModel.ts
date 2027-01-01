@@ -17,7 +17,7 @@ export interface SharedTabletopModel extends TableModel {
   sessionEnded(sessionId: string): void;
   cardArrived(card: string): void;
   cardTakenBack(card: string): void;
-  /** The table is about to learn that the Spine has this event; `nth` counts the events that have reached it. */
+  /** The table is about to learn that the Spine has this return; `nth` counts the returns that have reached it. */
   spineHeard(nth: number): void;
   /** The Spine refuses the event it's hearing now. */
   spineRefuses(nth: number): void;
@@ -150,6 +150,8 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
     }
   }
 
+  const returns = () => accepted.filter((a) => a.kind === "return card");
+
   /** The Shuffler has the card now, so a late refusal of its return must not put it back. */
   function overtake(card: string) {
     departing.delete(card);
@@ -251,12 +253,12 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
       hold(`${card} is taken back`);
     },
     spineHeard(nth) {
-      const a = accepted[nth];
-      if (a?.kind === "return card" && departing.get(a.card)?.arrival === a.from.arrival) departing.delete(a.card);
+      const a = returns()[nth];
+      if (a && departing.get(a.card)?.arrival === a.from.arrival) departing.delete(a.card);
     },
     spineRefuses(nth) {
-      const a = accepted[nth];
-      if (a?.kind !== "return card" || a.overtaken || cards.has(a.card)) return;
+      const a = returns()[nth];
+      if (!a || a.overtaken || cards.has(a.card)) return;
       departing.delete(a.card);
       a.overtaken = true;
       const owner = owners.get(a.card)!;

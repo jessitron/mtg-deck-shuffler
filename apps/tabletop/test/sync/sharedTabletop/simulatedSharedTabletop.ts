@@ -141,6 +141,7 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
   const spine: SimulatedSharedTabletop["spine"] = { mood: "listening", latencyMs: 0 };
   const recording = startRecordingSpine();
   const reached: Array<Envelope<any>> = [];
+  const nthReturn = ({ id }: Envelope<any>) => reached.filter((e) => e.name === "card.returned").findIndex((e) => e.id === id);
   const gateway: SpineGateway = {
     tell(envelope, answered) {
       setTimeout(() => {
@@ -149,14 +150,14 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
         const isNew = !reached.some((e) => e.id === envelope.id);
         if (isNew) reached.push(envelope);
         if (mood === "refuses" && isNew) {
-          model.spineRefuses(reached.length - 1);
+          model.spineRefuses(nthReturn(envelope));
           count("the Spine refuses");
           return answered({ kind: "refused", status: 422, body: "no" });
         }
         const { status, body } = recording.receive(envelope, undefined);
         if (mood === "answers get lost") return;
         if (status >= 400) return answered({ kind: "refused", status, body: JSON.stringify(body) });
-        model.spineHeard(reached.findIndex((e) => e.id === envelope.id));
+        model.spineHeard(nthReturn(envelope));
         answered({ kind: "heard" });
       }, spine.latencyMs);
     },

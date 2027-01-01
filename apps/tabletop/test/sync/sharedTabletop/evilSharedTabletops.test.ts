@@ -109,7 +109,8 @@ const flickers = (on: string): Evil => () => {
 /** Never tells a returning tab which of its actions are done. */
 const forgetsWhatItHasDone: Evil = () => ({ outgoing: (message) => (message.type === "welcome" ? { ...message, yourLast: 0 } : message) });
 
-const neverTellsTheSpine: Evil = () => ({ spine: () => ({ tell: (_envelope, answered) => answered({ kind: "heard" }) }) });
+/** Except of a return: a returned card the Spine never hears of is nowhere, which is another wrong. */
+const neverTellsTheSpine: Evil = () => ({ spine: (real) => ({ tell: (envelope, answered) => (envelope.name === "card.returned" ? real.tell(envelope, answered) : answered({ kind: "heard" })) }) });
 
 const namesTheOwner: Evil = () => ({
   spine: (real) => ({ tell: (envelope: any, answered) => real.tell({ ...envelope, initiator: { ...envelope.initiator, playerName: "ann" } }, answered) }),
@@ -215,8 +216,12 @@ const keepsQuietAbout = (what: (action: Message) => boolean): Evil => () => ({
   outgoing: (message) => (message.type === "happened" && what(message.action) ? { ...message, action: { kind: "seat joins", seat: {}, zones: [] } } : message),
 });
 
+/** No tab hears of a departing card, in an action or a welcome. */
 const takesAReturnedCardAwayAtOnce: Evil = () => ({
-  outgoing: (message) => (message.type === "happened" && message.action.kind === "return card" ? { ...message, action: { ...message.action, kind: "card taken back" } } : message),
+  outgoing(message) {
+    if (message.type === "welcome") return { ...message, table: { ...message.table, departing: [] } };
+    return message.type === "happened" && message.action.kind === "return card" ? { ...message, action: { ...message.action, kind: "card taken back" } } : message;
+  },
 });
 
 /** A Spine it can't reach is good enough. */
@@ -293,20 +298,32 @@ const putsARefusedCardBack = (like: object): Evil => () => ({
 
 /**
  * After this action, tells the tabs the card is something other than what it is. A card that comes back lies on top, so
- * it says so only of a card that's there already: the one thing wrong is the card.
+ * it says so only of a card that's there already: the one thing wrong is the card. A welcome says the same, or it would
+ * put the card right, and that's a flicker.
  */
 const misremembersACardAfter = (kind: string, wrong: (card: Card) => Card): Evil => () => {
-  const tables = new Map<number, Table>();
+  /** The table as the tabs have been told. */
+  let told: Table | undefined;
+  let last: Message | undefined;
   return {
-    outgoing(message, wire) {
-      if (message.type === "welcome") tables.set(wire.nth, fromWire(message.table));
-      const before = tables.get(wire.nth);
-      if (message.type !== "happened" || !before) return message;
-      const after = apply(before, message.action);
-      tables.set(wire.nth, after);
+    outgoing(message) {
+      if (message.type === "welcome") {
+        const cards = message.table.cards.map((card: Card) => {
+          const as = told?.cards.get(card.instanceId);
+          return as?.arrival === card.arrival ? { ...card, face: as.face, faceDown: as.faceDown } : card;
+        });
+        const table = { ...message.table, cards };
+        told = fromWire(table);
+        return { ...message, table };
+      }
+      if (message.type !== "happened" || !told) return message;
+      if (message.seq === last?.seq) return last!;
+      const after = apply(told, message.action);
       const card = message.action.kind === kind && after.cards.get(message.action.card);
       const onTop = card && [...after.cards.keys()].at(-1) === card.instanceId;
-      return onTop && !isDeepStrictEqual(wrong(card), card) ? { ...message, action: { kind: "return failed", card: wrong(card) } } : message;
+      last = onTop && !isDeepStrictEqual(wrong(card), card) ? { ...message, action: { kind: "return failed", card: wrong(card) } } : message;
+      told = apply(told, last.action);
+      return last;
     },
   };
 };
@@ -347,7 +364,7 @@ describe("the harness catches a shared tabletop that", () => {
     ["never lets go of a held card", neverLetsGo, /who holds what|O2/],
     ["hides what players hold", hidesWhatPlayersHold, /who holds what/],
     ["lets anyone act on a held card", letsAnyoneActOnAHeldCard, /O2/],
-    ["gives a card to the last hand that wants it", givesACardToTheLastHand, /who holds what|O2/],
+    ["gives a card to the last hand that wants it", givesACardToTheLastHand, /who holds what|O2|put a held card back/],
     ["leaves a card in the hand of a player who's gone", leavesACardInTheHandOfTheGone, /presence|who holds what/],
     ["takes a returned card away before the Spine has heard", takesAReturnedCardAwayAtOnce, /differs from the server on card/],
     ["leaves a returned card spinning once the Spine has heard", keepsQuietAbout((a) => a.kind === "return heard"), /differs from the server on card/],
@@ -355,7 +372,7 @@ describe("the harness catches a shared tabletop that", () => {
     ["never says the Spine is behind", keepsQuietAbout((a) => a.kind === "spine is behind" && a.behind), /whether the Spine is behind/],
     ["never says the Spine has caught up", keepsQuietAbout((a) => a.kind === "spine is behind" && !a.behind), /whether the Spine is behind/],
     ["forgets what it has done", forgetsWhatItHasDone, /quiesced|O1|O5/],
-    ["never tells the Spine", neverTellsTheSpine, /The Spine hears/],
+    ["never tells the Spine of anything but a return", neverTellsTheSpine, /The Spine hears/],
     ["tells the Spine the wrong player", namesTheOwner, /The Spine hears/],
     ["tells the Spine the zone under the card's middle", asksTheMiddleOfTheCard, /The Spine hears/],
     ["loses a card the Spine refused to return", losesTheCardTheSpineRefused, /O2/],
