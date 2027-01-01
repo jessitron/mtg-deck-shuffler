@@ -1,0 +1,83 @@
+# Plan: a held card is theirs, and a returned card spins until the Spine has heard
+
+Yaks: `held-card-is-theirs`, `returned-card-spins-until-heard` (read each with `yx context <id> </dev/null`: Jess's decisions).
+Ship: Tabletop only, the shared tabletop (`/tt/<name>`), `apps/tabletop/src/{shared,server,client}/sharedTabletop/`. No tldraw change in behaviour, no contract change, no new Spine event.
+Worktree: /Users/jessitron/code/jessitron/mtg-deck-shuffler/.claude/worktrees/held-and-returning
+
+## 1. Who holds a card
+
+The server knows already: each tab's cursor message says everything about its hand (`holding`: card, arrival, `from`, grab), and the
+server shows a card in the first hand it hears of, and in no other. We make that answer binding; no lease, no new message.
+
+- `tableServer.ts` refuses any player action on a card in another session's hand ("another player holds that card"). The Spine's word
+  and the server's own actions (taken back, return failed, card arrives) still win, and empty the hand.
+- `tableClient.ts` refuses the same before sending: `drop`, `click`, `choose` answer "in another hand".
+- Losing the race: the server tells the loser's tab about the winner's hand, as it does today. When a tab hears that another hand has the
+  card it holds, its own hand empties: the card is drawn in the winner's hand from then on. Same rule for a press that isn't a drag yet, and an open menu closes.
+- In the page (`useDrag`, `useCardMenu`): a press or right-click on a card in another's hand does nothing, and its cursor isn't `grab`.
+- The first step of a drag is told at once, not up to 50 ms later, so the race is short.
+
+What ends a hold, so that no card is stuck: a drop (the card moves, or leaves); Escape, a lost pointer, a window blur (the next cursor message has an
+empty hand); the connection closing; the same tab dialing again; 20 s of silence from a tab (the server cuts it off; a live tab pings every 5 s).
+A tab also says its cursor again with each ping, so a lost "let go" or a lost "picked up" heals within 5 s.
+
+The dragger's connection drops: the others see the card go back, and may act on it. The dragger goes on holding it. On reconnect their tab says so
+again, and has it again if it's free and lies where it did. If somebody else holds it, or has moved it, their hand empties. If they dropped it while
+away, the drop reaches the server on reconnect: refused if it's in another's hand, and otherwise it moves the card, as any later move does.
+
+## 2. The shadow (fleet-design-language)
+
+- Everyone, the holder too, sees a soft shadow under a held card: a CSS `box-shadow` on the `data-card` element, in table units so it zooms with the
+  card, offset down the screen. The tapped card's element is rotated 90°, so its offset is turned back to fall the same way. Corner radius as the
+  picture's: `w * 0.05`, square for a sleeve.
+- Colour: `color-mix(in srgb, var(--deep-space) 75%, transparent)`, no new token. Ground is walnut, so it has to be dark.
+- No scale, tint, transition or animation. Nothing while a press isn't a drag yet.
+- This replaces "no shadow" in standing decision 16: Jess decided it (yak held-card-is-theirs).
+
+## 3. A departing card
+
+`domain/MODEL.html` calls it a departing card, so the table does too: `Table.departing`, cards on their way into their library. It's in the table every
+client is given, so joining or reloading shows it. It isn't in `Table.cards`, so no action finds it, and the server answers "that card is on its way back to its library".
+
+- `return card` carries `to`, where the card was let go, so the swirl starts there on every screen. `apply` moves the card from `cards` to `departing`, at `to`.
+- New server action `return heard` takes it out of `departing`. `return failed` takes it out and lands the card near the library, as now.
+  `card taken back` and `card arrives` also take it out: the Shuffler has it. The server's private `departing` map goes away; the table holds it.
+- The player's own tab shows it departing at the drop, like any waiting action.
+
+## 4. The swirl (animations, fleet-design-language)
+
+`/t/`'s swallow (`shapes/cardSwallow.ts`) is a tldraw `animateShapes`: 500 ms, two turns, shrinking and fading into the library's centre. The shared
+piece is a new `src/client/swirl.ts`, like `tapSwing.ts`: the duration and the turns as constants, used by both, and WAAPI functions for `/tt/`.
+
+- The element rests at the library's centre, small (about half size), pointer events off, `data-departing`, not `data-card`.
+- **Goes in:** 500 ms, two turns, from where it was let go (an offset known from the table: `at` minus the library's centre, never measured; starting from its tapped angle) to rest.
+- **Waits:** turns on, 1.6 s a turn, linear, infinite: the library portal's pace. Transform only, so the compositor does it.
+- **Heard:** 250 ms more of turning, shrinking and fading to nothing. So the usual case is one unbroken swirl of 750 ms, even when the Spine answers in 5 ms:
+  a small tracker outside React (`departures.ts`) sees every table the client shows and keeps a card until its swirl is over.
+- Back on the table (refused, or played again): the swirl stops at once, and the card is where the table says.
+- First look (join, reload): it's spinning already, and doesn't fly in.
+- Reduced motion: the standing decision is both tables or neither, so neither. Question for the owner: does that still hold for a spin that can last minutes?
+
+## 5. The message
+
+- The server decides, so it's once for everybody: `Table.spineIsBehind`, changed by a numbered server action, and in the table a joiner is given.
+- It turns true when the oldest event in the outbox (a return, a move, a tap) has waited 4 s. It turns false when the outbox is empty, and never
+  sooner than 3 s after it turned true, so a slow Spine doesn't blink it.
+- Words, always the same: "The Shuffler hasn't heard yet. Returned cards will arrive when it does." In the status notice's place and look (`TableStatus.tsx`).
+  Joining, reconnecting and out-of-date come before it; it comes before "You're watching".
+
+## 6. Wire, telemetry
+
+- `PROTOCOL_VERSION` 5.
+- On the existing `shared tabletop action` span: `card.in_another_hand` (there already), `card.departing`, `spine.behind`, `outbox.depth`. Client spans' `drop.outcome`, `click.outcome`, `menu.outcome` gain "in another hand".
+- The server logs (its `Reports` port) when it tells the players the Spine is behind, and when it has caught up. No wiring change, no span events.
+
+## 7. Tests, first
+
+- Harness: the model refuses actions on a card in another's hand, keeps departing cards, and knows when the Spine answered; the projection shows departing cards, so
+  convergence, no-flicker and join see them; generated play picks up cards others then act on, in the race and after it.
+- Evil shared tabletops: lets others act on a held card; gives a card to the second hand; leaves a card in the hand of a player who's gone; a returned card that
+  leaves the tabs at once; spins on after the Spine heard; hides departing cards from a joiner; stops before the Spine heard; never says the Spine caught up.
+- Unit: server, table, page, telemetry, the departures tracker. Real sockets. Playwright with two browsers, and a fake Spine that can go down for one table.
+- Existing tests that say others can tap, transform or grab a held card change to the new rule.
+- The `two-faced-cards` picture is reused (`CardPicture`), unchanged: a departing card shows the side it had.
