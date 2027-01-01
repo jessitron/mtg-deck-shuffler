@@ -172,22 +172,24 @@
           <strong>Background.</strong> When you drop a card on its library, the card leaves the shared tabletop at once. The Tabletop's server tells the Spine, and the Spine tells the Shuffler, which puts the card in Look At. If the Spine is down, or restarting for a deploy, the server keeps trying every few seconds until it answers.
         </p>
         <p data-hrv="454">
+          <!-- @AI: the player should see a message about it -->
           <strong>What happens today.</strong> Nobody is told. The card is gone from the table, and the Shuffler still says it's on the table, so the player can't find it in either place. Later moves and returns wait in line behind it. When the Spine comes back, the card shows up in Look At. If the Tabletop restarts before that, the return is lost. On tldraw, the card waits up to five seconds, and then goes back on the table.
         </p>
         <p data-hrv="455">
           <strong class="rec">Recommendation: say so.</strong> The card still leaves at once, and play goes on. Once something has waited a few seconds, everyone at the table sees a message like “The Shuffler hasn't heard yet. Returned cards will arrive when it does.” It goes away when the Spine catches up. It's small, and it covers moves too. It doesn't save a return from a Tabletop restart.
         </p>
         <p data-hrv="456">
+          <!-- @AI: does the card still do the whooshing animation as it disappears into the library? It could continue to spin. No you can't grab it. -->
           <strong>Hold the card at the library.</strong> The card waits there, looking different, until the Spine answers. That says the most about that one card, but the table gains a new state, “returning”, and we'd have to decide whether someone can grab the card back.
         </p>
         <p data-hrv="457">
           <strong>Put it back after a few seconds,</strong> like tldraw. But the Spine may have heard, with only its answer lost. Then the card is on the table and in the deck.
         </p>
         <p data-hrv="458">
-          <label><input data-hrv="459" checked type="radio" name="spine-down" value="say"> Say so</label> <label><input data-hrv="460" type="radio" name="spine-down" value="hold"> Hold the card at the library</label> <label><input data-hrv="461" type="radio" name="spine-down" value="back"> Put it back after a few seconds</label>
+          <label><input data-hrv="459" type="radio" name="spine-down" value="say"> Say so</label> <label><input checked data-hrv="460" type="radio" name="spine-down" value="hold"> Hold the card at the library</label> <label><input data-hrv="461" type="radio" name="spine-down" value="back"> Put it back after a few seconds</label>
         </p>
         <p data-hrv="462">
-          <textarea data-hrv="463" name="spine-down-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+          <textarea data-hrv="463" name="spine-down-notes" rows="3" cols="60" placeholder="Notes">I don't want the card to be nowhere for a while.</textarea>
         </p>
       </section>
       <section data-hrv="466" class="q" id="holding">
@@ -197,18 +199,23 @@
         </p>
         <ul data-hrv="469">
           <li data-hrv="470">
+            <!-- @AI: it's fine, that's realistic -->
             <strong>The hand covers the card.</strong> The hand stays one size on screen, so with the whole table in view it hides much of the card it holds. We left it. It could shrink, or fade, while it holds something.
           </li>
           <li data-hrv="471">
+            <!-- @AI: ooh a shadow or something would be sweet -->
             <strong>A held card looks like any other.</strong> It has no shadow or lift, and the others don't see the zone under it glow.
           </li>
           <li data-hrv="472">
             <strong>It moves in small steps,</strong> twenty a second, like the cursors.
           </li>
           <li data-hrv="473">
+            <!-- @AI: wow that's a confusing edge case. 
+I don't want to be able to grab a card that someone else is holding, but there's always a race condition there -->
             <strong>Two players grab one card:</strong> the others see it in the hand that took it first. Whoever drops first moves it, and it leaves the other hand.
           </li>
           <li data-hrv="474">
+            <!-- @AI: fine -->
             <strong>The dragger's connection drops:</strong> the others see the card go back. The dragger keeps holding it, and can still drop it.
           </li>
         </ul>
@@ -228,6 +235,7 @@
           <strong>The names.</strong> <code>card.tapped</code> and <code>card.untapped</code> are game events. <code>card.brought-to-front</code> is physical, not a game event. Each names the card, its owner, its zone, and the player who clicked. They aren't deployed, so a new name is cheap until they are.
         </p>
         <p data-hrv="485">
+          <!-- @AI: nope. tapping and untapping are conceptually different actions, they get their own names -->
           <strong>The other way.</strong> One event, <code>card.tapped</code>, that says true or false. That's one schema instead of two, but a log of them reads worse.
         </p>
         <p data-hrv="486"><strong>Smaller guesses:</strong></p>
@@ -236,9 +244,11 @@
             Two players click one card at once: it taps once, and the Spine hears one event.
           </li>
           <li data-hrv="489">
+            <!-- @AI: yep, good idea, make the yak -->
             A tapped card stays tapped when it's dragged, into the graveyard too. There a click brings it to the front, so nobody can untap it. Turning a card upright as it enters the graveyard is a yak of its own.
           </li>
           <li data-hrv="490">
+            <!-- @AI: cards should not do things when they're being dragged by another player. -->
             A card tapped while someone holds it turns in their hand, and they keep holding it.
           </li>
         </ul>
@@ -255,9 +265,11 @@
           <strong>Background.</strong> We fixed four ways a card could vanish between the table and the deck. Two of the fixes change something you can see.
         </p>
         <p data-hrv="500">
+          <!-- @AI: yep, a stale notification is fine -->
           <strong>Two quick clicks in the Shuffler.</strong> The Shuffler tells the Spine about each card you play, and that takes a moment. If you clicked a second card in that moment, the first click's save undid the second one, and nobody said so. Now the second click gets the “stale” message that already exists, and you click again. The other way is to line the clicks up, so both happen. That's more work, and it's worth it if you run into the message while you play.
         </p>
         <p data-hrv="501">
+          <!-- @AI: good job -->
           <strong>Where a refused card lands.</strong> When the Spine refuses a returned card for good, the card comes back to the table. You said yes to “just above its library”. For two of the four seats, that spot is on a neighbor's playmat, so those cards now land on the nearest bare table: for South, past the command zone; for West, up and to the left of the library. The other two seats still get the spot above.
         </p>
         <p data-hrv="502">
