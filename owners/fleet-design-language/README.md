@@ -99,7 +99,10 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
     along on an approved placement/markup change is the job, not defending the status quo —
     a block that ends "stage both and ask" is success even if Jess picks the blocked one.
 16. **Another player's cursor is a creepy clawed hand** (`/tt/`, `Cursors.tsx`), reaching in
-    from the upper left: someone else leaning over your table. Never an arrow or the friendly
+    from the upper left: someone else leaning over your table. A card it holds looks like any
+    other card: no shadow, lift, tint or transition; the hand over it is the whole signal.
+    Hands stay above every card and the library portal; only the status notice is higher. My
+    own held card is above the ones others hold. Never an arrow or the friendly
     pointing hand, which read as your own cursor. The index fingertip is the exact point; the
     name tag sits at the wrist, clear of the hand. One size at every zoom. Everyone's hand is
     `--deep-space` with a `--light-pink` outline; the name tells players apart, not sleeve
@@ -135,6 +138,9 @@ Not open questions; don't re-derive them.
 - **Known risk:** `--light-pink` ring is ~1.35:1 on white (`.modal-dialog`). A
   `--deep-space` halo would need `box-shadow`, which erases `.pushable-flat`'s bevel. Jess's
   call, not a local patch.
+- **Known risk:** at the whole-table zoom on `/tt/`, a hand covers much of the small card it
+  holds, because hands stay one size and cards shrink. Jess hasn't been asked; don't shrink
+  the hand or mark the card to fix it. Stage it.
 
 ## tldraw limits
 
