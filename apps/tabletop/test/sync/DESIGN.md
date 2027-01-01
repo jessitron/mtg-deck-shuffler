@@ -124,6 +124,15 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
 - **The Stack is a source.** Cards arrive there from a hand; nothing can be dropped there. A card on the
   Stack, let go with the pointer still inside it, stays on the Stack. A dropped
   card lies on top of the others.
+- **A click is a press that never became a drag.** It means what the player saw at the press: tap, or untap. In a
+  graveyard or exile it brings the card to the front instead; the card's zone decides, not where its middle lies.
+- **A tap says the state it wants,** not "the other one". Two players who click at once both ask for tapped, and
+  it's tapped. The second one changes nothing: the server answers no, with no `seq` and no event. Bringing a card
+  to the front works the same.
+- **A tap stays with the card** when it's moved, held, or put back after the Spine refused its return. A card that
+  comes to the table comes untapped. A tap is no move, so a card tapped in someone's hand stays in it.
+- **The Spine hears a card brought to the front,** as a physical event. `card.moved` puts a card on top too, so the log
+  knows which card lies on which.
 - **The Spine hears from the server,** one event per accepted action, in order, sent again under the
   same id until it answers. A returned card leaves the table at once. If the Spine refuses the
   return for good, the card comes back above its library.
@@ -184,7 +193,8 @@ can happen at a table. The actions are a basis for judging sync, and they don't 
 domain model; more join one at a time.
 
 - **Player actions:** move a card (along a path, or into a zone; on the shared tabletop, also picked up and
-  held open across whatever else happens, then dropped or let go), tap it; paste an image, move
+  held open across whatever else happens, then dropped or let go), tap it (there, with others' clicks between the press and
+  the release, and two players clicking one card at once); paste an image, move
   it, resize it, rotate it, delete it; move the cursor.
 - **Server actions:** a card arrives (its owner played it), a card returns.
 - **Faults:** `Disconnect`, `Reconnect`, `Reload`, `DelayLink`, `Partition`, `Heal`,
@@ -298,7 +308,8 @@ require each one to fail with a shrunk trace:
 They're in `evilServers.ts`; the Spine one is in `spineHears.test.ts`. The shared tabletop has a gallery of its
 own, `sharedTabletop/evilSharedTabletops.test.ts`, because a wrapper that breaks tldraw's frames can't break the
 shared tabletop's. It adds the wrong player told to the Spine, the zone under the card's middle told to it, a card lost when the Spine refuses it, and a
-held card that's hidden, never let go, or put back before its drop.
+held card that's hidden, never let go, put back before its drop, or dropped by a tap. And it adds taps: one taken for a toggle,
+kept from the others, told to the Spine the wrong way round, or done where the card should come to the front.
 
 This is mutation testing aimed at the harness. If an evil server passes, write the missing oracle.
 

@@ -57,7 +57,7 @@
     <section data-hrv="14" id="where">
       <h2 data-hrv="15">2 · Where we are</h2>
       <div data-hrv="16" class="steps">
-        <span data-hrv="206" class="step done">The harness</span><span data-hrv="207" class="arrow">→</span> <span data-hrv="208" class="step done">The shared tabletop syncs: move, return</span><span data-hrv="209" class="arrow">→</span> <span data-hrv="375" class="step done">A page draws it: drag a card</span><span data-hrv="376" class="arrow">→</span> <span data-hrv="210" class="step here">📍 The rest of the verbs</span><span data-hrv="211" class="arrow">→</span> <span data-hrv="212" class="step">tldraw is gone</span>
+        <span data-hrv="206" class="step done">The harness</span><span data-hrv="207" class="arrow">→</span> <span data-hrv="208" class="step done">The shared tabletop syncs: move, return, tap</span><span data-hrv="209" class="arrow">→</span> <span data-hrv="375" class="step done">A page draws it: drag a card</span><span data-hrv="376" class="arrow">→</span> <span data-hrv="210" class="step here">📍 The rest of the verbs</span><span data-hrv="211" class="arrow">→</span> <span data-hrv="212" class="step">tldraw is gone</span>
       </div>
     </section>
     <section data-hrv="34" id="objectives">
@@ -113,7 +113,7 @@
               Fails: it hears only of cards going back to a library, and names the library's owner, not the player who dragged
             </td>
             <td data-hrv="351" class="pass">
-              Passes: every move and return, by the player who did it
+              Passes: every move, return and tap, by the player who did it
             </td>
           </tr>
           <tr data-hrv="59">
@@ -131,7 +131,7 @@
         </tbody>
       </table>
       <p data-hrv="65">
-        The shared tabletop holds these over thousands of generated games, with two actions. Each “fails” is a tldraw bug pinned by a test. Details: <a data-hrv="66" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>.
+        The shared tabletop holds these over thousands of generated games, with four actions. Each “fails” is a tldraw bug pinned by a test. Details: <a data-hrv="66" href="vscode://file/Users/jessitron/code/jessitron/mtg-deck-shuffler/apps/tabletop/test/sync/FINDINGS.md">FINDINGS.md</a>.
       </p>
     </section>
     <section data-hrv="67" id="found">
@@ -147,7 +147,7 @@
           <strong>tldraw loses an action set back around a disconnect.</strong> Ann taps a card and untaps it, her connection blips, and the card stays tapped, for everyone.
         </li>
         <li data-hrv="216">
-          <strong>The harness can fail.</strong> Ten broken tldraw servers and sixteen broken shared tabletops, all caught.
+          <strong>The harness can fail.</strong> Ten broken tldraw servers and twenty-four broken shared tabletops, all caught.
         </li>
         <li data-hrv="217">
           <strong>tldraw is fast enough.</strong> 60 tables and 240 players on a laptop: a move reaches the last player within 25 ms, 99 times in 100. That's the number to beat.
@@ -157,7 +157,7 @@
         <strong>To see it:</strong> run <code>./run</code> from the repo root, start a game at a table in the Shuffler, and change <code>/t/</code> to <code>/tt/</code> in the “Go to Table” link, keeping the <code>?seat=</code>. Do it for a second player in another window, and drag. Players still get tldraw from the links.
       </p>
       <p data-hrv="377">
-        <strong>What it doesn't do yet:</strong> tap, transform, turn face down, counters, notes, life, commander tax, the commander's snap home and ghost, selecting several cards, resizing, editing titles, and the swirl swallowing a returned card.
+        <strong>What it doesn't do yet:</strong> transform, turn face down, counters, notes, life, commander tax, the commander's snap home and ghost, selecting several cards, resizing, editing titles, and the swirl swallowing a returned card.
       </p>
       <p data-hrv="378"><strong>Next:</strong> those verbs, one at a time.</p>
     </section>

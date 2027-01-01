@@ -20,11 +20,11 @@ new protocol cheaply if they talk about objectives, not about tldraw. So:
 ## Where we are
 
 The shared tabletop passes all eight sync objectives in `DESIGN.md`, and it has a page: `/tt/<name>`
-draws a wooden table, and a player drags a card while the others watch it move. `/t/<name>` serves tldraw, for the same table.
+draws a wooden table, and a player drags a card while the others watch it move, and taps it with a click. `/t/<name>` serves tldraw, for the same table.
 
 ```mermaid
 flowchart TD
-  H["The harness"] --> S["The shared tabletop syncs<br/>move a card, return a card"]
+  H["The harness"] --> S["The shared tabletop syncs<br/>move, return, tap a card"]
   S --> D["A page draws it<br/>drag a card, everyone sees it land"]
   D --> V["The rest of the verbs, one at a time"]
   V --> G["The shared tabletop goes live"] --> R(["tldraw is gone"])
@@ -40,7 +40,7 @@ flowchart TD
 
 ## The rest of the verbs, one at a time
 
-Tap, transform, turn face down, counter, note, image. Each one brings its action to
+Transform, turn face down, counter, note, image. Each one brings its action to
 `src/shared/sharedTabletop/table.ts`, its event to `contracts/`, and its command to
 `sharedTabletop/sharedTabletopCommands.ts`.
 
@@ -48,6 +48,8 @@ Tap, transform, turn face down, counter, note, image. Each one brings its action
 - **What tldraw's table does and the page doesn't:** life and commander tax, a commander that snaps
   home and leaves a ghost behind, selecting several cards, resizing and turning a card, editing a
   title, and the swirl swallowing a returned card.
+- **A tapped card in a graveyard or exile** can't be untapped there: a click brings it to the front, and the page has
+  no menu. The yak "Tapped cards turn upright when dropped in the graveyard or exile" settles it.
 - **A card dropped on a library that doesn't take it** (another player's, say) stays on the table and
   keeps its face. The two-faced-cards owner says entering a library turns a card front side up.
 
