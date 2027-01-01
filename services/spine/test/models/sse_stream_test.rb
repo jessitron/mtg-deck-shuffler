@@ -54,6 +54,21 @@ class SseStreamTest < Minitest::Test
     stream&.close
   end
 
+  def test_a_name_with_no_contract_is_replayed_and_broadcast_in_its_place_like_any_other
+    replayed = [mint(name: "card.sang-a-song"), mint(name: "card.played")]
+    stream = Spine::SseStream.new(@table_id, last_seen_seq: 0)
+    frames = Queue.new
+    thread = Thread.new { stream.each { |frame| frames << frame } }
+    2.times.zip(replayed) { |_, event| assert_equal event.seq, seq_in(wait_for_data_frame(frames)) }
+
+    live = [mint(name: "card.sang-again"), mint(name: "card.returned")]
+
+    live.each { |event| assert_equal event.seq, seq_in(wait_for_data_frame(frames)) }
+  ensure
+    stream&.close
+    thread&.join(1)
+  end
+
   def test_an_event_broadcast_between_subscribing_and_replaying_is_not_delivered_twice
     first = mint(name: "card.played")
 
@@ -111,6 +126,10 @@ class SseStreamTest < Minitest::Test
   end
 
   private
+
+  def seq_in(frame)
+    JSON.parse(frame.delete_prefix("data: ")).dig("event", "seq")
+  end
 
   def mint(name:)
     @table.mint_event!(

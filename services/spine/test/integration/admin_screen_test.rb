@@ -59,6 +59,18 @@ class AdminScreenTest < Minitest::Test
     assert_includes body, "Robin"
   end
 
+  def test_the_show_page_lists_an_event_whose_name_has_no_contract
+    table_id = join(name: "kitchen table #{SecureRandom.uuid}")["tableId"]
+    Spine::Table[table_id].mint_event!(name: "card.sang-a-song", initiator: "Robin", origin: "test",
+      significance: "physical", payload: { "tune" => "Greensleeves" })
+
+    get "/admin/tables/#{table_id}"
+
+    row = last_response.body[/<tr data-seq="4".*?<\/tr>/m]
+    assert_includes row, "card.sang-a-song"
+    assert_includes row, "Greensleeves"
+  end
+
   def test_the_show_page_contains_the_full_seat_joined_payload
     decoration = {
       "deckName" => "Admin Deck", "playmatImageUrl" => "https://images.example/playmat.jpg",
