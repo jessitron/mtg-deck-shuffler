@@ -7,8 +7,8 @@ import { checkJoin, checkRefusal } from "./sharedTabletopJoin";
 import { sharedTabletopCommands, settleTheSharedTabletop } from "./sharedTabletopCommands";
 import { aSharedTabletopGame, startSimulatedSharedTabletop, type Evil } from "./simulatedSharedTabletop";
 
-/** Broken shared tabletop servers, each a real one with something wrong. Every one must fail a check. */
-const RUNS = 400;
+/** Broken shared tabletop servers, each a real one with something wrong. Every one must fail a check, and the first failure ends its runs. */
+const RUNS = 2_000;
 
 async function failureOf(evil: Evil): Promise<string | undefined> {
   try {
@@ -202,16 +202,13 @@ const tellsTheSpineAnUntapIsATap: Evil = () => ({
 
 /** A tap takes the card out of whoever's hand it's in. */
 const emptiesAHandAtATap: Evil = () => {
-  const ended = new Set<string>();
-  const cards = new Map<string, string>();
+  const cursors = new Map<string, Message>();
   return {
-    outgoing(message) {
-      if (message.type === "cursor" && message.holding) {
-        const hold = JSON.stringify([message.holding.card, message.holding.from]);
-        cards.set(hold, message.holding.card);
-        if (ended.has(hold)) return { ...message, holding: undefined };
+    outgoing(message, wire) {
+      if (message.type === "cursor") cursors.set(`${wire.nth} ${message.session}`, message);
+      if (message.type === "happened" && message.action.kind === "tap card") {
+        for (const [key, cursor] of cursors) if (key.startsWith(`${wire.nth} `) && cursor.holding?.card === message.action.card) wire.toClient({ ...cursor, holding: undefined });
       }
-      if (message.type === "happened" && message.action.kind === "tap card") for (const [hold, card] of cards) if (card === message.action.card) ended.add(hold);
       return message;
     },
   };

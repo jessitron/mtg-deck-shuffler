@@ -58,6 +58,18 @@ class PicksUp extends Step {
   toString() { return `${this.name} picks up ${describeCard(this.card)}, its middle ${this.grip.x},${this.grip.y} from the pointer`; }
 }
 
+/** The other player taps the card while it's held, once everyone may have seen it in the hand. */
+class PicksUpWhatAnotherTaps extends PicksUp {
+  constructor(name: Name, card: string, grip: Point, readonly other: Name) { super(name, card, grip); }
+  override check(m: Readonly<TableSketch>) { return super.check(m) && !m.holding.has(this.other) && !m.pressing?.has(this.other); }
+  override act(m: TableSketch, t: HarnessTable) {
+    super.act(m, t);
+    t.advance(50);
+    t.faces.player.act(this.other, { kind: "tap", card: this.card });
+  }
+  override toString() { return `${super.toString()}, and ${this.other} taps it in that hand`; }
+}
+
 class Carries extends WithAHeldCard {
   constructor(name: Name, readonly step: Point) { super(name); }
   act(_m: TableSketch, t: HarnessTable) { (t as SimulatedSharedTabletop).carry(this.name, this.step); }
@@ -102,6 +114,16 @@ class Releases extends Step {
   toString() { return `${this.name} lets go: a click`; }
 }
 
+/** So a return the Spine refuses has a tap to put back. */
+class TapsAndReturns extends PlayerActs {
+  constructor(name: Name, readonly card: string, seat: number) { super(name, { kind: "move card to zone", card, zone: `library of seat-${seat}` }); }
+  override act(m: TableSketch, t: HarnessTable) {
+    t.faces.player.act(this.name, { kind: "tap", card: this.card });
+    super.act(m, t);
+  }
+  override toString() { return `${this.name} taps ${describeCard(this.card)}, and ${super.toString()}`; }
+}
+
 /** A discard pile with the most-clicked card under another, so a click has something to bring to the front. */
 class StartsAPile extends PlayerActs {
   constructor(name: Name, readonly zone: string) { super(name, { kind: "move card to zone", card: instanceId(0, 0), zone }); }
@@ -133,6 +155,7 @@ const holder = fc.oneof({ weight: 5, arbitrary: fc.constantFrom<Name>("ann", "bo
 const handCommands: fc.Arbitrary<TableCommand>[] = [
   fc.tuple(holder, card, grip).map(([n, c, g]) => new PicksUp(n, c, g)),
   fc.tuple(holder, grip).map(([n, g]) => new PicksUp(n, instanceId(0, 0), g)),
+  fc.tuple(fc.boolean(), card, grip).map(([b, c, g]) => new PicksUpWhatAnotherTaps(b ? "ann" : "bo", c, g, b ? "bo" : "ann")),
   fc.tuple(holder, step).map(([n, s]) => new Carries(n, s)),
   fc.tuple(holder, step).map(([n, s]) => new Carries(n, s)),
   holder.map((n) => new DropsIt(n)),
@@ -148,6 +171,8 @@ const clicks: fc.Arbitrary<TableCommand>[] = [
   fc.tuple(name, card).map(([n, card]) => new PlayerActs(n, { kind: "tap", card })),
   holder.map((n) => new PlayerActs(n, { kind: "tap", card: instanceId(0, 0) })),
   holder.map((n) => new PlayerActs(n, { kind: "tap", card: instanceId(0, 0) })),
+  fc.tuple(holder, seat, nth).map(([n, s, c]) => new TapsAndReturns(n, instanceId(s, c), s)),
+  fc.tuple(holder, seat).map(([n, s]) => new TapsAndReturns(n, instanceId(s, 0), s)),
   holder.map((n) => new Presses(n, instanceId(0, 0))),
   holder.map((n) => new Releases(n)),
   holder.map((n) => new Releases(n)),
