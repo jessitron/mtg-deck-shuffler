@@ -101,9 +101,9 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
 16. **Another player's cursor is a creepy clawed hand** (`/tt/`, `Cursors.tsx`), reaching in
     from the upper left: someone else leaning over your table. A card it holds looks like any
     other card: no shadow, lift, tint or transition; the hand over it is the whole signal.
-    Hands stay above every card and the library portal; only the status notice is higher. My
-    own held card is above the ones others hold. Never an arrow or the friendly
-    pointing hand, which read as your own cursor. The index fingertip is the exact point; the
+    Hands stay above every card and the library portal; a card's menu and then the status
+    notice are higher, because a hand would hide their words. My own held card is above
+    the ones others hold. Never an arrow or the friendly pointing hand, which read as your own cursor. The index fingertip is the exact point; the
     name tag sits at the wrist, clear of the hand. One size at every zoom. Everyone's hand is
     `--deep-space` with a `--light-pink` outline; the name tells players apart, not sleeve
     colour. Players customizing it, mirroring included, is the direction.
@@ -133,6 +133,11 @@ Not open questions; don't re-derive them.
   table's marks until each is picked, and dark ones read poorly (zone outline 2.6:1, a dark
   seat title under 2:1). Don't copy them onto wood. A light-pink title would limit decision
   12's colour to light grounds.
+- **The border of a card's menu on `/tt/` (`#card-menu`), an open choice:** dark pink
+  (built, recommended; 2.6:1 on walnut) or light pink (7.6:1). The rest of its look is the
+  status notice's: a square `--deep-space` panel, one size at every zoom, no shadow or
+  animation. Items take `--radius-soft`. Jess's pick makes the section standard and deletes
+  the other border.
 - **Deferred:** converging the `.join-table-fields` panel (looks foreign; expected);
   removing `.cool-command-zone-surround` entirely.
 - **Known risk:** `--light-pink` ring is ~1.35:1 on white (`.modal-dialog`). A
@@ -186,7 +191,7 @@ Recorded, not fought. Add new ones here. They bind `/t/`; the `/tt/` page has no
 | Gallery | `/design` → `views/design.ejs`; specimens use app stylesheets; `design-candidates.css` (proposals only), `design-gallery.css` (museum chrome and mocks of settled Tabletop components, never copied into the app) |
 | Table look | `src/table-look.ts`: `colorsForPlaymat`, `luminance` (BT.601, the one Shuffler copy), `SLEEVE_QUICK_PICKS` (mirror `--mana-*`), `loadPlaymats()` scans `public/images/playmats/`, `DEFAULT_PLAYMAT_PATH`. `sleeveTintStyle` in `shared-components.ts` |
 | Canvas shapes | `apps/tabletop/src/client/shapes/`: `cardRender.tsx` (card + sleeve), `MtgZoneShapeUtil.tsx` (zones, sleeve pile), `MtgCounterShapeUtil.tsx`, `MtgLifeCounterShapeUtil.tsx`, `MtgTitleShapeUtil.tsx`, `LibraryPortalOverlay.tsx` |
-| Shared tabletop page | `apps/tabletop/src/client/sharedTabletop/`: `CardPicture.tsx`, `ZonePicture.tsx` (zones, glow, portal), `Cursors.tsx`, `TableStatus.tsx`, `useWood.ts` (the ground), titles in `SharedTabletopPage.tsx`. Values match `/t/`'s shapes |
+| Shared tabletop page | `apps/tabletop/src/client/sharedTabletop/`: `CardPicture.tsx`, `ZonePicture.tsx` (zones, glow, portal), `Cursors.tsx`, `TableStatus.tsx`, `CardMenu.tsx`, `useWood.ts` (the ground), titles in `SharedTabletopPage.tsx`. Values match `/t/`'s shapes |
 | Public rule | `apps/shuffler/CLAUDE.md` → "UI Style". The Tabletop's has no such section |
 
 The Tabletop has **no ship-local stylesheet**. Its looks are inline `CSSProperties` with
@@ -217,8 +222,9 @@ by starting a `:root` there.
    and portal (`MtgZoneShapeUtil.tsx`, `LibraryPortalOverlay.tsx`, `sharedTabletop/ZonePicture.tsx`, `.wood-zone`); cursor hand
    (`CREEPY_HAND` in `Cursors.tsx`, the path in `design.ejs`, `.cursor-mock`; its outlines
    overlap, so without `paint-order: stroke` pink lines cross the palm); status
-   (`TableStatus.tsx`, `.table-status-mock`); focus values (`styles.css` plus
-   inline `<style>` in `MtgLifeCounterShapeUtil`, `MtgTitleShapeUtil`, `DiagnosticButton`, `TableStatus`);
+   (`TableStatus.tsx`, `.table-status-mock`); card menu (`CardMenu.tsx`, `.card-menu-mock`); focus values (`styles.css` plus
+   inline `<style>` in `MtgLifeCounterShapeUtil`, `MtgTitleShapeUtil`, `DiagnosticButton`, `TableStatus`, `CardMenu`, and
+   `.card-menu-mock__item--lit`);
    BT.601 dark test (`table-look.ts` `luminance` and `isDarkHex` in
    `MtgLifeCounterShapeUtil.tsx`); `#bb5277` as the colour input default; identity hexes in
    `notes/fleet-domain-map.html`'s `:root`; the default mat art (`playmat.css` `.playmat`
@@ -261,6 +267,10 @@ by starting a `:root` there.
     drawing's size and `PLAIN_BROWN` its mean colour (not a token): change them with the
     drawing. A new drawing must tile. Once a wood is picked, delete the losing SVGs in
     `apps/shuffler/public/images/design-candidates/`.
+20. **A card menu's lit item is its focused one**, so the mouse moves focus and the lit item
+    wears the focus ring for the mouse too: Chrome's `:focus-visible` matches focus moved by
+    script. Don't add a `:hover` look, which would light a second item. The ring reaches 6px
+    past an item: the 10px padding and 6px gaps are its room.
 
 ## How tests observe it
 
@@ -276,5 +286,5 @@ by starting a `:root` there.
   ship with no Orbitron surface must `document.fonts.load` before `check`.
 - Also: `verify-game-seat-colors`, `verify-prep-picker`, `verify-deck-title-placement`,
   `verify-modal-focus`, `sleeve-tint.test.ts`; Tabletop `verify-deck-title`,
-  `verify-shared-tabletop` (fingertip on the point, hand up and left of it; the wood moves with the mat).
+  `verify-shared-tabletop` (fingertip on the point, hand up and left of it; the wood moves with the mat; the menu's lit item has the ring).
 - Visual changes need a rendered screenshot; CSS text can't prove text breathes or aligns.
