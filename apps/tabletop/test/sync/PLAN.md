@@ -59,7 +59,8 @@ Tap, transform, turn face down, counter, note, image. Each one brings its action
   Shuffler doesn't have it yet.
 - The Shuffler's links go to `/tt/<name>`, for every table at once. Until then `/t/<name>` stays up, and
   everyone at a table uses the same page.
-- Run the load harness against the shared tabletop. tldraw's baseline is in `FINDINGS.md`.
+- Run the load harness on a quiet computer, once for each tabletop, and put both in `FINDINGS.md`. tldraw's numbers
+  there come from a table with one seat and cards dealt as fast as they could be.
 
 ## A load run that lasts hours
 

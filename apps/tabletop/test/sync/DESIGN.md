@@ -326,19 +326,44 @@ play. How to get it is open.
 
 ## The load harness
 
-`with-be test/sync/load/load.sh` builds the server, starts it alone, and drives it with the
-simulation's clients over real `ws` (`realNetwork.ts`), all in one driver process:
+`with-be test/sync/load/load.sh` builds the server, starts it alone, and drives tldraw's sync with
+the simulation's clients over real `ws`, all in one driver process. `LOAD_SYNC=shared-tabletop` drives the
+shared tabletop the same way, with the client its page uses. `load.run.ts` is the one run; each tabletop has a driver
+(`tldrawPlayers.ts`, `sharedTabletopPlayers.ts`).
 
-- A table is 4 players. Each drags a card for a second in every three, at 30 moves a second, with
-  a cursor to match.
-- **Arrivals:** every table is dealt a hand of 7, all tables at once.
+- A table is 4 seated players. Each drags a card of their own for a second in every three, as often as
+  that tabletop's browser says where it is: 30 times a second for tldraw, 20 for the shared tabletop.
+- **Arrivals:** every table is dealt a hand of 7, all tables at once, a card every 100 ms. The cards keep
+  time by the clock: if each waited for the last, the faster server would get the heavier load.
 - **Reconnect storm:** every client drops, and dials again within two seconds, as after a deploy.
 - Then more tables, and again. At the end everyone leaves.
 
-It measures fan-out latency (an action → the last peer shows it), ack latency, the server's CPU
-per move and memory, and the driver's own event-loop delay, which says whether the driver was the
-bottleneck. A line per phase, and spans to Honeycomb `local` (dataset `mtg-fleet-verify`, root
-`sync load run`). The baseline is in `FINDINGS.md`.
+What a watcher feels, and what the dragger does:
+
+| Measure        | tldraw                         | The shared tabletop                                   |
+| -------------- | ------------------------------ | ----------------------------------------------------- |
+| `fan_out`      | a step → the last peer shows it | the same: the last peer draws the held card there     |
+| `drop_fan_out` | (the drop is the last step)    | a drop → the last peer has the card on the table       |
+| `ack`          | a push → the server's answer   |                                                       |
+| `drop_ack`     |                                | a drop → the server's answer                          |
+
+**`fan_out` is the one to compare:** on both it's one step of a drag, from the sync client to the last
+peer. Most of tldraw's p99 is its server holding messages for up to 17 ms to send them together. A step that's
+skipped counts as seen when a later one shows. Neither includes the browser's drawing. Compare the
+server's CPU by percent, not per move: the steps differ in number, and the shared tabletop's CPU also
+pays for its drops.
+
+**The Spine is a fake that answers** (`loadSpine.ts`), in the driver process: it takes each event and
+broadcasts it on the table's stream, as the real one does. `spine.unheard` is the drops the server accepted
+less the events the fake has heard, which is the depth of every outbox together. At the end `load.sh`
+prints any events the server took down with it.
+
+The server hands each Spine event to both tabletops, so its memory and its CPU for arrivals hold both copies
+of a table, whichever one the run drives.
+
+It also measures the server's CPU and memory, and the driver's own event-loop delay, which says whether the
+driver was the bottleneck. A line per phase, and spans to Honeycomb `local` (dataset `mtg-fleet-verify`, root
+`sync load run`); `load.sync` on each says which tabletop. The baseline is in `FINDINGS.md`.
 
 ## If the replacement's server is in another language
 
