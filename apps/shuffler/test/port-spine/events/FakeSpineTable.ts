@@ -46,8 +46,8 @@ export interface FakeSpineTable extends SpineStreamGateway {
   publish(event: unknown): void;
   connectionCount(): number;
   connectionsAcceptedCount(): number;
-  /** `lastEventId` seen on each accepted connection, in order — `undefined` where absent (a fresh subscription's first attempt). */
-  lastEventIdsSeen(): Array<number | undefined>;
+  /** `lastEventId` seen on each accepted connection, in order. */
+  lastEventIdsSeen(): number[];
   /** Drops every open connection, as `onDrop` — simulating the Spine's stream breaking mid-read. */
   dropConnections(): void;
   close(): void;
@@ -56,8 +56,7 @@ export interface FakeSpineTable extends SpineStreamGateway {
 /**
  * A scriptable in-memory double standing in for the Spine's whole per-table SSE broadcast —
  * multiple `openStream()` calls (one per game's `followTable`), fanning a single `publish()`
- * out to every live connection, with replay-on-connect for whatever a `lastEventId` missed. Like the real Spine
- * (`services/spine/lib/sse_stream.rb`), it replays nothing to a connection with no `lastEventId`.
+ * out to every live connection, with replay-on-connect for whatever a `lastEventId` missed.
  * No socket, no HTTP: this is the multi-connection test-harness analog of
  * `src/port-spine/events/FakeSpineStreamGateway.ts`, which models a single attempt.
  */
@@ -66,18 +65,18 @@ export function createFakeSpineTable(): FakeSpineTable {
   let connectionsAccepted = 0;
   let nextSeq = 1;
   const publishedEvents: Array<{ seq: number; event: unknown }> = [];
-  const lastEventIdsSeen: Array<number | undefined> = [];
+  const lastEventIdsSeen: number[] = [];
 
   return {
-    openStream(_tableId: string, lastEventId: number | undefined, handlers: SpineStreamHandlers): OpenSpineStream {
+    openStream(_tableId: string, lastEventId: number, handlers: SpineStreamHandlers): OpenSpineStream {
       connectionsAccepted++;
       lastEventIdsSeen.push(lastEventId);
       const client: FakeClient = { handlers };
       clients.push(client);
-      handlers.onOpen();
       for (const stored of publishedEvents) {
-        if (lastEventId !== undefined && stored.seq > lastEventId) handlers.onFrame({ event: stored.event });
+        if (stored.seq > lastEventId) handlers.onFrame({ event: stored.event });
       }
+      handlers.onCaughtUp();
       return {
         close(): void {
           clients = clients.filter((c) => c !== client);
@@ -96,7 +95,7 @@ export function createFakeSpineTable(): FakeSpineTable {
     connectionsAcceptedCount(): number {
       return connectionsAccepted;
     },
-    lastEventIdsSeen(): Array<number | undefined> {
+    lastEventIdsSeen(): number[] {
       return lastEventIdsSeen;
     },
     dropConnections(): void {

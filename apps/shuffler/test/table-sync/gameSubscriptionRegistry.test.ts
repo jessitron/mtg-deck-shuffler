@@ -42,6 +42,12 @@ async function loadGame(persistStatePort: InMemoryPersistStateAdapter, cardRepos
   return GameState.fromPersistedGameState(persisted!, cardRepository);
 }
 
+async function putOnTable(persistStatePort: InMemoryPersistStateAdapter, cardRepository: CardRepositoryPort, gameId: number, gameCardIndex: number): Promise<void> {
+  const game = await loadGame(persistStatePort, cardRepository, gameId);
+  game.moveByGameCardIndex(gameCardIndex, "Hand").playCard(gameCardIndex);
+  await persistStatePort.save(game.toPersistedGameState());
+}
+
 describe("the Shuffler's Spine SSE subscriber + registry", () => {
   let fakeTable: FakeSpineTable | undefined;
   let openGameIds: number[] = [];
@@ -134,7 +140,7 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
       await new Promise((r) => setTimeout(r, 20));
       fakeTable.dropConnections();
       await waitUntil(() => fakeTable!.connectionsAcceptedCount() === 2);
-      expect(fakeTable.lastEventIdsSeen()).toEqual([undefined, 3]);
+      expect(fakeTable.lastEventIdsSeen()).toEqual([0, 3]);
     },
     10000
   );
@@ -148,11 +154,12 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
       const { persistStatePort, cardRepository, gameId } = await setUp(tableId);
       const gameBefore = await loadGame(persistStatePort, cardRepository, gameId);
       const [firstCard, secondCard] = gameBefore.listLibrary();
+      await putOnTable(persistStatePort, cardRepository, gameId, secondCard.gameCardIndex);
 
       ensureGameSpineSubscription(gameId, tableId, "seat-0000001", [], { persistStatePort, cardRepository }, new FakeSpineEventsAdapter(fakeTable));
       openGameIds.push(gameId);
       await waitUntil(() => fakeTable!.connectionCount() === 1);
-      expect(fakeTable.lastEventIdsSeen()).toEqual([undefined]); // first connection: nothing applied yet
+      expect(fakeTable.lastEventIdsSeen()).toEqual([0]); // nothing applied yet: everything from the start of the log
 
       fakeTable.publish(cardReturnedEvent(tableId, firstCard.gameCardIndex, firstCard.card.cardDefinitionId));
       await waitUntil(async () => (await loadGame(persistStatePort, cardRepository, gameId)).listLookAt().length === 1);
@@ -264,6 +271,7 @@ describe("the Shuffler's Spine SSE subscriber + registry", () => {
       const { persistStatePort, cardRepository, gameId } = await setUp(tableId);
       const gameBefore = await loadGame(persistStatePort, cardRepository, gameId);
       const [firstCard, secondCard] = gameBefore.listLibrary();
+      await putOnTable(persistStatePort, cardRepository, gameId, secondCard.gameCardIndex);
 
       ensureGameSpineSubscription(gameId, tableId, "seat-0000001", [], { persistStatePort, cardRepository }, new FakeSpineEventsAdapter(fakeTable));
       openGameIds.push(gameId);

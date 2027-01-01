@@ -35,7 +35,7 @@ export class FakeSpineEventsAdapter extends SpineEventsAdapter {
     this.sentEvents.push({ tableId, event });
   }
 
-  protected openStream(tableId: string, lastEventId: number | undefined, handlers: SpineStreamHandlers): OpenSpineStream {
+  protected openStream(tableId: string, lastEventId: number, handlers: SpineStreamHandlers): OpenSpineStream {
     return this.streamGateway.openStream(tableId, lastEventId, handlers);
   }
 }

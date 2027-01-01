@@ -8,6 +8,7 @@ import { applyGameCommand } from "../../src/apply-game-command.js";
 import { ensureGameSpineSubscription, getGameSubscriptionRegistry } from "../../src/table-sync/gameSubscriptionRegistry.js";
 import { FakeSpineEventsAdapter } from "../../src/port-spine/events/FakeSpineEventsAdapter.js";
 import { TableSeat } from "../../src/port-spine/events/types.js";
+import { Deck } from "../../src/types.js";
 import { deckWithOneCommander } from "../generators.js";
 import { createFakeSpineTable, cardReturnedEvent, waitUntil, FakeSpineTable } from "../port-spine/events/FakeSpineTable.js";
 
@@ -22,6 +23,7 @@ describe("a card returned from the table while the Shuffler isn't listening", ()
   let cardRepository: InMemoryCardRepositoryAdapter;
   let persistStatePort: InMemoryPersistStateAdapter;
   let gameId: number;
+  let deck: Deck;
 
   beforeEach(async () => {
     tableId = `table-${randomUUID()}`;
@@ -30,6 +32,7 @@ describe("a card returned from the table while the Shuffler isn't listening", ()
     seat = { tableId, seatId: SEAT_ID, playerName: "Jess" };
     cardRepository = new InMemoryCardRepositoryAdapter();
     persistStatePort = new InMemoryPersistStateAdapter(cardRepository);
+    deck = fc.sample(deckWithOneCommander.filter((d) => d.cards.length >= 8), { numRuns: 1 })[0];
     gameId = await startGame();
   });
 
@@ -39,7 +42,6 @@ describe("a card returned from the table while the Shuffler isn't listening", ()
   });
 
   async function startGame(): Promise<number> {
-    const deck = fc.sample(deckWithOneCommander.filter((d) => d.cards.length >= 2), { numRuns: 1 })[0];
     await cardRepository.saveCards([...deck.cards, ...deck.commanders]);
     const id = nextGameId++;
     const tableInfo = { tableName: "table", playerName: "Jess", seatId: SEAT_ID, spineTableId: tableId, spineSeatNumber: 1 };
@@ -83,6 +85,23 @@ describe("a card returned from the table while the Shuffler isn't listening", ()
     await change((g) => g.playCard(card.gameCardIndex));
   }
 
+  async function takeBackInShuffler(card: GameCard): Promise<void> {
+    await bus.announceCardReturned(seat, card);
+    spine.publish(bus.sentEvents.at(-1)!.event);
+    await change((g) => g.moveByGameCardIndex(card.gameCardIndex, "Hand"));
+  }
+
+  function seatJoinedEvent(commander: GameCard): unknown {
+    return { name: "seat.joined", schemaVersion: 2, payload: { commanders: [{ card: { instanceId: commander.cardInstanceId } }] } };
+  }
+
+  /** Sends one more return, of a card that is on the table, and waits for it: everything before it has been dealt with. */
+  async function allDelivered(): Promise<void> {
+    const marker = await playFromHand();
+    returnFromTable(marker);
+    await waitUntil(async () => (await locationOf(marker)) === "LookAt");
+  }
+
   function returnFromTable(card: GameCard): void {
     spine.publish(cardReturnedEvent(tableId, card.gameCardIndex, card.card.cardDefinitionId));
   }
@@ -108,5 +127,110 @@ describe("a card returned from the table while the Shuffler isn't listening", ()
     await openGame();
 
     await waitUntil(async () => (await locationOf(card)) === "LookAt");
+  });
+
+  test("arrives for a commander, which reached the table when its player sat down", async () => {
+    const commander = (await game()).listCommanders()[0];
+    spine.publish(seatJoinedEvent(commander));
+
+    returnFromTable(commander);
+    await openGame();
+
+    await waitUntil(async () => (await locationOf(commander)) === "LookAt");
+  });
+
+  test("arrives once when the table said it twice, and the game keeps where it got to", async () => {
+    const card = await playFromHand();
+    returnFromTable(card);
+    returnFromTable(card);
+
+    await openGame();
+    await waitUntil(async () => (await locationOf(card)) === "LookAt");
+    await change((g) => g.moveByGameCardIndex(card.gameCardIndex, "Hand"));
+    closeGame();
+    await openGame();
+    await allDelivered();
+
+    expect(await locationOf(card)).toBe("Hand");
+    expect(spine.lastEventIdsSeen()).toEqual([0, 3]);
+  });
+
+  describe("stays where it is when", () => {
+    test("the card was played again since", async () => {
+      const card = await playFromHand();
+      returnFromTable(card);
+      await takeBackInShuffler(card);
+      await play(card);
+
+      await openGame();
+      await allDelivered();
+      expect(await locationOf(card)).toBe("Table");
+    });
+
+    test("the player took it back from the Shuffler", async () => {
+      const card = await playFromHand();
+      returnFromTable(card);
+      await takeBackInShuffler(card);
+
+      await openGame();
+      await allDelivered();
+      expect(await locationOf(card)).toBe("Hand");
+    });
+
+    test("the player took it back and the Spine never heard", async () => {
+      const card = await playFromHand();
+      returnFromTable(card);
+      await change((g) => g.moveByGameCardIndex(card.gameCardIndex, "Hand"));
+
+      await openGame();
+      await allDelivered();
+      expect(await locationOf(card)).toBe("Hand");
+    });
+
+    test("the card was played again during a gap, after the game had applied other returns", async () => {
+      await openGame();
+      const first = await playFromHand();
+      const second = await playFromHand();
+      returnFromTable(first);
+      await waitUntil(async () => (await locationOf(first)) === "LookAt");
+      closeGame();
+
+      returnFromTable(second);
+      await takeBackInShuffler(second);
+      await play(second);
+      await openGame();
+      await allDelivered();
+      expect(await locationOf(second)).toBe("Table");
+    });
+
+    test("the return came from the game this one restarted, in the same seat", async () => {
+      const oldCard = await playFromHand();
+      const oldCommander = (await game()).listCommanders()[0];
+      spine.publish(seatJoinedEvent(oldCommander));
+      returnFromTable(oldCard);
+      returnFromTable(oldCommander);
+
+      gameId = await startGame();
+      const sameIndex = (await game()).getCards()[oldCard.gameCardIndex];
+      await change((g) => g.moveByGameCardIndex(sameIndex.gameCardIndex, "Hand").playCard(sameIndex.gameCardIndex));
+      await openGame();
+      await allDelivered();
+
+      expect(await locationOf(sameIndex)).toBe("Table");
+      expect(await locationOf((await game()).listCommanders()[0])).toBe("CommandZone");
+    });
+
+    test("it is another player's card, returned before this game sat down", async () => {
+      const card = await playFromHand();
+      spine.publish(
+        cardReturnedEvent(tableId, card.gameCardIndex, card.card.cardDefinitionId, {
+          payload: { card: { cardDefinitionId: card.card.cardDefinitionId }, gameCardIndex: card.gameCardIndex, seat: "seat-of-someone-else" },
+        })
+      );
+
+      await openGame();
+      await allDelivered();
+      expect(await locationOf(card)).toBe("Table");
+    });
   });
 });

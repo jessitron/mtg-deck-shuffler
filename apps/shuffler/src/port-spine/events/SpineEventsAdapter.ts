@@ -8,7 +8,7 @@ import {
 } from "../../port-tabletop/types.js";
 import { log } from "../../log.js";
 import { OpenSpineStream, SpineFrame, SpineStreamHandlers } from "./HttpSpineStreamGateway.js";
-import { ApplyTableEvent, SpineEventsPort, TableEventStream, TableSeat } from "./types.js";
+import { SpineEventsPort, TableEventListener, TableEventStream, TableSeat } from "./types.js";
 
 /** Delay before the first reconnect attempt. */
 const RECONNECT_DELAY_MS = 250;
@@ -30,7 +30,7 @@ function extractSeq(value: unknown): number | undefined {
  * `card.discarded` envelope. Coming in: "deliver me this table's events, resuming from what
  * I applied" becomes a stream of connection attempts, each carrying a `Last-Event-ID`
  * cursor that this class maintains from the `seq` on the events it delivered and the
- * caller's plain applied/not-applied answer. `seq`-as-reconnect-cursor stops here; above
+ * listener's plain applied/not-applied answer. `seq`-as-reconnect-cursor stops here; above
  * this line nobody counts frames or reconnects.
  *
  * Subclasses supply only *transport* — the real one over HTTP through gateways, the fake one
@@ -42,7 +42,7 @@ export abstract class SpineEventsAdapter implements SpineEventsPort {
   protected abstract deliverEvent(tableId: string, event: EventEnvelope<unknown>): Promise<void>;
 
   /** Open ONE connection attempt to the table's stream; the reconnecting is done here. */
-  protected abstract openStream(tableId: string, lastEventId: number | undefined, handlers: SpineStreamHandlers): OpenSpineStream;
+  protected abstract openStream(tableId: string, lastEventId: number, handlers: SpineStreamHandlers): OpenSpineStream;
 
   async announceCardPlayed(seat: TableSeat, gameCard: GameCard, faceDown: boolean): Promise<void> {
     const instanceId = requireCardInstanceId(gameCard);
@@ -66,79 +66,117 @@ export abstract class SpineEventsAdapter implements SpineEventsPort {
    * Reconnect orchestration over `openStream`, which models only one connection attempt
    * (open, yield frames, end/drop).
    *
-   * Reconnects replay what was missed: every connect attempt (including the first, where
-   * `lastEventId` is simply absent) sends the highest `seq` this subscription has actually
-   * applied. The Spine (`services/spine/lib/sse_stream.rb`) replays every stored event after
-   * that `seq`, in order, over the same connection, then continues into the ordinary live
-   * broadcast — indistinguishable on the wire from live events, so a reconnect that replays
-   * anything is only visible via the `log.info` in the stream gateway.
+   * Every connect attempt sends the highest `seq` the listener has applied. The Spine
+   * (`services/spine/lib/sse_stream.rb`) replays every stored event after it, then continues
+   * into live delivery. The replayed events are held until the last of them is in, then handed
+   * to `listener.catchUp` together; a connection that breaks before then has delivered nothing,
+   * and the next one asks for the same events.
    */
-  followTable(tableId: string, applyEvent: ApplyTableEvent, appliedThrough?: number): TableEventStream {
+  followTable(tableId: string, listener: TableEventListener, appliedThrough: number): TableEventStream {
     let stopped = false;
-    let current: OpenSpineStream | null = null;
+    let closeCurrent: (() => void) | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let reconnectDelayMs = RECONNECT_DELAY_MS;
-    /** Highest `seq` the caller has confirmed applied — sent as `lastEventId` on every subsequent connect attempt. Absent on the very first connection of a game that has never applied one. */
-    let lastAppliedSeq: number | undefined = appliedThrough;
+    let lastAppliedSeq = appliedThrough;
+    // One chain for the whole subscription: deliveries stay in order, and a new connection's
+    // never overlap work left over from the one before.
+    let processingChain: Promise<void> = Promise.resolve();
 
     const connectOnce = (): void => {
-      const startingSeq = lastAppliedSeq;
-      // Frames arrive one at a time from `onFrame`, but a fresh reconnect can deliver a whole
-      // replay burst back-to-back before the event loop yields between them — chaining each
-      // frame's handling onto this promise keeps them applied strictly in arrival order,
-      // matching the old single read-loop's `await applyEvent(...)` per frame.
-      let processingChain: Promise<void> = Promise.resolve();
+      let held: unknown[] | undefined = [];
+      // Set when this connection's catch-up failed: its later events must not be applied,
+      // or the cursor would move past what failed.
+      let abandoned = false;
+      let ended = false;
+      let stream: OpenSpineStream | null = null;
+
+      const connectionState = () => ({
+        "spine.table_id": tableId,
+        "spine.last_applied_seq": lastAppliedSeq,
+        "spine.caught_up": held === undefined,
+        "spine.held_count": held?.length ?? 0,
+      });
 
       const scheduleReconnect = (): void => {
-        if (stopped) return;
         reconnectTimer = setTimeout(() => {
           reconnectDelayMs = Math.min(reconnectDelayMs * 2, MAX_RECONNECT_DELAY_MS);
           connectOnce();
         }, reconnectDelayMs);
       };
 
-      const handleFrame = async (frame: SpineFrame): Promise<void> => {
+      const isNews = (event: unknown): boolean => {
+        const seq = extractSeq(event);
+        if (seq === undefined || seq > lastAppliedSeq) return true;
+        log.warn("spine sse: replayed an event at or before our cursor, skipping", {
+          "spine.table_id": tableId,
+          "spine.seq": seq,
+          "spine.last_applied_seq": lastAppliedSeq,
+        });
+        return false;
+      };
+
+      const advancePast = (events: unknown[]): void => {
+        for (const event of events) lastAppliedSeq = Math.max(lastAppliedSeq, extractSeq(event) ?? 0);
+      };
+
+      const deliver = async (events: unknown[], toListener: () => ReturnType<TableEventListener["applyEvent"]>): Promise<boolean> => {
         try {
-          const frameSeq = extractSeq(frame.event);
-          if (frameSeq !== undefined && lastAppliedSeq !== undefined && frameSeq <= lastAppliedSeq) {
-            log.warn("spine sse: replayed an event at or before our cursor, skipping", {
-              "spine.table_id": tableId,
-              "spine.seq": frameSeq,
-              "spine.last_applied_seq": lastAppliedSeq,
-            });
-            return;
-          }
-          // Awaited right here: whatever the caller does with the event — including the span
-          // it opens around the work — happens inside this call, not after it returns.
-          const { applied } = await applyEvent(frame.event);
-          if (applied && frameSeq !== undefined && (lastAppliedSeq === undefined || frameSeq > lastAppliedSeq)) {
-            lastAppliedSeq = frameSeq;
-          }
+          const { applied } = await toListener();
+          if (applied) advancePast(events);
+          return applied;
         } catch (error) {
           log.warn("spine sse: event handler threw", { "spine.table_id": tableId }, error);
+          return false;
         }
       };
 
-      current = this.openStream(tableId, startingSeq, {
-        onOpen: (): void => {
-          // Connected — a stream that later drops is a fresh reconnect attempt, not a
-          // continuation of whatever backoff preceded this connection.
+      const catchUp = async (replayed: unknown[]): Promise<void> => {
+        if (stopped) return;
+        const events = replayed.filter(isNews);
+        const missed = { events, appliedThrough: lastAppliedSeq, sinceTheTableBegan: lastAppliedSeq === 0 };
+        if (events.length === 0 || (await deliver(events, () => listener.catchUp(missed)))) {
           reconnectDelayMs = RECONNECT_DELAY_MS;
+          return;
+        }
+        abandoned = true;
+        if (stopped || ended) return;
+        log.warn("spine sse: could not apply what was missed, reconnecting", connectionState());
+        stream?.close();
+        scheduleReconnect();
+      };
+
+      const applyLive = async (event: unknown): Promise<void> => {
+        if (stopped || abandoned || !isNews(event)) return;
+        await deliver([event], () => listener.applyEvent(event));
+      };
+
+      stream = this.openStream(tableId, lastAppliedSeq, {
+        onFrame: ({ event }: SpineFrame): void => {
+          if (held) held.push(event);
+          else processingChain = processingChain.then(() => applyLive(event));
         },
-        onFrame: (frame: SpineFrame): void => {
-          processingChain = processingChain.then(() => handleFrame(frame));
+        onCaughtUp: (): void => {
+          const replayed = held ?? [];
+          held = undefined;
+          processingChain = processingChain.then(() => catchUp(replayed));
         },
         onEnd: (): void => {
-          if (stopped) return;
-          log.warn("spine sse: stream ended, reconnecting", { "spine.table_id": tableId });
+          ended = true;
+          if (stopped || abandoned) return;
+          log.warn("spine sse: stream ended, reconnecting", connectionState());
           scheduleReconnect();
         },
         onDrop: (error: Error): void => {
-          if (stopped) return;
-          log.warn("spine sse: connection error, reconnecting", { "spine.table_id": tableId }, error);
+          ended = true;
+          if (stopped || abandoned) return;
+          log.warn("spine sse: connection error, reconnecting", connectionState(), error);
           scheduleReconnect();
         },
       });
+      closeCurrent = (): void => {
+        if (held?.length) log.info("spine sse: stopped before catching up", connectionState());
+        stream?.close();
+      };
     };
 
     connectOnce();
@@ -147,7 +185,7 @@ export abstract class SpineEventsAdapter implements SpineEventsPort {
       stop(): void {
         stopped = true;
         if (reconnectTimer) clearTimeout(reconnectTimer);
-        current?.close();
+        closeCurrent?.();
       },
     };
   }

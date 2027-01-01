@@ -289,7 +289,7 @@ join and records all three on BOTH `PersistedGamePrep` and `PersistedGameState`
     `port-tabletop` envelope builders, `HttpSpineEventsAdapter`/`FakeSpineEventsAdapter`
     supplying only transport, and `HttpSpineEventsGateway` doing the thin
     `POST /tables/:id/events`. The receive half is **one more method on the same port**:
-    `followTable(tableId, applyEvent, appliedThrough)` — "deliver me the events at this
+    `followTable(tableId, listener, appliedThrough)` — "deliver me the events at this
     table, resuming after what I applied". `SpineEventsAdapter` owns the reconnect/backoff/
     cursor orchestration above a second gateway, `HttpSpineStreamGateway` (the SSE read
     loop); `FakeSpineStreamGateway` is its gateway-level double. See the SSE bullet below.
@@ -325,21 +325,27 @@ join and records all three on BOTH `PersistedGamePrep` and `PersistedGameState`
   `GET /game-section/:gameId` (`app.ts`) open it idempotently whenever the persisted game
   has a `spineTableId` but no live registry entry — the same single check covers first
   load, HTMX re-fetch, and "came back after a while" (server restart, new tab).
-  Nothing above the port speaks SSE. `SpineEventsPort.followTable(tableId, applyEvent,
-  appliedThrough)` is the whole inbound contract: `applyEvent` is called with each event in
-  arrival order and answers `{ applied: boolean }` — true once the event has durably landed
+  Nothing above the port speaks SSE. `SpineEventsPort.followTable(tableId, listener,
+  appliedThrough)` is the whole inbound contract. `listener.catchUp` gets everything missed,
+  together, before any live event; `listener.applyEvent` gets each live event in arrival order.
+  Both answer `{ applied: boolean }` — true once the events have durably landed
   (applied, or deliberately passed over: another seat, our own echo, a duplicate, a kind we
-  don't act on), false when the apply threw and the table should deliver it again.
+  don't act on), false when the apply threw and the table should deliver them again.
   **The application never tracks a reconnect cursor.** `SpineEventsAdapter` reads the `seq`
-  off each event it delivered (`extractSeq`, private to that file) and advances its own
-  high-water mark, resending it as `lastEventId` on every connect (including the first, where
-  it's simply absent) so the Spine (`services/spine/lib/sse_stream.rb`) replays whatever was
-  missed, in order, before continuing into live delivery. Frames are chained onto one promise
-  so a replay burst is still applied strictly in arrival order, and `applyEvent` is awaited
-  inside that chain so the consumer span below wraps all of its own work. The adapter also
-  uses `extractSeq` as a replay-contract guard, skipping (and `log.warn`ing) any incoming
-  `seq` at or before the cursor already sent — the Spine should never replay something we've
-  told it we have.
+  off each event it delivered and advances its own high-water mark, sending it as
+  `lastEventId` on **every** connect, zero included: the Spine (`services/spine/lib/sse_stream.rb`)
+  replays nothing to a connection without one. It holds the replay until the gateway says
+  `onCaughtUp` (the heartbeat that follows a replay); a connection that breaks sooner has
+  delivered nothing. A catch-up that fails drops its connection and reconnects with backoff,
+  so no later event moves the cursor past it. Deliveries run on one promise chain per subscription.
+  **Missed events can't be applied one by one.** The log may hold a return and then the same
+  card played again, or the returns of the game this one restarted (same seat, same decklist
+  indexes). `table-sync/missedReturns.ts` judges each missed return against what follows it and where the
+  Shuffler has the card, and only an `outstanding` one moves a card. A commander counts as
+  away while it sits in the command zone, since `seat.joined` put its card on the tabletop.
+  `table-sync/catchUpWithTable.ts` applies them under one root span, "sse catch-up"; each
+  return to our seat gets a child span whose `card_return.outcome` is the verdict. Other replayed
+  events get no span: `scripts/is-anyone-playing.mjs` would take a replayed `card.played` for play.
   Below the adapter, `HttpSpineStreamGateway.ts` is the thin transport: streamed `fetch`,
   `data: <json>\n\n` frames, and the same heartbeat-aware bounded
   `headersTimeout`/`bodyTimeout` `undici` `Agent` as the Tabletop's (this is the Shuffler's
@@ -351,9 +357,9 @@ join and records all three on BOTH `PersistedGamePrep` and `PersistedGameState`
   *transport*, so it stands where a gateway stands; `FakeSpineEventsAdapter` is the
   port-level fake for both directions and takes a stream gateway.
   `appliedThrough` is the durable resume seed: a subscription that was fully torn down (every
-  browser tab closed, or a server restart) starts from the highest `spineSeq` already recorded
-  on the game's own `GameEventLog` (`ensureGameSpineSubscription` scans `persistedGame.events`)
-  rather than from scratch — every Spine event that mutates a game is a real `MoveCardEvent`
+  browser tab closed, which a page refresh does, or a server restart) starts from the highest `spineSeq` already recorded
+  on the game's own `GameEventLog` (`ensureGameSpineSubscription` scans `persistedGame.events`),
+  or from the start of the table's log when there is none — every Spine event that mutates a game is a real `MoveCardEvent`
   carrying that `seq`, not a side-channel field. `seq` is legitimately domain data here: it's a
   field of the published envelope contract, typed on the validated `Envelope`, and persisted.
   It's the reconnect *protocol* that stops at the adapter, not the value.

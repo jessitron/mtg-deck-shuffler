@@ -3,15 +3,15 @@ import { OpenSpineStream, SpineStreamGateway, SpineStreamHandlers } from "./Http
 /**
  * A scriptable in-memory double for one Spine SSE connection attempt — no socket, no HTTP.
  * It fakes the *transport*, so it stands where a gateway stands, not where a port does.
- * Tests drive it directly: `openStream()` records the attempt, then `connect()`/`emitFrame()`/
- * `endStream()`/`dropConnection()` trigger exactly one of the four `SpineStreamHandlers`
+ * Tests drive it directly: `openStream()` records the attempt, then `emitFrame()`/
+ * `catchUp()`/`endStream()`/`dropConnection()` trigger exactly one of the four `SpineStreamHandlers`
  * outcomes for whichever attempt is currently live.
  */
 export class FakeSpineStreamGateway implements SpineStreamGateway {
-  readonly openCalls: Array<{ tableId: string; lastEventId: number | undefined }> = [];
+  readonly openCalls: Array<{ tableId: string; lastEventId: number }> = [];
   private live?: SpineStreamHandlers;
 
-  openStream(tableId: string, lastEventId: number | undefined, handlers: SpineStreamHandlers): OpenSpineStream {
+  openStream(tableId: string, lastEventId: number, handlers: SpineStreamHandlers): OpenSpineStream {
     this.openCalls.push({ tableId, lastEventId });
     this.live = handlers;
     return {
@@ -26,8 +26,9 @@ export class FakeSpineStreamGateway implements SpineStreamGateway {
     return this.openCalls[this.openCalls.length - 1]?.lastEventId;
   }
 
-  connect(): void {
-    this.live?.onOpen();
+  /** The replay is over: frames from here on are live. */
+  catchUp(): void {
+    this.live?.onCaughtUp();
   }
 
   emitFrame(event: unknown): void {

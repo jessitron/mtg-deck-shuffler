@@ -21,8 +21,25 @@ export interface EventApplication {
   applied: boolean;
 }
 
-/** Called with each event from the table, one at a time, in arrival order. */
-export type ApplyTableEvent = (event: unknown) => EventApplication | Promise<EventApplication>;
+/** Everything the table accepted after `appliedThrough` and before this connection, in order. */
+export interface MissedEvents {
+  events: unknown[];
+  /** The table event ordinal the Shuffler had applied through. */
+  appliedThrough: number;
+  /** True when nothing came before these events, so a card they never mention never reached the table. */
+  sinceTheTableBegan: boolean;
+}
+
+/** What the Shuffler does with its table's events. Calls never overlap. */
+export interface TableEventListener {
+  /**
+   * Called once per connection that missed something, before any live event. The events come
+   * together because what an old one means can depend on a later one.
+   */
+  catchUp(missed: MissedEvents): EventApplication | Promise<EventApplication>;
+  /** Called with each live event, one at a time, in arrival order. */
+  applyEvent(event: unknown): EventApplication | Promise<EventApplication>;
+}
 
 /** A live delivery of a table's events, until the Shuffler stops caring about that table. */
 export interface TableEventStream {
@@ -51,11 +68,11 @@ export interface SpineEventsPort {
    * `appliedThrough` is the table event ordinal this caller has *durably* applied through
    * — read back from the Shuffler's own game log, so a subscription re-created after a
    * full teardown (server restart, all tabs closed and reopened) doesn't start over.
-   * Absent for a game that has never applied an event from its table.
+   * Zero for a game that has never applied an event from its table: it gets them all.
    *
-   * `applyEvent` is awaited before the next event is delivered, so events are applied in
-   * arrival order, and whatever `applyEvent` does happens inside the caller's own control
+   * The listener is awaited before the next delivery, so events are applied in
+   * arrival order, and whatever it does happens inside the caller's own control
    * flow — including any span it opens around the work.
    */
-  followTable(tableId: string, applyEvent: ApplyTableEvent, appliedThrough?: number): TableEventStream;
+  followTable(tableId: string, listener: TableEventListener, appliedThrough: number): TableEventStream;
 }

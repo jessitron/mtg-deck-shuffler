@@ -23,7 +23,7 @@ export class HttpSpineEventsAdapter extends SpineEventsAdapter {
     await this.gateway.sendEvent(tableId, event);
   }
 
-  protected openStream(tableId: string, lastEventId: number | undefined, handlers: SpineStreamHandlers): OpenSpineStream {
+  protected openStream(tableId: string, lastEventId: number, handlers: SpineStreamHandlers): OpenSpineStream {
     return this.streamGateway.openStream(tableId, lastEventId, handlers);
   }
 }

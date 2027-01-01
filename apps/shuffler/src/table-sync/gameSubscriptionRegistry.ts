@@ -1,16 +1,18 @@
+import { trace } from "@opentelemetry/api";
 import { GameId } from "../domain-types.js";
 import { GameEvent } from "../GameEvents.js";
 import { PersistStatePort } from "../port-persist-state/types.js";
 import { CardRepositoryPort } from "../port-card-repository/types.js";
 import { SpineEventsPort, TableEventStream } from "../port-spine/events/types.js";
 import { dispatchSpineEventForGame } from "./cardReturnedDispatch.js";
+import { catchUpGameWithTable } from "./catchUpWithTable.js";
 
-/** Highest `spineSeq` recorded on any event in the game's own log — the durable mark of how far this game has applied its table's events. `undefined` when the log has no recorded `spineSeq` at all (it has never applied one). */
-function highestSpineSeq(events: GameEvent[]): number | undefined {
-  let highest: number | undefined;
+/** Highest `spineSeq` recorded on any event in the game's own log — the durable mark of how far this game has applied its table's events. Zero, the start of the table's log, when it has never applied one. */
+function highestSpineSeq(events: GameEvent[]): number {
+  let highest = 0;
   for (const event of events) {
     if (event.eventName !== "move card" || event.spineSeq === undefined) continue;
-    if (highest === undefined || event.spineSeq > highest) highest = event.spineSeq;
+    if (event.spineSeq > highest) highest = event.spineSeq;
   }
   return highest;
 }
@@ -110,10 +112,15 @@ export function ensureGameSpineSubscription(
   if (registry.has(key)) return;
 
   const seenEventIds = new Set<string>();
+  const appliedThrough = highestSpineSeq(persistedEvents);
+  trace.getActiveSpan()?.setAttribute("spine.last_applied_seq", appliedThrough);
   const subscription = eventsPort.followTable(
     spineTableId,
-    (event) => dispatchSpineEventForGame(gameId, spineTableId, gameSeatId, seenEventIds, deps, event),
-    highestSpineSeq(persistedEvents)
+    {
+      catchUp: (missed) => catchUpGameWithTable(gameId, spineTableId, gameSeatId, seenEventIds, deps, missed),
+      applyEvent: (event) => dispatchSpineEventForGame(gameId, spineTableId, gameSeatId, seenEventIds, deps, event),
+    },
+    appliedThrough
   );
 
   registry.set(key, { gameId, spineTableId, subscription, seenEventIds });

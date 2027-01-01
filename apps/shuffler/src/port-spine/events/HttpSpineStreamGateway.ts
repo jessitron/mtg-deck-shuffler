@@ -10,8 +10,8 @@ export interface SpineFrame {
 }
 
 export interface SpineStreamHandlers {
-  /** The connection is live (headers received) — signals the reconnect orchestration to reset its backoff delay. */
-  onOpen(): void;
+  /** Everything stored before this connection has been delivered; frames from here on are live. */
+  onCaughtUp(): void;
   /** An event frame arrived. */
   onFrame(frame: SpineFrame): void;
   /** The stream ended without an error — a clean close from the far side. */
@@ -34,11 +34,11 @@ export interface OpenSpineStream {
  */
 export interface SpineStreamGateway {
   /**
-   * Opens one connection for `tableId`, resuming after `lastEventId` when given (absent on a
-   * fresh subscription's first attempt). Delivers everything that happens on that one
+   * Opens one connection for `tableId`, replaying everything after `lastEventId` and then
+   * continuing live. The cursor is required because the Spine replays nothing without one. Delivers everything that happens on that one
    * connection through `handlers`, until it ends, drops, or is closed.
    */
-  openStream(tableId: string, lastEventId: number | undefined, handlers: SpineStreamHandlers): OpenSpineStream;
+  openStream(tableId: string, lastEventId: number, handlers: SpineStreamHandlers): OpenSpineStream;
 }
 
 /**
@@ -74,7 +74,7 @@ export class HttpSpineStreamGateway implements SpineStreamGateway {
     private readonly dispatcher: Dispatcher = createHeartbeatAwareDispatcher()
   ) {}
 
-  openStream(tableId: string, lastEventId: number | undefined, handlers: SpineStreamHandlers): OpenSpineStream {
+  openStream(tableId: string, lastEventId: number, handlers: SpineStreamHandlers): OpenSpineStream {
     const abort = new AbortController();
     void this.run(tableId, lastEventId, handlers, abort.signal);
     return {
@@ -84,10 +84,9 @@ export class HttpSpineStreamGateway implements SpineStreamGateway {
     };
   }
 
-  private async run(tableId: string, lastEventId: number | undefined, handlers: SpineStreamHandlers, signal: AbortSignal): Promise<void> {
+  private async run(tableId: string, lastEventId: number, handlers: SpineStreamHandlers, signal: AbortSignal): Promise<void> {
     try {
-      const headers: Record<string, string> = { accept: "text/event-stream" };
-      if (lastEventId !== undefined) headers["Last-Event-ID"] = String(lastEventId);
+      const headers = { accept: "text/event-stream", "Last-Event-ID": String(lastEventId) };
 
       // Resolves as soon as headers arrive, not when the stream ends.
       const response = await fetch(`${this.baseUrl}/tables/${encodeURIComponent(tableId)}/events/stream`, {
@@ -98,14 +97,11 @@ export class HttpSpineStreamGateway implements SpineStreamGateway {
       if (!response.ok || !response.body) {
         throw new SpineGatewayError(`spine sse stream responded ${response.status}`);
       }
-      handlers.onOpen();
 
-      // A connection that carried `lastEventId` may get replayed events before whatever it
-      // missed catches up — count them until the heartbeat frame that always follows replay
-      // (`sse_stream.rb`), so a nonzero catch-up is visible without instrumenting every event.
-      // This is transport-specific (it depends on recognizing the heartbeat's comment-frame
-      // shape), which is why it lives here rather than in the reconnect orchestration above.
-      let inReplayPhase = lastEventId !== undefined;
+      // The Spine sends what was missed, then a heartbeat, then live events (`sse_stream.rb`).
+      // Recognizing that heartbeat's comment-frame shape is a transport detail, so the
+      // orchestration above hears only `onCaughtUp`.
+      let inReplayPhase = true;
       let replayedCount = 0;
 
       const reader = response.body.getReader();
@@ -127,12 +123,12 @@ export class HttpSpineStreamGateway implements SpineStreamGateway {
           if (!dataLine) {
             if (inReplayPhase) {
               inReplayPhase = false;
-              if (replayedCount > 0) {
-                log.info("spine sse: reconnected, caught up on missed events", {
-                  "spine.table_id": tableId,
-                  "spine.replayed_count": replayedCount,
-                });
-              }
+              log.info("spine sse: connected, received everything missed", {
+                "spine.table_id": tableId,
+                "spine.last_applied_seq": lastEventId,
+                "spine.replayed_count": replayedCount,
+              });
+              handlers.onCaughtUp();
             }
             continue; // comment/heartbeat frame — nothing to deliver
           }

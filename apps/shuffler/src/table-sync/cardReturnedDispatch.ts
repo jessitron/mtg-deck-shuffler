@@ -1,4 +1,4 @@
-import { context, propagation, ROOT_CONTEXT, trace, SpanKind } from "@opentelemetry/api";
+import { Context, context, propagation, ROOT_CONTEXT, trace, SpanKind } from "@opentelemetry/api";
 import { GameId } from "../domain-types.js";
 import { PersistStatePort } from "../port-persist-state/types.js";
 import { CardRepositoryPort } from "../port-card-repository/types.js";
@@ -8,18 +8,12 @@ import { markCurrentSpanAsError } from "../tracing_util.js";
 import { broadcastGameStateUpdated } from "./gameSubscriptionRegistry.js";
 import { EventApplication } from "../port-spine/events/types.js";
 import { log } from "../log.js";
+import { CardReturnedPayload, ReturnVerdict } from "./missedReturns.js";
 
 const tracer = trace.getTracer("mtg-deck-shuffler");
 
 /** Nothing more will change by seeing this event again. */
 const APPLIED: EventApplication = { applied: true };
-
-interface CardReturnedPayload {
-  card: { cardDefinitionId: string; cardSource?: string };
-  gameCardIndex: number;
-  seat: string;
-  fromZone?: string;
-}
 
 function isEnvelopeLike(value: unknown): value is { name: string; traceparent?: unknown } {
   return typeof value === "object" && value !== null && "name" in value && typeof (value as { name: unknown }).name === "string";
@@ -28,6 +22,14 @@ function isEnvelopeLike(value: unknown): value is { name: string; traceparent?: 
 export interface CardReturnedDispatchDeps {
   persistStatePort: PersistStatePort;
   cardRepository: CardRepositoryPort;
+}
+
+/** What catching up already worked out about a return that arrived late. */
+export interface MissedReturnContext {
+  verdict: ReturnVerdict;
+  cardLocation?: string;
+  /** Parent for the receiving span: a replayed envelope carries no `traceparent`. */
+  catchUpContext: Context;
 }
 
 /**
@@ -50,12 +52,13 @@ export async function dispatchSpineEventForGame(
   gameSeatId: string | undefined,
   seenEventIds: Set<string>,
   deps: CardReturnedDispatchDeps,
-  event: unknown
+  event: unknown,
+  missed?: MissedReturnContext
 ): Promise<EventApplication> {
   if (!isEnvelopeLike(event)) return APPLIED;
 
   const traceparent = typeof event.traceparent === "string" ? event.traceparent : undefined;
-  const parentContext = traceparent ? propagation.extract(ROOT_CONTEXT, { traceparent }) : ROOT_CONTEXT;
+  const parentContext = traceparent ? propagation.extract(ROOT_CONTEXT, { traceparent }) : (missed?.catchUpContext ?? ROOT_CONTEXT);
 
   return context.with(parentContext, () =>
     tracer.startActiveSpan(
@@ -85,6 +88,13 @@ export async function dispatchSpineEventForGame(
           const { envelope } = result;
           span.setAttribute("event.id", envelope.id);
           span.setAttribute("seat.id", envelope.payload.seat);
+          span.setAttributes({
+            "card_return.missed": missed !== undefined,
+            "spine.seq": envelope.seq,
+            "game.game_card_index": envelope.payload.gameCardIndex,
+            "card.instance_id": envelope.payload.card.instanceId,
+            "card.location": missed?.cardLocation,
+          });
 
           if (envelope.payload.seat !== gameSeatId) {
             span.setAttribute("card_return.outcome", "other-seat");
@@ -103,6 +113,11 @@ export async function dispatchSpineEventForGame(
 
           if (seenEventIds.has(envelope.id)) {
             span.setAttribute("card_return.outcome", "duplicate");
+            return APPLIED;
+          }
+
+          if (missed && missed.verdict !== "outstanding") {
+            span.setAttribute("card_return.outcome", missed.verdict);
             return APPLIED;
           }
 
