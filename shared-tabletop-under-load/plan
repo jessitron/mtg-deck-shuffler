@@ -14,9 +14,9 @@ tldraw steps 30 times a second (its client's cap). The shared tabletop sends `po
 
 Measured for the shared tabletop:
 - held step -> the last peer draws the card there (`load.fan_out.*`, the same name as tldraw's: a step of a drag reaching the last peer; this is the one that compares with tldraw's 25 ms)
-- drop -> the last peer's table has it (`load.drop.*`)
-- drop -> the dragger's own tab has the server's word (`load.ack.*`)
-- drops accepted minus events the fake Spine heard: `load.outbox.depth`, per drag phase and at the end. `load.sh` also shows the server's own shutdown log about unsent events.
+- drop -> the last peer's table has it (`load.drop_fan_out.*`)
+- drop -> the dragger's own tab has the server's word (`load.drop_ack.*`; `load.ack.*` is tldraw's pushes)
+- drops accepted minus events the fake Spine heard: `load.spine.unheard`, every phase, and its most during the drags, `load.spine.unheard_max`. `load.sh` also shows the server's own shutdown log about unsent events.
 
 Reconnect storm: every socket drops, each tab dials 0.5-2 s later, timed from the dial to online, both.
 
@@ -25,3 +25,4 @@ Telemetry: `load.sync` on the root and every phase span (dataset `mtg-fleet-veri
 Proof the measure can fail: a temporary 40 ms delay per message in the built server, run, reverted, not committed.
 
 Docs: DESIGN.md "The load harness" to the present; PLAN.md's item about running the harness becomes the quiet baseline run.
+
