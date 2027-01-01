@@ -238,9 +238,13 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
       (the table shows it already); the last two carry `action.refused_because` and are not
       errors, save an event the contract refuses (`contract.error`). Only `refused` logs a warning; only `accepted` tells the Spine. "shared tabletop action" stays
       in `is-anyone-playing.mjs`.
+    - Every act's span carries `card.in_another_hand`, `card.departing`, `spine.behind` and `outbox.depth`, stamped before
+      the decision. The first two explain a refusal: two players wanting one card is ordinary play, so don't alert on
+      `refused`. `card.holder.*` says whose hand (`held_ms` on the server only).
     - A click, drop or menu choice makes its browser span even when nothing is sent: `click.outcome` / `drop.outcome` /
-      `menu.outcome` says why, and is then the only record. A menu closed without a choice makes no span. Group by
-      `menu.item` (`transform`, `turn over`, `tap`); `menu.choice` is the label, which says which way for a turn or a tap.
+      `menu.outcome` says why, and is then the only record. "in another hand" also comes from a press or right-click on a held card, and from a drag
+      whose card another player got ("drop cards" with no `drop.pointer.*`). A menu closed without a choice makes no span. Group by
+      `menu.item` (`transform`, `turn over`, `tap`; none when the menu was refused); `menu.choice` is the label, which says which way.
       `card.zone` in the browser is the zone at the press; on the server's span, at the decision.
     - `aboutTheChange` stamps the card's attributes before any refusal, so a refused act says what it asked. The attribute
       an act changes holds the value asked for, and the others the card's own: `card.face` on a transform and
@@ -250,6 +254,10 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
       the Spine answers 422 and the event is lost.
     - The outbox holds the act's context, so each "tell the Spine" try, however late, joins the player's
       trace. It calls the gateway inside that span, or fetch's instrumentation has no parent to send.
+    - "told the players the Spine is behind" / "... has caught up" log in the trace of the event that waited. Two clocks:
+      `outbox.oldest_wait_ms` and `spine.behind_ms` run from when the event was added, as the player waits;
+      `outbox.oldest_age_ms` and `outbox.stuck_ms` run from its first try. `spine.behind_ms` ends when nothing waited, which can be before
+      the log: the message stays up 3 s at least. `outbox.depth` counts what waits ahead on an act's span, and everything waiting on a log.
     - Each Spine event stamps `shared_tabletop.outcome` on the active span: `failed` is how you see the shared
       tabletop's failure while tldraw's half succeeds; `not used` is an event it passes over, still visible by its
       "sse subscription: <name>" span.
