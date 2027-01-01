@@ -29,7 +29,7 @@ never part of identity.
 | Word           | "flip"                                            | **Transform**; separately **Turn Face Down / Up**            |
 | What it is     | private inspection of the other printed face      | Transform: swap printed face. Turn Face Down: concealment    |
 | One-faced card | cannot flip; no affordance; `flipCard()` throws   | cannot Transform; can Turn Face Down                         |
-| An event?      | no — flip is a UI concern                         | physical gestures (`card.transformed`, `card.turnedFaceDown` spans) |
+| An event?      | no — flip is a UI concern                         | yes. Shared tabletop (`/tt/`): Spine events `card.transformed`, `card.turned-face-down`, `card.turned-face-up`, all `domain`. tldraw's table (`/t/`): spans only, `card.transformed` and `card.turnedFaceDown` |
 
 Never write "flip" in Tabletop code, UI, telemetry, tests or docs. Fleet-wide summary:
 `notes/fleet-domain-map.html` § Translations at the borders.
@@ -53,19 +53,21 @@ and can be commanders. Face rules are unchanged for them.
    player can do. Never gate Transform, turn-over or peek on who controls or owns
    a card. `owner` is a fact, not a permission.
 4. **`face` rides only events that reveal or choose a face.** `card.played`,
-   `card.played-face-down`, `card.discarded` carry it. `card.returned`, `undo.*`, and
-   `seat.joined` commanders carry none (a card removed from play has no face up), nor does
-   `card.moved` (a move reveals nothing). Ask that question for every new card event kind.
+   `card.played-face-down`, `card.discarded`, `card.transformed` and `card.turned-face-up` carry it.
+   `card.transformed` names the side even under a face-down card: the log knows what the table hides.
+   `card.returned`, `undo.*`, `seat.joined` commanders, `card.moved`, `card.tapped`/`untapped`,
+   `card.brought-to-front` and `card.turned-face-down` carry none. Ask that question for every new card event kind.
 5. **Face-down is its own event kind, `card.played-face-down`**, not a flag on
-   `card.played` (it is a different thing in the game). Keep the schemas separate.
+   `card.played`: a different thing in the game. Keep the schemas separate.
 6. **Tabletop Transform is table-local.** The Shuffler keeps its own `currentFace`; no
    inbound `card.transformed` toward the Shuffler. Divergence accepted.
-7. **Leaving the table resets both axes** to `face: front, faceDown: false`. On the
-   Tabletop this happens on library entry (`cardZoneEntry.ts`) and on the command snap
+7. **Leaving the table resets both axes** to `face: front, faceDown: false`. On
+   tldraw's table this happens on library entry (`cardZoneEntry.ts`) and on the command snap
    (`commanderSnapPartial` in `cardCommandZoneSnap.ts`, on every gated snap: "face-up"
    means front face up). A commander that reaches the command zone without the snap keeps
-   its face. The Shuffler does the same in `mulligan()` and `newGame`. No `hand` zone exists
-   on the Tabletop; if one is added, it needs the reset too.
+   its face. The shared tabletop owes both resets: a card lying on a library that doesn't take it, and a commander
+   dropped on its command zone, keep both axes (`apps/tabletop/test/sync/PLAN.md`). The Shuffler resets in
+   `mulligan()` and `newGame`. A `hand` zone on the Tabletop would need the reset too.
 8. **No `twoFaced` flag on the wire or the shape.** `backImageUrl !== null` ⇔ a printed
    back exists. See watch point 1 for what that costs the sender.
 9. **Sleeve is never smuggled into `backImageUrl`.** `sleeveColor` is its own prop. "Card
@@ -109,11 +111,11 @@ div.flip-container-with-button
 
 - Identity: `card: { cardDefinitionId, instanceId, cardSource? }`. `cardSource` sent only
   when not scryfall (`cardSourceField()`); absent means scryfall.
-- Face-carrying payloads require `face`, `frontImageUrl`, `backImageUrl` (string or null),
+- Payloads that bring a card to the table require `face`, `frontImageUrl`, `backImageUrl` (string or null),
   `cardName`, `owner`, `isCommander`.
-- `card.returned.v2` and `card.moved.v1` declare `"face": false`, so a sender copying
-  `card.played`'s shape fails validation. Use the same pattern for every faceless card event.
-- Concealment is not in any payload field; it is the event kind.
+- Every faceless `card.*` event the Tabletop sends declares `"face": false`, so a sender copying `card.played`'s shape fails validation.
+- `card.transformed.v1` and `card.turned-face-up.v1` require `face`, the side now up, and carry no image URLs.
+- Concealment is never a payload field; it is the event kind.
 
 ### Tabletop (`apps/tabletop/`)
 
@@ -131,16 +133,18 @@ div.flip-container-with-button
   sleeved face-up → image inside a square-cornered sleeve frame; unsleeved face-up → image
   for `face`; unsleeved faceDown → `cardBackImageUrl`, else flat `#3a3a3a`. The library pile
   (`MtgZoneShapeUtil`) must render the same way as that seat's face-down cards.
-- Gestures: `src/client/CardContextMenu.tsx` is the only gesture that writes `props.face`
+- Gestures on tldraw's table: `src/client/CardContextMenu.tsx` is the only one that writes `props.face`
   and `props.faceDown`; the zone arrivals in decision 7 reset them as `onTranslateEnd`
   partials. "Transform" shows when any selected card has `backImageUrl !== null`; "Turn face
   down/up" applies to any card. Menu mechanics belong to `owners/tabletop-shape-mechanics/`.
 - Dedup and removal look cards up by `props.instanceId`, never by
   `cardDefinitionId + face`. One MDFC transformed is still one instance.
-- The shared tabletop (`/tt/<name>`) keeps `face`, `faceDown` and both URLs on `Card`, set in
-  `server/sharedTabletop/spineFeed.ts`; sleeve and card back on `Seat`. `client/sharedTabletop/CardPicture.tsx` draws
-  cards, and the library pile through the same `CardBack`. It owes Transform, Turn Face Down and decision
-  7's reset: a card left lying on a library keeps its face. A refused return is no exit: same face.
+- The shared tabletop (`/tt/<name>`) keeps `face`, `faceDown` and both URLs on `Card`, set in `server/sharedTabletop/spineFeed.ts`;
+  sleeve and card back on `Seat`. `client/sharedTabletop/CardPicture.tsx` draws cards, and the library pile through the same `CardBack`.
+- Its gestures are a card's menu (`client/sharedTabletop/menuItems.ts`) and two actions in `shared/sharedTabletop/table.ts`:
+  `transform card` with `face`, `turn card over` with `faceDown`. Each says the state wanted and changes one axis.
+  `canTransform` (`backImageUrl !== null`) decides both what the menu offers and what the server refuses. A face-down
+  card can be transformed: the side underneath changes unseen. A refused return puts the card back with both axes as they were.
 
 ## Watch points
 
@@ -151,9 +155,8 @@ div.flip-container-with-button
    `buildSeatJoinedCommander()` in `src/port-spine/join/SpineJoinAdapter.ts`. A new
    face-carrying sender calls `cardFaceFields`, not a fresh copy of the gate.
 2. **New card display contexts** must handle `twoFaced`. Shuffler: `formatCardContainer()`.
-   Tabletop: honor `face`, never assume front, on both tabletops. The sync harness's `TableState`
-   (`apps/tabletop/test/sync/tableState.ts`; `sharedTabletop/simulatedSharedTabletop.ts` fills it too) folds both
-   axes into `face: front|back|down`; split it before either gesture joins the harness's actions.
+   Tabletop: honor `face`, never assume front, on both tabletops. The sync harness's `TableState` carries `face` and
+   `faceDown` apart; a projection that folds them hides a wrong side under a face-down card.
 3. **New prep surfaces** must pass `flipRequest: { page: "prep", prepId }`. `prepId` and
    `gameId` are independent sequences, and `validateStateVersion` accepts a missing
    version, so a prep id sent to a game flip route mutates an unrelated game.
@@ -179,22 +182,18 @@ div.flip-container-with-button
     AllIdentifiers (a whole-file read throws `RangeError: Invalid string length`).
 11. **Zone-moving operations** that "reset" a card should consider resetting
     `currentFace` (Shuffler) or both axes (Tabletop), per decision 7.
-12. **Schema constraints vs real senders**: run
-    `apps/shuffler/test/port-spine/cardPlayedContract.test.ts` and its siblings after
-    changing any sender field or schema constraint. Display fields added to one sender
-    site get the matching test case on the others (`cardPlayedEvent.test.ts`,
-    `gateways.test.ts` › `buildSeatJoinedEvent commanders`).
-13. **A new Tabletop gesture that writes `face`/`faceDown`** follows `CardContextMenu`'s
-    `commit()` pattern: `markHistoryStoppingPoint` + `updateShapes`, so it undoes as one step.
-    Don't add a selection clear; `clearStaleSelectionOnPointerDown` handles that centrally.
+12. **Schema constraints vs real senders**: after changing a sender field or schema constraint, run
+    `apps/shuffler/test/port-spine/cardPlayedContract.test.ts` and its siblings. A display field added to one sender gets
+    its test case on the others (`cardPlayedEvent.test.ts`, `gateways.test.ts` › `buildSeatJoinedEvent commanders`).
+13. **A new gesture that writes `face`/`faceDown`.** On the shared tabletop, its action says the state wanted, never
+    "toggle", so two players at once get one change. On tldraw's table, follow `CardContextMenu`'s `commit()`
+    (`markHistoryStoppingPoint` + `updateShapes`, one undo step); `clearStaleSelectionOnPointerDown` clears the selection.
 
 ## Observing face state in tests
 
 - Inline (game and prep): `.flip-container-outer.card-flipped`. Server-rendered, so it's
   present when the swap settles. Both images are always in the DOM; image presence proves
   nothing.
-- Card modal (game and prep): `.card-modal-overlay[data-current-face]`. The game modal's
-  flip button is identical on both faces, so a click-only assertion can pass on a
-  swallowed click; assert the attribute.
-- Fixture: `nicolBolas` in `apps/shuffler/test/generators.ts` is a ready two-faced
-  commander.
+- Card modal (game and prep): assert `.card-modal-overlay[data-current-face]`. The game modal's flip button is
+  identical on both faces, so a click-only assertion can pass on a swallowed click.
+- Fixture: `nicolBolas` in `apps/shuffler/test/generators.ts` is a ready two-faced commander.
