@@ -1,0 +1,11 @@
+Plan: a tab carries on after the Tabletop restarts.
+
+What happens: a restarted server holds an empty table. Its Spine subscription opens when a seat.joined is posted, and asks for no replay, so seats and cards don't come back. The tab redials and gets a welcome with yourLast 0. Its next action is numbered past 1, so the server closes the connection, and the tab sends it again forever.
+
+Fix, in tableClient.ts only: on a welcome, the tab numbers its unanswered actions from yourLast + 1, and its next action follows them. With the server it had before, those are the numbers they already have. No change to the wire, the server, or PROTOCOL_VERSION.
+
+Why not the reload modal: a reload shows the same empty table, costs the player a click, and throws away the waiting actions.
+
+Telemetry: no wiring changes. The endless error "a tab's action never arrived" stops; a resent action gets its usual span, with a small action.n again under the same sync.client_id.
+
+Tests: a direct test with two servers, one after the other, behind one network: nothing waiting, an action waiting, an empty table and one that has the seat and card again.
