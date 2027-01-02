@@ -232,19 +232,20 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
     browser span's, so look at a live trace after touching `inSpan()` or `tableClient.ts`'s `act`. Keep:
     - One "shared tabletop action" span per act, parented by the act's own `traceparent` (one WebSocket carries
       many traces), and no span for cursors or pings. `action.outcome` is `accepted`, `refused` or `no change` (the
-      table shows it already); the last two carry `action.refused_because` and are not errors, save an event the contract
+      table would be the same); the last two carry `action.refused_because` and are not errors, save an event the contract
       refuses (`contract.error`). Only `refused` warns; only `accepted` tells the Spine. Keep the name in `is-anyone-playing.mjs`.
     - Every act's span carries `card.in_another_hand`, `card.departing`, `spine.behind` and `outbox.depth`, stamped before
-      the decision. The first two explain a refusal: two players wanting one card is ordinary play, so don't alert on
-      `refused`. `card.holder.*` says whose hand (`held_ms` on the server only).
+      the decision. The first two explain a refusal; a drop from an emptied hand has neither, only `action.refused_because`. Both
+      are ordinary play, so don't alert on `refused`. `card.holder.*` says whose hand (`held_ms` on the server only).
     - A click, drop or menu choice makes its browser span even when nothing is sent: `click.outcome` / `drop.outcome` /
-      `menu.outcome` says why, and is then the only record. "in another hand" also comes from a press or right-click on a held card, and from a drag
-      whose card another player got ("drop cards" with no `drop.pointer.*`). A menu closed without a choice makes no span. Group by
-      `menu.item` (`transform`, `turn over`, `tap`; none when the menu was refused); `menu.choice` is the label, which says which way.
+      `menu.outcome` says why, and is then the only record. `done` means the tab acted, not that the server accepted. "in another hand" also
+      comes from a press or right-click on a held card. A drag cut short ("in another hand" or "lost the connection") is a "drop cards" with no
+      `drop.pointer.*`. A menu closed without a choice makes no span. Group by `menu.item` (`transform`, `turn over`, `tap`; none when the menu was refused); `menu.choice` is the label, which says which way.
       `card.zone` in the browser is the zone at the press; on the server's span, at the decision.
     - `aboutTheChange` stamps the card's attributes before any refusal, so a refused act says what it asked. The attribute
       an act changes holds the value asked for, and the others the card's own: `card.face` on a transform and
       `card.face_down` on a turn are the request. `card.face` is the side underneath when the card is face down.
+      A transform of a face-down card, or of one with `card.has_printed_back` false, is `no change`: nothing warns.
     - A tapped card that enters a graveyard or exile turns upright, and `card.moved` is the Spine's only word of it: a
       `card.untapped` event means a player untapped it. Accepted moves carry `card.tapped` (as it was before) and
       `card.turned_upright`. On tldraw's page the browser's "card.untapped" span comes from such a drop too.
@@ -270,9 +271,8 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
       the tab's `sync.client_id`, `sync.dial` and `seat.id` come from the connect address (`whoIsDialing`), as labels
       only: the table believes the hello, and a bad value is left off, never refused. No `sync.client_id` means a
       page older than the server. A connection's end is the "shared tabletop session removed" log. `room.tldraw_sessions` above 0 there means both pages are open on one table.
-24. **No ship stamps its build yet.** A new init path should put the short sha on its
-    resource as `service.version` (the harness does). Until then, deploy markers are the only
-    build signal.
+24. **No ship stamps its build yet**, so deploy markers are the only build signal. A new init path should put the
+    short sha on its resource as `service.version` (the harness does).
 25. **A new service or client library**: ask whether auto-instrumentation exists and register
     it in the first commit. A non-fetch transport (the Tabletop's WebSocket URI, and each shared-tabletop act) carries
     `currentTraceparent()` by hand; fetch/XHR never do.
