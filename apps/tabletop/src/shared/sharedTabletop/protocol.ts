@@ -88,7 +88,7 @@ export type ServerMessage =
       readonly type: "welcome";
       readonly seq: number;
       readonly table: TableOnTheWire;
-      /** The last of this client's actions the server has dealt with. */
+      /** The last of this client's actions the server has dealt with. The client numbers its next one from here: a restarted server says 0. */
       readonly yourLast: number;
       readonly cursors: readonly Cursor[];
     }

@@ -166,7 +166,9 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
       seq = message.seq;
       confirmed = fromWire(message.table);
       cursors = new Map(message.cursors.map((c) => [c.session, c]));
-      waiting = waiting.filter((w) => w.n > message.yourLast);
+      // Only a server that has restarted and forgotten this tab finds a different number here.
+      waiting = waiting.filter((w) => w.n > message.yourLast).map((w, i) => ({ ...w, n: message.yourLast + 1 + i }));
+      lastN = message.yourLast + waiting.length;
       waiting.forEach(sendAct);
       if (myCursor) say({ type: "cursor", ...myCursor });
       return show();

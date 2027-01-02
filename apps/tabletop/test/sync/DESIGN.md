@@ -176,6 +176,10 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   answer to its ping, reconnects once. If the gap is still there, it says so and the player plays on.
   Each gap is an error in Honeycomb, and so is a retry that didn't help.
 - **A reload loses what the server hadn't heard.** The tab holds its unanswered actions in memory.
+- **A restarted server has an empty table,** with no seats and no cards, and nothing brings them back: the Spine isn't asked for
+  what came before. An open tab reconnects by itself and shows that table, as a reload would. It numbers its actions from what the
+  server says it has done (`yourLast`), so the new server takes the next one. Unanswered ones go to it too, and it refuses
+  any that name a seat or a card it doesn't have. `sharedTabletopRestart.test.ts` checks this; the generated runs keep one server.
 
 ## Do we need a full distributed system to test this?
 
