@@ -1,0 +1,41 @@
+# Plan: hands and messages on the shared tabletop (`/tt/`, apps/tabletop)
+
+Jess's words, which decide:
+- Transform a face-down card: "a face-down card can be turned face up. That would have to happen before it could be transformed, because face-down cards don't have the properties of the card".
+- Connection drops mid-hold: "you don't drop it. There's a time when the server decides you're disconnected right? the card should return to its starting point then, when your hand disappears." A drop after that: "that doesn't make sense".
+- The Spine-is-behind words: "that particular text doesn't make sense. 'Your hand is slippery rn. Struggling to move the card to it' - - but what is going to happen?" And the same message when only a move waits: "that doesn't make sense".
+- Less motion: "we could turn off the swirl for them".
+- Notices: "if it's a message, top left is good. If the player needs to do something in order to keep playing, put it smack in the center and modal".
+
+## 1. No transform while face down
+- `table.ts`: `canTransform(card)` becomes: it has a printed back AND it is not face down. The menu (`menuItems.ts`) and `apply` use it already.
+- `whyNothingChanges` says why a transform would change nothing ("that card is face down", "no printed back"), so tab and server share one rule. The server answers no, sends no event, and logs the span as `no change`. The server's own objection for "no printed back" goes.
+- The race: Transform sent as another player turns the card down. Whichever the server hears first wins; the late Transform is answered no, and the tab's own copy never shows it, as `apply` ignores it.
+- Telemetry keeps `card.has_printed_back` (from `backImageUrl`) and `card.face_down` on the span.
+- `PROTOCOL_VERSION` 6 -> 7 (an action does something else to the table).
+- Contract prose of card.transformed: only a face-up card. `face` enum unchanged. DESIGN.md too. tldraw's /t/ is unchanged.
+
+## 2. A hold ends with the connection
+Rule: **you can only drop the card the server sees in your hand.**
+- Server: a move or return is refused unless this session holds that card (`heldCard` on its cursor's `holding`): "that card isn't in your hand any more". When a session ends (close, or 20 s of silence) its hand is gone for good, as today.
+- Server: when a tab dials again and the server hadn't noticed the old line die, the new session takes over the old one's hand (told to others before the old one's `gone`, so the card never jumps back). So a drop made on the dead line, sent again, still lands. If the server had let go already, the same drop is refused, and the card stays at its starting point.
+- Tab: losing the line (closed, or hung up by the tab) empties the hand. No hand without a connection: a drag can't start while "Reconnecting…". A click or menu choice still works, and is sent again.
+- `tableClient.drop(pointer)` drops what is in the hand (the client keeps the `Holding` given to `pointAt`), so `useDrag` stops passing card and place. New `client.holding()`; `useDrag` lets go in the render once it is empty.
+- Telemetry: "drop cards" span with `drop.outcome: "lost the connection"`.
+- Harness: a model with the same rule; a new fault, a line that dies with nobody told (or only the server told); evil tables for each half.
+
+## 3+4. What the table says when the Spine is behind
+A returned card lands face up in Look At on its owner's Shuffler page (not the library). No label there says "Look At"; only button titles do. Everyone at the table reads these words.
+- A returned card waits (alone or with other things): "Ann's card is slippery rn. We're struggling to hand it to the Shuffler. Once we do, it shows up face up on Ann's page there." Several: "These cards are slippery rn. We're struggling to hand them to the Shuffler. Once we do, each shows up face up on its owner's page there."
+- Nothing returned waits: "The game's log is out of breath rn. Play on: everyone here sees every move, and the log will catch up."
+- The client picks by `table.departing`. The returned-card words stay 3 s after the card is in, because the message stays 3 s at least, so the words don't flip at the end.
+
+## 5. Reduced motion
+`prefers-reduced-motion: reduce`: the card doesn't fly in, turn, or shrink away. It's in its library at once, half size, still, on a still portal disc, until the Spine has heard; then it's gone. The portal under a dragged card stands still too. `departures.ts` gets `isStill()`; the CSS rule moves next to the keyframes in `PortalDisc`. The tap swing isn't touched (reported to Jess).
+
+## 6. The Reload modal
+Only "The Tabletop has changed. Reload to keep playing." needs the player to act. It becomes a native `<dialog>` opened with `showModal()`, centered, over a dimmed table (`rgba(0,0,0,0.6)`, the Shuffler's `.modal-overlay`): everything behind is inert, focus goes to Reload and stays, Escape doesn't close it. Look: the status notice's panel (`--deep-space`, `--light-pink` words, `--narrow-border` `--dark-pink`, square), bigger padding, 18px Orbitron; the same Reload button (light pink fill, `--radius-soft`), the same focus ring. Words centered over the button. Joining, Reconnecting, the Spine messages and "You're watching" stay where they are: nothing to do, or the person is free to keep watching.
+- `/design` `#shared-tabletop-cursors-status`: new words in the mocks, and a specimen of the modal.
+
+## 7. No change
+No card.untapped when a card enters a graveyard or exile.
