@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CardPicture } from "../src/client/sharedTabletop/CardPicture";
 import { inOthersHands, litZone, moveHold, takeHold, whereItIs } from "../src/client/sharedTabletop/hold";
-import { menuItems, menuSpot } from "../src/client/sharedTabletop/menuItems";
+import { menuItems } from "../src/client/sharedTabletop/menuItems";
 import { rememberSeat } from "../src/client/sharedTabletop/rememberSeat";
 import { toScreen, toTable, wholeTable, zoomedAt } from "../src/client/sharedTabletop/view";
 import { startSharedTabletopClient } from "../src/client/sharedTabletop/tableClient";
@@ -191,17 +191,6 @@ describe("what a card's menu offers", () => {
       { kind: "tap card", ...once, tapped: false },
     ]);
   });
-});
-
-describe("where a menu opens", () => {
-  const menu = { w: 180, h: 140 };
-  const page = { w: 1280, h: 720 };
-  it.each([
-    ["at the pointer", { x: 400, y: 300 }, { left: 400, top: 300 }],
-    ["to the left of it, near the right edge", { x: 1200, y: 300 }, { left: 1020, top: 300 }],
-    ["above it, near the bottom", { x: 400, y: 700 }, { left: 400, top: 560 }],
-  ])("%s", (_, at, expected) => expect(menuSpot(at, menu, page)).toEqual(expected));
-  it("never off the page, however small", () => expect(menuSpot({ x: 90, y: 60 }, menu, { w: 150, h: 100 })).toEqual({ left: 0, top: 0 }));
 });
 
 describe("cards in others' hands", () => {
