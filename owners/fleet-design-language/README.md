@@ -47,7 +47,9 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
    200px card; `w * 0.05` on canvas), count discs (50%), the playmat (80px `/game`, 20px
    `/prepare` — radius is a matter of scale). **Sleeves are square**, like the
    real thing; the card image inside a sleeve stays rounded. Don't restore a sleeve
-   radius citing the physical-objects rule.
+   radius citing the physical-objects rule. Items of the `/tt/` card menu are square: flat
+   rows, filled only when lit, in a square panel. The exemption goes no further: the
+   status notice's Reload button keeps `--radius-soft`.
 5. **Borders are flat `solid`.** No `groove`/`outset`/`inset` anywhere: no
    chunky 3D vocabulary. `black` (the keyword) is the play pages' frame colour:
    don't substitute `--deep-space` or a near-black hex.
@@ -80,11 +82,15 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
     `--seat-text-on-*`) are inline on `.playmat-game`. Chrome only: never the semantic
     `.card-action-button`/`.modal-action-button`, never `.end-game-actions`.
 12. **The seat label is one line: `${playerName} 〜 ${deckName}`**, player first, deck name
-    verbatim; a long name may crowd the neighbour (accepted). `var(--font-chrome)`,
-    coloured with the deck's darker identity colour (`darkerColor()`), fallback
-    `var(--deep-space)`. Any future player+deck pairing copies this. `--mana-G` is a false
-    friend: a colour-pie identity token, never chrome or text green. No green chrome token
-    exists.
+    verbatim, in `var(--font-chrome)`. Any future player+deck pairing copies this. On `/t/` it
+    has the deck's darker identity colour (`darkerColor()`), fallback `var(--deep-space)`, and
+    a long name may crowd the neighbour (accepted). On `/tt/` it sits on a square box that hugs
+    the words and hides the grain, no wider than the mat (then an ellipsis): the deck's darker
+    colour on its lighter one. Under a contrast of 4.5 (28 of the Shuffler's 72 pairs), the
+    words get just enough black to reach it; when both colours are dark, the box is the darker
+    one and the words get white. Without both colours: `--deep-space` on `--light-pink`.
+    `--mana-G` is a false friend: a colour-pie identity token, never chrome or text green. No
+    green chrome token exists.
 13. **A canvas card keeps resize (aspect-locked) and free-rotate.** Players make
     creatures bigger than lands, and angle a card a little to show that it's attacking —
     170 is the *default* card width, not every card's. Furniture is locked; cards aren't.
@@ -111,8 +117,21 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
     ones others hold, and those are above the cards waiting in a library.
 18. **The `/tt/` page's ground is a rich brown wooden table** with a visible grain that pans and
     zooms with the cards. One drawing, `packages/design-tokens/table-wood.svg`, serves both
-    ships; never copy it or redraw it in CSS. tldraw's `/t/` stays off-white. Wood settles the
-    ground only: a mark that reads poorly on it goes to `/design`.
+    ships; never copy it or redraw it in CSS. tldraw's `/t/` stays off-white. On the wood, zone
+    outlines and labels are `--light-pink` (7.6:1), at rest and lit; dark marks read poorly.
+    The plain gray face-down card means the Tabletop has neither a sleeve colour nor a card
+    back: something went wrong, so it may look dumb. A returned card waits in its library over
+    the open portal, because a face-down sleeved card is the colour of its pile.
+19. **A `/tt/` mat whose picture is missing or doesn't load** keeps its black frame and gets the
+    first of these that the sleeve stands out from (contrast 3): the default playmat, the
+    deck's secondary colour, black or white. Without a sleeve it's the default playmat. The Tabletop bundles that playmat, because the
+    Shuffler may be what's down.
+20. **A card's menu on `/tt/`** has the status notice's look: a square `--deep-space` panel,
+    `--dark-pink` border, one size at every zoom, no shadow or animation. It opens with a corner
+    at the pointer and covers at least 12px of its card. When the card turns away from under it,
+    or is mostly off the page, a line of round `--light-pink` dots edged in `--deep-space` goes
+    from the menu to the exact middle of the card, above the other players' hands and under the
+    menu and the status notice.
 
 ## Decided, not shipped — and awaiting Jess
 
@@ -130,21 +149,6 @@ Not open questions; don't re-derive them.
   (`#counter-disc`), life-counter corner radius (`#life-counter`; whichever wins also
   applies to the labelled split-radius branch), library order toggle, a card's custom
   `indicator()` (undecided; block it if it rides along), "Look at" vs "Look At" casing.
-- **The wooden table, four choices (`#wooden-table`):** which wood (walnut is built); zone
-  outlines and labels; seat titles; the gray face-down card. The page keeps the off-white
-  table's marks until each is picked, and dark ones read poorly (zone outline 2.6:1, a dark
-  seat title under 2:1). Don't copy them onto wood. A light-pink title would limit decision
-  12's colour to light grounds.
-- **The border of a card's menu on `/tt/` (`#card-menu`), an open choice:** dark pink
-  (built, recommended; 2.6:1 on walnut) or light pink (7.6:1). The rest of its look is the
-  status notice's: a square `--deep-space` panel, one size at every zoom, no shadow or
-  animation. Items take `--radius-soft`. Jess's pick makes the section standard and deletes
-  the other border.
-- **The portal under a returned card that waits in its library on `/tt/` (`#departing-card`),
-  an open choice:** open under it (built, recommended: a face-down sleeved card is the colour
-  of its pile) or the pile alone. If the pile alone wins, `PortalDisc` goes from
-  `DepartingCards.tsx`, and the `shared-tabletop-turn` keyframes it carries must move, or the
-  card stops turning.
 - **Where notices sit on `/tt/` (`TableStatus.tsx`), a guess Jess hasn't confirmed:** built in
   the top left corner, 12px in; the alternative is a band kept free at the top centre. The
   corner is bare table in the opening view, and the width cap keeps it so: `calc(30vw - 12px)`,
@@ -201,7 +205,7 @@ Recorded, not fought. Add new ones here. They bind `/t/`; the `/tt/` page has no
 | Gallery | `/design` → `views/design.ejs`; specimens use app stylesheets; `design-candidates.css` (proposals only), `design-gallery.css` (museum chrome and mocks of settled Tabletop components, never copied into the app) |
 | Table look | `src/table-look.ts`: `colorsForPlaymat`, `luminance` (BT.601, the one Shuffler copy), `SLEEVE_QUICK_PICKS` (mirror `--mana-*`), `loadPlaymats()` scans `public/images/playmats/`, `DEFAULT_PLAYMAT_PATH`. `sleeveTintStyle` in `shared-components.ts` |
 | Canvas shapes | `apps/tabletop/src/client/shapes/`: `cardRender.tsx` (card + sleeve), `MtgZoneShapeUtil.tsx` (zones, sleeve pile), `MtgCounterShapeUtil.tsx`, `MtgLifeCounterShapeUtil.tsx`, `MtgTitleShapeUtil.tsx`, `LibraryPortalOverlay.tsx` |
-| Shared tabletop page | `apps/tabletop/src/client/sharedTabletop/`: `CardPicture.tsx`, `ZonePicture.tsx` (zones, glow, `PortalDisc`), `DepartingCards.tsx`, `Cursors.tsx`, `TableStatus.tsx`, `CardMenu.tsx`, `useWood.ts` (the ground), titles and the held card's shadow in `SharedTabletopPage.tsx`. Values match `/t/`'s shapes |
+| Shared tabletop page | `apps/tabletop/src/client/sharedTabletop/`: `CardPicture.tsx`, `ZonePicture.tsx` (zones, glow, `PortalDisc`), `DepartingCards.tsx`, `Cursors.tsx`, `TableStatus.tsx`, `CardMenu.tsx`, `menuSpot.ts` (the menu's place and its line), `seatLook.ts` (title colours, missing mat; WCAG luminance for both "lighter" and contrast), `default-playmat.webp`, `useWood.ts` (the ground), titles and the held card's shadow in `SharedTabletopPage.tsx`. Values match `/t/`'s shapes, except zone outlines and labels, and titles |
 | Public rule | `apps/shuffler/CLAUDE.md` → "UI Style". The Tabletop's has no such section |
 
 The Tabletop has **no ship-local stylesheet**. Its looks are inline `CSSProperties` with
@@ -229,17 +233,18 @@ by starting a `:root` there.
 6. **Recipes hand-copied across files drift silently:** counter-disc chip (`game.css`
    `.hand-count`, `.counter-mock`, `MtgCounterShapeUtil.tsx`); sleeve (`cardRender.tsx`,
    `MtgZoneShapeUtil.tsx`, `sharedTabletop/CardPicture.tsx`, `.card-mock-sleeved-face`); zone box, armed glow
-   and portal (`MtgZoneShapeUtil.tsx`, `LibraryPortalOverlay.tsx`, `sharedTabletop/ZonePicture.tsx`, `.wood-zone`, `.departing-mock__portal`); held card's shadow
+   and portal (`MtgZoneShapeUtil.tsx`, `LibraryPortalOverlay.tsx`, `sharedTabletop/ZonePicture.tsx`, `.wood-zone`, `.departing-mock__portal`; outline and label colours differ on purpose between `/t/` and `/tt/`); seat title (`Title` in `SharedTabletopPage.tsx`, `.wood-title`, whose colours in `design.ejs` are worked out by `titleLook`); held card's shadow
    (`shadowOfAHeldCard`, `.held-card-mock__card`, upright and tapped); cursor hand
    (`CREEPY_HAND` in `Cursors.tsx`, `claw` in `design.ejs`, `.cursor-mock`; its outlines
    overlap, so without `paint-order: stroke` pink lines cross the palm); status
-   (`TableStatus.tsx`, `.table-status-mock`); card menu (`CardMenu.tsx`, `.card-menu-mock`); focus values (`styles.css` plus
+   (`TableStatus.tsx`, `.table-status-mock`); card menu and its line (`CardMenu.tsx`, `.card-menu-mock`, `.card-menu-mock-line`); focus values (`styles.css` plus
    inline `<style>` in `MtgLifeCounterShapeUtil`, `MtgTitleShapeUtil`, `DiagnosticButton`, `TableStatus`, `CardMenu`, and
    `.card-menu-mock__item--lit`);
    BT.601 dark test (`table-look.ts` `luminance` and `isDarkHex` in
    `MtgLifeCounterShapeUtil.tsx`); `#bb5277` as the colour input default; identity hexes in
-   `notes/fleet-domain-map.html`'s `:root`; the default mat art (`playmat.css` `.playmat`
-   and `DEFAULT_PLAYMAT_PATH`). Change one, change all.
+   `notes/fleet-domain-map.html`'s `:root`; the default mat art (`playmat.css` `.playmat`,
+   `DEFAULT_PLAYMAT_PATH`, the Tabletop's `default-playmat.webp`, and its mean colour,
+   `DEFAULT_MAT` in `seatLook.ts`). Change one, change all.
 7. **Shared tokens: rename or remove breaks two apps silently.** Grep both `apps/` trees.
    Add any new shared token to both ships' `SHARED_TOKENS` in `verify-fleet-tokens.spec.ts`
    and a swatch on `/design`.
@@ -276,12 +281,13 @@ by starting a `:root` there.
 19. **The wood is a bitmap on the page, on purpose.** `useWood.ts` draws the SVG once; as a live
     background its filters rerun at each zoom step, and Firefox crawls. Its `TILE` is the
     drawing's size and `PLAIN_BROWN` its mean colour (not a token): change them with the
-    drawing. A new drawing must tile. Once a wood is picked, delete the losing SVGs in
-    `apps/shuffler/public/images/design-candidates/`.
+    drawing. A new drawing must tile.
 20. **A card menu's lit item is its focused one**, so the mouse moves focus and the lit item
     wears the focus ring for the mouse too: Chrome's `:focus-visible` matches focus moved by
     script. Don't add a `:hover` look, which would light a second item. The ring reaches 6px
-    past an item: the 10px padding and 6px gaps are its room.
+    past an item: the 10px padding and 6px gaps are its room. An outline grows its element's
+    radius, so a rounded item would put a third corner inside the square panel. The menu's 12px
+    over its card is no more than its border and padding, so the pointer never opens it on an item.
 
 ## How tests observe it
 
@@ -296,5 +302,8 @@ by starting a `:root` there.
   library portal (`LibraryPortalOverlay.tsx`) read. Browsers fetch fonts lazily, so a
   ship with no Orbitron surface must `document.fonts.load` before `check`.
 - Also: `verify-game-seat-colors`, `verify-prep-picker`, `verify-modal-focus`, and the
-  Tabletop's `verify-shared-tabletop` (a notice covers no zone or seat title at seven window sizes; fingertip on the point, hand up and left of it; a held card's shadow, upright and tapped; the wood moves with the mat; the menu's lit item has the ring).
+  Tabletop's `verify-shared-tabletop` (a notice covers no zone or seat title at seven window sizes; fingertip on the point, hand up and left of it; a held card's shadow, upright and tapped; the wood moves with the mat; the menu's lit item has the ring; a title's two colours and its width; a missing mat's default picture or plain colour; the dotted line after another player's tap).
+- The Tabletop's unit tests sweep the looks: `sharedTabletopLooks.test.ts` (any two title colours
+  reach 4.5; a missing mat's plain colour reaches 3 against any sleeve) and `sharedTabletopMenuSpot.test.ts` (the
+  menu lies over its card and on the page; when the line shows, and where it ends).
 - Visual changes need a rendered screenshot; CSS text can't prove text breathes or aligns.
