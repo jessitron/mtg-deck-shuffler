@@ -73,9 +73,28 @@ while ! mkdir "$LOCK_DIR" 2>/dev/null; do
   sleep 5
 done
 echo "branch=$BRANCH pid=$$ started=$(date)" > "$LOCK_DIR/owner"
-trap 'rm -rf "$LOCK_DIR"' EXIT
 
 STASHED=0
+MERGED=0
+
+# Puts back what was uncommitted in the main checkout, once. Fails when it conflicts with the merge.
+restore_stash() {
+  [ "$STASHED" -eq 1 ] || return 0
+  STASHED=0
+  git stash pop && return 0
+  echo "Error: 'git stash pop' failed — the merge brought in changes that conflict with your uncommitted changes." >&2
+  echo "They're still in the stash ('git stash list'), and some may be in the working tree with conflict markers. Once you have all of them back, 'git stash drop'." >&2
+  return 1
+}
+
+# Tests can fail or be interrupted after the merge: the changes come back on every way out.
+# A merge that failed leaves them stashed, since nothing can be popped in the middle of it.
+on_exit() {
+  if [ "$MERGED" -eq 1 ]; then restore_stash || true; fi
+  rm -rf "$LOCK_DIR"
+}
+trap on_exit EXIT
+
 if [ -n "$(git status --porcelain)" ]; then
   echo "main checkout has uncommitted changes — stashing them before merging."
   git stash push -u -m "merge-worktree.sh: auto-stash before merging $BRANCH"
@@ -93,6 +112,7 @@ elif ! git merge --no-ff "$BRANCH" -m "$MSG"; then
 else
   echo "Merged '$BRANCH' into main."
 fi
+MERGED=1
 
 echo "Running fleet tests before cleanup..."
 TESTS_FAILED=0
@@ -105,9 +125,6 @@ fi
 if [ "$TESTS_FAILED" -eq 1 ]; then
   echo "Error: tests failed after merging '$BRANCH' into main." >&2
   echo "The merge commit is in place, but the worktree and branch were left alone so you can investigate." >&2
-  if [ "$STASHED" -eq 1 ]; then
-    echo "Your uncommitted changes are still stashed — see 'git stash list' / 'git stash pop'." >&2
-  fi
   echo "Remember, if this isn't _your_ test failure, the user wants you to spin up a subagent to find the problem and fix the failure." >&2
   exit 1
 fi
@@ -127,13 +144,9 @@ else
   echo "Warning: 'yx sync' failed, so yak changes are still only on this computer. Run it again." >&2
 fi
 
-if [ "$STASHED" -eq 1 ]; then
-  if ! git stash pop; then
-    echo "Error: 'git stash pop' failed — the merge brought in changes that conflict with your stashed changes." >&2
-    echo "Your stashed changes are safe in the stash list; resolve manually with 'git stash list' / 'git stash pop'." >&2
-    echo "Skipping worktree removal until that's sorted out." >&2
-    exit 1
-  fi
+if ! restore_stash; then
+  echo "Skipping worktree removal until that's sorted out." >&2
+  exit 1
 fi
 
 if [ "$KEEP_WORKTREE" -eq 1 ]; then
