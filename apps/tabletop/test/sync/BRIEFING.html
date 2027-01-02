@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="543" lang="en">
+<html data-hrv-next="565" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -223,6 +223,44 @@
         </p>
         <p data-hrv="541">
           <textarea data-hrv="542" name="whose-hand-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section data-hrv="543" class="q" id="counters-and-life">
+        <h3 data-hrv="544">Question · What does a player do with life and counters?</h3>
+        <p data-hrv="545">
+          <strong>Background.</strong> The shared tabletop knows cards: move, return, tap, transform, turn face down. What it lacks next is life, commander tax, and counters. On tldraw's table, life and commander damage are numbers you click up and down. A counter is a round disc you can type anything in (“+1/+1”, “3”, “lifelink”), and it rides on a card. On <code>/tt/</code> each thing a player does needs a name, and the Spine hears it. The domain model doesn't mention any of these, so the words are yours.
+        </p>
+        <p data-hrv="546">
+          <strong>Life.</strong> Do we say what changed, or what the life is now? If Ann and Bo both click “minus one” at the same moment, she should lose two. So the action should be the change, and the event can carry both: <code>life.changed</code>, by −1, now 19. Three quick clicks are three events.
+        </p>
+        <p data-hrv="547">
+          <strong>Counters.</strong> The smallest set of verbs is: put a counter on a card, change its words, and take it off: <code>counter.added</code>, <code>counter.changed</code>, <code>counter.removed</code>. It goes wherever its card goes, and comes off when the card leaves the battlefield. That's less than tldraw's disc, which can also lie on bare table.
+        </p>
+        <p data-hrv="548">
+          <strong class="rec">Recommendation:</strong> life first, because every game uses it. Counters after that, on cards only.
+        </p>
+        <p data-hrv="549">
+          <label><input data-hrv="550" checked type="radio" name="counters-and-life" value="life-first"> Life first, as above</label> <label><input data-hrv="551" type="radio" name="counters-and-life" value="counters-first"> Counters first, as above</label> <label><input data-hrv="552" type="radio" name="counters-and-life" value="model"> Name them in the domain model first</label>
+        </p>
+        <p data-hrv="553">
+          <textarea data-hrv="554" name="counters-and-life-notes" rows="3" cols="60" placeholder="Better words, or what else a player does with them"></textarea>
+        </p>
+      </section>
+      <section data-hrv="555" class="q" id="small-fixes">
+        <h3 data-hrv="556">Guesses to check · Two small ones</h3>
+        <ul data-hrv="557">
+          <li data-hrv="558">
+            <strong>The table's messages moved to the top left corner.</strong> At the top center they covered the top player's library. The corner is bare wood when the whole table is in view, but it's easier to miss, and “Reload to keep playing” matters. The other way is to keep them in the center and leave room above the table, which makes everything a few percent smaller.
+          </li>
+          <li data-hrv="559">
+            <strong>The Spine hears no <code>card.untapped</code> when a card turns upright in a graveyard or exile.</strong> It hears <code>card.moved</code>, and the contract says what that does to a tapped card. Nobody untapped it, so an event would name a player for something they didn't do.
+          </li>
+        </ul>
+        <p data-hrv="560">
+          <label><input data-hrv="561" checked type="radio" name="small-fixes" value="keep"> Keep both</label> <label><input data-hrv="562" type="radio" name="small-fixes" value="other"> Change something (say what)</label>
+        </p>
+        <p data-hrv="563">
+          <textarea data-hrv="564" name="small-fixes-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
     </section>
