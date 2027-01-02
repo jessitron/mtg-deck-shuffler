@@ -190,6 +190,16 @@ class StartsAPile extends PlayerActs {
   override toString() { return `${super.toString()}, and ${describeCard(instanceId(1, 0))} on top of it`; }
 }
 
+/** So they can come back near one library, side by side. */
+class ReturnsTwo extends PlayerActs {
+  constructor(name: Name, readonly seat: number) { super(name, { kind: "move card to zone", card: instanceId(seat, 0), zone: `library of seat-${seat}` }); }
+  override act(m: TableSketch, t: HarnessTable) {
+    super.act(m, t);
+    t.faces.player.act(this.name, { kind: "move card to zone", card: instanceId(this.seat, 1), zone: `library of seat-${this.seat}` });
+  }
+  override toString() { return `${super.toString()}, and ${describeCard(instanceId(this.seat, 1))} too`; }
+}
+
 const seat = fc.integer({ min: 0, max: SEATED.length - 1 });
 const nth = fc.integer({ min: 0, max: 2 });
 const card = fc.oneof({ weight: 5, arbitrary: fc.tuple(seat, nth).map(([s, n]) => instanceId(s, n)) }, { weight: 1, arbitrary: seat.map(commanderInstanceId) });
@@ -260,6 +270,7 @@ export const sharedTabletopCommands: fc.Arbitrary<TableCommand>[] = [
   drops,
   returns,
   returns,
+  fc.tuple(holder, seat).map(([n, s]) => new ReturnsTwo(n, s)),
   ...handCommands,
   ...clicks,
   ...menuChoices,

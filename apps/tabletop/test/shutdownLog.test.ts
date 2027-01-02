@@ -33,7 +33,7 @@ it("a server going down says which tables have events the Spine never heard", ()
   const socket = new MinimalSocket();
   table.connect(socket);
   socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-2" });
-  for (const n of [1, 2]) socket.say({ type: "act", n, action: { kind: "move card", card, arrival: 1, to: { x: n, y: n }, pointer: { x: n, y: n } } });
+  for (const n of [1, 2]) socket.say({ type: "act", n, action: { kind: "tap card", card, arrival: 1, tapped: n === 1 } });
   socket.close();
 
   exported.reset();
