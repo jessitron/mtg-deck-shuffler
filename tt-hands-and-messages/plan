@@ -25,8 +25,8 @@ Rule: **you can only drop the card the server sees in your hand.**
 - Harness: a model with the same rule; a new fault, a line that dies with nobody told (or only the server told); evil tables for each half.
 
 ## 3+4. What the table says when the Spine is behind
-A returned card lands face up in Look At on its owner's Shuffler page (not the library). No label there says "Look At"; only button titles do. Everyone at the table reads these words.
-- A returned card waits (alone or with other things): "Ann's card is slippery rn. We're struggling to hand it to the Shuffler. Once we do, it shows up face up on Ann's page there." Several: "These cards are slippery rn. We're struggling to hand them to the Shuffler. Once we do, each shows up face up on its owner's page there."
+A returned card lands in Look At on its owner's Shuffler page, the row right above their hand (not in the library). No label there says "Look At"; only button titles do. Everyone at the table reads these words.
+- A returned card waits (alone or with other things): "Ann's card is slippery rn. We're struggling to hand it to the Shuffler. Once we do, it shows up above Ann's hand there." Several: "These cards are slippery rn. We're struggling to hand them to the Shuffler. Once we do, each shows up above its owner's hand there."
 - Nothing returned waits: "The game's log is out of breath rn. Play on: everyone here sees every move, and the log will catch up."
 - The client picks by `table.departing`. The returned-card words stay 3 s after the card is in, because the message stays 3 s at least, so the words don't flip at the end.
 
