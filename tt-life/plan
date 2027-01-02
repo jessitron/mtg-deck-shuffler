@@ -1,0 +1,86 @@
+# Plan: life on the shared tabletop
+
+Comes after tt-counters, and uses what it made: `PlayerAction` as a union by subject, `spineEnvelopes()` returning a list, `act`/`answer`/`decide` that don't assume a card. Read its plan and what landed. Paths as there, line numbers from 62146a4b.
+
+Owners consulted for context: tabletop-shape-mechanics, fleet-design-language, fleet-is-observable. Their reviews of this plan are still to do.
+
+## What a player gets
+Each player's life on the line above their mat, 40 at the start, with a minus and a plus. Any seated player can click any player's. The number changes for everyone at once. The Spine hears once the clicks stop: three quick clicks are one `life.lost`, amount 3, before 27, after 24.
+
+## State and action (table.ts)
+- `Table.life: ReadonlyMap<seatId, number>`. "seat joins" sets STARTING_LIFE = 40, Commander's, and what tldraw's table does. Not on `Seat`: a new `Seat` object on each click would redraw every card that player owns (SharedTabletopPage.tsx:72).
+- Player action `change life { seat, by }`: whose life, and a whole number that isn't 0. The page sends −1 or +1. The change, not the result, so two players who click at once both count. tldraw's table writes `value ± 1` from what the tab shows, and can lose one (MtgLifeCounterShapeUtil.tsx:137).
+- It always changes something, so it's never "no change". No floor: life goes below 0, and the table enforces nothing. Refused when the player has no seat, or `seat` isn't at the table.
+- Replaying waiting clicks on top of the server's table needs nothing new: additions come out the same in any order.
+- Each click is numbered (`n`), so a repeated frame or a reconnect counts it once. Clicks made while away arrive on reconnect. They aren't a hold, so the new disconnect rule doesn't touch them.
+- `life` joins TableOnTheWire. Raise PROTOCOL_VERSION.
+
+## Putting clicks together: the server does
+Each accepted click `happen()`s right away, with a `seq`, as any action. Its event goes into a **run** instead of the outbox. New file src/server/sharedTabletop/lifeRuns.ts.
+
+- A life total has at most one open run, and a run has one player and one direction. It keeps: event id, whose life, who clicked, `before`, `after`, when the last click came, the trace of the first click.
+- A run closes, and its event goes to the outbox, when:
+  1. no click has come for **1.5 seconds** (QUIET_MS);
+  2. someone else clicks that total;
+  3. the same player clicks the other way;
+  4. the same player does anything else the table accepts, a click on another total included;
+  5. the server shuts down.
+- No longest time: someone who clicks for ten seconds makes one event.
+
+What follows from the rules:
+- **Two players, one total:** Ann −1, Bo −1, Ann −1 from 40 is three events: 40→39 by Ann, 39→38 by Bo, 38→37 by Ann. Every event has one initiator, `before` and `after` differ by `amount`, and on one total each `before` is the last one's `after`. Joining Ann's two would break that.
+- **Lost and gained mixed:** −1 −1 +1 is life.lost 2, then life.gained 1. Every click is heard, and no run can come to nothing.
+- **Order at the Spine:** one player's events stay in the order they did them (rule 4). Another player's card event can get ahead of a waiting run by up to 1.5 s after its last click. `occurredAt` is the time of the last click, so a reader can tell. Closing every run on every action would split clicks in a busy game.
+
+The server waits, not the tab: the server knows the order of both players' clicks, and a tab that closes would take its clicks along.
+
+`untold()` (tableServer.ts:446) counts open runs: an event is on its way. An open run doesn't count toward "the Spine is behind"; that starts when it enters the outbox.
+
+## Shutdown
+Today a signal logs the outbox's depth (`logWhatTheSpineHasNotHeard`, sharedTabletops.ts:66, from server.ts:167), then tracing.ts exits within 5 s. Open runs would go in silence. So: first close every open run into its outbox, which starts to send at once if nothing is ahead of it, then log what's still untold. Change the log's words to "may be lost". Nothing waits for the answer. The table itself is in memory and goes too, so a full drain isn't worth it here.
+Check with a real SIGTERM on a server on a spare port, not only in a unit test.
+
+## Contracts (contracts/payloads/)
+`life.lost.v1` and `life.gained.v1`, both domain:
+```json
+{ "seat": "<seatId whose life it is>", "amount": 3, "before": 27, "after": 24 }
+```
+- `seat` as in card.returned. `amount`: whole, 1 or more. `before`, `after`: whole, may be below 0. All four required.
+- The descriptions say: who clicked is the initiator, any player can change any player's life, quick clicks are put together, `occurredAt` is the last click's time, and on lost `after = before − amount` (gained: plus). A schema can't check that sum; a unit test and the harness do.
+- No event says a player starts at 40. The first `before` does.
+- Add both to contractValidation.ts:22. Deploy the Spine first, or the events are lost for good.
+
+## Telemetry
+- Each click is a "shared tabletop action" span: `life.seat_id`, `life.before`, `life.after`, `life.change` (−1 or +1), `event.id`, `event.name`, `life.run.click` (1, 2, 3). No `card.*`.
+- The event id is minted when the run opens, and every click of the run carries it. One filter on `event.id` finds the clicks, the sends, and the Spine's span.
+- The event goes under the **first** click's trace: only the first knows it's first. Don't write to a click's span from the timer; it has ended. `SpineOutbox.add` takes extra attributes for "tell the Spine": `life.run.clicks`, `life.amount`, `life.run.waited_ms`.
+- At each click, build the run's event as it would be now and check it against the contract before `happen()`, as for any action. Closing sends the last one built, so nothing can fail in the timer.
+
+## The page
+- On the name line at the right end of the mat, where tldraw's is and where `titleArea` (tableServer.ts:126) leaves room. Drawn from `table.life`, in a component of its own (LifeTotal.tsx).
+- **Bigger than tldraw's.** At the opening view the scale is about 0.25, so its 24-unit buttons are 6 px. Make the panel 240 × 60 units at y = mat top − 70: the left third is minus, the middle the number, the right third plus, each third pressable edge to edge (20 × 15 px in the opening view). It fits between the Stack (80 above the mat) and the mat. New constants; tldraw keeps its own. `titleArea` gets narrower by the difference.
+- Look (a guess, by the design owner): square `--deep-space` panel; number in `--light-pink` chrome font; buttons `--light-pink` with a `--deep-space` glyph and `--radius-soft`. Focus ring 3px solid `--light-pink`, offset −6px or so, inside the panel: Jess may put a light nameplate behind this line, and the ring would vanish on it. Stage it on `/design`, on `.stage-wood`, same commit.
+- Real `<button>`s with names ("Ann loses 1 life"). A visitor sees the number without buttons.
+- With the card menu or a label field open, a press closes it and returns (useDrag.ts:124), but the browser still sends the click to the button. Swallow that click: that press "does nothing else".
+- Rapid taps on a phone must not zoom: the surface has `touch-action: none`; check the buttons get it.
+
+## The harness (test/sync/sharedTabletop/)
+- `projectTable`: life into `lifeCounters`, by seat (`tableState.ts:18`).
+- Command: a player clicks a total, 1 to 4 times, 0 to 2,000 ms apart, up or down. Both click one total at once. Clicks, then another action by the same player. Favor seat-0's total. With a Spine that's down, a reload, a disconnect.
+- **The model knows runs.** It sees each accepted click at the server's edge, at a known fake time. It keeps its own open runs, closes them by the five rules, and adds one expected event to `accepted` at the moment it closes. So `untrueToTheSpine` still compares one list, in order, by the right player. Before each act it closes runs whose 1.5 s have passed, oldest first: timers fire before frames are delivered in a step (simulatedSharedTabletop.ts:233), so a click at exactly 1.5 s starts a new run.
+- **A second check that knows no rules of joining,** so a shared mistake about runs can't hide a lost click. Per total: the first `before` is 40, each `before` is the last `after`, `after` is `before` ∓ `amount`, and the last `after` is what the table shows. Per player and total: gained less lost equals their accepted clicks.
+- `quiesce` needs no change, since `untold()` counts open runs.
+- Metamorphic: both players click both totals, and the table ends the same under any latency or fault. Compare the table only: what gets joined depends on timing.
+- Evil tables: sets life to what the clicking tab saw (loses one of two); counts a repeated frame twice; sends an event per click; joins two players' clicks; names the wrong player; says lost for gained; forgets a run's last click; never closes a run; flickers at a click; keeps a click from the others.
+- Unit tests with fake timers for lifeRuns: each of the five ways to close, Jess's example word for word (27, three clicks, 24), and shutdown.
+
+## Slices, each one green and committed
+1. **Life on the table.** State, action, contracts, page, /design, model, and the run code with each click closing its own run. See: two tabs click one total at once, and both count; the Spine's admin page shows each click with before and after.
+2. **Quick clicks are one event.** The run stays open: 1.5 s, the other ways to close, shutdown, telemetry. See: three clicks, one line on the admin page: amount 3, before 27, after 24.
+
+With each: DESIGN.md "The shared tabletop"; PLAN.md. PLAN.md:49 says tldraw's table has commander tax; it has none. Then the owners' update.md.
+
+## Waits
+- **Commander damage.** tldraw has a counter per opposing commander, and its clicks take life too. Here it needs words of its own: is 3 commander damage one event, or that and a life.lost?
+- **Commander tax.** The yak "Commander tax tracker above the Command Zone" has it.
+- Typing a life total; clicking by fives; poison and energy (a labeled counter will do); a starting life other than 40.
