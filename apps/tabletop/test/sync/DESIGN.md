@@ -143,6 +143,10 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   right-click opens it, and so does a finger held still. A choice means what the player saw when they pressed it. The
   menu belongs to the card for as long as a hold would: it closes when the card moves or leaves, and when the view does.
   The press that closes it does nothing else. In the middle of a drag there's no menu.
+- **A menu lies over its card,** by 12px at least, with a corner at the pointer. When another player's tap turns the card
+  away from under it, or most of the card is off the page, a dotted line goes from the menu to the card's middle (`menuSpot.ts`).
+- **A seat brings two colors,** as `seat.joined` sends them. Each page makes the title's look from them, and keeps it
+  readable (`seatLook.ts`). A playmat whose picture doesn't load gets the default one, or a plain color the sleeve stands out from.
 - **A tapped card turns upright when it enters a graveyard or exile,** and its swing plays as it lands. The move does it, in
   `apply`, so every tab agrees. Coming from another graveyard is entering; a nudge within one isn't. The Spine hears only `card.moved`, and the
   contract says what that means: nobody untapped the card. Its sides stay as they were.

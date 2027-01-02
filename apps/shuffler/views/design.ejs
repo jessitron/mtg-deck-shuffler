@@ -1324,245 +1324,144 @@
 
       <!-- ================================================================ -->
       <section class="gallery-section" id="wooden-table">
-        <h2>Shared tabletop: the wooden table <span class="badge badge-choose">choose one</span></h2>
+        <h2>Shared tabletop: the wooden table <span class="badge badge-standard">standard</span></h2>
         <p class="section-note">
           The shared tabletop (<code>/tt/&lt;name&gt;</code>, which will replace the tldraw page at
-          <code>/t/</code>) is a brown wooden table. Everything that lies on it was chosen to sit on
-          tldraw's off-white, and keeps that look until you pick another here. Some of it is hard to
-          read on wood. Four questions follow; each stands alone.
+          <code>/t/</code>) is a brown wooden table: walnut, in <code>/fleet/table-wood.svg</code>, whose grain
+          pans and zooms with the cards. The wood below is the real one. What lies on it is a
+          <strong>mock</strong> that copies the Tabletop's inline styles, at one pixel per table unit: a player
+          who sees the whole table sees it about a quarter of this size.
         </p>
-        <p class="section-note">
-          The wood below is the real one. What lies on it is a <strong>mock</strong> that copies the
-          Tabletop's inline styles, at one pixel per table unit: a player who sees the whole table
-          sees it about a quarter of this size. Contrast is the ratio between the lighter and the
-          darker color, measured against the wood's average brown. 1 is invisible; 3 is the usual
-          minimum for large text and outlines, 4.5 for small text.
-        </p>
-
-        <h3>Which wood?</h3>
-        <div class="choice">
-          <div class="choice-question">
-            You asked for a rich brown, "like, y'know, a table", and for the cheesy fake wood of
-            Game Nite tables. Walnut is on the page. Is it your table?
-          </div>
-          <div class="options">
-            <%
-              const woods = [
-                { label: 'A — Walnut (built, recommended)', file: '/fleet/table-wood.svg', note: 'The richest brown. Light marks stand out: light pink has a contrast of 7.6.' },
-                { label: 'B — Honey oak', file: '/images/design-candidates/honey.svg', note: 'The closest to a laminate game-store table. Its middling brown is hard on every color: light pink has 4.9, dark pink 1.7.' },
-                { label: 'C — Mahogany', file: '/images/design-candidates/mahogany.svg', note: 'Red, and a little formal. Marks read a little better than on walnut (light pink 8.4, dark pink 2.9), and it\'s less of a brown.' },
-              ];
-            %>
-            <% for (const { label, file, note } of woods) { %>
-            <div class="option">
-              <div class="option-label"><%= label %></div>
-              <div class="wood-swatch" style="background-image: url('<%= file %>')"></div>
-              <div class="option-where"><%= file %>, at 40% of its size</div>
-              <div class="option-note"><%= note %></div>
-            </div>
-            <% } %>
-          </div>
-        </div>
 
         <h3>Zone outlines and labels</h3>
-        <div class="choice">
-          <div class="choice-question">
-            The library, command zone, graveyard, exile and Stack are dashed boxes with a name in the
-            corner. On off-white their dark pink has a contrast of 4.4; on walnut it has 2.6. While a
-            player holds a card over a zone that takes it, the zone glows and its name turns
-            <code>--deep-space</code>: 1.4 on walnut. The glow itself is fine, at 5.5. What should
-            zones look like on wood?
-          </div>
-          <div class="options">
-            <%
-              const zoneLooks = [
-                { label: 'A — Dark pink (on the page now)', rest: '', armed: 'wood-zone--armed', note: 'Outline and name 2.6, the glowing zone\'s name 1.4. Zoomed out to the whole table, the boxes almost vanish.' },
-                { label: 'B — Light pink (recommended)', rest: 'wood-zone--light', armed: 'wood-zone--armed wood-zone--light', note: 'The same dashed box in the color the cursor\'s outline has: 7.6, and at least 6 on the palest grain. The name stays light pink when the zone glows. The faint pink fill stays; on wood nobody sees it.' },
-                { label: 'C — A dark tray', rest: 'wood-zone--tray', armed: 'wood-zone--armed wood-zone--tray', note: 'Today\'s dark pink on a --deep-space fill. It looks like a felt tray, and it hides the wood. Contrast 3.7. For tldraw\'s table you chose an outline over a filled strip for the Stack (see Tabletop zones).' },
-              ];
-            %>
-            <% for (const { label, rest, armed, note } of zoneLooks) { %>
-            <div class="option">
-              <div class="option-label"><%= label %></div>
-              <div class="stage stage-wood">
-                <div class="wood-zone <%= rest %>">Graveyard</div>
-                <div class="wood-zone <%= armed %>">Graveyard</div>
-              </div>
-              <div class="option-where">At rest, and with a card held over it. design-candidates.css → .wood-zone</div>
-              <div class="option-note"><%= note %></div>
-            </div>
-            <% } %>
-          </div>
+        <p class="section-note">
+          The library, command zone, graveyard, exile and Stack are dashed <code>--light-pink</code> boxes with a
+          name in the corner, at a contrast of 7.6 with the wood. While a player holds a card over a zone that
+          takes it, the zone glows in <code>--armed-glow</code>, and its name stays light pink.
+        </p>
+        <div class="stage stage-wood">
+          <div class="wood-zone">Graveyard</div>
+          <div class="wood-zone wood-zone--armed">Graveyard</div>
         </div>
+        <div class="option-where">At rest, and with a card held over it. design-gallery.css → .wood-zone; real component: apps/tabletop/src/client/sharedTabletop/ZonePicture.tsx</div>
 
         <h3>Seat titles</h3>
-        <div class="choice">
-          <div class="choice-question">
-            Above each playmat is the player's name and deck, in the darker of the deck's two colors.
-            That was picked to read on off-white. On walnut most dark colors disappear. What color
-            should a seat title be on wood?
-          </div>
-          <div class="options">
-            <%
-              const titles = [['Ann 〜 Ghosts', '#530aae'], ['Bo 〜 Smash', '#bd0a0a'], ['Cy 〜 Elves', '#2a8439'], ['Dee 〜 Angels', '#f0e68c']];
-              const titleLooks = [
-                { label: "A — The deck's color (on the page now)", look: '', colored: true, note: 'Purple 1.2, red 1.8, green 2.6, yellow 9.4. Only a pale deck can be read.' },
-                { label: 'B — Light pink (recommended)', look: 'wood-title--light', colored: false, note: 'Every title reads the same, at 7.6, with nothing added to the table. The title stops carrying the deck\'s color; the mat and the sleeves still tell players apart.' },
-                { label: "C — The deck's color on a light nameplate", look: 'wood-title--nameplate', colored: true, note: 'Keeps the deck\'s color: purple 6.6, red 4.1, green 3.0. A pale deck fails, at 1.2, as it does on off-white. Adds an object to the table.' },
-                { label: 'D — Light pink on a dark plate', look: 'wood-title--dark-plate', colored: false, note: 'The cursor name tag\'s colors, 10.9 on any wood. Also gives up the deck\'s color, and looks like a control you could press.' },
-              ];
-            %>
-            <% for (const { label, look, colored, note } of titleLooks) { %>
-            <div class="option">
-              <div class="option-label"><%= label %></div>
-              <div class="stage stage-wood">
-                <% for (const [title, color] of titles) { %>
-                <div class="wood-title <%= look %>" <% if (colored) { %>style="color: <%= color %>"<% } %>><%= title %></div>
-                <% } %>
-              </div>
-              <div class="option-where">design-candidates.css → .wood-title</div>
-              <div class="option-note"><%= note %></div>
-            </div>
-            <% } %>
-          </div>
-        </div>
         <p class="section-note">
-          Picking B or D changes only the wooden table. tldraw's table and the Shuffler keep the deck's
-          darker color, because there the title sits on a light ground.
+          Above each playmat is the player's name and deck, on a smooth box that hides the grain. It has two of the
+          deck's colors: the darker one for the words, the lighter one for the box. Not every deck's two colors can
+          be read on each other. When they have a contrast under 4.5, the words get just enough black to reach it.
+          When both are dark, the box has the darker one, and the words are the other one with some white. A seat with
+          no colors gets <code>--deep-space</code> on <code>--light-pink</code>.
         </p>
+        <div class="stage stage-wood">
+          <%
+            const titles = [
+              ['Ann 〜 Ghosts', '#101040', '#f0c010'],
+              ['Bo 〜 Smash', 'rgb(73, 22, 39)', '#00a090'],
+              ['Cy 〜 Elves', 'rgb(165, 115, 125)', '#101040'],
+              ['Dee 〜 Angels', 'var(--deep-space)', 'var(--light-pink)'],
+            ];
+          %>
+          <% for (const [title, words, box] of titles) { %>
+          <div class="wood-title" style="color: <%= words %>; background: <%= box %>"><%= title %></div>
+          <% } %>
+        </div>
+        <div class="option-where">A pair that contrasts; one whose words got darker (#d04070 on #00a090); one whose words got paler (#702030 on #101040); no colors. design-gallery.css → .wood-title; real component: Title in apps/tabletop/src/client/sharedTabletop/SharedTabletopPage.tsx, colors from titleLook in seatLook.ts</div>
 
         <h3>The gray face-down card</h3>
-        <div class="choice">
-          <div class="choice-question">
-            A face-down card shows its player's sleeve color, or the Magic card back. If the Tabletop
-            has neither, it draws a plain gray card. You kept that gray when the table was off-white.
-            On walnut it's as dark as the wood: contrast 1.1, and only the hue sets it apart. The
-            Shuffler always sends one or the other, so nobody should meet this card in a real game.
-            Is the gray still good enough?
-          </div>
-          <div class="options">
-            <div class="option">
-              <div class="option-label">A — Plain gray (on the page now, recommended)</div>
-              <div class="stage stage-wood"><div class="wood-face-down"></div></div>
-              <div class="option-where">design-candidates.css → .wood-face-down</div>
-              <div class="option-note">You can find it on the table, and it's a fallback that means something went wrong.</div>
-            </div>
-            <div class="option">
-              <div class="option-label">B — A light-pink edge</div>
-              <div class="stage stage-wood"><div class="wood-face-down wood-face-down--edged"></div></div>
-              <div class="option-where">.wood-face-down--edged</div>
-              <div class="option-note">Stands out at 7.6. No other card has an edge like it.</div>
-            </div>
-          </div>
-        </div>
-
-        <h3>A mat with no picture</h3>
         <p class="section-note">
-          Nothing to choose: the wood shows through the black frame. Black has a contrast of only 1.8
-          with walnut, but the frame is ten units thick and reads at every zoom.
+          A face-down card shows its player's sleeve color, or the Magic card back. This gray one means the Tabletop
+          has neither: something went wrong, so it may look dumb.
         </p>
-        <div class="stage stage-wood"><div class="wood-empty-mat"></div></div>
-        <div class="option-where">design-gallery.css → .wood-empty-mat; real component: apps/tabletop/src/client/sharedTabletop/ZonePicture.tsx</div>
+        <div class="stage stage-wood"><div class="wood-face-down"></div></div>
+        <div class="option-where">design-gallery.css → .wood-face-down; real component: apps/tabletop/src/client/sharedTabletop/CardPicture.tsx</div>
+
+        <h3>A mat whose picture is missing</h3>
+        <p class="section-note">
+          A playmat's picture comes from the Shuffler. When it doesn't load, or there is none, the mat has the default
+          playmat, which the Tabletop keeps a copy of. A sleeve that would be hard to see on that one gets a plain mat
+          in the deck's other color. If the sleeve is hard to see there too, the mat is black or white. "Hard to see" is a
+          contrast under 3.
+        </p>
+        <div class="stage stage-wood">
+          <%
+            const mats = [
+              ["url('/images/playmats/aeoe-41-terrasymbiosis.png') center / cover", '#dfc976'],
+              ['#b0d070', '#304070'],
+              ['#ffffff', '#304070'],
+            ];
+          %>
+          <% for (const [mat, sleeve] of mats) { %>
+          <div class="wood-mat-with-no-picture" style="background: <%- mat %>"><div style="background: <%= sleeve %>"></div></div>
+          <% } %>
+        </div>
+        <div class="option-where">design-gallery.css → .wood-mat-with-no-picture; real component: MatPicture in apps/tabletop/src/client/sharedTabletop/ZonePicture.tsx, colors from matWithNoPicture in seatLook.ts</div>
       </section>
 
       <!-- ================================================================ -->
       <section class="gallery-section" id="card-menu">
-        <h2>Shared tabletop: a card's menu <span class="badge badge-choose">choose one</span></h2>
+        <h2>Shared tabletop: a card's menu <span class="badge badge-standard">standard</span></h2>
         <p class="section-note">
-          On the shared tabletop (<code>/tt/&lt;name&gt;</code>, which will replace the tldraw page at
-          <code>/t/</code>), a right-click on a card opens a menu: Transform, for a card with two
+          On the shared tabletop, a right-click on a card opens a menu: Transform, for a card with two
           printed sides; Turn face down, or Turn face up; and Tap, or Untap. A finger held still on the
-          card opens it too. tldraw's table has the same items in the same words, in tldraw's own stock
-          menu, and that one isn't changing.
+          card opens it too. tldraw's table has the same items in the same words, in tldraw's own stock menu.
         </p>
         <p class="section-note">
-          The menus below are <strong>mocks</strong> that copy the real one's values, at its real size: it stays one size
-          on screen at every zoom. It opens with a corner at the pointer, over the card. The lit item is the one a
-          press or Enter chooses. Arrow keys and the mouse both move the light, and the lit item has the fleet's focus
-          ring. The menu lies over the other players' hands, which would hide its words; only the
+          These are <strong>mocks</strong> that copy the real one's values, at its real size: it stays one size
+          on screen at every zoom. It is the dark panel the status notices have: <code>--deep-space</code>, square,
+          with a <code>--dark-pink</code> border. Its items are square too, so the lit one, its focus ring and the panel
+          have the same corners. The lit item is the one a press or Enter chooses; arrow keys and the mouse both move the
+          light. The menu lies over the other players' hands, which would hide its words; only the
           status notice is higher.
         </p>
-        <div class="choice">
-          <div class="choice-question">
-            The menu is the dark panel the status notices have: <code>--deep-space</code>, square, with a
-            <code>--narrow-border</code>. Its items are pressed, so they're softened by
-            <code>--radius-soft</code>. What is open is the border's color. On off-white,
-            <code>--dark-pink</code> stands out at a contrast of 4.4. On walnut it has 2.6, and
-            <code>--light-pink</code> has 7.6. Which border should the menu have?
-          </div>
-          <div class="options">
-            <%
-              const menuLooks = [
-                { label: 'A — Dark pink (built, recommended)', look: '', note: 'The same panel as the status notices, so the page has one kind of panel. The dark fill already separates it from a card.' },
-                { label: 'B — Light pink', look: 'card-menu-mock--light', note: 'Like the outline on the other players\' hands. It stands out more, and the lit item\'s ring sits close to a border of its own color.' },
-              ];
-            %>
-            <% for (const { label, look, note } of menuLooks) { %>
-            <div class="option">
-              <div class="option-label"><%= label %></div>
-              <div class="stage stage-wood card-menu-stage">
-                <div class="card-menu-mock <%= look %>">
-                  <div class="card-menu-mock__item card-menu-mock__item--lit">Transform</div>
-                  <div class="card-menu-mock__item">Turn face down</div>
-                  <div class="card-menu-mock__item">Tap</div>
-                </div>
-                <div class="card-menu-mock-over-a-card">
-                  <div class="card-menu-mock-card"></div>
-                  <div class="card-menu-mock <%= look %>">
-                    <div class="card-menu-mock__item">Turn face up</div>
-                    <div class="card-menu-mock__item card-menu-mock__item--lit">Tap</div>
-                  </div>
-                </div>
-              </div>
-              <div class="option-where">On bare wood, and over a sleeved card that's face down, with no printed back. design-candidates.css → .card-menu-mock; real component: apps/tabletop/src/client/sharedTabletop/CardMenu.tsx</div>
-              <div class="option-note"><%= note %></div>
-            </div>
+        <p class="section-note">
+          It opens with a corner at the pointer, and covers at least 12px of its card. If the card turns away from under
+          it, because another player taps it, or if most of the card is off the page, a line of round dots goes from the
+          menu to the middle of the card.
+        </p>
+        <div class="stage stage-wood card-menu-stage">
+          <% for (const away of [false, true]) { %>
+          <div class="card-menu-mock-over-a-card <%= away ? 'card-menu-mock-over-a-card--away' : '' %>">
+            <div class="card-menu-mock-card"></div>
+            <% if (away) { %>
+            <svg class="card-menu-mock-line" aria-hidden="true">
+              <line x1="70" y1="50" x2="260" y2="130"/>
+              <line x1="70" y1="50" x2="260" y2="130"/>
+            </svg>
             <% } %>
+            <div class="card-menu-mock">
+              <div class="card-menu-mock__item card-menu-mock__item--lit">Transform</div>
+              <div class="card-menu-mock__item">Turn face down</div>
+              <div class="card-menu-mock__item"><%= away ? 'Untap' : 'Tap' %></div>
+            </div>
           </div>
+          <% } %>
         </div>
+        <div class="option-where">Over its card, and after another player tapped the card. design-gallery.css → .card-menu-mock; real component: apps/tabletop/src/client/sharedTabletop/CardMenu.tsx, place and line from menuSpot.ts</div>
       </section>
 
       <!-- ================================================================ -->
       <section class="gallery-section" id="departing-card">
-        <h2>Shared tabletop: a returned card, waiting <span class="badge badge-choose">choose one</span></h2>
+        <h2>Shared tabletop: a returned card, waiting <span class="badge badge-standard">standard</span></h2>
         <p class="section-note">
           On the shared tabletop, a card dropped on its library swirls in, as on <code>/t/</code>. The library
           then turns it, at half size, until the Spine has heard that it went back. That usually takes a blink. When the
-          Spine is down it can take minutes, and everyone at the table sees the card turning there.
+          Spine is down it can take minutes, and everyone at the table sees the card turning there. The pink and amber
+          portal that opened while the card was dragged stays open under it, so a face-down card shows against a pile
+          of its own color.
         </p>
         <p class="section-note">
-          These are <strong>mocks</strong> at one pixel per table unit. A library looks like the back of its
-          owner's cards, so a card that was returned face down lies on a pile of its own color.
+          These are <strong>mocks</strong> at one pixel per table unit.
         </p>
-        <div class="choice">
-          <div class="choice-question">
-            While a player drags a card over its library, a pink and amber portal opens there. It could stay open
-            under a card that waits. Should it?
+        <div class="stage stage-wood">
+          <% for (const side of ['', 'departing-mock__card--face-down']) { %>
+          <div class="departing-mock">
+            <div class="departing-mock__portal"></div>
+            <div class="departing-mock__card <%= side %>"></div>
           </div>
-          <div class="options">
-            <%
-              const waits = [
-                { label: 'A — On the open portal (built, recommended)', portal: true, note: 'A face-down card shows against the portal, and the library looks busy from across the table.' },
-                { label: 'B — On the pile alone', portal: false, note: 'Quieter. A face-down card in a sleeve is the color of the pile, so nobody can see it turning.' },
-              ];
-            %>
-            <% for (const { label, portal, note } of waits) { %>
-            <div class="option">
-              <div class="option-label"><%= label %></div>
-              <div class="stage stage-wood">
-                <% for (const side of ['', 'departing-mock__card--face-down']) { %>
-                <div class="departing-mock">
-                  <% if (portal) { %><div class="departing-mock__portal"></div><% } %>
-                  <div class="departing-mock__card <%= side %>"></div>
-                </div>
-                <% } %>
-              </div>
-              <div class="option-where">Face up, and face down in a sleeve. design-candidates.css → .departing-mock; real component: apps/tabletop/src/client/sharedTabletop/DepartingCards.tsx</div>
-              <div class="option-note"><%= note %></div>
-            </div>
-            <% } %>
-          </div>
+          <% } %>
         </div>
+        <div class="option-where">Face up, and face down in a sleeve. design-gallery.css → .departing-mock; real component: apps/tabletop/src/client/sharedTabletop/DepartingCards.tsx</div>
       </section>
 
       <!-- ================================================================ -->

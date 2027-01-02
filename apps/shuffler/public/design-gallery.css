@@ -435,10 +435,175 @@
   border-radius: var(--radius-soft);
 }
 
-.wood-empty-mat {
+.wood-mat-with-no-picture {
   width: 420px;
-  height: 200px;
+  height: 270px;
   box-sizing: border-box;
+  display: grid;
+  place-items: center;
   border: 10px solid black;
-  border-radius: 10px;
+  border-radius: 13.5px;
+}
+
+.wood-mat-with-no-picture > div {
+  width: 85px;
+  height: 119px;
+}
+
+
+.wood-zone {
+  width: 190px;
+  height: 120px;
+  box-sizing: border-box;
+  padding: 4px;
+  border: 2px dashed var(--light-pink);
+  color: var(--light-pink);
+  background: rgba(187, 82, 119, 0.03);
+  font-family: var(--font-chrome);
+  font-size: 24px;
+}
+
+.wood-zone--armed {
+  background: rgba(230, 163, 61, 0.1);
+  box-shadow: 0 0 0 3px var(--armed-glow), 0 0 16px 5px rgba(230, 163, 61, 0.65);
+}
+
+.wood-title {
+  width: max-content;
+  padding: 0 10px;
+  font-family: var(--font-chrome);
+  font-size: 28px;
+  line-height: 40px;
+  white-space: nowrap;
+}
+
+.wood-face-down {
+  width: 170px;
+  height: 238px;
+  box-sizing: border-box;
+  border-radius: 8.5px;
+  background: #3a3a3a;
+}
+
+.card-menu-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.card-menu-mock {
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--deep-space);
+  border: var(--narrow-border) solid var(--dark-pink);
+}
+
+.card-menu-mock__item {
+  padding: 8px 12px;
+  border-radius: 0;
+  color: var(--light-pink);
+  font-family: var(--font-chrome);
+  font-size: 14px;
+  line-height: normal;
+  white-space: nowrap;
+}
+
+.card-menu-mock__item--lit {
+  background: var(--light-pink);
+  color: var(--deep-space);
+  outline: 3px solid var(--light-pink);
+  outline-offset: 3px;
+}
+
+.card-menu-mock-over-a-card {
+  position: relative;
+  padding: 60px 0 0 40px;
+}
+
+.card-menu-mock-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 140px;
+  background: #336699;
+}
+
+.card-menu-mock-over-a-card .card-menu-mock {
+  position: relative;
+}
+
+.card-menu-mock-over-a-card--away {
+  padding: 60px 0 0 180px;
+}
+
+/* On its side: another player tapped it. */
+.card-menu-mock-over-a-card--away .card-menu-mock-card {
+  width: 140px;
+  height: 100px;
+}
+
+.card-menu-mock-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.card-menu-mock-line line {
+  stroke: var(--deep-space);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 0 13;
+}
+
+.card-menu-mock-line line + line {
+  stroke: var(--light-pink);
+  stroke-width: 6;
+}
+
+.departing-mock {
+  position: relative;
+  width: 154px;
+  height: 238px;
+  background: #336699;
+  display: grid;
+  place-items: center;
+}
+
+.departing-mock__portal {
+  position: absolute;
+  inset: 33px -9px;
+  border-radius: 50%;
+  background: linear-gradient(rgba(10, 6, 20, 0.4), rgba(10, 6, 20, 0.4)), conic-gradient(var(--dark-pink), var(--armed-glow), var(--dark-pink));
+}
+
+.departing-mock__card {
+  position: relative;
+  box-sizing: border-box;
+  width: 85px;
+  height: 119px;
+  border: 3px solid #336699;
+  background: #c9d6b0;
+}
+
+.departing-mock__card--face-down {
+  background: #336699;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .departing-mock__portal,
+  .departing-mock__card {
+    animation: departing-mock-turn 1.6s linear infinite;
+  }
+}
+
+@keyframes departing-mock-turn {
+  to {
+    transform: rotate(360deg);
+  }
 }
