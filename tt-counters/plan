@@ -1,6 +1,6 @@
 # Plan: counters on the shared tabletop
 
-Read first: the rules (`yx field shared-tabletop-answers-round-2 rules`), and what tt-hands-and-messages merged. It changes when a hold ends; line numbers below are from 62146a4b, before it. Paths are under apps/tabletop/. `table.ts`, `protocol.ts` = src/shared/sharedTabletop/. `tableServer.ts`, `spineOutbox.ts`, `spineEnvelope.ts` = src/server/sharedTabletop/. Page files = src/client/sharedTabletop/.
+Read first: the rules (`yx field shared-tabletop-answers-round-2 rules`), and what tt-hands-and-messages merged. Line numbers below are from 62146a4b, before it landed: read the code on main. Paths are under apps/tabletop/. `table.ts`, `protocol.ts` = src/shared/sharedTabletop/. `tableServer.ts`, `spineOutbox.ts`, `spineEnvelope.ts` = src/server/sharedTabletop/. Page files = src/client/sharedTabletop/.
 
 Owners consulted for context: tabletop-shape-mechanics, fleet-design-language, fleet-is-observable. Their reviews of this plan are still to do.
 
@@ -71,13 +71,16 @@ Loose counters lie under every card, and above zones and titles. A drop over a c
 - `Holding` (protocol.ts:48) becomes `HeldCard | HeldCounter`; `HeldCounter = { counter, from: Place | "box", grab }`. `heldCounter()` answers as `heldCard()` does: the hold lasts while the counter's place equals `from`. For "box", it lasts until the table has that counter, and the others draw a blank disc at the cursor.
 - `from` is in the card's frame, so a counter in Bo's hand stays there when Ann moves or taps its card. If the counter falls off, the hold is over.
 - **Whose it is:** the player with the counter in hand; if no one, the player with its card in hand. So a card in someone's hand keeps its counters, and no one else can take, label or move one, nor put one on. One function, used by the tab and the server (`handWith`, protocol.ts:68; `otherHolder`, tableServer.ts:215; `mayHold`, :224). No exceptions needed.
-- Disconnect: whatever tt-hands-and-messages built (once the server decides you're gone, a later drop does nothing) must cover `take`, `move` and `put away` too. Use its mechanism; add no second one. A label typed while away is not a drop; it arrives on reconnect, as a tap does.
+- **The hand rule** (`isInTheHandOf`, `takeOverTheHand`, the client's `holding()` and `drop(pointer)`) covers `take`, `move` and `put away`: the server does each only for the player it sees holding that counter, and losing the connection empties the hand. A tab that dials again takes its hand over, box or not. `label` needs no hand, as a tap doesn't; typed while away, it arrives on reconnect.
+- **A counter is in Ann's hand before Bo takes its card, or after?** The server says: a hold it has accepted stays when someone picks up the card; a new hold on a counter of a held card is refused. Bo's tab can't tell which came first, so it lets him carry on, and a drop the server refuses flies back.
+- **A hold from "box" ends when the table has the counter.** Once it's put away again the table can't tell, so "put counter away" also empties any hand that still says it holds that counter from the box: in the server, and in each tab. The server refuses an id it has seen.
 - Shadow: the held card's (SharedTabletopPage.tsx:110), scaled to the disc.
 
 ## The label field
 - A click on a counter opens it: a press that never became a drag. A click on a counter never taps its card.
+- A right-click on a counter, or a finger held still on it, opens the menu of the card it's on. Loose, it does nothing.
 - It's drawn outside the surface at screen size, as CardMenu is: at the opening view a 44-unit disc is 11 px. An `<input>`, 16 px or more so iOS doesn't zoom. It follows the counter, and it stays open when the view or the card moves (the card menu closes, which would lose typing).
-- Enter, or a press elsewhere, sends the label once. Escape cancels. Nothing is sent per keystroke. If the player typed nothing, nothing is sent, so an open field can't undo another player's label.
+- Enter, Tab, or a press elsewhere, sends the label once. The press then does what it would have done, so a click on the next counter opens it. While the player has typed nothing, the field shows the label as it is now. Escape cancels. Nothing is sent per keystroke. If the player typed nothing, nothing is sent, so an open field can't undo another player's label.
 - Two players typing: the last the server hears wins, and both tabs show it.
 - It closes, typing lost, when the counter is gone or in another player's hand.
 - The label is trimmed, white space runs become one space, 100 characters at most; "" makes it blank again. `isName` (protocol.ts:119) refuses "", so this needs its own check.
@@ -131,3 +134,4 @@ With each slice: DESIGN.md "The shared tabletop", PLAN.md (take out "Counter"), 
 
 ## Waits
 Stepping a number counter up and down; several blanks at once; colors; tokens carrying counters; the domain model page (Jess decides what's true there; the yak "Name what's on the table that the domain model doesn't" holds it).
+
