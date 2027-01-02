@@ -39,6 +39,12 @@ function sitDown(tabletop: SharedTabletop, seatId?: string, client = seatId ?? "
   socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client, dial, seatId });
   return socket;
 }
+/** The player picks the card up, and then lets go of it. */
+function drops(tabletop: SharedTabletop, socket: MinimalSocket, act: { type: string; n: number; action: any }) {
+  const { card, arrival } = act.action;
+  socket.say({ type: "cursor", at: LET_GO, holding: { card, arrival, from: tabletop.table().cards.get(card)?.at ?? LET_GO, grab: { x: 0, y: 0 } } });
+  socket.say(act);
+}
 const LET_GO = { x: 12, y: 34 };
 const returnBolt = (n: number, arrival: number) => ({ type: "act", n, action: { kind: "return card", card: bolt.instanceId, arrival, to: LET_GO } });
 const boltOn = (tabletop: SharedTabletop) => tabletop.table().cards.get(bolt.instanceId);
@@ -57,7 +63,7 @@ describe("who may act", () => {
     const { tabletop, spine } = aSharedTabletop();
     const commander = { ...bolt, instanceId: "33333333-3333-4333-8333-333333333333", gameCardIndex: null };
     tabletop.cardArrives(commander);
-    sitDown(tabletop, "ann-1").say({ type: "act", n: 1, action: { kind: "return card", card: commander.instanceId, arrival: 1, to: LET_GO } });
+    drops(tabletop, sitDown(tabletop, "ann-1"), { type: "act", n: 1, action: { kind: "return card", card: commander.instanceId, arrival: 1, to: LET_GO } });
     expect(tabletop.table().cards.has(commander.instanceId)).toBe(true);
     expect(spine.told).toEqual([]);
   });
@@ -120,7 +126,7 @@ describe("a card in a player's hand", () => {
     ["picks up another card", (ann) => ann.say(point({ ...holding, card: "another" }))],
     ["drops it", (ann) => ann.say(act(1, { kind: "move card", to: { x: 7, y: 7 }, pointer: { x: 7, y: 7 } }))],
     ["hangs up", (ann) => ann.hangUp()],
-    ["dials again", (_, tabletop) => void sitDown(tabletop, "ann-1", "ann-1", 2)],
+    ["dials again and lets go", (_, tabletop) => sitDown(tabletop, "ann-1", "ann-1", 2).say(point())],
     ["says something the table can't read", (ann) => ann.say({ type: "nonsense" })],
     ["goes silent for 20 s", () => void vi.advanceTimersByTime(20_000)],
   ])("is never stuck: once its holder %s, another can act on it", (_, ends) => {
@@ -150,9 +156,35 @@ describe("a card in a player's hand", () => {
     expect(boltOn(tabletop)!.at).toEqual(holding.from);
   });
 
+  it.each([ACTIONS[0], ACTIONS[1]])("can't be dropped once the table has ended the hold: $kind", (action) => {
+    const { tabletop, spine, ann } = twoAndAWatcher();
+    ann.say(act(1, action));
+    expect(ann.sent.at(-1), "never picked up").toMatchObject({ type: "refused", n: 1, reason: expect.stringContaining("isn't in your hand") });
+    ann.say(point(holding));
+    ann.hangUp();
+    const back = sitDown(tabletop, "ann-1", "ann-1", 2);
+    back.say(act(2, action));
+    expect(back.sent.at(-1)).toMatchObject({ type: "refused", n: 2, reason: expect.stringContaining("isn't in your hand") });
+    expect([boltOn(tabletop)!.at, spine.told]).toEqual([holding.from, []]);
+  });
+
+  it("stays there when its holder dials again before the table noticed the old connection die, and nobody sees it go back", () => {
+    const { tabletop, ann, bo, watcher } = twoAndAWatcher();
+    ann.say(point(holding));
+    const before = watcher.sent.length;
+    const back = sitDown(tabletop, "ann-1", "ann-1", 2);
+    expect(ann.closeCalls).toBe(1);
+    expect((watcher.sent.slice(before) as any[]).map((m) => [m.type, m.holding?.card]), "the new hand, then the old one goes").toEqual([["cursor", bolt.instanceId], ["gone", undefined]]);
+    bo.say(act(1, { kind: "tap card", tapped: true }));
+    expect(bo.sent.at(-1)).toMatchObject({ type: "refused" });
+    back.say(act(1, { kind: "move card", to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } }));
+    expect(boltOn(tabletop)!.at).toEqual({ x: 9, y: 9 });
+  });
+
   it("is in nobody's when someone moved it before the table heard of the hold", () => {
-    const { ann, bo, watcher } = twoAndAWatcher();
-    bo.say({ type: "act", n: 1, action: { kind: "move card", card: bolt.instanceId, arrival: 1, to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } } });
+    const { tabletop, ann, bo, watcher } = twoAndAWatcher();
+    drops(tabletop, bo, act(1, { kind: "move card", to: { x: 9, y: 9 }, pointer: { x: 9, y: 9 } }));
+    bo.say(point());
     ann.say(point(holding, 2));
     expect(seen(watcher)).toMatchObject({ name: "Ann", at: { x: 2, y: 2 } });
     expect(seen(watcher).holding).toBeUndefined();
@@ -222,10 +254,10 @@ describe("a tap", () => {
     const ann = sitDown(tabletop, "ann-1");
     ann.say(tap(1));
     spine.told[0].answer(heard());
-    ann.say(returnBolt(2, 1));
+    drops(tabletop, ann, returnBolt(2, 1));
     spine.told[1].answer(REFUSED);
     expect(boltOn(tabletop)).toMatchObject({ arrival: 2, tapped: true });
-    ann.say(returnBolt(3, 2));
+    drops(tabletop, ann, returnBolt(3, 2));
     tabletop.cardArrives(bolt);
     expect(boltOn(tabletop)).toMatchObject({ arrival: 3, tapped: false });
   });
@@ -262,12 +294,21 @@ describe("a transform, and a card turned over", () => {
     const { tabletop, spine, lines, ann, bo } = aTableWith(delver);
     bo.say(transform(1, "back"));
     ann.say(turn(1, true));
-    ann.say(transform(2, "front"));
-    expect(boltOn(tabletop)).toMatchObject({ face: "front", faceDown: true });
-    ann.say(turn(3, false));
+    expect(boltOn(tabletop)).toMatchObject({ face: "back", faceDown: true });
+    ann.say(turn(2, false));
+    ann.say(transform(3, "front"));
     expect(boltOn(tabletop)).toMatchObject({ face: "front", faceDown: false });
-    expect(heard(spine)).toEqual(["Bo card.transformed back", "Ann card.turned-face-down", "Ann card.transformed front", "Ann card.turned-face-up front"]);
+    expect(heard(spine)).toEqual(["Bo card.transformed back", "Ann card.turned-face-down", "Ann card.turned-face-up back", "Ann card.transformed front"]);
     expect(lines).toEqual([]);
+  });
+
+  it("a transform that comes just after someone turned the card face down is refused, and the card keeps its side", () => {
+    const { tabletop, spine, lines, ann, bo } = aTableWith(delver);
+    ann.say(turn(1, true));
+    bo.say(transform(1, "back"));
+    expect(bo.sent.at(-1)).toMatchObject({ type: "refused", n: 1, reason: "that card is face down" });
+    expect(boltOn(tabletop)).toMatchObject({ face: "front", faceDown: true });
+    expect([heard(spine), lines]).toEqual([["Ann card.turned-face-down"], []]);
   });
 
   it("by two players at once happens once, and the Spine hears one", () => {
@@ -295,10 +336,10 @@ describe("a transform, and a card turned over", () => {
     ann.say(transform(1, "back"));
     ann.say(turn(2, true));
     heard(spine);
-    ann.say(returnBolt(3, 1));
+    drops(tabletop, ann, returnBolt(3, 1));
     spine.told[2].answer(REFUSED);
     expect(boltOn(tabletop)).toMatchObject({ arrival: 2, face: "back", faceDown: true });
-    ann.say(returnBolt(4, 2));
+    drops(tabletop, ann, returnBolt(4, 2));
     tabletop.cardArrives(delver);
     expect(boltOn(tabletop)).toMatchObject({ arrival: 3, face: "front", faceDown: false });
   });
@@ -311,7 +352,7 @@ describe("a returned card", () => {
   function returned() {
     const { tabletop, spine, lines } = aSharedTabletop();
     const ann = sitDown(tabletop, "ann-1");
-    ann.say(returnBolt(1, 1));
+    drops(tabletop, ann, returnBolt(1, 1));
     return { tabletop, spine, lines, ann };
   }
 
@@ -342,7 +383,7 @@ describe("a returned card", () => {
     const { tabletop, ann, spine } = returned();
     expect(tabletop.cardArrives(bolt)).toBe("landed");
     expect([departing(tabletop), boltOn(tabletop)!.arrival]).toEqual([[], 2]);
-    ann.say(returnBolt(2, 2));
+    drops(tabletop, ann, returnBolt(2, 2));
     const before = (ann.sent.at(-1) as any).seq;
     spine.told[0].answer(HEARD);
     expect([departing(tabletop), (ann.sent.at(-1) as any).seq], "the answer for the first arrival changes nothing").toEqual([onItsWay(2), before]);
@@ -432,7 +473,7 @@ describe("when the Spine is behind", () => {
 describe("a return the Spine refuses for good", () => {
   it("puts the card back near its library, as a new arrival", () => {
     const { tabletop, spine, lines } = aSharedTabletop();
-    sitDown(tabletop, "ann-1").say(returnBolt(1, 1));
+    drops(tabletop, sitDown(tabletop, "ann-1"), returnBolt(1, 1));
     expect(boltOn(tabletop)).toBeUndefined();
     spine.told[0].answer(REFUSED);
     const library = tabletop.table().zones.find((z) => z.kind === "library")!;
@@ -450,12 +491,12 @@ describe("a return the Spine refuses for good", () => {
     const spot = (nth: number) => placesNearTheLibrary(library)[nth];
     let n = 0;
     const refuse = (card: string) => {
-      ann.say({ type: "act", n: ++n, action: { kind: "return card", card, arrival: 1, to: LET_GO } });
+      drops(tabletop, ann, { type: "act", n: ++n, action: { kind: "return card", card, arrival: 1, to: LET_GO } });
       spine.told.at(-1)!.answer(REFUSED);
       return tabletop.table().cards.get(card)!.at;
     };
     expect([refuse(bolt.instanceId), refuse(second.instanceId)]).toEqual([spot(0), spot(1)]);
-    ann.say({ type: "act", n: ++n, action: { kind: "move card", card: bolt.instanceId, arrival: 2, to: LET_GO, pointer: LET_GO } });
+    drops(tabletop, ann, { type: "act", n: ++n, action: { kind: "move card", card: bolt.instanceId, arrival: 2, to: LET_GO, pointer: LET_GO } });
     spine.told.at(-1)!.answer({ kind: "heard" });
     expect(refuse(third.instanceId), "the first place is free, and a card there would cover the second").toEqual(spot(2));
   });
@@ -466,12 +507,12 @@ describe("a return the Spine refuses for good", () => {
     const library = tabletop.table().zones.find((z) => z.kind === "library")!;
     const places = placesNearTheLibrary(library);
     let n = 0;
-    const move = (card: string, to: Point) => ann.say({ type: "act", n: ++n, action: { kind: "move card", card, arrival: 2, to, pointer: to } });
+    const move = (card: string, to: Point) => drops(tabletop, ann, { type: "act", n: ++n, action: { kind: "move card", card, arrival: 2, to, pointer: to } });
     const nth = (i: number) => `44444444-4444-4444-8444-${String(i).padStart(12, "0")}`;
     const at = Array.from({ length: places.length + 2 }, (_, i) => {
       const card = { ...bolt, instanceId: nth(i) };
       tabletop.cardArrives(card);
-      ann.say({ type: "act", n: ++n, action: { kind: "return card", card: card.instanceId, arrival: 1, to: LET_GO } });
+      drops(tabletop, ann, { type: "act", n: ++n, action: { kind: "return card", card: card.instanceId, arrival: 1, to: LET_GO } });
       spine.told.at(-1)!.answer(REFUSED);
       const { at } = tabletop.table().cards.get(card.instanceId)!;
       if (i === 5) move(nth(3), LET_GO);
@@ -484,7 +525,7 @@ describe("a return the Spine refuses for good", () => {
 
   it("leaves the card alone when the Shuffler has taken it back since", () => {
     const { tabletop, spine } = aSharedTabletop();
-    sitDown(tabletop, "ann-1").say(returnBolt(1, 1));
+    drops(tabletop, sitDown(tabletop, "ann-1"), returnBolt(1, 1));
     tabletop.cardTakenBack(bolt.instanceId);
     spine.told[0].answer(REFUSED);
     expect(boltOn(tabletop)).toBeUndefined();
@@ -493,9 +534,9 @@ describe("a return the Spine refuses for good", () => {
   it("leaves the card alone when it has been played and returned again since", () => {
     const { tabletop, spine } = aSharedTabletop();
     const ann = sitDown(tabletop, "ann-1");
-    ann.say(returnBolt(1, 1));
+    drops(tabletop, ann, returnBolt(1, 1));
     tabletop.cardArrives(bolt);
-    ann.say(returnBolt(2, 2));
+    drops(tabletop, ann, returnBolt(2, 2));
     spine.told[0].answer(REFUSED);
     expect(boltOn(tabletop)).toBeUndefined();
     spine.told[1].answer({ kind: "heard" });

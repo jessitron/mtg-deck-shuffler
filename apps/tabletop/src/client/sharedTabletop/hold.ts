@@ -1,4 +1,4 @@
-import { heldCard, type Cursor, type Holding } from "../../shared/sharedTabletop/protocol";
+import { centreOf, heldCard, type Cursor, type Holding } from "../../shared/sharedTabletop/protocol";
 import { whatADropMeans, zoneAt, type Card, type Point, type Table, type Zone } from "../../shared/sharedTabletop/table";
 import { toTable, type View } from "./view";
 
@@ -38,12 +38,10 @@ export function moveHold(hold: Hold, pointer: Point): Hold {
   return { ...hold, pointer, dragging: hold.dragging || Math.hypot(pointer.x - pressedAt.x, pointer.y - pressedAt.y) > farEnoughPx };
 }
 
-const centre = (pointer: Point, grab: Point): Point => ({ x: pointer.x + grab.x, y: pointer.y + grab.y });
-
 /** Where the pointer is on the table, and where the card's centre would land. */
 export function whereItIs(hold: Hold, view: View): { pointer: Point; to: Point } {
   const pointer = toTable(view, hold.pointer);
-  return { pointer, to: centre(pointer, hold.grab) };
+  return { pointer, to: centreOf(pointer, hold) };
 }
 
 /** For a span about a card the player couldn't touch. */
@@ -51,7 +49,7 @@ export const aboutTheHolder = ({ session, name }: Cursor) => ({ "card.holder.ses
 
 /** Where to draw each card that's in someone else's hand. */
 export function inOthersHands(table: Table, cursors: readonly Cursor[]): ReadonlyMap<string, Point> {
-  return new Map(cursors.flatMap(({ at, holding }) => (holding && heldCard(table, holding) ? [[holding.card, centre(at, holding.grab)] as const] : [])));
+  return new Map(cursors.flatMap(({ at, holding }) => (holding && heldCard(table, holding) ? [[holding.card, centreOf(at, holding)] as const] : [])));
 }
 
 /** The zone that lights up under a dragged card: the one it will be in, if that zone is for it. The Stack never does: nothing can be put there. */

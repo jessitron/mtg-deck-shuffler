@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { ServerMessage } from "../../../src/shared/sharedTabletop/protocol";
 import { startSimulation, type Simulation } from "../simulation";
-import { aSharedTabletopGame, startSimulatedSharedTabletop, type Evil, type SimulatedSharedTabletop } from "./simulatedSharedTabletop";
+import { aSharedTabletopGame, startSimulatedSharedTabletop, uuidOf, type Evil, type SimulatedSharedTabletop } from "./simulatedSharedTabletop";
 
 /** A tab that misses something reconnects once, says so loudly, and never stops the player. */
 let sim: Simulation;
@@ -17,7 +17,7 @@ afterEach(() => {
   sim.end();
 });
 
-const bosTurn = () => table.faces.player.act("bo", { kind: "move card", card: "s1c0", path: [{ x: 10, y: 0 }] });
+const bosTurn = () => table.faces.player.act("bo", { kind: "tap", card: "s1c0" });
 const errors = () => table.reports("error").map((r) => r.message);
 
 describe("a tab that misses something", () => {
@@ -84,11 +84,72 @@ describe("a tab that misses something", () => {
   it("sends its actions again when one is lost on the way", async () => {
     await aGame();
     table.network.setLatency("ann", 50);
-    const before = table.faces.server.table().cards.s0c0.x;
-    table.faces.player.act("ann", { kind: "move card", card: "s0c0", path: [{ x: 10, y: 0 }] });
+    table.faces.player.act("ann", { kind: "tap", card: "s0c0" });
     table.network.dropFrame("ann", "client→server");
     table.advance(9_000);
     expect(table.quiesce()).toBe(true);
-    expect(table.faces.server.table().cards.s0c0.x).toBe(before + 10);
+    expect(table.faces.server.table().cards.s0c0.tapped).toBe(true);
+  });
+});
+
+describe("a player's connection goes while they hold a card", () => {
+  const at = () => table.faces.server.table().cards.s0c0.x;
+  /** ann holds her card 200 to the right of where it lay, and bo sees it there. */
+  async function annHolds() {
+    await aGame();
+    const lay = at();
+    table.pickUp("ann", "s0c0", { x: 0, y: 0 });
+    table.carry("ann", { x: 200, y: 0 });
+    table.advance(50);
+    expect(table.client("bo").heldBy(uuidOf("s0c0"))).toBeDefined();
+    return lay;
+  }
+  function settled() {
+    expect(table.quiesce()).toBe(true);
+    expect(table.divergence()).toEqual([]);
+    return { at: at(), held: table.client("bo").heldBy(uuidOf("s0c0")) !== undefined, heardBySpine: table.reachedTheSpine().length };
+  }
+
+  it("once their tab knows, the hand is empty for good, and a drop does nothing", async () => {
+    const lay = await annHolds();
+    table.goAway("ann", 0);
+    expect(table.client("ann").holding()).toBeUndefined();
+    expect(table.client("ann").drop({ x: 5, y: 5 })).toBe("lost the connection");
+    expect(table.pickUp("ann", "s0c0", { x: 0, y: 0 }), "nor can they pick one up").toBe("nothing to act on");
+    table.comeBack("ann", false);
+    expect(settled()).toEqual({ at: lay, held: false, heardBySpine: 0 });
+  });
+
+  it("the server heard it go, and the tab didn't: a drop does nothing, and the card goes back in the tab too", async () => {
+    const lay = await annHolds();
+    table.network.killLine("ann", true);
+    table.advance(50);
+    expect(table.client("bo").heldBy(uuidOf("s0c0"))).toBeUndefined();
+    expect(table.dropHeld("ann")).toBe("done");
+    table.advance(10_000);
+    expect(settled()).toEqual({ at: lay, held: false, heardBySpine: 0 });
+  });
+
+  it("nobody heard it go: a drop counts, once, and nobody sees the card go back first", async () => {
+    const lay = await annHolds();
+    table.network.killLine("ann", false);
+    expect(table.dropHeld("ann")).toBe("done");
+    for (let ms = 0; ms < 10_000; ms += 50) {
+      table.advance(50);
+      if (!table.client("bo").heldBy(uuidOf("s0c0"))) expect(table.faces.player.table("bo").cards.s0c0.x).toBeGreaterThan(lay + 199);
+    }
+    expect(settled()).toMatchObject({ held: false, heardBySpine: 1 });
+    expect(at()).toBeGreaterThan(lay + 199);
+  });
+
+  it("the server had the drop, and its answer got lost: it counts, once", async () => {
+    const lay = await annHolds();
+    table.network.setLatency("ann", 100);
+    table.dropHeld("ann");
+    table.advance(120);
+    table.network.killLine("ann", true);
+    table.advance(10_000);
+    expect(settled()).toMatchObject({ held: false, heardBySpine: 1 });
+    expect(at()).toBeGreaterThan(lay + 199);
   });
 });

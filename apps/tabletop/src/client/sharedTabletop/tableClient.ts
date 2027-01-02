@@ -1,5 +1,5 @@
-import { apply, cardNamed, whatAClickMeans, whatADropMeans, whyNothingChanges, type Card, type CardOnce, type PlayerAction, type Point, type Table } from "../../shared/sharedTabletop/table.js";
-import { fromWire, handWith, heldCard, PING_EVERY_MS, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ClientMessage, type Cursor, type Holding, type Missed, type Pointing, type ServerMessage } from "../../shared/sharedTabletop/protocol.js";
+import { apply, whatAClickMeans, whatADropMeans, whyNothingChanges, type Card, type PlayerAction, type Point, type Table } from "../../shared/sharedTabletop/table.js";
+import { centreOf, fromWire, handWith, heldCard, PING_EVERY_MS, PROTOCOL_VERSION, RELOAD_CLOSE_CODE, type ClientMessage, type Cursor, type Holding, type Missed, type Pointing, type ServerMessage } from "../../shared/sharedTabletop/protocol.js";
 
 /** The port to the network: one call dials one connection. */
 export interface SharedTabletopNetwork {
@@ -33,9 +33,11 @@ export interface SharedTabletopClientOptions {
   traceparent?: () => string | undefined;
 }
 
-export type DropOutcome = "done" | "not loaded" | "watching" | "nothing to act on" | "in another hand";
-/** "no change": the player meant what the table shows already. */
-export type ActOutcome = DropOutcome | "no change";
+type Outcome = "done" | "not loaded" | "watching" | "nothing to act on" | "in another hand";
+/** "lost the connection": it took the card out of their hand. */
+export type DropOutcome = Outcome | "lost the connection";
+/** "no change": the table would be the same. */
+export type ActOutcome = Outcome | "no change";
 
 /** A tab's side of the table: what its player sees, and what they do. */
 export interface SharedTabletopClient {
@@ -44,13 +46,15 @@ export interface SharedTabletopClient {
   cursors(): readonly Cursor[];
   /** The other player who has this card in their hand. Nobody else can act on it. */
   heldBy(cardId: string): Cursor | undefined;
-  /** The player lets go of these cards, their centres landing at `to`, with the pointer here. Their hand is empty after it. */
-  drop(cards: readonly (CardOnce & { to: Point })[], pointer: Point): DropOutcome;
+  /** The card in this player's hand, from `pointAt`. Losing the connection empties it, and it stays empty until the next one. */
+  holding(): Holding | undefined;
+  /** The player lets go of the card in their hand, with the pointer here. */
+  drop(pointer: Point): DropOutcome;
   /** The player clicks a card, as it was when they pressed. If it has moved or left since, nothing happens. */
   click(pressed: Card): ActOutcome;
   /** The player chooses this from the card's menu, the card as they see it. As with a click, nothing happens once it has moved or left. */
   choose(seen: Card, action: PlayerAction): ActOutcome;
-  /** Where the player points, and the card in their hand. */
+  /** Where the player points, and the card in their hand. Without a connection there's no hand to hold it. */
   pointAt(at: Point, holding?: Holding): void;
   /** The server has welcomed this connection. */
   isConnected(): boolean;
@@ -130,8 +134,7 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
       },
       closed(code) {
         if (line !== mine) return;
-        line = undefined;
-        onChange();
+        loseTheLine();
         if (code === RELOAD_CLOSE_CODE) {
           outOfDate = true;
           close();
@@ -145,11 +148,15 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
     redial = setTimeout(dial, REDIAL_MIN_MS + Math.random() * (REDIAL_MAX_MS - REDIAL_MIN_MS));
   }
 
-  function hangUp() {
-    const { connection } = line ?? {};
+  function loseTheLine() {
     line = undefined;
-    connection?.hangUp();
+    if (myCursor) myCursor = { at: myCursor.at };
     onChange();
+  }
+
+  function hangUp() {
+    line?.connection?.hangUp();
+    loseTheLine();
   }
 
   function hear(from: Dialed, message: ServerMessage) {
@@ -240,17 +247,15 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
 
   const heldBy = (cardId: string) => shown && handWith(shown, [...cursors.values()], cardId);
 
-  function letGoOf(cards: readonly (CardOnce & { to: Point })[], pointer: Point): DropOutcome {
-    const table = shown;
-    if (!table) return "not loaded";
+  function letGo(pointer: Point): DropOutcome {
+    if (!shown) return "not loaded";
     if (seatId === undefined) return "watching";
-    const here = cards.flatMap(({ to, ...once }) => {
-      const found = cardNamed(table, once);
-      return found ? [{ card: found, to }] : [];
-    });
-    const dropped = here.filter(({ card }) => !heldBy(card.instanceId));
-    if (dropped.length === 0) return here.length ? "in another hand" : "nothing to act on";
-    act(whatADropMeans(table, dropped, pointer));
+    const holding = myCursor?.holding;
+    if (!holding) return "lost the connection";
+    const card = heldCard(shown, holding);
+    if (!card) return "nothing to act on";
+    if (heldBy(holding.card)) return "in another hand";
+    act(whatADropMeans(shown, [{ card, to: centreOf(pointer, holding) }], pointer));
     return "done";
   }
 
@@ -265,7 +270,7 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
   }
 
   function pointAt(at: Point, holding?: Holding) {
-    myCursor = { at, holding };
+    myCursor = { at, holding: line?.welcomed ? holding : undefined };
     if (line?.welcomed) say({ type: "cursor", ...myCursor });
   }
 
@@ -276,8 +281,9 @@ export function startSharedTabletopClient({ network, seatId, visitorName, newId 
     table: () => shown,
     cursors: () => [...cursors.values()],
     heldBy,
-    drop(cards, pointer) {
-      const outcome = letGoOf(cards, pointer);
+    holding: () => myCursor?.holding,
+    drop(pointer) {
+      const outcome = letGo(pointer);
       // After the acts: before it, the others would see the card jump back to where it was.
       pointAt(pointer);
       return outcome;

@@ -101,7 +101,7 @@ export type PlayerAction =
   /** Says how the card should end up, so two players who click at once don't undo each other. */
   | ({ readonly kind: "tap card"; readonly tapped: boolean } & CardOnce)
   | ({ readonly kind: "bring card to front" } & CardOnce)
-  /** Says which printed side should be up. Under a face-down card, nobody sees it change. */
+  /** Says which printed side should be up. */
   | ({ readonly kind: "transform card"; readonly face: Face } & CardOnce)
   | ({ readonly kind: "turn card over"; readonly faceDown: boolean } & CardOnce);
 
@@ -212,8 +212,10 @@ export const zoneAt = (table: Table, point: Point): Zone | null => table.zones.f
 
 export const canGoBack = (card: Card) => card.gameCardIndex !== null;
 
-/** It has a second printed side. */
-export const canTransform = (card: Card) => card.backImageUrl !== null;
+export const hasPrintedBack = (card: Card) => card.backImageUrl !== null;
+
+/** Face down, it has no sides to choose from until it's turned up. */
+export const canTransform = (card: Card) => hasPrintedBack(card) && !card.faceDown;
 
 export interface DroppedCard {
   readonly card: Card;
@@ -250,6 +252,8 @@ export function whyNothingChanges(table: Table, action: PlayerAction): string | 
     case "tap card":
       return already(card.tapped === action.tapped, action.tapped ? "tapped" : "untapped");
     case "transform card":
+      if (!hasPrintedBack(card)) return "that card has no printed back";
+      if (card.faceDown) return "that card is face down";
       return already(card.face === action.face, `${action.face} up`);
     case "turn card over":
       return already(card.faceDown === action.faceDown, action.faceDown ? "face down" : "face up");

@@ -151,8 +151,8 @@ describe("which side of a card is up, and whether it's face down", () => {
     ["and another turns it back", [transform("back"), transform("front")], { face: "front", faceDown: false }],
     ["turned face down, a card keeps its side", [transform("back"), turn(true)], { face: "back", faceDown: true }],
     ["and shows it again face up", [transform("back"), turn(true), turn(false)], { face: "back", faceDown: false }],
-    ["a transform under a face-down card leaves it face down", [turn(true), transform("back")], { face: "back", faceDown: true }],
-    ["a tapped card stays tapped through both", [{ kind: "tap card", ...once, tapped: true }, turn(true), transform("back")], { face: "back", faceDown: true, tapped: true }],
+    ["a transform does nothing to a face-down card", [turn(true), transform("back")], { face: "front", faceDown: true }],
+    ["a tapped card stays tapped through both", [{ kind: "tap card", ...once, tapped: true }, transform("back"), turn(true)], { face: "back", faceDown: true, tapped: true }],
   ])("%s", (_, actions, expected) => {
     const now = after(...actions);
     expect(cardOn(now, bolt)).toEqual({ ...cardOn(twoFaced, bolt), ...expected });
@@ -163,6 +163,13 @@ describe("which side of a card is up, and whether it's face down", () => {
     expect(apply(table, transform("back"))).toBe(table);
     expect(canTransform(cardOn(table, bolt))).toBe(false);
     expect(canTransform(cardOn(twoFaced, bolt))).toBe(true);
+    expect(whyNothingChanges(table, transform("back"))).toContain("no printed back");
+  });
+  it("a face-down card doesn't transform until it's turned up, whichever side is asked for", () => {
+    const faceDown = after(turn(true));
+    expect(canTransform(cardOn(faceDown, bolt))).toBe(false);
+    for (const face of ["front", "back"] as const) expect(whyNothingChanges(faceDown, transform(face))).toContain("face down");
+    expect(cardOn(after(turn(true), turn(false), transform("back")), bolt)).toMatchObject({ face: "back", faceDown: false });
   });
   it("both say the state they want, so a second one changes nothing", () => {
     expect(whyNothingChanges(after(transform("back")), transform("back"))).toContain("back up already");
@@ -342,7 +349,7 @@ describe("what the Spine hears", () => {
 
   it.each<[string, PlayerAction, object, string, object]>([
     ["a transform says the side now up", { kind: "transform card", card: bolt.instanceId, arrival: 1, face: "back" }, {}, "card.transformed", { face: "back" }],
-    ["so does one under a face-down card", { kind: "transform card", card: bolt.instanceId, arrival: 1, face: "front" }, { face: "back", faceDown: true }, "card.transformed", { face: "front" }],
+    ["so does one back to its front", { kind: "transform card", card: bolt.instanceId, arrival: 1, face: "front" }, { face: "back" }, "card.transformed", { face: "front" }],
     ["a card turned face down shows no side", { kind: "turn card over", card: bolt.instanceId, arrival: 1, faceDown: true }, { face: "back" }, "card.turned-face-down", {}],
     ["a card turned face up shows the side it kept", { kind: "turn card over", card: bolt.instanceId, arrival: 1, faceDown: false }, { face: "back", faceDown: true }, "card.turned-face-up", { face: "back" }],
   ])("%s", (_, action, before, expected, face) => {

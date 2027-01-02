@@ -68,7 +68,7 @@ const Pile = ({ w, h, seat }: { w: number; h: number; seat: Seat | undefined }) 
   </div>
 );
 
-/** CSS for one turn after another, at the portal's pace. Its keyframes come with `PortalDisc`. */
+/** CSS for one turn after another, at the portal's pace. Its keyframes come with `PortalDisc`, which holds every `data-turning` still for a player who wants no motion. */
 export const PORTAL_TURN = "shared-tabletop-turn 1.6s linear infinite";
 
 /** Over a library that would take the card back: let go, and it's gone. */
@@ -83,7 +83,10 @@ export function PortalDisc({ testId, w, h }: { testId: string; w: number; h: num
   const across = Math.min(w, h);
   return (
     <div data-testid={testId} style={{ ...placed({ x: (w - across) / 2, y: (h - across) / 2, w: across, h: across }), borderRadius: "50%", overflow: "hidden" }}>
-      <style>{`@keyframes shared-tabletop-turn { to { transform: rotate(360deg); } }`}</style>
+      <style>{`
+        @keyframes shared-tabletop-turn { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { [data-turning] { animation: none !important; } }
+      `}</style>
       <div data-turning style={{ position: "absolute", inset: "-30%", background: "conic-gradient(from 0deg, var(--dark-pink), var(--armed-glow), var(--dark-pink))", animation: PORTAL_TURN }} />
       <div style={{ position: "absolute", inset: 0, background: "rgba(10, 6, 20, 0.4)" }} />
     </div>

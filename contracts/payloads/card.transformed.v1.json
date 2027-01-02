@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jessitron/mtg-deck-shuffler/contracts/payloads/card.transformed.v1.json",
   "title": "card.transformed payload, schemaVersion 1",
-  "description": "A player turned a two-faced card to its other printed side. `face` is the side now up. The card can be face down: then the side underneath changed, and nobody at the table saw it. The log says which: a card is face down if it came as card.played-face-down or was turned face down, and hasn't been turned face up since. Only a card with a printed back can do this. One event per change: when two players do it at once, only the first is told. The envelope's `significance` is `domain`. Who did it lives on the envelope's initiator; `owner` is whose card it is.",
+  "description": "A player turned a two-faced card to its other printed side. `face` is the side now up. Only a card with a printed back can do this, and only while it's face up: a face-down card is turned face up first. One event per change: when two players do it at once, only the first is told. The envelope's `significance` is `domain`. Who did it lives on the envelope's initiator; `owner` is whose card it is.",
   "type": "object",
   "properties": {
     "card": {
@@ -30,7 +30,7 @@
     "owner": {
       "type": "string",
       "minLength": 1,
-      "description": "The seatId of the player this card belongs to. Any player can transform any card that has two printed sides."
+      "description": "The seatId of the player this card belongs to. Any player can transform any face-up card that has two printed sides."
     },
     "gameCardIndex": {
       "type": "integer",
@@ -63,7 +63,7 @@
     "face": {
       "type": "string",
       "enum": ["front", "back"],
-      "description": "Which printed side is up now. Under a face-down card, the side it will show when it is turned face up."
+      "description": "Which printed side is up now."
     }
   },
   "required": ["card", "owner", "zone", "face"],

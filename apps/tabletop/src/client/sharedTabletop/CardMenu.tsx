@@ -32,6 +32,11 @@ export function CardMenu({ card, pointer, view, choose, close }: Props) {
     };
   }, []);
 
+  // Another player turned the card over, and the lit item went with it.
+  useLayoutEffect(() => {
+    if (!panel.current!.contains(document.activeElement)) buttons()[0].focus();
+  }, [items.length]);
+
   useEffect(() => {
     const menu = panel.current!;
     const onPress = (e: PointerEvent) => !menu.contains(e.target as Node) && close();

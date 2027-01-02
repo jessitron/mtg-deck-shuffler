@@ -108,7 +108,8 @@ test("a card dropped on its owner's library goes back, for everyone", async ({ b
 
 const spineAnswers = async (page: Page, status: number) => expect((await page.request.put(`${process.env.SPINE_URL}/tables/${table}/status`, { data: { status } })).ok()).toBe(true);
 const departing = (page: Page) => page.locator("[data-departing]");
-const LATE = "The Shuffler hasn't heard yet. Returned cards will arrive when it does.";
+const LATE = "Ann's hand is slippery rn. Struggling to move the card to it. It'll show up above the hand.";
+const LOG_IS_LATE = "The game's log is out of breath rn. It'll catch up. Everyone here sees every move.";
 
 /** Keeps every animation the page starts from a script, whatever becomes of its element. */
 async function keepAnimations(page: Page, when: "from now" | "from its load" = "from now") {
@@ -199,6 +200,19 @@ test("while the Spine is away, a returned card turns in its library, out of reac
     await expect(page.getByTestId("departing-portal")).toHaveCount(0);
   }
   expect((await heardBySpine(ann)).filter((e: string) => e.endsWith("returned"))).toEqual(["Ann card.returned"]);
+});
+
+test("when only taps and moves wait for the Spine, everyone is told that, and not about a card", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN);
+  await spineAnswers(ann, 503);
+  const at = await center(card(ann, id));
+  await ann.mouse.click(at.x, at.y);
+  for (const page of [ann, bo]) await expect(page.getByTestId("table-status")).toHaveText(LOG_IS_LATE, { timeout: 8_000 });
+  await returnCard(bo, id, await center(zone(bo, "library", ANN)));
+  for (const page of [ann, bo]) await expect(page.getByTestId("table-status")).toHaveText(LATE);
+  await spineAnswers(ann, 201);
+  for (const page of [ann, bo]) await expect(page.getByTestId("table-status")).toHaveCount(0, { timeout: 8_000 });
 });
 
 test("a returned card the Spine refuses stops turning, and lies near its library", async ({ browser }) => {
@@ -297,10 +311,55 @@ test("with the whole table in view, a notice covers no zone and nobody's name, a
 
     const outOfDate = await open(size, BO);
     await outOfDate.hangUp(4001);
-    await isClear(outOfDate.page, "Reload to keep playing");
+    const modal = outOfDate.page.getByRole("dialog");
+    await expect(modal).toBeVisible();
+    const box = (await modal.boundingBox())!;
+    expect(Math.abs(box.x + box.width / 2 - size[0] / 2), "in the middle").toBeLessThan(2);
+    expect(Math.abs(box.y + box.height / 2 - size[1] / 2), "in the middle").toBeLessThan(2);
+    expect(Math.min(box.x, box.y), "all of it on the page").toBeGreaterThan(0);
     await outOfDate.page.context().close();
   }
   await spineAnswers(ann, 201);
+});
+
+test("a tab that's out of date asks for a reload, and nothing else can be done until then", async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  let tellItToReload = () => {};
+  let outOfDate = true;
+  await page.routeWebSocket(/\/connect\?/, (ws) => {
+    ws.connectToServer();
+    if (outOfDate) tellItToReload = () => void ws.close({ code: 4001 });
+  });
+  await page.goto(`/tt/${table}?seat=${ANN}`);
+  const id = await play(page, ANN);
+  await expect(card(page, id)).toBeVisible();
+  const start = await center(card(page, id));
+  await openMenu(page, id);
+  tellItToReload();
+  const modal = page.getByRole("dialog", { name: "The Tabletop has changed. Reload to keep playing." });
+  const reload = modal.getByRole("button", { name: "Reload" });
+  await expect(reload).toBeFocused();
+  await expect(menu(page)).toHaveCount(0);
+  await expect(page.getByTestId("table-status")).toHaveCount(0);
+
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Escape");
+  await expect(modal).toBeVisible();
+  await reload.focus();
+  await dragPointTo(page, start, { x: start.x + 200, y: start.y });
+  await page.mouse.click(start.x, start.y, { button: "right" });
+  await expect(menu(page)).toHaveCount(0);
+  await near(page, id, start);
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-testid="table"]') ?? null, start), "the table is out of reach").toBeNull();
+  await expect(modal).toBeVisible();
+
+  outOfDate = false;
+  await Promise.all([page.waitForEvent("load"), reload.click()]);
+  await expect(card(page, id)).toBeVisible();
+  await expect(modal).toHaveCount(0);
+  await dragPointTo(page, start, { x: start.x + 200, y: start.y });
+  await near(page, id, { x: start.x + 200, y: start.y });
 });
 
 test("a card under a notice can still be picked up", async ({ browser }) => {
@@ -310,17 +369,29 @@ test("a card under a notice can still be picked up", async ({ browser }) => {
   expect(await visitor.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-testid="table"]') !== null, { x, y })).toBe(true);
 });
 
-test("with reduced motion, a returned card waits in its library without turning on", async ({ browser }) => {
+test("with reduced motion, a returned card waits in its library without moving, and is gone once the Spine has heard", async ({ browser }) => {
   const ann = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   await ann.goto(`/tt/${table}?seat=${ANN}`);
   const id = await play(ann, ANN);
   await expect(card(ann, id)).toBeVisible();
   await spineAnswers(ann, 503);
   const kept = await keepAnimations(ann);
-  await returnCard(ann, id, await center(zone(ann, "library", ANN)));
+  const moving = () => ann.evaluate(() => document.getAnimations().length);
+  const library = await center(zone(ann, "library", ANN));
+  const start = await center(card(ann, id));
+  await ann.mouse.move(start.x, start.y);
+  await ann.mouse.down();
+  await ann.mouse.move(library.x, library.y, { steps: 3 });
+  await expect(ann.getByTestId("portal")).toBeVisible();
+  expect(await moving(), "the portal under a held card").toBe(0);
+  await ann.mouse.up();
   await expect(departing(ann)).toHaveCount(1);
-  expect(await kept.waysIn()).toBe(1);
-  expect(await ann.locator("[data-departures] [data-turning]").evaluateAll((all) => all.flatMap((e) => e.getAnimations()).length)).toBe(0);
+  await expect(ann.getByTestId("departing-portal")).toHaveCount(1);
+  expect(await moving()).toBe(0);
+  await spineAnswers(ann, 201);
+  await expect(departing(ann)).toHaveCount(0, { timeout: 8_000 });
+  await expect(ann.getByTestId("departing-portal")).toHaveCount(0);
+  expect(await ann.evaluate(() => (window as any).kept.length), "nothing was played from a script").toBe(0);
 });
 
 test("the pointer decides the zone: held by its corner over the graveyard's edge, a card is in the graveyard", async ({ browser }) => {
@@ -554,10 +625,11 @@ test("from a card's menu, a player transforms it and turns it over; everyone see
     await isFaceDown(page, id);
     await expect(card(page, id).locator("img")).toHaveCount(0);
   }
-  // Underneath, where nobody sees.
+  await openMenu(bo, id);
+  await expect(menu(bo).getByRole("menuitem")).toHaveText(["Turn face up", "Tap"]);
+  await item(bo, "Turn face up").click();
+  for (const page of [ann, bo]) await shows(page, id, BACK);
   await choose(ann, id, "Transform");
-  await isFaceDown(ann, id);
-  await choose(ann, id, "Turn face up");
   for (const page of [ann, bo]) await shows(page, id, FRONT);
   await choose(ann, id, "Tap");
   for (const page of [ann, bo]) await expectTapped(page, id, true);
@@ -566,7 +638,7 @@ test("from a card's menu, a player transforms it and turns it over; everyone see
     await expectTapped(page, id, false);
     await near(page, id, start);
   }
-  await expect.poll(() => heardBySpine(ann)).toEqual(["Bo card.transformed", "Ann card.turned-face-down", "Ann card.transformed", "Ann card.turned-face-up", "Ann card.tapped", "Ann card.untapped"]);
+  await expect.poll(() => heardBySpine(ann)).toEqual(["Bo card.transformed", "Ann card.turned-face-down", "Bo card.turned-face-up", "Ann card.transformed", "Ann card.tapped", "Ann card.untapped"]);
 });
 
 test("a card's menu says what that card can do: no Transform without a printed back, and a card tapped in a graveyard untaps", async ({ browser }) => {
@@ -671,6 +743,19 @@ test("another player's transform while a menu item is pressed isn't undone", asy
   await ann.waitForTimeout(300);
   for (const page of [ann, bo]) await shows(page, id, BACK);
   expect(await heardBySpine(ann)).toEqual(["Bo card.transformed"]);
+});
+
+test("a card turned face down under an open menu takes Transform away, and the keys still work", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN, { backImageUrl: BACK });
+  await expect(card(bo, id)).toBeVisible();
+  await openMenu(ann, id);
+  await expect(item(ann, "Transform")).toBeFocused();
+  await choose(bo, id, "Turn face down");
+  await expect(menu(ann).getByRole("menuitem")).toHaveText(["Turn face up", "Tap"]);
+  await expect(item(ann, "Turn face up")).toBeFocused();
+  await ann.keyboard.press("Enter");
+  for (const page of [ann, bo]) await shows(page, id, FRONT);
 });
 
 test("a right-click never drags, taps, or interrupts a drag", async ({ browser }) => {
@@ -902,7 +987,7 @@ test("when two players grab one card at once, one has it, and the other's hand i
   expect(await heardBySpine(ann)).toEqual([]);
 });
 
-test("a dragger whose connection drops keeps the card in hand, and can drop it once they're back", async ({ browser }) => {
+test("a dragger whose connection drops loses the card from their hand, for good, and can pick it up again once they're back", async ({ browser }) => {
   const bo = await sitDown(browser, BO);
   const ann = await (await browser.newContext()).newPage();
   let cut = () => {};
@@ -926,10 +1011,16 @@ test("a dragger whose connection drops keeps the card in hand, and can drop it o
   cut();
   await near(bo, id, start);
   await expect(ann.getByTestId("table-status")).toContainText("Reconnecting");
-  await near(ann, id, held);
+  await near(ann, id, start);
   isCut = false;
-  await near(bo, id, held);
+  await expect(ann.getByTestId("table-status")).toHaveCount(0, { timeout: 8_000 });
+  await ann.mouse.move(held.x, held.y + 50, { steps: 3 });
   await ann.mouse.up();
+  await ann.waitForTimeout(300);
+  for (const page of [ann, bo]) await near(page, id, start);
+  expect(await heardBySpine(ann)).toEqual([]);
+
+  await dragPointTo(ann, start, held);
   for (const page of [ann, bo]) await near(page, id, held);
   await expect.poll(() => heardBySpine(ann)).toEqual(["Ann card.moved"]);
 });

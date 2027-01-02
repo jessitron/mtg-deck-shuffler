@@ -1252,10 +1252,10 @@
       <section class="gallery-section" id="shared-tabletop-cursors-status">
         <h2>Shared tabletop: cursors and status <span class="badge badge-standard">standard</span></h2>
         <p class="section-note">
-          <strong>Mock rendering of three things on the shared tabletop page.</strong> The cursors
+          <strong>Mock rendering of four things on the shared tabletop page.</strong> The cursors
           show where the other players point. A card in a player's hand casts a shadow. The status notice
-          tells a player about their connection to the table, or that the Shuffler hasn't heard what happened
-          on it; when all is well, there is none. The real components style themselves inline with the fleet's tokens, and these mocks
+          tells a player about their connection to the table, or that the Spine hasn't heard what happened
+          on it; when all is well, there is none. The modal is for what the player has to act on. The real components style themselves inline with the fleet's tokens, and these mocks
           copy their values.
         </p>
 
@@ -1302,24 +1302,32 @@
           One notice shows at a time. "Joining" sits in the middle of the page. The others sit in the top left
           corner, 12px in, which is bare table when the whole table is in view. In a wide window a notice takes up to
           30% of the width, and its words wrap. In a tall one it can go all the way across. A press goes through it,
-          to the table, except on Reload.
+          to the table.
         </p>
         <div class="stage stage-wood">
           <div class="table-status-mock">Joining kitchen…</div>
           <div class="table-status-mock">Reconnecting…</div>
-          <div class="table-status-mock">The Shuffler hasn't heard yet. Returned cards will arrive when it does.</div>
+          <div class="table-status-mock">Ann's hand is slippery rn. Struggling to move the card to it. It'll show up above the hand.</div>
+          <div class="table-status-mock">The game's log is out of breath rn. It'll catch up. Everyone here sees every move.</div>
           <div class="table-status-mock">You're watching. To play, open the table from the Shuffler.</div>
-          <div class="table-status-mock">
-            <span class="table-status-mock__words">The Tabletop has changed. Reload to keep playing.</span>
-            <button type="button" class="table-status-mock__reload">Reload</button>
-          </div>
-          <div class="table-status-mock table-status-mock--narrow">The Shuffler hasn't heard yet. Returned cards will arrive when it does.</div>
-          <div class="table-status-mock table-status-mock--narrow">
-            <span class="table-status-mock__words">The Tabletop has changed. Reload to keep playing.</span>
-            <button type="button" class="table-status-mock__reload">Reload</button>
-          </div>
+          <div class="table-status-mock table-status-mock--narrow">Our hands are slippery rn. Struggling to move the cards to them. Each will show up above its hand.</div>
         </div>
         <div class="option-where">design-gallery.css → .table-status-mock; real component: apps/tabletop/src/client/sharedTabletop/TableStatus.tsx</div>
+
+        <h3>A message to act on</h3>
+        <p class="section-note">
+          It's a modal: in the middle of the page, over a dimmed table that can't be reached. Escape doesn't close
+          it, because there's nothing else to do here. The button has the focus.
+        </p>
+        <div class="stage stage-wood">
+          <div class="table-modal-mock">
+            <div class="table-modal-mock__panel">
+              <p>The Tabletop has changed. Reload to keep playing.</p>
+              <button type="button">Reload</button>
+            </div>
+          </div>
+        </div>
+        <div class="option-where">design-gallery.css → .table-modal-mock; real component: ReloadModal in apps/tabletop/src/client/sharedTabletop/TableStatus.tsx</div>
       </section>
 
       <!-- ================================================================ -->
@@ -1448,7 +1456,9 @@
           then turns it, at half size, until the Spine has heard that it went back. That usually takes a blink. When the
           Spine is down it can take minutes, and everyone at the table sees the card turning there. The pink and amber
           portal that opened while the card was dragged stays open under it, so a face-down card shows against a pile
-          of its own color.
+          of its own color. For a player whose
+          computer asks for reduced motion, nothing moves: the card lies there upright, at half size, and is gone once
+          the Spine has heard.
         </p>
         <p class="section-note">
           These are <strong>mocks</strong> at one pixel per table unit.

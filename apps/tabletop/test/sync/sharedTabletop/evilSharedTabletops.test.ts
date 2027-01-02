@@ -140,13 +140,17 @@ const losesTheCardTheSpineRefused: Evil = () => ({
   spine: (real) => ({ tell: (envelope, answered) => real.tell(envelope, (a) => answered(a.kind === "refused" ? { kind: "heard" } : a)) }),
 });
 
-/** Takes the card out of a player's hand, for everyone, before it does what they did with it. */
+/** Tells the others that a hand is empty before it says where the card went. */
 const putsTheCardBackBeforeItsDrop: Evil = () => {
-  const pointing = new Map<number, unknown>();
+  const holding = new Map<string, Message>();
   return {
-    incoming(message, wire) {
-      if (message.type === "cursor") pointing.set(wire.nth, message.at);
-      if (message.type === "act" && ["move card", "return card"].includes(message.action.kind) && pointing.has(wire.nth)) wire.toServer({ type: "cursor", at: pointing.get(wire.nth) });
+    outgoing(message, wire) {
+      const cursors: Message[] = message.type === "welcome" ? message.cursors : message.type === "cursor" ? [message] : [];
+      for (const cursor of cursors) holding.set(`${wire.nth} ${cursor.session}`, cursor);
+      if (message.type !== "happened" || !["move card", "return card"].includes(message.action.kind)) return message;
+      for (const [key, cursor] of holding) {
+        if (key.startsWith(`${wire.nth} `) && cursor.holding?.card === message.action.card) wire.toClient({ ...cursor, type: "cursor", holding: undefined });
+      }
       return message;
     },
   };
@@ -196,6 +200,60 @@ const givesACardToTheLastHand: Evil = () => {
       hands.points(wire, message);
       if (message.holding) for (const { other, message: theirs } of hands.othersHolding(wire, message.holding.card)) other.toServer({ ...theirs, holding: undefined });
       return message;
+    },
+  };
+};
+
+/** Takes the card up again for a player whose hand is gone, and then their drop. */
+const takesADropFromAHandThatsGone: Evil = () => {
+  const clients = new Map<number, string>();
+  /** The last hold each tab spoke of, by any of its connections. */
+  const holds = new Map<string, Message>();
+  return {
+    incoming(message, wire) {
+      if (message.type === "hello") clients.set(wire.nth, message.client);
+      const client = clients.get(wire.nth)!;
+      if (message.type === "cursor" && message.holding) holds.set(client, message);
+      const held = holds.get(client);
+      if (message.type === "act" && ["move card", "return card"].includes(message.action.kind) && held?.holding.card === message.action.card) wire.toServer(held!);
+      return message;
+    },
+  };
+};
+
+/** A tab that dials again finds its hand empty, though nobody had noticed it was gone. */
+const emptiesTheHandOfATabThatDialsAgain: Evil = () => {
+  const wires = new Map<string, Wire>();
+  return {
+    incoming(message, wire) {
+      if (message.type !== "hello") return message;
+      const before = wires.get(message.client);
+      wires.set(message.client, wire);
+      if (before && before !== wire) before.toServer({ type: "cursor", at: { x: 0, y: 0 } });
+      return message;
+    },
+  };
+};
+
+/** Says yes to a Transform sent before its player heard that the card is face down. */
+const transformsAFaceDownCard: Evil = () => {
+  const views = new Map<number, { seq: number; table: Table }>();
+  const asked = new Map<string, Message>();
+  return {
+    incoming(message, wire) {
+      if (message.type === "act") asked.set(`${wire.nth} ${message.n}`, message.action);
+      return message;
+    },
+    outgoing(message, wire) {
+      if (message.type === "welcome") views.set(wire.nth, { seq: message.seq, table: fromWire(message.table) });
+      const view = views.get(wire.nth);
+      if (!view) return message;
+      if (message.type === "happened") views.set(wire.nth, { seq: message.seq, table: apply(view.table, message.action) });
+      const action = message.type === "refused" ? asked.get(`${wire.nth} ${message.n}`) : undefined;
+      const card = action?.kind === "transform card" ? view.table.cards.get(action.card) : undefined;
+      if (!card?.faceDown || !card.backImageUrl || card.face === action!.face) return message;
+      const table = { ...view.table, cards: new Map(view.table.cards).set(card.instanceId, { ...card, face: action!.face }) };
+      return { type: "welcome", seq: view.seq, table: toWire(table), yourLast: message.n, cursors: [] };
     },
   };
 };
@@ -341,7 +399,6 @@ const misremembersACardAfter = (kind: string, wrong: (card: Card, before: Card) 
   };
 };
 const forgetsTheSideUnderneath = misremembersACardAfter("turn card over", (card) => (card.faceDown ? { ...card, face: "front" } : card));
-const turnsACardUpAtATransform = misremembersACardAfter("transform card", (card) => ({ ...card, faceDown: false }));
 const leavesATappedCardSidewaysWhenItsDiscarded = misremembersACardAfter("move card", (card, before) => (["graveyard", "exile"].includes(card.zone?.kind ?? "") ? { ...card, tapped: before.tapped } : card));
 
 describe("the harness catches a shared tabletop that", () => {
@@ -369,7 +426,7 @@ describe("the harness catches a shared tabletop that", () => {
     ["takes a transform for a toggle", togglesTransforms, /O2/],
     ["takes a turn for a toggle", togglesTurns, /O2/],
     ["forgets the side under a card turned face down", forgetsTheSideUnderneath, /differs from the server on card/],
-    ["turns a face-down card up when it's transformed", turnsACardUpAtATransform, /differs from the server on card/],
+    ["transforms a card that's face down", transformsAFaceDownCard, /differs from the server on card/],
     ["keeps a transform from the others", keepsTransformsFromTheOthers, /O1/],
     ["keeps a card turned over from the others", keepsTurnsFromTheOthers, /O1/],
     ["flickers at a transform", flickers("transform card"), /flicker/],
@@ -381,6 +438,8 @@ describe("the harness catches a shared tabletop that", () => {
     ["hides what players hold", hidesWhatPlayersHold, /who holds what/],
     ["lets anyone act on a held card", letsAnyoneActOnAHeldCard, /O2/],
     ["gives a card to the last hand that wants it", givesACardToTheLastHand, /who holds what|O2|put a held card back/],
+    ["takes a drop from a hand that's gone", takesADropFromAHandThatsGone, /O2/],
+    ["empties the hand of a tab that dials again before anyone noticed it was gone", emptiesTheHandOfATabThatDialsAgain, /O2/],
     ["leaves a card in the hand of a player who's gone", leavesACardInTheHandOfTheGone, /presence|who holds what/],
     ["takes a returned card away before the Spine has heard", takesAReturnedCardAwayAtOnce, /differs from the server on card/],
     ["leaves a returned card spinning once the Spine has heard", keepsQuietAbout((a) => a.kind === "return heard"), /differs from the server on card/],

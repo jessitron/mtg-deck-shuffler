@@ -3,10 +3,10 @@ import { context, propagation, ROOT_CONTEXT, SpanKind, trace, type Attributes, t
 import {
   apply,
   canGoBack,
-  canTransform,
   cardNamed,
   departingCard,
   EMPTY_TABLE,
+  hasPrintedBack,
   isOverTheStack,
   landed,
   sameZone,
@@ -231,6 +231,19 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     tellEveryone({ type: "cursor", ...cursorOf(session) }, session);
   }
 
+  /** The table hadn't noticed the old connection die, so a card dropped over it is still in this hand when the tab sends the drop again. */
+  function takeOverTheHand(session: Session, from: Session) {
+    session.cursor = from.cursor;
+    session.heldSince = from.heldSince;
+    // Before the old one goes, so nobody sees the card go back.
+    if (session.cursor) tellEveryone({ type: "cursor", ...cursorOf(session) }, session);
+  }
+
+  function isInTheHandOf({ cursor }: Session, { card }: CardOnce): boolean {
+    const holding = cursor?.holding;
+    return holding?.card === card && heldCard(table, holding) !== undefined;
+  }
+
   function greet(session: Session, hello: Hello) {
     session.hello = hello;
     if (hello.missed) reportGap(session, hello.missed);
@@ -241,19 +254,22 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     const replaced = client.session;
     client.dial = hello.dial;
     client.session = session;
-    if (replaced && replaced !== session) end(replaced);
+    if (replaced && replaced !== session) {
+      takeOverTheHand(session, replaced);
+      end(replaced);
+    }
     const cursors = [...sessions.values()].filter((s) => s !== session && s.cursor).map(cursorOf);
     send(session, { type: "welcome", seq, table: toWire(table), yourLast: client.last, cursors });
   }
 
   /** Why the table won't do this, or undefined when it will. */
-  function objection(action: PlayerAction, card: Card | undefined, player: SeatedPlayer | undefined, holder: Session | undefined): string | undefined {
+  function objection(session: Session, action: PlayerAction, card: Card | undefined, player: SeatedPlayer | undefined, holder: Session | undefined): string | undefined {
     if (!player) return "only a seated player can act on cards";
     if (departingCard(table, action)) return "that card is on its way back to its library";
     if (!card) return "that card has left the table";
     if (holder) return "another player holds that card";
+    if ((action.kind === "move card" || action.kind === "return card") && !isInTheHandOf(session, action)) return "that card isn't in your hand any more";
     if (action.kind === "return card" && !canGoBack(card)) return "that card can't go back: the Shuffler didn't say which it is";
-    if (action.kind === "transform card" && !canTransform(card)) return "that card has no printed back";
     return undefined;
   }
 
@@ -264,7 +280,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
       case "tap card":
         return { ...where, "card.tapped": action.tapped };
       case "transform card":
-        return { ...where, "card.face": action.face, "card.face_down": card.faceDown, "card.has_printed_back": canTransform(card) };
+        return { ...where, "card.face": action.face, "card.face_down": card.faceDown, "card.has_printed_back": hasPrintedBack(card) };
       case "turn card over":
         return { ...where, "card.face": card.face, "card.face_down": action.faceDown };
       case "bring card to front":
@@ -279,7 +295,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     const player = playerAt(session);
     const card = cardNamed(table, action);
     if (card) span.setAttributes(aboutTheChange(action, card));
-    const why = objection(action, card, player, holder);
+    const why = objection(session, action, card, player, holder);
     if (why !== undefined || !player || !card) return { outcome: "refused", reason: why ?? "" };
 
     const nothingChanges = whyNothingChanges(table, action);

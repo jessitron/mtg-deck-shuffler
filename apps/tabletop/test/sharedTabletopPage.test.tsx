@@ -4,6 +4,7 @@ import { CardPicture } from "../src/client/sharedTabletop/CardPicture";
 import { inOthersHands, litZone, moveHold, takeHold, whereItIs } from "../src/client/sharedTabletop/hold";
 import { menuItems } from "../src/client/sharedTabletop/menuItems";
 import { rememberSeat } from "../src/client/sharedTabletop/rememberSeat";
+import { whatIsLate } from "../src/client/sharedTabletop/TableStatus";
 import { toScreen, toTable, wholeTable, zoomedAt } from "../src/client/sharedTabletop/view";
 import { startSharedTabletopClient } from "../src/client/sharedTabletop/tableClient";
 import type { Card } from "../src/shared/sharedTabletop/table";
@@ -143,9 +144,10 @@ describe("clicking a card", () => {
     const { client, pressed, bosHand, acts } = annsTab();
     const once = { card: pressed.instanceId, arrival: 1 };
     const over = { kind: "turn card over" as const, ...once, faceDown: true };
+    client.pointAt({ x: 3, y: 4 }, { ...once, from: pressed.at, grab: { x: 0, y: 0 } });
     bosHand({ ...once, from: pressed.at, grab: { x: 1, y: 2 } });
     expect(client.heldBy(pressed.instanceId)).toMatchObject({ name: "Bo" });
-    expect([client.click(pressed), client.choose(pressed, over), client.drop([{ ...once, to: { x: 3, y: 4 } }], { x: 3, y: 4 }), acts()]).toEqual(["in another hand", "in another hand", "in another hand", []]);
+    expect([client.click(pressed), client.choose(pressed, over), client.drop({ x: 3, y: 4 }), acts()]).toEqual(["in another hand", "in another hand", "in another hand", []]);
     bosHand();
     expect([client.heldBy(pressed.instanceId), client.click(pressed)]).toEqual([undefined, "done"]);
   });
@@ -175,9 +177,12 @@ describe("what a card's menu offers", () => {
   const offers = (card: Card) => menuItems(card).map((i) => i.label);
   it("the words tldraw's table has, each for what the card isn't yet", () => {
     expect(offers(twoFaced)).toEqual(["Transform", "Turn face down", "Tap"]);
-    expect(offers({ ...twoFaced, face: "back", faceDown: true, tapped: true })).toEqual(["Transform", "Turn face up", "Untap"]);
+    expect(offers({ ...twoFaced, face: "back", faceDown: true, tapped: true })).toEqual(["Turn face up", "Untap"]);
   });
-  it("no Transform, for a card with no printed back", () => expect(offers(card)).toEqual(["Turn face down", "Tap"]));
+  it("no Transform, for a card with no printed back, or one that's face down", () => {
+    expect(offers(card)).toEqual(["Turn face down", "Tap"]);
+    expect(offers({ ...twoFaced, faceDown: true })).toEqual(["Turn face up", "Tap"]);
+  });
   it("the state it wants, in a graveyard too", () => {
     const zone = { kind: "graveyard" as const, seatId: "ann-1" };
     expect(menuItems({ ...twoFaced, zone }).map((i) => i.action)).toEqual([
@@ -186,11 +191,22 @@ describe("what a card's menu offers", () => {
       { kind: "tap card", ...once, tapped: true },
     ]);
     expect(menuItems({ ...twoFaced, face: "back", faceDown: true, tapped: true }).map((i) => i.action)).toEqual([
-      { kind: "transform card", ...once, face: "front" },
       { kind: "turn card over", ...once, faceDown: false },
       { kind: "tap card", ...once, tapped: false },
     ]);
   });
+});
+
+describe("what everyone is told when the Spine is behind", () => {
+  const table = aTable();
+  const bolt = table.cards.get("bolt")!;
+  const late = (...owners: string[]) => whatIsLate({ ...table, departing: new Map(owners.map((owner, i) => [`card ${i}`, { ...bolt, instanceId: `card ${i}`, owner }])) });
+  it.each([
+    ["only moves and taps wait", [], "The game's log is out of breath rn. It'll catch up. Everyone here sees every move."],
+    ["one card waits", ["ann-1"], "Ann's hand is slippery rn. Struggling to move the card to it. It'll show up above the hand."],
+    ["one player's cards wait", ["bo-1", "bo-1"], "Bo's hand is slippery rn. Struggling to move the cards to it. They'll show up above the hand."],
+    ["several players' cards wait", ["ann-1", "bo-1"], "Our hands are slippery rn. Struggling to move the cards to them. Each will show up above its hand."],
+  ])("%s", (_, owners, words) => expect(late(...owners)).toBe(words));
 });
 
 describe("cards in others' hands", () => {

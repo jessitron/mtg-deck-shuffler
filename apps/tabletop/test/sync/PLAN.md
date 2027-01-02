@@ -49,6 +49,7 @@ Counter, note, image. Each one brings its action to
 - **What tldraw's table does and the page doesn't:** life and commander tax, a commander that snaps
   home and leaves a ghost behind, selecting several cards, resizing and turning a card, and editing a
   title.
+- **A face-down card** transforms underneath on tldraw's table. Here it has to be turned face up first.
 - **A card dropped on a library that doesn't take it** (another player's, say) stays on the table and
   keeps its face. The two-faced-cards owner says entering a library turns a card front side up.
 - **A commander dropped on its command zone** keeps its face, and stays face down if it was. tldraw's table turns it front

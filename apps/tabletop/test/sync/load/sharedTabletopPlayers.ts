@@ -108,14 +108,14 @@ export function sharedTabletopDriver(serverUrl: string): LoadDriver {
       },
       letGo() {
         if (!tab.holding) return;
-        const { arrival } = tab.holding;
         const x = ++tab.x!;
+        client.pointAt(pointerFor(x), tab.holding);
         tab.holding = undefined;
         tab.dropped = { x, at: performance.now() };
         dropped++;
         unanswered++;
         drops.sent(card, x, watching());
-        const outcome = client.drop([{ card, arrival, to: { x, y: LANE_Y } }], pointerFor(x));
+        const outcome = client.drop(pointerFor(x));
         if (outcome !== "done") throw new Error(`a drop came to nothing: ${outcome}`);
       },
       async dropAndRedial() {

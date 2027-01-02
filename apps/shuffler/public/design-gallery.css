@@ -421,13 +421,33 @@
   max-width: 295px;
 }
 
-.table-status-mock__words {
-  margin-right: 8px;
+.table-modal-mock {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: 60px 12px;
+  background: rgba(0, 0, 0, 0.6);
 }
 
-.table-status-mock__reload {
+.table-modal-mock__panel {
+  box-sizing: border-box;
+  max-width: 420px;
+  padding: 24px 28px;
+  background: var(--deep-space);
+  color: var(--light-pink);
+  border: var(--narrow-border) solid var(--dark-pink);
+  font-family: var(--font-chrome);
+  font-size: 18px;
+  text-align: center;
+}
+
+.table-modal-mock__panel p {
+  margin: 0 0 16px;
+}
+
+.table-modal-mock__panel button {
   font: inherit;
-  padding: 4px 10px;
+  padding: 8px 16px;
   cursor: pointer;
   background: var(--light-pink);
   color: var(--deep-space);

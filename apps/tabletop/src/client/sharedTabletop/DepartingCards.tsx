@@ -15,7 +15,6 @@ export function DepartingCards({ departures, zones, seats, zIndex, over }: { dep
   const shown = departures.shown();
   return (
     <>
-      <style>{`@media (prefers-reduced-motion: reduce) { [data-departures] [data-turning] { animation: none !important; } }`}</style>
       {zones.map((library) => {
         const here = library.kind === "library" ? shown.filter(({ card }) => card.owner === library.seatId) : [];
         if (here.length === 0) return null;

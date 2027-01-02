@@ -90,6 +90,10 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
   const handled = new Map<string, "accepted" | "refused">();
   const ended = new Set<string>();
   const hands = new Map<string, Hand>();
+  /** The session each tab spoke on last. */
+  const sessionOf = new Map<string, string>();
+  /** The hand a tab still has here as it dials again. */
+  let handedOver: Hand | undefined;
   const accepted: Accepted[] = [];
   const violations: string[] = [];
   const acts: Record<string, number> = {};
@@ -142,7 +146,7 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
       case "tap card":
         return here.tapped === tapped ? "the same" : { ...here, tapped: tapped! };
       case "transform card":
-        if (!dealt(card).hasPrintedBack) return "impossible";
+        if (!dealt(card).hasPrintedBack || here.faceDown) return "impossible";
         return here.face === face ? "the same" : { ...here, face: face! };
       case "turn card over":
         return here.faceDown === faceDown ? "the same" : { ...here, faceDown: faceDown! };
@@ -172,9 +176,11 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
       const spot = cards.get(action.card);
       const here = spot?.arrival === action.arrival ? spot : undefined;
       const inAnothersHand = here && [...hands].some(([session, hand]) => session !== connection.sessionId && hand.card === action.card && inHand(hand));
-      if (player === undefined || !here || inAnothersHand) {
+      const mine = hands.get(connection.sessionId);
+      const notInMyHand = ["move card", "return card"].includes(action.kind) && !(mine?.card === action.card && inHand(mine));
+      if (player === undefined || !here || inAnothersHand || notInMyHand) {
         handled.set(`${from.client}#${n}`, "refused");
-        count(acts, player === undefined ? "refused: no seat" : here ? "refused: in another's hand" : "refused: card gone");
+        count(acts, player === undefined ? "refused: no seat" : !here ? "refused: card gone" : inAnothersHand ? "refused: in another's hand" : "refused: not in their hand");
       } else {
         const to = after(action, here);
         const wontHappen = to === "the same" || to === "impossible";
@@ -220,6 +226,10 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
 
   return {
     observer: {
+      serverReceives(_connection, text) {
+        const m = JSON.parse(text);
+        handedOver = m.type === "hello" ? hands.get(sessionOf.get(m.client) ?? "") : undefined;
+      },
       serverReceived(connection, text) {
         const m = JSON.parse(text);
         if (ended.has(connection.sessionId)) {
@@ -227,7 +237,13 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
           hold(`${connection.client} speaks on an ended session`);
         } else if (m.type === "hello") {
           connections.set(connection.id, { client: m.client, dial: m.dial, seatId: m.seatId });
-          newestDial.set(m.client, Math.max(newestDial.get(m.client) ?? 0, m.dial));
+          if (m.dial < (newestDial.get(m.client) ?? 0)) return;
+          newestDial.set(m.client, m.dial);
+          sessionOf.set(m.client, connection.sessionId);
+          if (handedOver) {
+            hands.set(connection.sessionId, handedOver);
+            count(acts, "took over the hand of a dead connection");
+          }
         } else if (m.type === "act") heardAct(connection, m);
         else if (m.type === "cursor") heardCursor(connection, m);
       },

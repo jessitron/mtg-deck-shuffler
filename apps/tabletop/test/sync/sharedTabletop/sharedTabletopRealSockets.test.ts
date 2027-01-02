@@ -5,6 +5,7 @@ import { startSharedTabletopClient, type SharedTabletopClient, type SharedTablet
 import { startSharedTabletop, type SharedTabletopSocket, type SharedTabletop } from "../../../src/server/sharedTabletop/tableServer";
 import type { Envelope } from "../../../src/server/contractValidation";
 import { RELOAD_CLOSE_CODE } from "../../../src/shared/sharedTabletop/protocol";
+import type { Point } from "../../../src/shared/sharedTabletop/table";
 import { seatId } from "../tableSetting";
 import { arrivingCard, uuidOf } from "./simulatedSharedTabletop";
 
@@ -64,17 +65,24 @@ const everyoneSees = (tabletop: SharedTabletop, clients: SharedTabletopClient[],
     for (const table of [tabletop.table(), ...clients.map((c) => c.table()!)]) expect(table.cards.get(card)?.at).toEqual(at);
   }, 8_000);
 
-it("a move, a tap, a transform, a turn and a return reach everyone, and the Spine; a dropped connection catches up", async () => {
+function carry({ client }: { client: SharedTabletopClient }, to: Point) {
+  client.pointAt(to, { card, arrival: 1, from: client.table()!.cards.get(card)!.at, grab: { x: 0, y: 0 } });
+  return client.drop(to);
+}
+
+it("a move, a tap, a transform, a turn and a return reach everyone, and the Spine; a dropped connection catches up, its hand empty", async () => {
   const { tabletop, heard, url } = await aServer();
   const ann = await sitDown(url, 0);
   const bo = await sitDown(url, 1);
   const clients = [ann.client, bo.client];
-  bo.client.drop([{ card, arrival: 1, to: { x: 300, y: 40 } }], { x: 300, y: 40 });
+  carry(bo, { x: 300, y: 40 });
   await everyoneSees(tabletop, clients, { x: 300, y: 40 });
 
   bo.sockets[0].terminate();
   await vi.waitFor(() => expect(bo.client.isConnected()).toBe(false));
-  bo.client.drop([{ card, arrival: 1, to: { x: 7, y: 8 } }], { x: 7, y: 8 });
+  expect(carry(bo, { x: 1, y: 1 })).toBe("lost the connection");
+  await vi.waitFor(() => expect(bo.client.isConnected()).toBe(true), 8_000);
+  carry(bo, { x: 7, y: 8 });
   await everyoneSees(tabletop, clients, { x: 7, y: 8 });
 
   ann.client.click(ann.client.table()!.cards.get(card)!);
@@ -88,7 +96,7 @@ it("a move, a tap, a transform, a turn and a return reach everyone, and the Spin
 
   const library = tabletop.table().zones.find((z) => z.kind === "library" && z.seatId === seatId(0))!;
   const inIt = { x: library.x + 20, y: library.y + 20 };
-  ann.client.drop([{ card, arrival: 1, to: inIt }], inIt);
+  carry(ann, inIt);
   await everyoneSees(tabletop, clients, undefined);
   expect(heard.map((e) => `${e.initiator.playerName} ${e.name}`)).toEqual(["bo card.moved", "bo card.moved", "ann card.tapped", "bo card.transformed", "bo card.turned-face-down", "ann card.returned"]);
 }, 20_000);

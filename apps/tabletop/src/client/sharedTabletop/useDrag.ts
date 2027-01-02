@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
-import { heldCard, type Cursor, type Pointing } from "../../shared/sharedTabletop/protocol";
+import { heldCard, type Cursor, type Holding, type Pointing } from "../../shared/sharedTabletop/protocol";
 import { whatAClickMeans, type Card, type Point, type Table } from "../../shared/sharedTabletop/table";
 import { inSpan } from "../observability";
 import type { CardMenuControl } from "./useCardMenu";
@@ -19,7 +19,7 @@ export interface Dragged {
   readonly to: Point;
 }
 
-/** A seated player drags a card, and letting go drops it; a press that isn't a drag clicks it. Everyone's pointer shows to the others, with the card it holds. A right-click on a card opens its menu, and so does a finger held still on it. A card in another player's hand is theirs: a press on it does nothing. */
+/** A seated player drags a card, and letting go drops it; a press that isn't a drag clicks it. Everyone's pointer shows to the others, with the card it holds. A right-click on a card opens its menu, and so does a finger held still on it. A card in another player's hand is theirs: a press on it does nothing. Losing the connection takes the card out of this player's hand. */
 export function useDrag(client: SharedTabletopClient | undefined, table: Table | undefined, view: View, mayDrag: boolean, menu: CardMenuControl) {
   const [hold, setHold] = useState<Hold>();
   /** What the handlers read: several events can come before React draws again. */
@@ -47,8 +47,10 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
     if (pointing.current) client?.pointAt(pointing.current.at, pointing.current.holding);
   }
 
+  const inHand = (held: Hold | undefined): Holding | undefined => (held?.dragging ? { card: held.card, arrival: held.arrival, from: held.from, grab: held.grab } : undefined);
+
   function point(at: Point, held: Hold | undefined) {
-    pointing.current = { at, holding: held?.dragging ? { card: held.card, arrival: held.arrival, from: held.from, grab: held.grab } : undefined };
+    pointing.current = { at, holding: inHand(held) };
     saying.current ??= setTimeout(sayWhere, POINT_EVERY_MS);
   }
 
@@ -74,13 +76,14 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
   }, [client]);
 
   const holder = hold && client?.heldBy(hold.card);
-  const card = hold && table && !holder ? heldCard(table, hold) : undefined;
+  const disconnected = hold?.dragging === true && !client?.holding();
+  const card = hold && table && !holder && !disconnected ? heldCard(table, hold) : undefined;
   const gone = hold !== undefined && !card;
   useEffect(() => {
     if (!gone) return;
     if (holder && !hold.dragging) lostTheClick(hold.pressed, holder);
-    if (holder && hold.dragging) {
-      void inSpan("drop cards", () => {}, { "card.count": 1, "card.instance_ids": [hold.card], "drop.held_ms": heldMs(), "drop.outcome": "in another hand", ...aboutTheHolder(holder) });
+    if (hold.dragging && (holder || disconnected)) {
+      void inSpan("drop cards", () => {}, { "card.count": 1, "card.instance_ids": [hold.card], "drop.held_ms": heldMs(), "drop.outcome": holder ? "in another hand" : "lost the connection", ...(holder ? aboutTheHolder(holder) : {}) });
     }
     letGo();
   }, [gone]);
@@ -147,15 +150,18 @@ export function useDrag(client: SharedTabletopClient | undefined, table: Table |
     },
     onPointerUp(e: PointerEvent) {
       if (!isMine(e)) return;
+      const wasDragging = now.current!.dragging;
       const dropped = moveHold(now.current!, screen(e));
       change(undefined);
-      if (!client) return;
+      if (!client || !mayDrag) return;
       if (!dropped.dragging) return click(client, dropped.pressed);
-      const { pointer, to } = whereItIs(dropped, view);
+      const { pointer } = whereItIs(dropped, view);
       sayNothingMore();
+      // A flick can be a drag only now, and the table takes a drop from a hand it has heard of.
+      if (!wasDragging || client.holding()) client.pointAt(pointer, inHand(dropped));
       void inSpan(
         "drop cards",
-        (span) => span.setAttribute("drop.outcome", client.drop([{ card: dropped.card, arrival: dropped.arrival, to }], pointer)),
+        (span) => span.setAttribute("drop.outcome", client.drop(pointer)),
         { "card.count": 1, "card.instance_ids": [dropped.card], "drop.pointer.x": pointer.x, "drop.pointer.y": pointer.y, "drop.held_ms": heldMs() }
       );
     },

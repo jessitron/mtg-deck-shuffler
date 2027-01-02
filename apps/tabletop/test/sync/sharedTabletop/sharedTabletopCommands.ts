@@ -150,16 +150,34 @@ class ChangesAndMoves extends PlayerActs {
   override toString() { return [...this.changes.map((kind) => `${this.name} ${describePlayerAction({ kind, card: this.card })}`), super.toString()].join(", and "); }
 }
 
-/** Nobody sees the transform until the card is turned face up. */
-class TransformsUnderneath extends PlayerActs {
-  constructor(name: Name, readonly card: string) { super(name, { kind: "turn over", card }); }
+/** The other player hasn't heard, so their menu still says Transform. */
+class TurnsOverWhatAnotherTransforms extends PlayerActs {
+  constructor(name: Name, readonly card: string, readonly other: Name) { super(name, { kind: "turn over", card }); }
+  override check(m: Readonly<TableSketch>) { return super.check(m) && !m.holding.has(this.other) && !m.pressing?.has(this.other); }
   override act(m: TableSketch, t: HarnessTable) {
     super.act(m, t);
-    t.faces.player.act(this.name, { kind: "transform", card: this.card });
-    t.advance(50);
-    super.act(m, t);
+    t.faces.player.act(this.other, { kind: "transform", card: this.card });
   }
-  override toString() { return `${super.toString()}, transforms it, and turns it back over`; }
+  override toString() { return `${super.toString()}, and ${this.other}, who hasn't heard, transforms it`; }
+}
+
+class LineDies extends Step {
+  constructor(readonly name: Name, readonly serverHears: boolean) { super(); }
+  act(_m: TableSketch, t: HarnessTable) { if (!t.network.killLine(this.name, this.serverHears)) t.note("  (no line)"); }
+  toString() { return `${this.name}'s connection dies, and ${this.serverHears ? "only the server" : "nobody"} hears`; }
+}
+
+/** Their hand is still on the table, unless the server heard the connection die. */
+class DropsOnADeadLine extends PicksUp {
+  constructor(name: Name, card: string, grip: Point, readonly step: Point, readonly serverHears: boolean) { super(name, card, grip); }
+  override act(m: TableSketch, t: HarnessTable) {
+    super.act(m, t);
+    t.advance(50);
+    new LineDies(this.name, this.serverHears).act(m, t);
+    (t as SimulatedSharedTabletop).carry(this.name, this.step);
+    if (m.holding.delete(this.name)) t.count(`drop on a dead line: ${(t as SimulatedSharedTabletop).dropHeld(this.name)}`);
+  }
+  override toString() { return `${super.toString()}; the connection dies, and ${this.serverHears ? "only the server" : "nobody"} hears; they drop it ${this.step.x},${this.step.y} away`; }
 }
 
 /** A discard pile with the most-clicked card under another, so a click has something to bring to the front. */
@@ -201,6 +219,8 @@ const handCommands: fc.Arbitrary<TableCommand>[] = [
   holder.map((n) => new DropsIt(n)),
   holder.map((n) => new DropsIt(n)),
   holder.map((n) => new LetsGo(n)),
+  fc.tuple(holder, fc.boolean()).map(([n, hears]) => new LineDies(n, hears)),
+  fc.tuple(holder, card, grip, step, fc.boolean()).map(([n, c, g, s, hears]) => new DropsOnADeadLine(n, c, g, s, hears)),
 ];
 
 const changes = fc.uniqueArray(change, { minLength: 1, maxLength: 3 });
@@ -211,7 +231,7 @@ const menuChoices: fc.Arbitrary<TableCommand>[] = [
   fc.tuple(name, card, change).map(([n, card, kind]) => new PlayerActs(n, { kind, card })),
   fc.tuple(holder, change).map(([n, kind]) => new PlayerActs(n, { kind, card: instanceId(0, 0) })),
   fc.tuple(holder, change).map(([n, kind]) => new PlayerActs(n, { kind, card: instanceId(0, 0) })),
-  fc.tuple(holder, seat).map(([n, s]) => new TransformsUnderneath(n, instanceId(s, 0))),
+  fc.tuple(fc.boolean(), seat).map(([b, s]) => new TurnsOverWhatAnotherTransforms(b ? "ann" : "bo", instanceId(s, 0), b ? "bo" : "ann")),
 ];
 
 /** One card is clicked most, so two players click it at once. */

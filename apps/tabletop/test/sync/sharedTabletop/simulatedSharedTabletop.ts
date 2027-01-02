@@ -5,7 +5,7 @@ import { startSharedTabletop, type SharedTabletop } from "../../../src/server/sh
 import type { Reports } from "../../../src/server/sharedTabletop/reports";
 import { startSharedTabletopClient, type ActOutcome, type SharedTabletopClient } from "../../../src/client/sharedTabletop/tableClient";
 import { menuItems, type MenuItem } from "../../../src/client/sharedTabletop/menuItems";
-import { type ArrivingCard, type Card, type CardOnce, type Point, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
+import { type ArrivingCard, type Card, type Point, type Table, type Zone } from "../../../src/shared/sharedTabletop/table";
 import { heldCard, type Holding, type Missed } from "../../../src/shared/sharedTabletop/protocol";
 import { CARD_H, CARD_W } from "../../../src/server/cardLayout";
 import { tamperWithTheWire, type Tampering } from "../evilServers";
@@ -216,6 +216,7 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
       now: () => sim.time.now(),
       frameLog,
       observer: {
+        serverReceives: (c, text) => model.observer.serverReceives?.(c, text),
         serverReceived(c, text) {
           model.observer.serverReceived?.(c, text);
           invariants.observer.serverReceived?.(c, text);
@@ -306,24 +307,20 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
     const card = table?.cards.get(uuidOf(action.card));
     if (!table) return "not loaded";
     if (!card) return "nothing to act on";
-    let pointer = { x: card.at.x - GRIP.x, y: card.at.y - GRIP.y };
-    if (action.kind === "move card") for (const step of action.path) pointer = { x: pointer.x + step.x, y: pointer.y + step.y };
-    else {
-      const zone = table.zones.find((z) => zoneName(z) === action.zone);
-      if (!zone) return "nothing to act on";
-      pointer = { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 };
-    }
-    return drop(p, { card: card.instanceId, arrival: card.arrival }, { x: pointer.x + GRIP.x, y: pointer.y + GRIP.y }, pointer);
-  }
-
-  function drop(p: Player, once: CardOnce, to: Point, pointer: Point): PlayerOutcome {
-    return asItTurnedOut(p, p.client.drop([{ ...once, to }], pointer));
+    const zone = action.kind === "move card to zone" ? table.zones.find((z) => zoneName(z) === action.zone) : undefined;
+    if (action.kind === "move card to zone" && !zone) return "nothing to act on";
+    const picked = pickUp(name, action.card, GRIP);
+    if (picked !== "done") return picked;
+    const { pointer } = p.hand!;
+    if (zone) carry(name, { x: zone.x + zone.w / 2 - pointer.x, y: zone.y + zone.h / 2 - pointer.y });
+    else if (action.kind === "move card") carry(name, action.path.reduce((a, b) => ({ x: a.x + b.x, y: a.y + b.y })));
+    return dropHeld(name);
   }
 
   function asItTurnedOut(p: Player, outcome: ActOutcome): PlayerOutcome {
     if (outcome === "done") acted(p);
     if (outcome === "in another hand") count("stopped at the tab: in another hand");
-    return outcome === "no change" || outcome === "in another hand" ? "nothing to act on" : outcome;
+    return outcome === "no change" || outcome === "in another hand" || outcome === "lost the connection" ? "nothing to act on" : outcome;
   }
 
   function acted(p: Player) {
@@ -361,6 +358,8 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
   let holdsSoFar = 0;
   function pickUp(name: string, cardName: string, grip: Point): PlayerOutcome {
     const p = player(name);
+    // No two holds have the same grip. A power of two keeps the sums exact.
+    const grab = { x: grip.x + ++holdsSoFar / 1024, y: grip.y };
     const table = p.client.table();
     if (!table) return "not loaded";
     const card = table.cards.get(uuidOf(cardName));
@@ -369,11 +368,12 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
       count("pick up: in another hand");
       return "nothing to act on";
     }
-    // No two holds have the same grip. A power of two keeps the sums exact.
-    const grab = { x: grip.x + ++holdsSoFar / 1024, y: grip.y };
     p.hand = { holding: { card: card.instanceId, arrival: card.arrival, from: card.at, grab }, pointer: { x: card.at.x - grab.x, y: card.at.y - grab.y } };
     carry(name, { x: 0, y: 0 });
-    return "done";
+    if (p.client.holding()) return "done";
+    p.hand = undefined;
+    count("pick up: no connection");
+    return "nothing to act on";
   }
 
   function carry(name: string, step: Point) {
@@ -385,14 +385,17 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
     p.client.pointAt(p.hand.pointer, holding);
   }
 
-  /** As the page does: another hand has the card, or it moved, or it left. */
+  /** As the page does: another hand has the card, or it moved, or it left, or the connection did. */
   function emptyAHandThatLostItsCard(name: string, p: Player) {
     const table = p.client?.table();
     if (!table) return;
     const another = (card: string) => p.client.heldBy(card) !== undefined;
     if (p.pressed && another(p.pressed.instanceId)) p.pressed = undefined;
-    if (!p.hand || (heldCard(table, p.hand.holding) && !another(p.hand.holding.card))) return;
-    count(heldCard(table, p.hand.holding) ? "a hand empties: another has the card" : "a hand empties: the card moved or left");
+    if (!p.hand) return;
+    const { holding } = p.hand;
+    const why = !p.client.holding() ? "the connection is gone" : !heldCard(table, holding) ? "the card moved or left" : another(holding.card) ? "another has the card" : undefined;
+    if (!why) return;
+    count(`a hand empties: ${why}`);
     letGo(name);
   }
 
@@ -400,10 +403,9 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
     const p = player(name);
     if (!p.hand) return "nothing to act on";
     const { holding, pointer } = p.hand;
-    const { card, arrival, grab } = holding;
     p.hand = undefined;
-    const outcome = drop(p, { card, arrival }, { x: pointer.x + grab.x, y: pointer.y + grab.y }, pointer);
-    if (outcome === "done") hands.dropped(p.clientId, p.acted, grab);
+    const outcome = asItTurnedOut(p, p.client.drop(pointer));
+    if (outcome === "done") hands.dropped(p.clientId, p.acted, holding.grab);
     return outcome;
   }
 
@@ -444,7 +446,7 @@ export function startSimulatedSharedTabletop(sim: Simulation, { frameLog, evil }
       sim.time.advance(FRAME_MS);
       const busy = [...players].some(([name, p]) => expectedOnline(name) && (!p.client.isConnected() || p.client.waiting() > 0));
       const telling = tabletop.untold() > 0 && (spine.mood === "listening" || spine.mood === "refuses");
-      quiet = delivered === 0 && network.deliverable() === 0 && !busy && !telling ? quiet + 1 : 0;
+      quiet = delivered === 0 && network.deliverable() === 0 && !network.isAnyoneFooled() && !busy && !telling ? quiet + 1 : 0;
       if (quiet >= QUIET_STEPS) return true;
     }
     return false;

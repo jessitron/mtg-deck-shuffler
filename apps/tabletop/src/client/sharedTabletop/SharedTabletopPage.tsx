@@ -90,7 +90,7 @@ export function SharedTabletopPage({ tableSlug }: { tableSlug: string }) {
       </div>
       {/* Outside what hears drags, and over the other players' hands: they would hide its words. */}
       {menu.shown && <CardMenu key={menu.shown.card.instanceId} {...menu.shown} choose={menu.choose} close={menu.close} />}
-      <TableStatus connection={connection} spineIsBehind={table?.spineIsBehind ?? false} watching={!seated} tableName={tableName} />
+      <TableStatus connection={connection} table={table} watching={!seated} tableName={tableName} />
     </>
   );
 }

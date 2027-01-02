@@ -25,7 +25,10 @@ export interface Departures {
 
 const keyOf = ({ instanceId, arrival }: Card) => `${instanceId} ${arrival}`;
 
-export function startDepartures(now: () => number = () => performance.now()): Departures {
+const prefersStillness = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** When the player's computer asks for no motion, a card only waits in its library, and is gone once the Spine has heard. */
+export function startDepartures(now: () => number = () => performance.now(), isStill: () => boolean = prefersStillness): Departures {
   const departures = new Map<string, Departure>();
   let before: Table | undefined;
 
@@ -35,14 +38,15 @@ export function startDepartures(now: () => number = () => performance.now()): De
       for (const card of table.departing.values()) {
         const key = keyOf(card);
         if (departures.has(key)) continue;
-        const fliesIn = before !== undefined && cardNamed(before, { card: card.instanceId, arrival: card.arrival }) !== undefined;
+        const fliesIn = !isStill() && before !== undefined && cardNamed(before, { card: card.instanceId, arrival: card.arrival }) !== undefined;
         departures.set(key, { key, card, fliesIn, leaving: false, since: now() });
       }
       for (const [key, departure] of departures) {
         const { instanceId } = departure.card;
         const departing = table.departing.get(instanceId);
-        if (table.cards.has(instanceId)) departures.delete(key);
-        else if (!departure.leaving && (!departing || keyOf(departing) !== key)) departures.set(key, { ...departure, leaving: true });
+        const hasLeft = !departing || keyOf(departing) !== key;
+        if (table.cards.has(instanceId) || (hasLeft && isStill())) departures.delete(key);
+        else if (!departure.leaving && hasLeft) departures.set(key, { ...departure, leaving: true });
       }
       before = table;
     },

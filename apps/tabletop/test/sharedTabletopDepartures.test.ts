@@ -16,10 +16,11 @@ function aTable(): Table {
 describe("the swirls a page draws", () => {
   const returned = (arrival = 1, x = 7): Action => ({ kind: "return card", card: "bolt", arrival, to: { x, y: 8 } });
   const heard = (arrival = 1): Action => ({ kind: "return heard", card: "bolt", arrival });
-  function aPage(...shownFirst: Action[]) {
+  const aPage = (...shownFirst: Action[]) => aPageOf(() => false, ...shownFirst);
+  function aPageOf(isStill: () => boolean, ...shownFirst: Action[]) {
     let table = shownFirst.reduce(apply, aTable());
     let now = 1_000;
-    const departures = startDepartures(() => now);
+    const departures = startDepartures(() => now, isStill);
     departures.see(table);
     return {
       departures,
@@ -75,6 +76,13 @@ describe("the swirls a page draws", () => {
     expect(page.drawn()).toEqual([]);
     page.then(returned(2));
     expect(page.drawn()).toEqual(["bolt 2 flies in from 7"]);
+  });
+  it("with reduced motion, a card waits without a way in, and is gone once the Spine has heard", () => {
+    const page = aPageOf(() => true);
+    page.then(returned());
+    expect(page.drawn()).toEqual(["bolt 1 from 7"]);
+    page.then(heard());
+    expect(page.drawn()).toEqual([]);
   });
   it("a card the Shuffler takes back from the table has no swirl", () => {
     const page = aPage();

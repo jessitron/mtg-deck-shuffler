@@ -116,13 +116,17 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   cursor message says which card is held. A lost one costs nothing, and the Spine hears only the drop.
 - **A hold lasts until the card moves.** It names the card, its arrival, and where it lay when it was picked
   up. So a drop ends every hold on the card at once, for every tab, and the card never jumps back first.
-  Escape, a lost pointer, or a disconnect ends it too, and so does 20 seconds of silence from the tab.
+  Escape, a lost pointer, or a lost connection ends it too, and so does 20 seconds of silence from the tab.
 - **A card in a player's hand is theirs.** No one else can grab it, tap it, or open its menu, and it casts a shadow
   for everyone. Their tab stops them, and the server refuses what slips past. When two players grab one card, the
   server gives it to the first it hears of, and the other's hand is empty. The Spine's word still wins over a hold.
-- **A dragger who loses the connection keeps the card in hand,** while the others see it go back and can take it. Once
-  the tab is back, it has the card again if it lies where it did and no one holds it. A card dropped meanwhile moves,
-  unless it's in another hand.
+- **You can only drop a card that's in your hand, and losing the connection empties the hand.** The server takes a move or
+  a return from the player it sees holding the card, and refuses it from anyone else. The tab empties its hand as soon as
+  it knows the connection is gone, and nobody can pick a card up until they're back. Then they start over.
+- **A dead connection neither end has noticed is the hard case.** The card is still in the player's hand as the server
+  sees it. So when the tab dials again, the new connection takes over the hand, and a drop made on the dead one counts,
+  once. Only that hand: a second card picked up and dropped on the dead connection is refused, and lies where it was.
+  Everything but a drop, a tap say, is sent again after any reconnect.
 - **The pointer decides the zone.** The zone under the pointer glows, and it's the zone the Spine hears,
   wherever the middle of the card lies. The move carries the pointer, and the card remembers its zone, so the
   next move starts from the zone this one ended in. A card whose return failed is on the battlefield.
@@ -137,8 +141,8 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
 - **A card has a printed side up, and it is or isn't face down.** Two facts, and no action changes both. Transform
   says which printed side it wants; Turn face down and Turn face up say that. So two players who both choose Transform get
   one transform. A card with no printed back can't be transformed.
-- **A face-down card can be transformed.** The side underneath changes, no one sees it, and it shows once the card is
-  turned up. The Spine hears which side, so the log knows what the table hides. tldraw's table does the same underneath.
+- **A face-down card can't be transformed.** It has to be turned face up first. Its menu has no Transform, and the server refuses one
+  that was sent just before someone turned the card down. tldraw's table does transform the side underneath.
 - **A card's menu holds what a click can't say:** Transform, Turn face down or up, and Tap or Untap, in any zone. A
   right-click opens it, and so does a finger held still. A choice means what the player saw when they pressed it. The
   menu belongs to the card for as long as a hold would: it closes when the card moves or leaves, and when the view does.
@@ -162,9 +166,12 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   has just joined shows it turning. If the Spine refuses the return for good, the card comes back near its library, past any others there, so each
   one shows an edge (`placeForARefusedCard`).
 - **The table says when the Spine is behind:** something has waited 4 seconds. Everyone sees the same message, until
-  nothing waits, and for 3 seconds at least.
+  nothing waits, and for 3 seconds at least. A returned card that waits is what it talks about; with none, it's the log.
 - **Notices sit in the top left corner,** which is bare table in the opening view, whatever the window's size. Once the player pans or
   zooms, one can lie over a card, and a press goes through it.
+- **A message the player must act on is a modal** in the middle of the page, over a table they can't reach. There's one: Reload.
+- **For a player who asks for reduced motion, a returned card has no swirl.** It lies in its library, upright and still, until the
+  Spine has heard, and then it's gone. The portal under a dragged card is still too.
 - **Any reconnect gets the whole table.** A tab that sees a gap in `seq`, in an action or in the
   answer to its ping, reconnects once. If the gap is still there, it says so and the player plays on.
   Each gap is an error in Honeycomb, and so is a retry that didn't help.
@@ -338,7 +345,8 @@ require each one to fail with a shrunk trace:
 They're in `evilServers.ts`; the Spine one is in `spineHears.test.ts`. The shared tabletop has a gallery of its
 own, `sharedTabletop/evilSharedTabletops.test.ts`, because a wrapper that breaks tldraw's frames can't break the
 shared tabletop's. It adds the wrong player told to the Spine, the zone under the card's middle told to it, a card lost when the Spine refuses it, and a
-held card that's hidden, never let go, put back before its drop, or dropped by a tap. And it adds taps: one taken for a toggle,
+held card that's hidden, never let go, put back before its drop, or dropped by a tap. A drop can count from a hand that's gone, or
+be lost when a tab dials again before anyone noticed its connection die. A face-down card can transform. And it adds taps: one taken for a toggle,
 kept from the others, told to the Spine the wrong way round, or done where the card should come to the front. A
 tapped card can lie sideways in a graveyard, and every refused card can land on one spot. A held
 card can be acted on by anyone, given to the last hand that wants it, or left in the hand of a player who's gone. A

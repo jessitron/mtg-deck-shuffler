@@ -27,6 +27,8 @@ export interface ClientEnd {
 
 /** Watches the wire at the server's edge. The reference model listens here. */
 export interface WireObserver {
+  /** Just before the server hears this. */
+  serverReceives?(connection: Connection, text: string): void;
   serverReceived?(connection: Connection, text: string): void;
   clientReceived?(connection: Connection, text: string): void;
 }
@@ -70,6 +72,9 @@ interface ConnectionState extends Connection {
   readonly clientEnd: ClientEnd;
   clientClosed: boolean;
   serverCloseEventFired: boolean;
+  /** Nothing gets through any more, either way. */
+  dead: boolean;
+  fireServerClose(): void;
 }
 
 export interface NetworkOptions {
@@ -108,6 +113,13 @@ export interface SimulatedNetwork extends ClientNetwork {
   partition(client: string): void;
   heal(client?: string): void;
   isPartitioned(client: string): boolean;
+  /**
+   * The client's connection dies with everything in flight, as when a laptop changes networks: the client can dial again, and isn't
+   * told. Nor is the server, unless it `serverHears`. False when there's none open.
+   */
+  killLine(client: string, serverHears: boolean): boolean;
+  /** An end of a dead connection that hasn't noticed yet. */
+  isAnyoneFooled(): boolean;
   /** Faults beyond what ws promises. Each returns false when there was nothing to act on. */
   duplicateFrame(client: string, direction: Direction): boolean;
   dropFrame(client: string, direction: Direction): boolean;
@@ -130,6 +142,7 @@ export function startNetwork(table: TableEdge, { random, now, observer = {}, fra
   };
 
   function enqueue(queue: Queue, envelope: Envelope, lateBy = 0) {
+    if (queue.connection.dead) return;
     const link = linkOf(queue.connection.client);
     const last = queue.items.at(-1)?.deliverAt ?? 0;
     const jitter = link.jitterMs ? Math.floor(random() * (link.jitterMs + 1)) : 0;
@@ -179,6 +192,8 @@ export function startNetwork(table: TableEdge, { random, now, observer = {}, fra
       clientEnd,
       clientClosed: false,
       serverCloseEventFired: false,
+      dead: false,
+      fireServerClose,
       send(text: string) {
         if (connection.clientClosed) return;
         enqueue(connection.toServer, { kind: "frame", text });
@@ -200,6 +215,7 @@ export function startNetwork(table: TableEdge, { random, now, observer = {}, fra
           case "frame":
             if (serverSocket.readyState === 0 || serverSocket.readyState === 3) return;
             frameLog?.push({ direction: "client→server", client, sessionId: connection.sessionId, text: envelope.text });
+            observer.serverReceives?.(connection, envelope.text);
             for (const l of [...serverListeners.message]) l({ data: envelope.text });
             observer.serverReceived?.(connection, envelope.text);
             return;
@@ -261,7 +277,7 @@ export function startNetwork(table: TableEdge, { random, now, observer = {}, fra
     }
     for (let i = connections.length - 1; i >= 0; i--) {
       const c = connections[i];
-      if (c.inFlight() === 0 && c.clientClosed && c.serverCloseEventFired) connections.splice(i, 1);
+      if (c.inFlight() === 0 && c.clientClosed && (c.serverCloseEventFired || (c.dead && c.serverSocket.readyState !== 1))) connections.splice(i, 1);
     }
     return delivered;
   }
@@ -293,6 +309,15 @@ export function startNetwork(table: TableEdge, { random, now, observer = {}, fra
       for (const [name, link] of links) if (client === undefined || name === client) link.partitioned = false;
     },
     isPartitioned: (client) => linkOf(client).partitioned,
+    killLine(client, serverHears) {
+      const line = connections.find((c) => c.client === client && !c.clientClosed && !c.dead && c.serverSocket.readyState === 1);
+      if (!line) return false;
+      line.dead = true;
+      line.toServer.items.length = line.toClient.items.length = 0;
+      if (serverHears) line.fireServerClose();
+      return true;
+    },
+    isAnyoneFooled: () => connections.some((c) => c.dead && (!c.clientClosed || c.serverSocket.readyState === 1)),
     duplicateFrame(client, direction) {
       const q = queueOf(client, direction);
       if (!q) return false;
