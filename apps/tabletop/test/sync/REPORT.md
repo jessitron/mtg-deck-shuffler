@@ -11,7 +11,7 @@ objectives and the oracles that check them. The harness checks all eight, and th
 passes them all with six actions: move a card, return it, tap it, bring it to the front, transform it, and turn it face down or up. `/tt/<name>` draws it.
 
 - **Simulation:** generated games through a player face and a server face, against every oracle.
-- **Evil servers:** ten broken tldraw servers and forty-nine broken shared tabletops, each caught.
+- **Evil servers:** ten broken tldraw servers and fifty-one broken shared tabletops, each caught.
 - **Real sockets:** `realSockets.test.ts` runs the same clients over `ws` through the server's
   upgrade; `verify-shared-canvas.spec.ts` and `verify-shared-tabletop.spec.ts` drag a card between two browsers, and the second taps one, transforms it, and turns it over.
 - **Load:** `load/load.sh`; the baseline is in `FINDINGS.md`.
