@@ -21,28 +21,22 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
 ## Standing decisions — do not reopen
 
 1. **Work with tldraw's state machine through public hooks; never patch `node_modules`.**
-   When tldraw surprises you, read `Idle.ts`, `PointingShape.ts` and `Translating.ts` in
-   `node_modules/tldraw/src/lib/tools/SelectTool/childStates/`.
+   Its surprises: `Idle.ts`, `PointingShape.ts`, `Translating.ts` in `node_modules/tldraw/src/lib/tools/SelectTool/childStates/`.
 2. **Stale selection is fixed in one place**: `clearStaleSelectionOnPointerDown`. No per-shape `onTranslateEnd` clears,
    no clears in menu `commit()`s, no `SelectionClearing*` subclasses. See watch point **Stale selection**.
-3. **A multi-select drag has one destination**, for every selected card. Arming is keyed on the
-   pointer (`editor.inputs.currentPagePoint`), never one zone per selected card. Gated zones arm
-   only if *every* selected shape qualifies; a partial match arms nothing.
-4. **Furniture is locked and has no interaction hooks.** `mtg-zone`, the stock `image`
-   backgrounds, and commander ghosts mint `isLocked: true`. Zone detection lives on the card's
-   `onTranslateEnd`, never on a zone-side hook (locked shapes are never drop targets).
-5. **Passenger attachment *is* tldraw parenting.** No attachment prop on either shape.
-   `PASSENGER_TYPES` (`src/shared/passengerTypes.ts`) = `mtg-counter`, `note`.
+3. **A multi-select drag has one destination.** Arming is keyed on the pointer (`editor.inputs.currentPagePoint`), never
+   one zone per selected card. Gated zones arm only if *every* selected shape qualifies.
+4. **Furniture is locked and has no interaction hooks.** `mtg-zone`, the stock `image` backgrounds, and commander ghosts mint
+   `isLocked: true`. Zone detection lives on the card's `onTranslateEnd`: locked shapes are never drop targets.
+5. **Passenger attachment *is* tldraw parenting**, with no prop for it. `PASSENGER_TYPES` (`passengerTypes.ts`): `mtg-counter`, `note`.
 6. **The Stack does not evict passengers**; graveyard, exile and library do (`NON_BATTLEFIELD_ZONES`), and so does a
    commander's snap onto its ghost. The command zone is not in that set: a card that fails the snap's gate keeps its riders.
-7. **Two passenger-eviction implementations, deliberately not shared.** Client
-   `evictPassengers` (`cardZoneEntry.ts`) finds open spots near a zone's edge; server
-   `applyCardRemoval` (`src/server/cardRemoval.ts`, no `Editor`) reparents in place as the card leaves the
-   table. Change one, change the other.
+7. **Two passenger-eviction implementations, not shared.** Client `evictPassengers` (`cardZoneEntry.ts`) finds open spots near
+   a zone's edge; server `applyCardRemoval` (`src/server/cardRemoval.ts`, no `Editor`) reparents in place as the card leaves
+   the table. Change one, change the other.
 8. **Zone boxes never touch.** Every pair of zone AABBs, across all four seats and the Stack,
    keeps at least `GAP` (20) apart (`src/server/cardLayout.ts`, which lays out both tabletops).
-9. **The swallow is send-then-commit.** The card is deleted only after the server confirms
-   the Spine accepted `card.returned`; on failure it animates back. (tldraw only: see **Two tabletops**.)
+9. **tldraw's swallow is send-then-commit.** The card is deleted once the Spine accepts `card.returned`; on failure it animates back.
 10. **Typing a counter value means "make this say this number now"**. On a damage
     counter, only +/− presses move the linked life counter; a typed value never does.
 11. **The card context menu is curated**: Transform / Turn face down-up / Tap-Untap, Reorder, and Clipboard only. Lock/Unlock
@@ -204,7 +198,13 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
       moves, every hold on it is over. `handWith` says whose hand has a card, for server and client. Don't test either another way.
     - The server gives a card to the first hand it hears of (`mayHold`), so a drag's first step is said at once. The loser's hand,
       dragging or only pressed, empties in the *render* (`useDrag.ts`); an effect would leave it there a frame too long.
-    - No hold may outlive its player: a drop, let-go, hang-up, redial or 20 s of silence ends it. Each ping says the cursor again.
+    - **A drop counts only from the hand that holds the card**: the server refuses any other move or return (`isInTheHandOf`). So
+      it must hear of the hold first. A flick, a drag only at its release, calls `pointAt` before `drop`.
+    - No hold may outlive its player: a drop, let-go, hang-up or 20 s of silence ends it. Each ping says the cursor again. The tab
+      empties its own hand as it loses the connection (`loseTheLine`), for good, and can hold no card until it's welcomed.
+    - A tab can dial again before the server sees the old connection die. The new session takes over the hand (`takeOverTheHand`)
+      *before* the old one ends, and the tab sends its waiting acts *before* its cursor: else the resent drop is refused, or the card
+      jumps back. Only that one hand passes on: a second card dropped on the dead connection is refused. Taps and turns need no hand.
     - `drop()` sends the act, *then* the empty-handed cursor; reversed, the card jumps back first. A let-go says so at
       once. Both cancel the waiting throttled message. Mid-drag, only the holding pointer feeds the cursor; a pan or zoom resends it.
 25. **A click on `/tt/`** is a press let go before it became a drag. `whatAClickMeans` (`table.ts`) goes by `Card.zone`, not the
@@ -217,8 +217,8 @@ furniture and arrivals are placed (`apps/tabletop/DESIGN.md` → Geometry); what
       hit area would swing too. It swings only when `tapped` changes within one arrival: never on mount or for a replayed card.
 26. **The card menu on `/tt/`** (`CardMenu.tsx`, `useCardMenu.ts`, pure `menuItems.ts`) opens from `useDrag.ts`: by right-click, or
     by a finger held still for `LONG_PRESS_MS`. Nothing opens it from the keyboard: cards take no focus. Keep:
-    - It's a sibling of the surface, so its presses never reach the drag handlers, and its wheel never pans. `TableStatus` is one too,
-      drawn above the menu, so its notices take no pointer events, or they'd block the card or menu item beneath; only Reload does.
+    - It's a sibling of the surface, so its presses never reach the drag handlers, and its wheel never pans. `TableStatus` is one too:
+      its notices take no pointer events, or they'd block the card or menu item beneath. Reload is a modal `<dialog>` over it all.
     - Opening it ends the press, so the release is no click. A press on the surface closes it and does nothing else. No menu mid-drag.
     - Touch has its own timer, and the browser's `contextmenu` for a finger is prevented; a drag or a second finger stops the timer.
     - What an item does is fixed at `pointerdown`, so another player's transform before the release isn't undone. Only a press begun
