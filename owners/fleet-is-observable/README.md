@@ -271,6 +271,7 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
       the tab's `sync.client_id`, `sync.dial` and `seat.id` come from the connect address (`whoIsDialing`), as labels
       only: the table believes the hello, and a bad value is left off, never refused. No `sync.client_id` means a
       page older than the server. A connection's end is the "shared tabletop session removed" log. `room.tldraw_sessions` above 0 there means both pages are open on one table.
+      After a server restart the same tab's `action.n` starts at 1 again, so it names an action only within one server's life.
 24. **No ship stamps its build yet**, so deploy markers are the only build signal. A new init path should put the
     short sha on its resource as `service.version` (the harness does).
 25. **A new service or client library**: ask whether auto-instrumentation exists and register
