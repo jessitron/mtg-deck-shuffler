@@ -8,7 +8,7 @@ export interface View {
 }
 
 /** All four players' areas, with their titles. */
-const WHOLE_TABLE = { x: -2802, y: -1612, w: 5604, h: 3164 };
+export const WHOLE_TABLE = { x: -2802, y: -1612, w: 5604, h: 3164 };
 const MARGIN_PX = 24;
 const FARTHEST = 0.05;
 const CLOSEST = 4;

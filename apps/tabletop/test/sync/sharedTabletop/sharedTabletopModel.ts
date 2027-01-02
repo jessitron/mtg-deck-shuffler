@@ -1,5 +1,5 @@
 import type { Card, Point, Table } from "../../../src/shared/sharedTabletop/table";
-import { nearTheLibrary } from "../../../src/server/sharedTabletop/tableServer";
+import { placesNearTheLibrary } from "../../../src/server/sharedTabletop/tableServer";
 import type { Envelope } from "../../../src/server/contractValidation";
 import type { TableModel } from "../harnessTable";
 import type { Connection, WireObserver } from "../network";
@@ -206,6 +206,15 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
     hands.set(sessionId, { player, card, arrival, from, at: { x: at.x + grab.x, y: at.y + grab.y } });
   }
 
+  /** Beyond every card that lies there. When the last place has one, the emptiest place, the first of those. */
+  function nextPlace(places: readonly Point[]): Point {
+    const between = Math.abs(places[1].x - places[0].x);
+    const crowd = places.map((p) => [...cards.values()].filter(({ at }) => Math.max(Math.abs(at.x - p.x), Math.abs(at.y - p.y)) < between).length);
+    let beyond = places.length;
+    while (beyond > 0 && crowd[beyond - 1] === 0) beyond--;
+    return places[beyond < places.length ? beyond : crowd.indexOf(Math.min(...crowd))];
+  }
+
   return {
     observer: {
       serverReceived(connection, text) {
@@ -265,7 +274,7 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
       const library = server().zones.find((z) => z.kind === "library" && z.seatId === owner)!;
       const arrival = (arrivals.get(a.card) ?? 0) + 1;
       arrivals.set(a.card, arrival);
-      cards.set(a.card, { ...a.from, arrival, at: nearTheLibrary(library), zone: null });
+      cards.set(a.card, { ...a.from, arrival, at: nextPlace(placesNearTheLibrary(library)), zone: null });
     },
     untrueToTheSpine(reached) {
       const move = (from: string, to: string) => `from ${from} to ${to}`;

@@ -28,7 +28,7 @@ import { tableNameFromSlug } from "../../shared/slugify.js";
 import {
   CARD_H,
   CARD_W,
-  clearSpotNear,
+  clearSpotsNear,
   commandZoneBounds,
   commandZoneCardPosition,
   exileBounds,
@@ -40,6 +40,7 @@ import {
   NAME_LABEL_HEIGHT,
   nameLabelPosition,
   PLAYMAT_W,
+  REFUSED_CARD_STEP,
   playmatBounds,
   stackBounds,
   stackCardPosition,
@@ -123,8 +124,21 @@ const middleOf = (corner: Point): Point => ({ x: corner.x + CARD_W / 2, y: corne
 /** The line above the playmat, up to the life counter. */
 const titleArea = (seatIndex: number): Bounds => ({ ...nameLabelPosition(seatIndex), w: PLAYMAT_W - LIFE_COUNTER_W - GAP, h: NAME_LABEL_HEIGHT });
 
-/** Where a card goes when the Spine refuses to take it back: bare table near its owner's library. */
-export const nearTheLibrary = (library: Point): Point => middleOf(clearSpotNear(library));
+/** Where cards go when the Spine refuses to take them back: bare table near their owner's library. */
+export const placesNearTheLibrary = (library: Point): Point[] => clearSpotsNear(library).map(middleOf);
+
+/**
+ * The place after the last one with a card by it: a card comes back on top, so in a gap it could hide the one beside it.
+ * Once the last place is taken, the one with the fewest cards.
+ */
+export function placeForARefusedCard(places: readonly Point[], cards: readonly Point[]): { at: Point; nth: number; allTaken: boolean } {
+  const isBy = (place: Point, at: Point) => Math.abs(at.x - place.x) < REFUSED_CARD_STEP && Math.abs(at.y - place.y) < REFUSED_CARD_STEP;
+  const cardsBy = places.map((place) => cards.filter((at) => isBy(place, at)).length);
+  const fewest = Math.min(...cardsBy);
+  const next = cardsBy.map((n) => n > 0).lastIndexOf(true) + 1;
+  const nth = next < places.length ? next : cardsBy.indexOf(fewest);
+  return { at: places[nth], nth, allTaken: fewest > 0 };
+}
 
 export function startSharedTabletop({ slug, spine, reports = log, newId = randomUUID, onSessionRemoved = () => {} }: SharedTabletopOptions): SharedTabletop {
   const aboutTheTable: Attributes = { "table.name": tableNameFromSlug(slug), "table.slug": slug };
@@ -284,18 +298,30 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
       span.setAttributes({ "card.zone.from": card.zone?.kind ?? "bare table", "card.zone.to": zone?.kind ?? "bare table", "card.middle_elsewhere": !sameZone(zone, zoneFor(table, card, action.to)) });
     }
     const accepted = happen(action, { client: session.hello!.client, n });
-    outbox.add(envelope, trace.setSpan(ROOT_CONTEXT, span), (outcome) => action.kind === "return card" && returnSettled(action, outcome));
+    const cause = trace.setSpan(ROOT_CONTEXT, span);
+    outbox.add(envelope, cause, (outcome) => action.kind === "return card" && context.with(cause, () => returnSettled(action, outcome, envelope.id)));
     return { outcome: "accepted", seq: accepted };
   }
 
   /** The Spine has answered for a return. It changes nothing if the Shuffler has had the card since. */
-  function returnSettled({ card: instanceId, arrival }: CardOnce, outcome: "heard" | "refused") {
+  function returnSettled({ card: instanceId, arrival }: CardOnce, outcome: "heard" | "refused", eventId: string) {
     const once = { card: instanceId, arrival };
     const card = departingCard(table, once);
     if (!card) return;
     if (outcome === "heard") return void happen({ kind: "return heard", ...once });
     const library = table.zones.find((z) => z.kind === "library" && z.seatId === card.owner);
-    happen({ kind: "return failed", card: { ...card, arrival: nextArrival(once.card), at: library ? nearTheLibrary(library) : card.at, zone: null } });
+    const place = library && placeForARefusedCard(placesNearTheLibrary(library), [...table.cards.values()].map(({ at }) => at));
+    const back: Card = { ...card, arrival: nextArrival(once.card), at: place?.at ?? card.at, zone: null };
+    happen({ kind: "return failed", card: back });
+    reports.warn("put a refused card back on the table", {
+      ...aboutTheTable,
+      "card.instance_id": back.instanceId,
+      "card.arrival": back.arrival,
+      "card.owner": back.owner,
+      "event.id": eventId,
+      // Counted from 1, the nearest to the library.
+      ...(place ? { "refused_return.place": place.nth + 1, "refused_return.all_places_taken": place.allTaken } : {}),
+    });
   }
 
   function act(session: Session, message: Act) {

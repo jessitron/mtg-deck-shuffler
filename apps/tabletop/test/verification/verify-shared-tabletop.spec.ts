@@ -217,6 +217,26 @@ test("a returned card the Spine refuses stops turning, and lies near its library
   await near(ann, id, { x: start.x - 100, y: start.y });
 });
 
+test("cards the Spine refuses lie side by side, each with an edge to grab", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  await spineAnswers(ann, 422);
+  const ids: string[] = [];
+  for (let n = 0; n < 3; n++) {
+    const id = await play(ann, ANN);
+    await expect(card(ann, id)).toBeVisible();
+    await returnCard(ann, id, await center(zone(ann, "library", ANN)));
+    await expect(departing(ann)).toHaveCount(0);
+    await expect(card(bo, id)).toBeVisible();
+    ids.push(id);
+  }
+  await spineAnswers(ann, 201);
+  for (const id of ids) {
+    const { x, y, height } = (await card(bo, id).boundingBox())!;
+    const edge = { x: x + 3, y: y + height / 2 };
+    expect(await bo.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-card]")?.getAttribute("data-card"), edge)).toBe(id);
+  }
+});
+
 const WINDOWS = [[1280, 720], [1440, 900], [1920, 1080], [1024, 768], [820, 1180], [667, 375], [390, 844]] as const;
 
 test("with the whole table in view, a notice covers no zone and nobody's name, and its words fit", async ({ browser, page, baseURL }) => {

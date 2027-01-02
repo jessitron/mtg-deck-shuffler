@@ -40,7 +40,7 @@ order, so overlap would make a card's zone arbitrary.
 vertically centered, y ∈ [-476, 476] — stay inside the Stack's band and clear of the
 N/S areas.
 
-**Slot margin is 100** (gap + 40 name label + gap) between the Stack's edge and each
+**Slot margin is 80** (gap + 40 name label + gap) between the Stack's edge and each
 player area, so the name label fits between them. Same on all four sides.
 
 **Player-area origins** (top-left of the 2202 × 952 rectangle), from
@@ -48,10 +48,10 @@ player area, so the name label fits between them. Same on all four sides.
 
 | Slot | Origin         |
 | ---- | -------------- |
-| S    | (-1101, 600)   |
-| N    | (-1101, -1552) |
-| E    | (600, -476)    |
-| W    | (-2802, -476)  |
+| S    | (-1101, 580)   |
+| N    | (-1101, -1532) |
+| E    | (580, -476)    |
+| W    | (-2782, -476)  |
 
 **Stack-side cascade.** A card played to the Stack lands on the side facing its
 player's mat — S bottom, N top, E right, W left — centered on that side, so everyone
@@ -62,6 +62,8 @@ sees who played it (`stackCardPosition`). Each further card on that seat's side 
 library that stays 20 clear of the Stack and every zone of all four places, tapped or not, and off every
 name-and-life line (`clearSpotNear`). For N and E that's just above the library. For S it's past the end of
 the library's row, since E's playmat hangs over the library. For W it's up and to the left, short of N's playmat.
+Each further card steps 36 to the side, away from the middle of the table, past the last one there. Ten fit; then the emptiest place
+is used again (`clearSpotsNear`, and `placeForARefusedCard` in `tableServer.ts`).
 
 The client frames the table's full fixed extent on open (`TABLE_EXTENT` in
 `TablePage.tsx`), not a fit-to-content.

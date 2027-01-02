@@ -148,6 +148,26 @@ it("a move says which zones it went between, and whether the card's middle lies 
   ]);
 });
 
+it("a refused card says in the action's trace which place it took, and whether they were all taken", () => {
+  exporter.reset();
+  const logs: Array<{ message: string; attributes: any; traceId?: string }> = [];
+  const report = (message: string, attributes?: object) => void logs.push({ message, attributes, traceId: trace.getActiveSpan()?.spanContext().traceId });
+  const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell: (_envelope, answered) => answered({ kind: "refused", status: 422, body: "no" }) }, reports: { info: report, warn: report, error: report } });
+  tabletop.seatJoins({ seatId: "ann-1", playerName: "Ann", seatIndex: 0 });
+  const socket = new MinimalSocket();
+  tabletop.connect(socket);
+  socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-1" });
+  for (let n = 1; n <= 11; n++) {
+    const card = `44444444-4444-4444-8444-${String(n).padStart(12, "0")}`;
+    tabletop.cardArrives({ ...bolt, instanceId: card });
+    socket.say({ type: "act", n, action: { kind: "return card", card, arrival: 1, to: { x: 0, y: 0 } }, traceparent: `00-${TRACE}-b7ad6b7169203331-01` });
+  }
+  socket.close();
+  const putBack = logs.filter(({ message }) => message === "put a refused card back on the table");
+  expect(putBack.map(({ attributes: a }) => [a["refused_return.place"], a["refused_return.all_places_taken"]])).toEqual([...Array.from({ length: 10 }, (_, i) => [i + 1, false]), [1, true]]);
+  expect(putBack[0]).toMatchObject({ traceId: TRACE, attributes: { "table.slug": "kitchen-1a2b3c4d", "card.instance_id": expect.any(String), "card.arrival": 2, "card.owner": "ann-1", "event.id": expect.any(String) } });
+});
+
 it("a tap says which way and where; one that changes nothing says so, without a warning", () => {
   exporter.reset();
   const logs: string[] = [];

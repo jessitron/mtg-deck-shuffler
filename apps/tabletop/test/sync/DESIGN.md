@@ -152,7 +152,8 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   same id until it answers.
 - **A returned card is departing** until the Spine has heard. It's in the table every tab is given, in a list of its own,
   so no action finds it. Each page shows it swirl from where it was let go into its library, and turn there; a page that
-  has just joined shows it turning. If the Spine refuses the return for good, the card comes back near its library.
+  has just joined shows it turning. If the Spine refuses the return for good, the card comes back near its library, past any others there, so each
+  one shows an edge (`placeForARefusedCard`).
 - **The table says when the Spine is behind:** something has waited 4 seconds. Everyone sees the same message, until
   nothing waits, and for 3 seconds at least.
 - **Notices sit in the top left corner,** which is bare table in the opening view, whatever the window's size. Once the player pans or

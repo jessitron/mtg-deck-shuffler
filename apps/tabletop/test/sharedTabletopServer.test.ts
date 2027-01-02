@@ -1,9 +1,10 @@
 import { PROTOCOL_VERSION } from "../src/shared/sharedTabletop/protocol";
 import { PRINTED } from "./support/aCard";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nearTheLibrary, startSharedTabletop, type SharedTabletop } from "../src/server/sharedTabletop/tableServer";
+import { placesNearTheLibrary, startSharedTabletop, type SharedTabletop } from "../src/server/sharedTabletop/tableServer";
 import { startSpineOutbox, STUCK_AFTER_MS, STUCK_AGAIN_EVERY_MS, type SpineAnswer } from "../src/server/sharedTabletop/spineOutbox";
 import type { Envelope } from "../src/server/contractValidation";
+import type { Point } from "../src/shared/sharedTabletop/table";
 import { ROOT_CONTEXT } from "@opentelemetry/api";
 import { MinimalSocket } from "./sync/minimalSocket";
 
@@ -435,8 +436,50 @@ describe("a return the Spine refuses for good", () => {
     expect(boltOn(tabletop)).toBeUndefined();
     spine.told[0].answer(REFUSED);
     const library = tabletop.table().zones.find((z) => z.kind === "library")!;
-    expect(boltOn(tabletop)).toMatchObject({ arrival: 2, at: nearTheLibrary(library), zone: null });
+    expect(boltOn(tabletop)).toMatchObject({ arrival: 2, at: placesNearTheLibrary(library)[0], zone: null });
     expect(lines).toContainEqual(expect.stringContaining("error: the Spine refused an event for good"));
+  });
+
+  it("steps each card along past the last one there", () => {
+    const { tabletop, spine } = aSharedTabletop();
+    const second = { ...bolt, instanceId: "44444444-4444-4444-8444-444444444444" };
+    const third = { ...bolt, instanceId: "55555555-5555-4555-8555-555555555555" };
+    for (const card of [second, third]) tabletop.cardArrives(card);
+    const ann = sitDown(tabletop, "ann-1");
+    const library = tabletop.table().zones.find((z) => z.kind === "library")!;
+    const spot = (nth: number) => placesNearTheLibrary(library)[nth];
+    let n = 0;
+    const refuse = (card: string) => {
+      ann.say({ type: "act", n: ++n, action: { kind: "return card", card, arrival: 1, to: LET_GO } });
+      spine.told.at(-1)!.answer(REFUSED);
+      return tabletop.table().cards.get(card)!.at;
+    };
+    expect([refuse(bolt.instanceId), refuse(second.instanceId)]).toEqual([spot(0), spot(1)]);
+    ann.say({ type: "act", n: ++n, action: { kind: "move card", card: bolt.instanceId, arrival: 2, to: LET_GO, pointer: LET_GO } });
+    spine.told.at(-1)!.answer({ kind: "heard" });
+    expect(refuse(third.instanceId), "the first place is free, and a card there would cover the second").toEqual(spot(2));
+  });
+
+  it("starts over where there are fewest cards, once the last place is taken", () => {
+    const { tabletop, spine } = aSharedTabletop();
+    const ann = sitDown(tabletop, "ann-1");
+    const library = tabletop.table().zones.find((z) => z.kind === "library")!;
+    const places = placesNearTheLibrary(library);
+    let n = 0;
+    const move = (card: string, to: Point) => ann.say({ type: "act", n: ++n, action: { kind: "move card", card, arrival: 2, to, pointer: to } });
+    const nth = (i: number) => `44444444-4444-4444-8444-${String(i).padStart(12, "0")}`;
+    const at = Array.from({ length: places.length + 2 }, (_, i) => {
+      const card = { ...bolt, instanceId: nth(i) };
+      tabletop.cardArrives(card);
+      ann.say({ type: "act", n: ++n, action: { kind: "return card", card: card.instanceId, arrival: 1, to: LET_GO } });
+      spine.told.at(-1)!.answer(REFUSED);
+      const { at } = tabletop.table().cards.get(card.instanceId)!;
+      if (i === 5) move(nth(3), LET_GO);
+      if (i === 6) move(nth(6), { x: at.x - 5, y: at.y - 5 });
+      if (i === 5 || i === 6) spine.told.at(-1)!.answer({ kind: "heard" });
+      return at;
+    });
+    expect(at).toEqual([...places, places[3], places[0]]);
   });
 
   it("leaves the card alone when the Shuffler has taken it back since", () => {

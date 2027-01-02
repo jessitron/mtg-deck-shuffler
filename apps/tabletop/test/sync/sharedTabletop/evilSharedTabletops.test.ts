@@ -296,6 +296,18 @@ const putsARefusedCardBack = (like: object): Evil => () => ({
   outgoing: (message) => (message.type === "happened" && message.action.kind === "return failed" ? { ...message, action: { ...message.action, card: { ...message.action.card, ...like } } } : message),
 });
 
+const putsRefusedCardsOnOneSpot: Evil = () => {
+  const first = new Map<string, unknown>();
+  return {
+    outgoing(message) {
+      if (message.type !== "happened" || message.action.kind !== "return failed") return message;
+      const { card } = message.action;
+      if (!first.has(card.owner)) first.set(card.owner, card.at);
+      return { ...message, action: { ...message.action, card: { ...card, at: first.get(card.owner) } } };
+    },
+  };
+};
+
 /**
  * After this action, tells the tabs the card is something other than what it is. A card that comes back lies on top, so
  * it says so only of a card that's there already: the one thing wrong is the card. A welcome says the same, or it would
@@ -350,6 +362,7 @@ describe("the harness catches a shared tabletop that", () => {
     ["puts back untapped a card the Spine refused to return", putsARefusedCardBack({ tapped: false }), /O1/],
     ["puts it back front up", putsARefusedCardBack({ face: "front" }), /O1/],
     ["puts it back face up", putsARefusedCardBack({ faceDown: false }), /O1/],
+    ["puts every card the Spine refuses on one spot", putsRefusedCardsOnOneSpot, /differs from the server on card/],
     ["takes a transform for a toggle", togglesTransforms, /O2/],
     ["takes a turn for a toggle", togglesTurns, /O2/],
     ["forgets the side under a card turned face down", forgetsTheSideUnderneath, /differs from the server on card/],

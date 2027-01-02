@@ -44,7 +44,7 @@ export function stackBounds(): Bounds {
   return { x: -STACK_SIZE / 2, y: -STACK_SIZE / 2, w: STACK_SIZE, h: STACK_SIZE };
 }
 
-const SLOT_MARGIN = GAP + NAME_LABEL_HEIGHT + GAP; // 100
+const SLOT_MARGIN = GAP + NAME_LABEL_HEIGHT + GAP; // 80
 
 /** Compass slots by join order: 1 player → S; 2 → S, N; 3 → S, N, E; 4 → S, N, E, W. */
 const SLOT_ORDER = ["S", "N", "E", "W"] as const;
@@ -259,6 +259,16 @@ export function clearSpotNear(library: { x: number; y: number }): { x: number; y
     .flatMap((x) => ys.map((y) => ({ x, y })))
     .filter(isClear)
     .reduce((nearest, spot) => (distance(spot) < distance(nearest) ? spot : nearest), { x: Infinity, y: Infinity });
+}
+
+const REFUSED_CARDS_SIDE_BY_SIDE = 10;
+/** How much of each card the next one leaves showing. */
+export const REFUSED_CARD_STEP = 36;
+
+/** Where cards the Spine won't take back lie: a row of clear spots from the one nearest the library, away from the middle of the table. */
+export function clearSpotsNear(library: { x: number; y: number }): Array<{ x: number; y: number }> {
+  const { x, y } = clearSpotNear(library);
+  return Array.from({ length: REFUSED_CARDS_SIDE_BY_SIDE }, (_, nth) => ({ x: x + Math.sign(x) * nth * REFUSED_CARD_STEP, y }));
 }
 
 function assertLayoutInvariants(): void {
