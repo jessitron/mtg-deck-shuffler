@@ -60,10 +60,11 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
    the one definition; keep tldraw out of it.
    - **`/t/` (tldraw):** one synced write of `props.tapped` plus `shape.rotation` ±90°
      (`tapPartial()` in `shapes/cardTap.ts`, centre-preserving `Vec.Rot` math); undo swings too.
-     `commanderSnapPartial()` (`cardCommandZoneSnap.ts`) also writes it: a tapped commander
-     dropped in its command zone swings upright on its ghost, an untapped one plays nothing.
-   - **`/tt/` (the shared tabletop):** the `data-card` element turns in CSS; `useTapSwing`
-     plays the swing on the div inside it.
+     Drops write it too: `commanderSnapPartial()` lands a tapped commander upright on its ghost.
+   - **`/tt/`:** the `data-card` element turns in CSS; `useTapSwing` swings the div inside it.
+   - **Entering a graveyard or exile untaps, on both:** one swing as the card lands, in every tab.
+     A nudge within the zone plays none. `/t/`: `handleTranslateEnd()` (`cardZoneEntry.ts`) merges
+     `tapPartial(current, false)` into its one write. `/tt/`: `landed()` (`table.ts`), in `apply`.
 4. **Return swirl (`/tt/`).** `departures.ts`, outside React, sees every table the client shows and
    keeps a card until its swirl is over, since the Spine often answers before the card is in.
    `apps/tabletop/src/client/swirl.ts` holds the time and turns both tables use; keep tldraw out of it.
@@ -74,17 +75,15 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
    class plus a swap delay doesn't work. A future exit animation needs a new approach.
 2. **The flip is not a `WhatHappened` field and not JS-timed.** Both were tried and reverted.
 3. **The Tabletop tap is not FLIP.** FLIP's banned part is *measuring* an unknown delta at
-   runtime. ±90° is a constant known from the state change. Don't veto a local catch-up by
-   citing "no animation library". The counter's pivot is likewise computed
-   analytically — never `getBoundingClientRect` before/after.
+   runtime. ±90° is a constant known from the state change, and the counter's pivot is
+   computed — never `getBoundingClientRect` before/after.
 4. **No CSS-only tap rotation on `/t/`.** Rotating only inside the component leaves tldraw's
    hit-test box, selection indicator and resize handles portrait while the card draws landscape.
    Also rejected: overriding `getGeometry()` (resize then works in a swapped frame) and
    `editor.animateShapes()` (per-frame synced writes plus an undo trail).
-5. **Tap is 0.5s ease-out, not 0.8s**, on both tables. Tap happens often mid-turn and reads
-   better snappy. It matches the Shuffler's slides. **Reduced motion** stops only what is endless
-   and unasked for: the waiting turn and the disc under it, by a media rule in `DepartingCards.tsx`.
-   The tap, the way in, the going and the portal under a drag play. For the tap, both tables or neither.
+5. **Tap is 0.5s ease-out** on both tables, like the Shuffler's slides: it happens often mid-turn.
+   **Reduced motion** stops only what is endless and unasked for: the waiting turn and the disc under
+   it (`DepartingCards.tsx`). All else plays. For the tap, both tables or neither.
 6. **Tap is a plain click, except on a card centred in a graveyard or exile, where click
    raises** (`onClick` → `handleCardClick` in `cardTapClick.ts`). tldraw's rotate handle and
    `onRotate*` hooks stay reserved for free rotation, so a 90° tap and a free 90° rotate never
@@ -139,10 +138,10 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
 14. **`/t/` tap invariants** (`cardRender.tsx` `CardFace`):
     - **Every writer of `tapped` lands `rotation` in the same atomic write.** The swing plays
       from the old angle to an element already at its new one; split them and it lies, no crash.
-    - The effect keys off `props.tapped`, never a ±90 rotation delta (that misfires on a
-      free rotate through 90°).
-    - `prevTappedRef` starts at the first-seen value, so a card arriving tapped doesn't swing
-      on mount or reconnect.
+      In `handleTranslateEnd()`, the stack's `x` and the library's `props` spread over the untap's.
+      That's safe only while neither applies to a graveyard or exile.
+    - The effect keys off `props.tapped`, never a ±90 rotation delta (a free rotate can make one).
+    - `prevTappedRef` starts at the first-seen value: no swing on mount or reconnect.
     - The centre-preserving x/y write in `tapPartial()` and the default 50% 50%
       transform-origin are coupled: frame 0 is pixel-identical only because both hold the
       centre. Deleting the `Vec.Rot` math "because tldraw rotates" makes the first frame jump.
@@ -196,5 +195,6 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
   in `apps/tabletop/test/verification/helpers.ts` reads them. To prove a swing's path, pause
   it and seek `currentTime` to fixed progress points, then measure (`pinningErrorAt` in
   `verify-tap-animation.spec.ts`): a first keyframe alone can't see a mid-swing error. To
-  prove no swing ran, count `Element.animate` calls; a host-swap drag needs overlapped cards.
-  `verify-shared-tabletop.spec.ts` does both (`countSwings`, `drawn`; `keepAnimations` for returns).
+  prove one swing or none, count `Element.animate` calls in each tab: `countSwings`, in
+  `verify-graveyard-front.spec.ts` (`/t/`) and `verify-shared-tabletop.spec.ts` (`/tt/`).
+  A host-swap drag needs overlapped cards. To get a tapped card in a graveyard, tap it there by menu.
