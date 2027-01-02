@@ -50,11 +50,10 @@ and can be commanders. Face rules are unchanged for them.
    one image: `twoFaced = false`, but all parts' types go into `cardTypes`.
 3. **Concealment is depicted, never enforced.** Identity and both URLs stay in tldraw
    `props` on a face-down card. Everything one player can do, any
-   player can do. Never gate Transform, turn-over or peek on who controls or owns
-   a card. `owner` is a fact, not a permission.
+   player can do. Never gate Transform, turn-over or peek on who controls or owns a card: `owner` is a fact, not a permission.
 4. **`face` rides only events that reveal or choose a face.** `card.played`,
    `card.played-face-down`, `card.discarded`, `card.transformed` and `card.turned-face-up` carry it.
-   `card.transformed` names the side even under a face-down card: the log knows what the table hides.
+   `card.transformed` names the side now up, and is sent only for a face-up card.
    `card.returned`, `undo.*`, `seat.joined` commanders, `card.moved`, `card.tapped`/`untapped`,
    `card.brought-to-front` and `card.turned-face-down` carry none. Ask that question for every new card event kind.
 5. **Face-down is its own event kind, `card.played-face-down`**, not a flag on
@@ -143,8 +142,9 @@ div.flip-container-with-button
   sleeve and card back on `Seat`. `client/sharedTabletop/CardPicture.tsx` draws cards, and the library pile through the same `CardBack`.
 - Its gestures are a card's menu (`client/sharedTabletop/menuItems.ts`) and two actions in `shared/sharedTabletop/table.ts`:
   `transform card` with `face`, `turn card over` with `faceDown`. Each says the state wanted and changes one axis.
-  `canTransform` (`backImageUrl !== null`) decides both what the menu offers and what the server refuses. A face-down
-  card can be transformed: the side underneath changes unseen. A refused return puts the card back with both axes as they were.
+  Transform needs a printed back (`hasPrintedBack`) and a face-up card. `canTransform` leaves it out of the menu; `whyNothingChanges`
+  has the same rule for the server, for a Transform that races a turn face down. Change one, change the other. tldraw's table
+  transforms a face-down card underneath. A refused return puts the card back with both axes as they were.
 
 ## Watch points
 
