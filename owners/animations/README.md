@@ -15,9 +15,8 @@ animation a player has to reconstruct what changed. New players need this most.
 for an endless turn. No animation library (no GreenSock, no View Transitions, no FLIP). An entrance
 runs from an offset back to the element's own resting position, never to a sibling's position.
 
-So **moving an animated element around the page cannot break its animation.** What breaks one is
-a change to the element's **own box** (display type, a new transform context, `overflow` clipping
-on a new ancestor) or to the **selectors / ids** that reach it. Check those two, not geometry.
+So **moving an animated element around the page cannot break its animation.** Check its **own box**
+(display type, transform context, `overflow` on a new ancestor) and the **selectors / ids** that reach it.
 
 ## Inventory
 
@@ -79,11 +78,11 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
    computed — never `getBoundingClientRect` before/after.
 4. **No CSS-only tap rotation on `/t/`.** Rotating only inside the component leaves tldraw's
    hit-test box, selection indicator and resize handles portrait while the card draws landscape.
-   Also rejected: overriding `getGeometry()` (resize then works in a swapped frame) and
-   `editor.animateShapes()` (per-frame synced writes plus an undo trail).
+   Nor `getGeometry()` (resize gets a swapped frame) or `editor.animateShapes()` (synced writes per frame).
 5. **Tap is 0.5s ease-out** on both tables, like the Shuffler's slides: it happens often mid-turn.
-   **Reduced motion** stops only what is endless and unasked for: the waiting turn and the disc under
-   it (`DepartingCards.tsx`). All else plays. For the tap, both tables or neither.
+   **Under reduced motion, a card returned on `/tt/` never moves**: no way in, no turn, no shrink.
+   It lies upright at half size until the Spine has heard, then is gone at once; a fast answer shows
+   it for a blink. Every `/tt/` portal is still. The tap swing plays (undecided): both tables or neither.
 6. **Tap is a plain click, except on a card centred in a graveyard or exile, where click
    raises** (`onClick` → `handleCardClick` in `cardTapClick.ts`). tldraw's rotate handle and
    `onRotate*` hooks stay reserved for free rotation, so a 90° tap and a free 90° rotate never
@@ -160,7 +159,6 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
 16. **`/tt/` tap invariants** (`CardOnTheTable`, `useTapSwing` in `SharedTabletopPage.tsx`):
     - The inner div fills the outer, so both turn about one centre.
     - The inner div takes no pointer events, or the hit area would swing with the picture.
-      Clicks land where the card will be.
     - It swings only when `tapped` changes within one `arrival`: a card that left and came back
       upright wasn't untapped. The ref starts at the first-seen value, so joining shows no swing.
     - The clicker's tab swings from its own waiting action. The server's confirmation must not
@@ -171,6 +169,8 @@ lives in **both** `public/game.css` and `public/prepare.css`. Cite CSS by select
     - The offset is the table's `at` minus the library's middle, never measured.
     - It flies in only if the table shown just before had that arrival in `cards`; on a first look
       it's already turning. Back in `cards`, it stops at once.
+    - Reduced motion is kept in two places: `isStill` in `departures.ts` (no way in, no going) and the
+      `[data-turning]` rule in `PortalDisc` (no turn). A new movement needs one of them.
     - The key is instance and arrival, so the server's confirmation doesn't replay the way in.
     - `departures.see()` runs in the client's `onChange`, not a render: a batched render skips tables.
     - The going waits out the way in (`untilItIsIn`) and fills forwards; `onfinish` forgets the card.
