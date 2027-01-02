@@ -51,7 +51,7 @@ describe("a seat joins", () => {
   it("brings its player, deck and look", () => {
     const { table } = annSeated({ playmatImageUrl: "https://example.com/mat.jpg", cardBackImageUrl: "https://example.com/cardback.jpg", primaryColor: "#ffffff", secondaryColor: "#112233" });
     expect(table.table().seats).toEqual([
-      expect.objectContaining({ seatId: ANN, playerName: "Ann", deckName: "Blame Game", playmatImageUrl: "https://example.com/mat.jpg", cardBackImageUrl: "https://example.com/cardback.jpg", sleeveColor: null, titleColor: "#112233" }),
+      expect.objectContaining({ seatId: ANN, playerName: "Ann", deckName: "Blame Game", playmatImageUrl: "https://example.com/mat.jpg", cardBackImageUrl: "https://example.com/cardback.jpg", sleeveColor: null, primaryColor: "#ffffff", secondaryColor: "#112233" }),
     ]);
     expect(table.table().zones.filter((z) => z.seatId === ANN)).toHaveLength(5);
   });

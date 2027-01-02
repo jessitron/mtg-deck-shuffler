@@ -1,7 +1,10 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Seat, Zone, ZoneKind } from "../../shared/sharedTabletop/table";
 import { LIBRARY_PILE_INSET, ZONE_LABEL_BAND } from "../../shared/mtgZoneShape";
+import { logError } from "../observability";
 import { CardBack } from "./CardPicture";
+import defaultPlaymat from "./default-playmat.webp";
+import { matWithNoPicture } from "./seatLook";
 
 const LABELS: Record<ZoneKind, string> = { stack: "The Stack", playmat: "", library: "Library", command: "Command Zone", graveyard: "Graveyard", exile: "Exile" };
 
@@ -17,13 +20,10 @@ export function ZonePicture({ zone, seat, lit }: { zone: Zone; seat: Seat | unde
   const tag = { "data-zone": kind, "data-seat": zone.seatId ?? undefined, "data-lit": lit || undefined };
 
   if (kind === "playmat") {
-    const mat: CSSProperties = { border: MAT_BORDER, borderRadius: h * 0.05, boxSizing: "border-box" };
-    return seat?.playmatImageUrl ? (
+    return (
       <div {...tag} style={shared}>
-        <img src={seat.playmatImageUrl} alt="" draggable={false} style={{ ...mat, display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
+        <MatPicture seat={seat} rounded={h * 0.05} />
       </div>
-    ) : (
-      <div {...tag} style={{ ...shared, ...mat }} />
     );
   }
 
@@ -33,8 +33,8 @@ export function ZonePicture({ zone, seat, lit }: { zone: Zone; seat: Seat | unde
       style={{
         ...shared,
         padding: 4,
-        border: "2px dashed var(--dark-pink)",
-        color: lit ? "var(--deep-space)" : "var(--dark-pink)",
+        border: "2px dashed var(--light-pink)",
+        color: "var(--light-pink)",
         background: lit ? "rgba(230, 163, 61, 0.1)" : "rgba(187, 82, 119, 0.03)",
         fontFamily: "var(--font-chrome)",
         fontSize: 24,
@@ -44,6 +44,21 @@ export function ZonePicture({ zone, seat, lit }: { zone: Zone; seat: Seat | unde
       {kind === "library" && <Pile w={w - 2 * LIBRARY_PILE_INSET} h={h - ZONE_LABEL_BAND - LIBRARY_PILE_INSET} seat={seat} />}
     </div>
   );
+}
+
+function MatPicture({ seat, rounded }: { seat: Seat | undefined; rounded: number }) {
+  const [failed, setFailed] = useState<string>();
+  const look: CSSProperties = { display: "block", width: "100%", height: "100%", boxSizing: "border-box", border: MAT_BORDER, borderRadius: rounded };
+  const url = seat?.playmatImageUrl;
+  if (url && url !== failed) {
+    const onError = () => {
+      logError("a playmat's picture didn't load", { "playmat.image_url": url, "seat.id": seat.seatId });
+      setFailed(url);
+    };
+    return <img src={url} alt="" draggable={false} style={{ ...look, objectFit: "cover" }} onError={onError} />;
+  }
+  const { showsDefault, color } = matWithNoPicture(seat ?? { sleeveColor: null, secondaryColor: null });
+  return <div data-testid="mat-with-no-picture" style={{ ...look, background: showsDefault ? `${color} url("${defaultPlaymat}") center / cover` : color }} />;
 }
 
 /** Placed from the zone's outer edge, so it steps back over the border. */

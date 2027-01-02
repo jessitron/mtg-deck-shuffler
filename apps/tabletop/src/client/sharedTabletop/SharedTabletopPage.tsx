@@ -9,6 +9,7 @@ import { Cursors } from "./Cursors";
 import { DepartingCards } from "./DepartingCards";
 import { inOthersHands, litZone } from "./hold";
 import { rememberSeat } from "./rememberSeat";
+import { titleLook } from "./seatLook";
 import { TableStatus, type Connection } from "./TableStatus";
 import type { SharedTabletopClient } from "./tableClient";
 import { useCardMenu } from "./useCardMenu";
@@ -135,11 +136,27 @@ const CardOnTheTable = memo(function CardOnTheTable({ card, at, depth, owner, ma
   );
 });
 
-const Title = ({ seat: { playerName, deckName, titleColor, titleArea } }: { seat: Seat }) => (
-  <div
-    data-testid="seat-title"
-    style={{ ...placed(titleArea), overflow: "hidden", whiteSpace: "nowrap", color: titleColor, fontFamily: "var(--font-chrome)", fontSize: 28, fontWeight: 400, lineHeight: `${titleArea.h}px` }}
-  >
-    {deckName ? `${playerName} 〜 ${deckName}` : playerName}
-  </div>
-);
+const Title = ({ seat }: { seat: Seat }) => {
+  const { playerName, deckName, titleArea } = seat;
+  return (
+    <div
+      data-testid="seat-title"
+      style={{
+        ...placed(titleArea),
+        ...titleLook(seat),
+        width: "max-content",
+        maxWidth: titleArea.w,
+        padding: "0 10px",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+        fontFamily: "var(--font-chrome)",
+        fontSize: 28,
+        fontWeight: 400,
+        lineHeight: `${titleArea.h}px`,
+      }}
+    >
+      {deckName ? `${playerName} 〜 ${deckName}` : playerName}
+    </div>
+  );
+};

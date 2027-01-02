@@ -408,11 +408,11 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     },
     seatJoins({ seatId, seatIndex, playerName, ...look }, commanders = []) {
       if (seats.has(seatId)) return false;
-      const { deckName = null, playmatImageUrl = null, cardBackImageUrl = null, sleeveColor = null, titleColor = "var(--deep-space)" } = look;
+      const { deckName = null, playmatImageUrl = null, cardBackImageUrl = null, sleeveColor = null, primaryColor = null, secondaryColor = null } = look;
       seats.set(seatId, { seatId, seatIndex, playerName, discards: 0 });
       happen({
         kind: "seat joins",
-        seat: { seatId, playerName, deckName, playmatImageUrl, cardBackImageUrl: sleeveColor ? null : cardBackImageUrl, sleeveColor, titleColor, titleArea: titleArea(seatIndex) },
+        seat: { seatId, playerName, deckName, playmatImageUrl, cardBackImageUrl: sleeveColor ? null : cardBackImageUrl, sleeveColor, primaryColor, secondaryColor, titleArea: titleArea(seatIndex) },
         zones: [
           zone("playmat", seatId, playmatBounds(seatIndex)),
           zone("library", seatId, libraryBounds(seatIndex)),

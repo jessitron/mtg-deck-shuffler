@@ -31,7 +31,9 @@ export interface Seat {
   /** Null when the seat has a sleeve, which covers every back. */
   readonly cardBackImageUrl: string | null;
   readonly sleeveColor: string | null;
-  readonly titleColor: string;
+  /** Two colors for the deck: the sleeve's when it has one, and one from its playmat. Null when the Shuffler didn't say. */
+  readonly primaryColor: string | null;
+  readonly secondaryColor: string | null;
   readonly titleArea: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 }
 

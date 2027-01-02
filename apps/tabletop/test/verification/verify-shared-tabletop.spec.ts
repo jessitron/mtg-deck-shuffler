@@ -753,6 +753,27 @@ test("a card's menu stays on the page", async ({ browser }) => {
   expect(box.y + box.height).toBeLessThanOrEqual(corner.y + 1);
 });
 
+test("when another player's tap turns a card away from under its menu, a dotted line shows which card it is", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const id = await play(ann, ANN, { backImageUrl: BACK });
+  const low = { x: 640, y: 680 };
+  await dragPointTo(ann, await center(card(ann, id)), low);
+  await near(bo, id, low);
+  const { y: top } = (await card(ann, id).boundingBox())!;
+  await ann.mouse.click(low.x, top + 2, { button: "right" });
+  await expect(menu(ann)).toBeVisible();
+  const line = ann.getByTestId("menu-line");
+  await expect(line, "the menu lies over the card").toHaveCount(0);
+
+  await bo.mouse.click(low.x, low.y);
+  await expect(line).toHaveCount(1);
+  const end = await line.locator("line").first().evaluate((line: SVGLineElement) => ({ x: line.x1.baseVal.value, y: line.y1.baseVal.value }));
+  expect(end.x).toBeCloseTo(low.x, 0);
+  expect(end.y).toBeCloseTo(low.y, 0);
+  await item(ann, "Untap").click();
+  await expect(line).toHaveCount(0);
+});
+
 test("a visitor has no menu", async ({ browser }) => {
   const [ann, visitor] = [await sitDown(browser, ANN), await sitDown(browser)];
   const id = await play(ann, ANN);
@@ -967,6 +988,31 @@ test("the zones are where today's table has them, and the wheel zooms and pans",
   const zoomed = await drawn("playmat");
   await ann.mouse.wheel(0, 50);
   await expect(async () => expect((await drawn("playmat")).y).toBeCloseTo(zoomed.y - 50, 0)).toPass();
+});
+
+test("a seat's title reads in two of its deck's colors, on a box as wide as its words", async ({ page, browser, baseURL }) => {
+  await joinSeat(page, baseURL, table, "cy-1", "Cy", { primaryColor: "#101040", secondaryColor: "#f0c010" });
+  await joinSeat(page, baseURL, table, "dee-1", "Dee", { deckName: "A deck whose name goes on and on ".repeat(5), primaryColor: "#101040", secondaryColor: "#f0c010" });
+  const ann = await sitDown(browser, ANN);
+  const title = (name: string) => ann.getByTestId("seat-title").filter({ hasText: name });
+  await expect(title("Cy")).toHaveCSS("color", "rgb(16, 16, 64)");
+  await expect(title("Cy")).toHaveCSS("background-color", "rgb(240, 192, 16)");
+  await expect(title("Ann"), "with no colors from the Shuffler").toHaveCSS("background-color", "rgb(221, 199, 221)");
+  const width = async (name: string) => (await title(name).boundingBox())!.width;
+  const mat = (await zone(ann, "playmat", "cy-1").boundingBox())!.width;
+  expect(await width("Cy")).toBeLessThan(mat / 2);
+  expect(await width("Dee")).toBeLessThan(mat);
+});
+
+test("a mat whose picture doesn't load has the default one, or a plain color that a dark sleeve stands out from", async ({ page, browser, baseURL }) => {
+  const gone = { playmatImageUrl: "http://pictures.test/gone.png" };
+  await joinSeat(page, baseURL, table, "cy-1", "Cy", { ...gone, sleeveColor: "#dfc976", primaryColor: "#dfc976", secondaryColor: "#702030" });
+  await joinSeat(page, baseURL, table, "dee-1", "Dee", { ...gone, sleeveColor: "#304070", primaryColor: "#304070", secondaryColor: "#b0d070" });
+  const ann = await sitDown(browser, ANN, (page) => page.route("http://pictures.test/**", (route) => route.abort()));
+  const mat = (seat: string) => zone(ann, "playmat", seat).getByTestId("mat-with-no-picture");
+  for (const seat of ["cy-1", BO]) await expect(mat(seat)).toHaveCSS("background-image", /default-playmat/);
+  await expect(mat("dee-1")).toHaveCSS("background-image", "none");
+  await expect(mat("dee-1")).toHaveCSS("background-color", "rgb(176, 208, 112)");
 });
 
 test("the table is wood, and its grain pans and zooms with what lies on it", async ({ browser }) => {

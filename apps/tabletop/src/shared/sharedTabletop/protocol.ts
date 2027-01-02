@@ -6,7 +6,7 @@ import { cardNamed, type Action, type Card, type CardOnce, type PlayerAction, ty
  * once however often it's sent. Every connection starts with the whole table, which is the one way
  * to recover from anything.
  */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 /** The server closes with this to say: this page is out of date, reload it. */
 export const RELOAD_CLOSE_CODE = 4001;

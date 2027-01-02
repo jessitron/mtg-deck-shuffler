@@ -2,7 +2,6 @@ import { cardSourceOf, type CardSource } from "../../shared/cardSource.js";
 import { slugifyTableName } from "../../shared/slugify.js";
 import type { ArrivingCard } from "../../shared/sharedTabletop/table.js";
 import { validateIncomingEvent, type Envelope } from "../contractValidation.js";
-import { darkerColor } from "../tableFurniture.js";
 import { SHARED_TABLETOP_ORIGIN } from "./spineEnvelope.js";
 import type { Arrival, SharedTabletop } from "./tableServer.js";
 
@@ -98,7 +97,7 @@ export function startSpineFeed(slug: string, table: SharedTabletop): SpineFeed {
       read<SeatJoined>(event, "seat.joined", ({ initiator: { seatId, playerName }, payload }) => {
         if (!seatId) return { outcome: "invalid", why: "seat.joined names no seat" };
         const { deckName, playmatImageUrl, cardBackImageUrl, sleeveColor, primaryColor, secondaryColor, commanders = [] } = payload;
-        const seat = { seatId, seatIndex, playerName, deckName, playmatImageUrl, cardBackImageUrl, sleeveColor, titleColor: darkerColor(primaryColor, secondaryColor) };
+        const seat = { seatId, seatIndex, playerName, deckName, playmatImageUrl, cardBackImageUrl, sleeveColor, primaryColor, secondaryColor };
         const joined = table.seatJoins(
           seat,
           commanders.map((c) => commander(c, seatId))
