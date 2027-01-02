@@ -175,6 +175,7 @@
           <strong>The names.</strong> The Spine hears <code>card.transformed</code>, <code>card.turned-face-down</code>, and <code>card.turned-face-up</code>, all game events. Turning down and turning up get their own names, as tapping and untapping do. They aren't deployed, so a new name is cheap until they are.
         </p>
         <p data-hrv="516">
+          <!-- @AI: no that doesn't make sense -->
           <strong>Transforming a face-down card.</strong> tldraw's table allows it, so we do too. Nobody sees a change until the card is turned up. But <code>card.transformed</code> says which side is up, even then, so the Spine's log knows something the table hides. The other way is to leave Transform out of the menu while a card is face down, and then there's nothing to hide. <strong class="rec">Recommendation: leave it out.</strong> Turn the card up first, then transform it.
         </p>
         <p data-hrv="517"><strong>Smaller guesses:</strong></p>
@@ -193,12 +194,14 @@
           <label><input data-hrv="523" checked type="radio" name="turning-over" value="leave-out"> No Transform while face down</label> <label><input data-hrv="524" type="radio" name="turning-over" value="keep"> Keep it, like tldraw</label> <label><input data-hrv="525" type="radio" name="turning-over" value="other"> Change something (say what)</label>
         </p>
         <p data-hrv="526">
-          <textarea data-hrv="527" name="turning-over-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+          <textarea data-hrv="527" name="turning-over-notes" rows="3" cols="60" placeholder="Notes">a face-down card can be turned face up. That would have to happen before it could be transformed, because face-down cards don't have the properties of the card (except for morph/disguise/abilities that let them be turned face up)</textarea>
         </p>
       </section>
       <section data-hrv="528" class="q" id="whose-hand">
         <h3 data-hrv="529">Guesses to check · Held cards and returning cards</h3>
         <p data-hrv="530">
+          <!-- @AI: that particular text doesn't make sense. 
+"Your hand is slippery rn. Struggling to move the card to it" - - but what is going to happen? -->
           <strong>Background.</strong> On <code>/tt/</code>, a card in someone's hand is theirs until they let go, and it casts a shadow. A returned card swirls into its library and turns there until the Spine has heard. After four seconds of waiting, everyone sees “The Shuffler hasn't heard yet. Returned cards will arrive when it does.” Whether the library's portal stays open under a waiting card is a pick on the <a data-hrv="531" href="http://localhost:3344/design#departing-card">/design page</a>.
         </p>
         <ul data-hrv="532">
@@ -209,20 +212,23 @@
             <strong>A player can hold a card as long as they like.</strong> If their tab goes silent, it lets go after 20 seconds. We could also make a hand let go after a minute without moving.
           </li>
           <li data-hrv="535">
+            <!-- @AI: what? if your connection drops while you hold a card, you don't drop it. There's a time when the server decides you're disconnected right? the card should return to its starting point then, when your hand disappears. -->
             <strong>Your connection drops while you hold a card.</strong> If someone else is holding it when you're back, your hand empties. If they moved it and let go, your drop still counts, and the card goes where you put it. The other way is that their move wins, and your hand empties.
           </li>
           <li data-hrv="536">
+            <!-- @AI: well that doesn't make sense -->
             <strong>The message is the same when only a move is waiting,</strong> though it mentions returned cards.
           </li>
           <li data-hrv="537">
+            <!-- @AI: is this a thing? ... is it like a browser setting? we could turn off the swirl for them -->
             <strong>For people who ask for less motion,</strong> the card still swirls in, and then lies still in the library.
           </li>
         </ul>
         <p data-hrv="538">
-          <label><input data-hrv="539" checked type="radio" name="whose-hand" value="keep"> Keep all five</label> <label><input data-hrv="540" type="radio" name="whose-hand" value="other"> Change something (say what)</label>
+          <label><input data-hrv="539" type="radio" name="whose-hand" value="keep"> Keep all five</label> <label><input checked data-hrv="540" type="radio" name="whose-hand" value="other"> Change something (say what)</label>
         </p>
         <p data-hrv="541">
-          <textarea data-hrv="542" name="whose-hand-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+          <textarea data-hrv="542" name="whose-hand-notes" rows="3" cols="60" placeholder="Notes">see directives</textarea>
         </p>
       </section>
       <section data-hrv="543" class="q" id="counters-and-life">
@@ -231,16 +237,31 @@
           <strong>Background.</strong> The shared tabletop knows cards: move, return, tap, transform, turn face down. What it lacks next is life, commander tax, and counters. On tldraw's table, life and commander damage are numbers you click up and down. A counter is a round disc you can type anything in (“+1/+1”, “3”, “lifelink”), and it rides on a card. On <code>/tt/</code> each thing a player does needs a name, and the Spine hears it. The domain model doesn't mention any of these, so the words are yours.
         </p>
         <p data-hrv="546">
+          <!-- @AI: include the values before/after. Say life.lost or life.gained, because these are different in the domain.
+If we can debounce and put some clicks together, that's a bonus. Ideally 3 quick clicks are 'life.lost  amount: 3, before: 27, after: 24' -->
           <strong>Life.</strong> Do we say what changed, or what the life is now? If Ann and Bo both click “minus one” at the same moment, she should lose two. So the action should be the change, and the event can carry both: <code>life.changed</code>, by −1, now 19. Three quick clicks are three events.
         </p>
         <p data-hrv="547">
+          <!-- @AI: I like counters hanging around on the battlefield, we put them on other cards.
+
+How are counters created in the new interface?
+I have opinions...
+
+Ideally there's a box of counters (image that looks like a rectangle holding a bunch of blank circles) and a player can click in there and drag out to get a blank counter.
+
+You can drag one out to the table or directly to a card. Dragging a counter out to a table is a physical action; putting it on a card is a domain action. Changing the label is a physical action if it's on the tabletop, domain action if it's on a card.
+Adding and removing from cards are domain events, otherwise moving counters is physical.
+
+counter.added, counter.changed, counter.removed are good, these are the domain events.
+
+But if the counter is on the table, the physical events are counter.labeled and counter.moved. -->
           <strong>Counters.</strong> The smallest set of verbs is: put a counter on a card, change its words, and take it off: <code>counter.added</code>, <code>counter.changed</code>, <code>counter.removed</code>. It goes wherever its card goes, and comes off when the card leaves the battlefield. That's less than tldraw's disc, which can also lie on bare table.
         </p>
         <p data-hrv="548">
           <strong class="rec">Recommendation:</strong> life first, because every game uses it. Counters after that, on cards only.
         </p>
         <p data-hrv="549">
-          <label><input data-hrv="550" checked type="radio" name="counters-and-life" value="life-first"> Life first, as above</label> <label><input data-hrv="551" type="radio" name="counters-and-life" value="counters-first"> Counters first, as above</label> <label><input data-hrv="552" type="radio" name="counters-and-life" value="model"> Name them in the domain model first</label>
+          <label><input data-hrv="550" type="radio" name="counters-and-life" value="life-first"> Life first, as above</label> <label><input checked data-hrv="551" type="radio" name="counters-and-life" value="counters-first"> Counters first, as above</label> <label><input data-hrv="552" type="radio" name="counters-and-life" value="model"> Name them in the domain model first</label>
         </p>
         <p data-hrv="553">
           <textarea data-hrv="554" name="counters-and-life-notes" rows="3" cols="60" placeholder="Better words, or what else a player does with them"></textarea>
@@ -250,14 +271,16 @@
         <h3 data-hrv="556">Guesses to check · Two small ones</h3>
         <ul data-hrv="557">
           <li data-hrv="558">
+            <!-- @AI: if it's a message, top left is good. If the player needs to do something in order to keep playing, put it smack in the center and modal -->
             <strong>The table's messages moved to the top left corner.</strong> At the top center they covered the top player's library. The corner is bare wood when the whole table is in view, but it's easier to miss, and “Reload to keep playing” matters. The other way is to keep them in the center and leave room above the table, which makes everything a few percent smaller.
           </li>
           <li data-hrv="559">
+            <!-- @AI: well we're gonna have them turn upright when they hit graveyard or exile so untapping them won't be a thing -->
             <strong>The Spine hears no <code>card.untapped</code> when a card turns upright in a graveyard or exile.</strong> It hears <code>card.moved</code>, and the contract says what that does to a tapped card. Nobody untapped it, so an event would name a player for something they didn't do.
           </li>
         </ul>
         <p data-hrv="560">
-          <label><input data-hrv="561" checked type="radio" name="small-fixes" value="keep"> Keep both</label> <label><input data-hrv="562" type="radio" name="small-fixes" value="other"> Change something (say what)</label>
+          <label><input data-hrv="561" type="radio" name="small-fixes" value="keep"> Keep both</label> <label><input checked data-hrv="562" type="radio" name="small-fixes" value="other"> Change something (say what)</label>
         </p>
         <p data-hrv="563">
           <textarea data-hrv="564" name="small-fixes-notes" rows="3" cols="60" placeholder="Notes"></textarea>
