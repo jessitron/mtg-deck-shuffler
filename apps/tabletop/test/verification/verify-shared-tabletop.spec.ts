@@ -217,6 +217,79 @@ test("a returned card the Spine refuses stops turning, and lies near its library
   await near(ann, id, { x: start.x - 100, y: start.y });
 });
 
+const WINDOWS = [[1280, 720], [1440, 900], [1920, 1080], [1024, 768], [820, 1180], [667, 375], [390, 844]] as const;
+
+test("with the whole table in view, a notice covers no zone and nobody's name, and its words fit", async ({ browser, page, baseURL }) => {
+  test.setTimeout(120_000);
+  await joinSeat(page, baseURL, table, "cy-1", "Cy");
+  await joinSeat(page, baseURL, table, "dee-1", "Dee");
+
+  async function open([width, height]: readonly [number, number], seatId?: string) {
+    const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
+    let line: { close(how: { code: number }): Promise<void> };
+    let mayDial = true;
+    await page.routeWebSocket(/\/connect\?/, (ws) => {
+      line = ws;
+      if (mayDial) ws.connectToServer();
+    });
+    await page.goto(`/tt/${table}${seatId ? `?seat=${seatId}` : ""}`);
+    await expect(page.locator("[data-zone]")).toHaveCount(21);
+    /** The server closes the connection, and nobody answers the next one. */
+    const hangUp = async (code: number) => {
+      mayDial = false;
+      await line.close({ code });
+    };
+    return { page, hangUp };
+  }
+  async function isClear(page: Page, says: string) {
+    const notice = page.getByTestId("table-status");
+    await expect(notice).toContainText(says, { timeout: 8_000 });
+    const where = `${says} at ${JSON.stringify(page.viewportSize())}`;
+    expect(await notice.evaluate((e) => e.scrollWidth - e.clientWidth), `${where}: the words stay inside`).toBeLessThanOrEqual(0);
+    const covered = await notice.evaluate((notice) => {
+      const box = notice.getBoundingClientRect();
+      return [...document.querySelectorAll<HTMLElement>('[data-zone], [data-testid="seat-title"]')]
+        .filter((e) => {
+          const { left, right, top, bottom } = e.getBoundingClientRect();
+          return left < box.right && box.left < right && top < box.bottom && box.top < bottom;
+        })
+        .map((e) => `${e.dataset.zone ?? "title"} ${e.dataset.seat ?? e.textContent}`);
+    });
+    expect(covered, where).toEqual([]);
+  }
+
+  for (const size of WINDOWS) {
+    const { page } = await open(size);
+    await isClear(page, "You're watching");
+    await page.context().close();
+  }
+  const { page: ann } = await open([1280, 720], ANN);
+  const id = await play(ann, ANN);
+  await expect(card(ann, id)).toBeVisible();
+  await spineAnswers(ann, 503);
+  await returnCard(ann, id, await center(zone(ann, "library", ANN)));
+  for (const size of WINDOWS) {
+    const late = await open(size, BO);
+    await isClear(late.page, LATE);
+    await late.hangUp(1011);
+    await isClear(late.page, "Reconnecting");
+    await late.page.context().close();
+
+    const outOfDate = await open(size, BO);
+    await outOfDate.hangUp(4001);
+    await isClear(outOfDate.page, "Reload to keep playing");
+    await outOfDate.page.context().close();
+  }
+  await spineAnswers(ann, 201);
+});
+
+test("a card under a notice can still be picked up", async ({ browser }) => {
+  const visitor = await sitDown(browser);
+  const notice = visitor.getByTestId("table-status");
+  const { x, y } = await center(notice);
+  expect(await visitor.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-testid="table"]') !== null, { x, y })).toBe(true);
+});
+
 test("with reduced motion, a returned card waits in its library without turning on", async ({ browser }) => {
   const ann = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   await ann.goto(`/tt/${table}?seat=${ANN}`);

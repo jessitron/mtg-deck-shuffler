@@ -7,12 +7,13 @@ export function TableStatus({ connection, spineIsBehind, watching, tableName }: 
   if (connection === "out of date") {
     return (
       <Notice>
-        The Tabletop has changed. Reload to keep playing.{" "}
+        <span className="shared-tabletop-words">The Tabletop has changed. Reload to keep playing.</span>{" "}
         <button type="button" className="shared-tabletop-reload" onClick={() => window.location.reload()}>
           Reload
         </button>
         <style>{`
-          .shared-tabletop-reload { font: inherit; margin-left: 8px; padding: 4px 10px; cursor: pointer; background: var(--light-pink); color: var(--deep-space); border: var(--narrow-border) solid var(--dark-pink); border-radius: var(--radius-soft); }
+          .shared-tabletop-words { margin-right: 8px; }
+          .shared-tabletop-reload { pointer-events: auto; font: inherit; padding: 4px 10px; cursor: pointer; background: var(--light-pink); color: var(--deep-space); border: var(--narrow-border) solid var(--dark-pink); border-radius: var(--radius-soft); }
           .shared-tabletop-reload:focus-visible { outline: 3px solid var(--light-pink); outline-offset: 3px; }
         `}</style>
       </Notice>
@@ -24,12 +25,21 @@ export function TableStatus({ connection, spineIsBehind, watching, tableName }: 
   return watching ? <Notice>You're watching. To play, open the table from the Shuffler.</Notice> : null;
 }
 
+/**
+ * The places lie in a cross, so the corners of the opening view are bare table, a little over 30% of a wide window across.
+ * A tall window has bare table all along the top.
+ */
+const IN_THE_CORNER = `
+  .shared-tabletop-notice { box-sizing: border-box; left: 12px; top: 12px; max-width: calc(30vw - 12px); }
+  @media (max-aspect-ratio: 1/1) { .shared-tabletop-notice { max-width: calc(100vw - 24px); } }
+`;
+
+/** A press goes through it, to the card it may lie over once the view has moved. */
 function Notice({ children, middle = false }: { children: ReactNode; middle?: boolean }) {
   const style: CSSProperties = {
     position: "fixed",
-    left: "50%",
-    top: middle ? "50%" : 12,
-    transform: middle ? "translate(-50%, -50%)" : "translateX(-50%)",
+    ...(middle ? { left: "50%", top: "50%", transform: "translate(-50%, -50%)" } : {}),
+    pointerEvents: "none",
     padding: "8px 12px",
     background: "var(--deep-space)",
     color: "var(--light-pink)",
@@ -38,8 +48,11 @@ function Notice({ children, middle = false }: { children: ReactNode; middle?: bo
     fontSize: 14,
   };
   return (
-    <div role="status" data-testid="table-status" style={style}>
-      {children}
-    </div>
+    <>
+      {!middle && <style>{IN_THE_CORNER}</style>}
+      <div role="status" data-testid="table-status" className={middle ? undefined : "shared-tabletop-notice"} style={style}>
+        {children}
+      </div>
+    </>
   );
 }

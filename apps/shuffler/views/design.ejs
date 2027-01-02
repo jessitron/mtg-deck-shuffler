@@ -1299,8 +1299,10 @@
 
         <h3>Status notices</h3>
         <p class="section-note">
-          One notice shows at a time. "Joining" sits in the middle of the page; the others sit
-          12px from the top, centered.
+          One notice shows at a time. "Joining" sits in the middle of the page. The others sit in the top left
+          corner, 12px in, which is bare table when the whole table is in view. In a wide window a notice takes up to
+          30% of the width, and its words wrap. In a tall one it can go all the way across. A press goes through it,
+          to the table, except on Reload.
         </p>
         <div class="stage stage-wood">
           <div class="table-status-mock">Joining kitchen…</div>
@@ -1308,7 +1310,12 @@
           <div class="table-status-mock">The Shuffler hasn't heard yet. Returned cards will arrive when it does.</div>
           <div class="table-status-mock">You're watching. To play, open the table from the Shuffler.</div>
           <div class="table-status-mock">
-            The Tabletop has changed. Reload to keep playing.
+            <span class="table-status-mock__words">The Tabletop has changed. Reload to keep playing.</span>
+            <button type="button" class="table-status-mock__reload">Reload</button>
+          </div>
+          <div class="table-status-mock table-status-mock--narrow">The Shuffler hasn't heard yet. Returned cards will arrive when it does.</div>
+          <div class="table-status-mock table-status-mock--narrow">
+            <span class="table-status-mock__words">The Tabletop has changed. Reload to keep playing.</span>
             <button type="button" class="table-status-mock__reload">Reload</button>
           </div>
         </div>

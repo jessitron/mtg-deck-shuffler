@@ -155,6 +155,8 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   has just joined shows it turning. If the Spine refuses the return for good, the card comes back near its library.
 - **The table says when the Spine is behind:** something has waited 4 seconds. Everyone sees the same message, until
   nothing waits, and for 3 seconds at least.
+- **Notices sit in the top left corner,** which is bare table in the opening view, whatever the window's size. Once the player pans or
+  zooms, one can lie over a card, and a press goes through it.
 - **Any reconnect gets the whole table.** A tab that sees a gap in `seq`, in an action or in the
   answer to its ping, reconnects once. If the gap is still there, it says so and the player plays on.
   Each gap is an error in Honeycomb, and so is a retry that didn't help.

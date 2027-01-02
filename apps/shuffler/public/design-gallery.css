@@ -415,9 +415,18 @@
   font-size: 14px;
 }
 
+/* As wide as the corner of a 1024px window. */
+.table-status-mock--narrow {
+  box-sizing: border-box;
+  max-width: 295px;
+}
+
+.table-status-mock__words {
+  margin-right: 8px;
+}
+
 .table-status-mock__reload {
   font: inherit;
-  margin-left: 8px;
   padding: 4px 10px;
   cursor: pointer;
   background: var(--light-pink);
