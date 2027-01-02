@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-hrv-next="565" lang="en">
+<html data-hrv-next="631" lang="en">
   <head>
     <meta charset="utf-8">
     <title>Sync harness — briefing</title>
@@ -30,7 +30,7 @@
   <body data-hrv="1">
     <h1 data-hrv="2">Sync harness</h1>
     <p data-hrv="3" class="sub">
-      Briefing for Jess, 2026-12-29. Read top-down; your decisions are at the bottom.
+      Briefing for Jess, 2027-01-01. Read top-down; your decisions are at the bottom.
     </p>
     <section data-hrv="4" id="picture">
       <h2 data-hrv="5">1 · The big picture</h2>
@@ -157,133 +157,127 @@
         <strong>To see it:</strong> run <code>./run</code> from the repo root, start a game at a table in the Shuffler, and change <code>/t/</code> to <code>/tt/</code> in the “Go to Table” link, keeping the <code>?seat=</code>. Do it for a second player in another window, and drag. Players still get tldraw from the links.
       </p>
       <p data-hrv="377">
-        <strong>What it doesn't do yet:</strong> counters, notes, life, commander tax, the commander's snap home and ghost, selecting several cards, resizing, and editing titles.
+        <strong>What it doesn't do yet:</strong> counters, notes, life, the commander's snap home and ghost, selecting several cards, resizing, and editing titles.
       </p>
       <p data-hrv="378"><strong>Next:</strong> those verbs, one at a time.</p>
     </section>
-    <section data-hrv="449" id="questions">
-      <h2 data-hrv="450">5 · For you to decide</h2>
-      <p data-hrv="464">
-        <strong>The wooden table</strong> is on <code>/tt/</code>, in walnut. The pink outlines and dark titles are hard to read on it. Four picks wait on the <a data-hrv="465" href="http://localhost:3344/design#wooden-table">/design page</a>, each with its own background.
+    <section data-hrv="565" id="questions">
+      <h2 data-hrv="566">5 · For you to decide</h2>
+      <p data-hrv="567">
+        Everything here is a guess that's built and on <code>/tt/</code>, unless it says otherwise. If a guess is fine, tick “Keep”.
       </p>
-      <section data-hrv="511" class="q" id="turning-over">
-        <h3 data-hrv="512">Guesses to check · Transform and Turn face down</h3>
-        <p data-hrv="513">
-          <strong>Background.</strong> On <code>/tt/</code>, a right-click on a card opens a menu: Transform (when the card has a printed back), Turn face down or up, and Tap or Untap. On a phone, hold a finger still on the card for half a second. We haven't tried that on a real phone. The menu's border is a pick of its own, on the <a data-hrv="514" href="http://localhost:3344/design#card-menu">/design page</a>.
+      <section data-hrv="568" class="q" id="slippery-hands">
+        <h3 data-hrv="569">Guesses to check · What the table says when it's late</h3>
+        <p data-hrv="570">
+          <strong>Background.</strong> A player drags a card into their library on <code>/tt/</code>. The Spine has to hear before the Shuffler can show it. After four seconds of waiting, everyone at the table sees a message in the top left corner. You asked what is going to happen to the card. It shows up in the Shuffler, in the row above its owner's hand, as soon as the Spine answers. So the message says that.
         </p>
-        <p data-hrv="515">
-          <strong>The names.</strong> The Spine hears <code>card.transformed</code>, <code>card.turned-face-down</code>, and <code>card.turned-face-up</code>, all game events. Turning down and turning up get their own names, as tapping and untapping do. They aren't deployed, so a new name is cheap until they are.
-        </p>
-        <p data-hrv="516">
-          <!-- @AI: no that doesn't make sense -->
-          <strong>Transforming a face-down card.</strong> tldraw's table allows it, so we do too. Nobody sees a change until the card is turned up. But <code>card.transformed</code> says which side is up, even then, so the Spine's log knows something the table hides. The other way is to leave Transform out of the menu while a card is face down, and then there's nothing to hide. <strong class="rec">Recommendation: leave it out.</strong> Turn the card up first, then transform it.
-        </p>
-        <p data-hrv="517"><strong>Smaller guesses:</strong></p>
-        <ul data-hrv="518">
-          <li data-hrv="519">
-            A click outside the menu closes it and does nothing else, so clicking another card takes a second click.
+        <ul data-hrv="571">
+          <li data-hrv="572">
+            <strong>One player's card:</strong> “Ann's hand is slippery rn. Struggling to move the card to it. It'll show up above the hand.”
           </li>
-          <li data-hrv="520">
-            The menu can untap a card in a graveyard or exile, where a click brings it to the front.
+          <li data-hrv="573">
+            <strong>Cards of two players:</strong> “Our hands are slippery rn. Struggling to move the cards to them. Each will show up above its hand.”
           </li>
-          <li data-hrv="521">
-            A transformed or face-down card stays that way in the command zone. On tldraw's table, a commander that snaps home turns front side up and face up.
+          <li data-hrv="574">
+            <strong>Only moves or taps wait:</strong> “The game's log is out of breath rn. It'll catch up. Everyone here sees every move.” A late move costs the players nothing, because the table has it already. Another way is to say nothing at all then.
           </li>
         </ul>
-        <p data-hrv="522">
-          <label><input data-hrv="523" checked type="radio" name="turning-over" value="leave-out"> No Transform while face down</label> <label><input data-hrv="524" type="radio" name="turning-over" value="keep"> Keep it, like tldraw</label> <label><input data-hrv="525" type="radio" name="turning-over" value="other"> Change something (say what)</label>
+        <p data-hrv="575">
+          “Above the hand” could be read as the clawed cursor on the table. Adding “in the Shuffler” would be clearer, and longer. <strong class="rec">Recommendation: keep all three.</strong>
         </p>
-        <p data-hrv="526">
-          <textarea data-hrv="527" name="turning-over-notes" rows="3" cols="60" placeholder="Notes">a face-down card can be turned face up. That would have to happen before it could be transformed, because face-down cards don't have the properties of the card (except for morph/disguise/abilities that let them be turned face up)</textarea>
+        <p data-hrv="576">
+          <label><input data-hrv="577" type="radio" name="slippery-hands" value="keep"> Keep them</label> <label><input data-hrv="578" type="radio" name="slippery-hands" value="other"> Change something (say what)</label>
+        </p>
+        <p data-hrv="579">
+          <textarea data-hrv="580" name="slippery-hands-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
-      <section data-hrv="528" class="q" id="whose-hand">
-        <h3 data-hrv="529">Guesses to check · Held cards and returning cards</h3>
-        <p data-hrv="530">
-          <!-- @AI: that particular text doesn't make sense. 
-"Your hand is slippery rn. Struggling to move the card to it" - - but what is going to happen? -->
-          <strong>Background.</strong> On <code>/tt/</code>, a card in someone's hand is theirs until they let go, and it casts a shadow. A returned card swirls into its library and turns there until the Spine has heard. After four seconds of waiting, everyone sees “The Shuffler hasn't heard yet. Returned cards will arrive when it does.” Whether the library's portal stays open under a waiting card is a pick on the <a data-hrv="531" href="http://localhost:3344/design#departing-card">/design page</a>.
+      <section data-hrv="581" class="q" id="lost-connection">
+        <h3 data-hrv="582">Guesses to check · A connection drops while you hold a card</h3>
+        <p data-hrv="583">
+          <strong>Background.</strong> It works as you said: once the server decides you're gone, the card goes back to where it started, your hand disappears, and a drop after that does nothing. When you're back, you can pick it up again. Two cases needed a guess:
         </p>
-        <ul data-hrv="532">
-          <li data-hrv="533">
-            <strong>Nothing happens when you press a card someone else holds.</strong> Their hand is on it, which says why. It could shake, or say who has it.
+        <ul data-hrv="584">
+          <li data-hrv="585">
+            <strong>The connection is dead, and neither you nor the server has noticed.</strong> That can last up to 20 seconds. You drop the card. When your tab reconnects, the drop counts, because the server still had the card in your hand. Nobody sees it jump back.
           </li>
-          <li data-hrv="534">
-            <strong>A player can hold a card as long as they like.</strong> If their tab goes silent, it lets go after 20 seconds. We could also make a hand let go after a minute without moving.
-          </li>
-          <li data-hrv="535">
-            <!-- @AI: what? if your connection drops while you hold a card, you don't drop it. There's a time when the server decides you're disconnected right? the card should return to its starting point then, when your hand disappears. -->
-            <strong>Your connection drops while you hold a card.</strong> If someone else is holding it when you're back, your hand empties. If they moved it and let go, your drop still counts, and the card goes where you put it. The other way is that their move wins, and your hand empties.
-          </li>
-          <li data-hrv="536">
-            <!-- @AI: well that doesn't make sense -->
-            <strong>The message is the same when only a move is waiting,</strong> though it mentions returned cards.
-          </li>
-          <li data-hrv="537">
-            <!-- @AI: is this a thing? ... is it like a browser setting? we could turn off the swirl for them -->
-            <strong>For people who ask for less motion,</strong> the card still swirls in, and then lies still in the library.
+          <li data-hrv="586">
+            <strong>You pick up and drop a second card on that dead connection.</strong> It goes back. The server never saw it in your hand.
           </li>
         </ul>
-        <p data-hrv="538">
-          <label><input data-hrv="539" type="radio" name="whose-hand" value="keep"> Keep all five</label> <label><input checked data-hrv="540" type="radio" name="whose-hand" value="other"> Change something (say what)</label>
+        <p data-hrv="587">
+          Taps and menu choices made while you're away still arrive when you're back. <strong class="rec">Recommendation: keep them.</strong>
         </p>
-        <p data-hrv="541">
-          <textarea data-hrv="542" name="whose-hand-notes" rows="3" cols="60" placeholder="Notes">see directives</textarea>
+        <p data-hrv="588">
+          <label><input data-hrv="589" type="radio" name="lost-connection" value="keep"> Keep them</label> <label><input data-hrv="590" type="radio" name="lost-connection" value="other"> Change something (say what)</label>
         </p>
-      </section>
-      <section data-hrv="543" class="q" id="counters-and-life">
-        <h3 data-hrv="544">Question · What does a player do with life and counters?</h3>
-        <p data-hrv="545">
-          <strong>Background.</strong> The shared tabletop knows cards: move, return, tap, transform, turn face down. What it lacks next is life, commander tax, and counters. On tldraw's table, life and commander damage are numbers you click up and down. A counter is a round disc you can type anything in (“+1/+1”, “3”, “lifelink”), and it rides on a card. On <code>/tt/</code> each thing a player does needs a name, and the Spine hears it. The domain model doesn't mention any of these, so the words are yours.
-        </p>
-        <p data-hrv="546">
-          <!-- @AI: include the values before/after. Say life.lost or life.gained, because these are different in the domain.
-If we can debounce and put some clicks together, that's a bonus. Ideally 3 quick clicks are 'life.lost  amount: 3, before: 27, after: 24' -->
-          <strong>Life.</strong> Do we say what changed, or what the life is now? If Ann and Bo both click “minus one” at the same moment, she should lose two. So the action should be the change, and the event can carry both: <code>life.changed</code>, by −1, now 19. Three quick clicks are three events.
-        </p>
-        <p data-hrv="547">
-          <!-- @AI: I like counters hanging around on the battlefield, we put them on other cards.
-
-How are counters created in the new interface?
-I have opinions...
-
-Ideally there's a box of counters (image that looks like a rectangle holding a bunch of blank circles) and a player can click in there and drag out to get a blank counter.
-
-You can drag one out to the table or directly to a card. Dragging a counter out to a table is a physical action; putting it on a card is a domain action. Changing the label is a physical action if it's on the tabletop, domain action if it's on a card.
-Adding and removing from cards are domain events, otherwise moving counters is physical.
-
-counter.added, counter.changed, counter.removed are good, these are the domain events.
-
-But if the counter is on the table, the physical events are counter.labeled and counter.moved. -->
-          <strong>Counters.</strong> The smallest set of verbs is: put a counter on a card, change its words, and take it off: <code>counter.added</code>, <code>counter.changed</code>, <code>counter.removed</code>. It goes wherever its card goes, and comes off when the card leaves the battlefield. That's less than tldraw's disc, which can also lie on bare table.
-        </p>
-        <p data-hrv="548">
-          <strong class="rec">Recommendation:</strong> life first, because every game uses it. Counters after that, on cards only.
-        </p>
-        <p data-hrv="549">
-          <label><input data-hrv="550" type="radio" name="counters-and-life" value="life-first"> Life first, as above</label> <label><input checked data-hrv="551" type="radio" name="counters-and-life" value="counters-first"> Counters first, as above</label> <label><input data-hrv="552" type="radio" name="counters-and-life" value="model"> Name them in the domain model first</label>
-        </p>
-        <p data-hrv="553">
-          <textarea data-hrv="554" name="counters-and-life-notes" rows="3" cols="60" placeholder="Better words, or what else a player does with them"></textarea>
+        <p data-hrv="591">
+          <textarea data-hrv="592" name="lost-connection-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
-      <section data-hrv="555" class="q" id="small-fixes">
-        <h3 data-hrv="556">Guesses to check · Two small ones</h3>
-        <ul data-hrv="557">
-          <li data-hrv="558">
-            <!-- @AI: if it's a message, top left is good. If the player needs to do something in order to keep playing, put it smack in the center and modal -->
-            <strong>The table's messages moved to the top left corner.</strong> At the top center they covered the top player's library. The corner is bare wood when the whole table is in view, but it's easier to miss, and “Reload to keep playing” matters. The other way is to keep them in the center and leave room above the table, which makes everything a few percent smaller.
+      <section data-hrv="593" class="q" id="reduced-motion">
+        <h3 data-hrv="594">Question · How still is still?</h3>
+        <p data-hrv="595">
+          <strong>Background.</strong> You asked whether asking for less motion is a browser setting. It's a setting of the computer or phone (on a Mac: System Settings, Accessibility, Reduce motion), and the browser tells the page. For those people the swirl is off: a returned card lies still in its library until the Spine has heard, and then it's gone. Two things are left:
+        </p>
+        <ul data-hrv="596">
+          <li data-hrv="597">
+            <strong>A tapped card still swings</strong> for half a second. It could change at once. That's not built.
           </li>
-          <li data-hrv="559">
-            <!-- @AI: well we're gonna have them turn upright when they hit graveyard or exile so untapping them won't be a thing -->
-            <strong>The Spine hears no <code>card.untapped</code> when a card turns upright in a graveyard or exile.</strong> It hears <code>card.moved</code>, and the contract says what that does to a tapped card. Nobody untapped it, so an event would name a player for something they didn't do.
+          <li data-hrv="598">
+            <strong>The returned card can be gone in a blink,</strong> when the Spine answers fast. It could stay for half a second at least, so you see where it went. That's not built either.
           </li>
         </ul>
-        <p data-hrv="560">
-          <label><input data-hrv="561" type="radio" name="small-fixes" value="keep"> Keep both</label> <label><input checked data-hrv="562" type="radio" name="small-fixes" value="other"> Change something (say what)</label>
+        <p data-hrv="599">
+          <strong class="rec">Recommendation: do both,</strong> the swing on <code>/t/</code> and <code>/tt/</code> together.
         </p>
-        <p data-hrv="563">
-          <textarea data-hrv="564" name="small-fixes-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        <p data-hrv="600">
+          <label><input data-hrv="601" type="radio" name="reduced-motion" value="both"> Do both</label> <label><input data-hrv="602" type="radio" name="reduced-motion" value="leave"> Leave them as they are</label> <label><input data-hrv="603" type="radio" name="reduced-motion" value="other"> Something else (say what)</label>
+        </p>
+        <p data-hrv="604">
+          <textarea data-hrv="605" name="reduced-motion-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section data-hrv="606" class="q" id="table-looks">
+        <h3 data-hrv="607">Guesses to check · How the table looks now</h3>
+        <p data-hrv="608">
+          <strong>Background.</strong> Your picks from the design page are on <code>/tt/</code>: walnut, light pink outlines and labels, and a menu that overlaps its card. The result is on the <a data-hrv="609" href="http://localhost:3344/design#wooden-table">/design page</a>. These parts were guesses:
+        </p>
+        <ul data-hrv="610">
+          <li data-hrv="611">
+            <strong>Seat titles use two of the deck's colors,</strong> the lighter one for the box and the darker one for the words. You asked whether the two contrast. Not always: 28 of the 72 pairs the Shuffler offers are hard to read. So the words get darker, or lighter, until they're readable.
+          </li>
+          <li data-hrv="612">
+            <strong>“A smooth box” has square corners.</strong> Smooth means plain here: no wood grain behind the words. It could have round corners.
+          </li>
+          <li data-hrv="613">
+            <strong>A playmat that doesn't load</strong> shows the Terrasymbiosis picture. (Yes, that's when it's empty: the Shuffler always sends a picture.) With a sleeve too close to that picture's colors, the mat is the deck's other color, and if that's too close as well, black or white. Of 60 sleeve choices, 26 get the picture.
+          </li>
+          <li data-hrv="614">
+            <strong>The dotted line</strong> from the menu to the middle of its card shows only when the menu can't overlap the card: most of the card is off the page, or another player taps it while the menu is open.
+          </li>
+          <li data-hrv="615">
+            <strong>The lit item in the menu is square.</strong> The round corners did look weird in the square panel.
+          </li>
+        </ul>
+        <p data-hrv="616"><strong class="rec">Recommendation: keep them.</strong></p>
+        <p data-hrv="617">
+          <label><input data-hrv="618" type="radio" name="table-looks" value="keep"> Keep them</label> <label><input data-hrv="619" type="radio" name="table-looks" value="other"> Change something (say what)</label>
+        </p>
+        <p data-hrv="620">
+          <textarea data-hrv="621" name="table-looks-notes" rows="3" cols="60" placeholder="Notes"></textarea>
+        </p>
+      </section>
+      <section data-hrv="622" class="q" id="held-card-press">
+        <h3 data-hrv="623">Guess to check · Pressing a card someone else holds</h3>
+        <p data-hrv="624">
+          <strong>Background.</strong> Nothing happens when you press a card in another player's hand. Their hand is drawn on it, which says why. You ticked “change something” in that section, but left no comment on this one, so it's as it was. The other ways are a small shake of the card, or a message that says who has it. <strong class="rec">Recommendation: nothing happens.</strong>
+        </p>
+        <p data-hrv="625">
+          <label><input data-hrv="626" type="radio" name="held-card-press" value="keep"> Nothing happens</label> <label><input data-hrv="627" type="radio" name="held-card-press" value="shake"> It shakes</label> <label><input data-hrv="628" type="radio" name="held-card-press" value="other"> Something else (say what)</label>
+        </p>
+        <p data-hrv="629">
+          <textarea data-hrv="630" name="held-card-press-notes" rows="3" cols="60" placeholder="Notes"></textarea>
         </p>
       </section>
     </section>
