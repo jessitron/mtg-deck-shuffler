@@ -6,9 +6,6 @@ scope: fleet
 
 # The fleet design language
 
-This file is everything this owner knows. It records what is true now and what must stay
-true. History lives in `git log -- owners/fleet-design-language/`.
-
 ## The Charge
 
 **When someone adds UI anywhere in the fleet, it looks like it was always there.** Shuffler
@@ -49,7 +46,7 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
    real thing; the card image inside a sleeve stays rounded. Don't restore a sleeve
    radius citing the physical-objects rule. Items of the `/tt/` card menu are square: flat
    rows, filled only when lit, in a square panel. The exemption goes no further: the
-   status notice's Reload button keeps `--radius-soft`.
+   Reload modal's button keeps `--radius-soft`.
 5. **Borders are flat `solid`.** No `groove`/`outset`/`inset` anywhere: no
    chunky 3D vocabulary. `black` (the keyword) is the play pages' frame colour:
    don't substitute `--deep-space` or a near-black hex.
@@ -104,8 +101,8 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
     along on an approved placement/markup change, even if Jess may pick it once staged.
 16. **Another player's cursor is a creepy clawed hand** (`/tt/`, `Cursors.tsx`), reaching in
     from the upper left: someone else leaning over your table. Hands stay above every card and
-    the library portal; a card's menu and then the status notice are higher, because a hand
-    would hide their words. Never an arrow or the friendly pointing hand, which read as your own cursor. The index fingertip is the exact point; the
+    the library portal; a card's menu, then the status notice, then the Reload modal are higher,
+    because a hand would hide their words. Never an arrow or the friendly pointing hand, which read as your own cursor. The index fingertip is the exact point; the
     name tag sits at the wrist, clear of the hand. One size at every zoom. Everyone's hand is
     `--deep-space` with a `--light-pink` outline; the name tells players apart, not sleeve
     colour. Players customizing it, mirroring included, is the direction.
@@ -132,6 +129,13 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
     or is mostly off the page, a line of round `--light-pink` dots edged in `--deep-space` goes
     from the menu to the exact middle of the card, above the other players' hands and under the
     menu and the status notice.
+21. **Messages on `/tt/` (`TableStatus.tsx`).** One to know about is a notice: top left, 12px in,
+    14px text, or 12px in a window at most 500px high. That corner is bare table in the opening
+    view, and the width cap keeps it so. Presses go through. "Joining" sits in the middle. When the
+    Spine is behind, the words are about the returned cards if any wait, else the game's log.
+    **One the player must act on is a modal**, and Reload is the only one: a native `<dialog>` with
+    `showModal()`, a square panel in the notice's colours, 18px text, over `rgba(0, 0, 0, 0.6)`. Its
+    button has the focus, and Escape doesn't close it.
 
 ## Decided, not shipped — and awaiting Jess
 
@@ -149,11 +153,6 @@ Not open questions; don't re-derive them.
   (`#counter-disc`), life-counter corner radius (`#life-counter`; whichever wins also
   applies to the labelled split-radius branch), library order toggle, a card's custom
   `indicator()` (undecided; block it if it rides along), "Look at" vs "Look At" casing.
-- **Where notices sit on `/tt/` (`TableStatus.tsx`), a guess Jess hasn't confirmed:** built in
-  the top left corner, 12px in; the alternative is a band kept free at the top centre. The
-  corner is bare table in the opening view, and the width cap keeps it so: `calc(30vw - 12px)`,
-  or `calc(100vw - 24px)` when the window is no wider than tall. Words wrap. Presses go through
-  a notice, except on Reload. "Joining" sits in the middle of the page.
 - **Deferred:** converging the `.join-table-fields` panel (looks foreign; expected);
   removing `.cool-command-zone-surround` entirely.
 - **Known risk:** `--light-pink` ring is ~1.35:1 on white (`.modal-dialog`). A
@@ -237,7 +236,7 @@ by starting a `:root` there.
    (`shadowOfAHeldCard`, `.held-card-mock__card`, upright and tapped); cursor hand
    (`CREEPY_HAND` in `Cursors.tsx`, `claw` in `design.ejs`, `.cursor-mock`; its outlines
    overlap, so without `paint-order: stroke` pink lines cross the palm); status
-   (`TableStatus.tsx`, `.table-status-mock`); card menu and its line (`CardMenu.tsx`, `.card-menu-mock`, `.card-menu-mock-line`); focus values (`styles.css` plus
+   (`TableStatus.tsx`, `.table-status-mock`, `.table-modal-mock`); card menu and its line (`CardMenu.tsx`, `.card-menu-mock`, `.card-menu-mock-line`); focus values (`styles.css` plus
    inline `<style>` in `MtgLifeCounterShapeUtil`, `MtgTitleShapeUtil`, `DiagnosticButton`, `TableStatus`, `CardMenu`, and
    `.card-menu-mock__item--lit`);
    BT.601 dark test (`table-look.ts` `luminance` and `isDarkHex` in
@@ -264,7 +263,7 @@ by starting a `:root` there.
     never a child — nesting swallows the menu-dismiss click.
 12. **Fixed grid tracks clip text.** Use `minmax(…, auto)` where text can wrap.
 13. **Escape user text** (deck names) with `escapeHtml` from `shared-components.ts`.
-14. **A modal-shaped consumer** copies the overlay shape: `.modal-overlay`/
+14. **A modal-shaped consumer on the Shuffler** copies the overlay shape: `.modal-overlay`/
     `.card-modal-overlay`, `tabindex="0"`, `role="dialog" aria-modal="true"`, inside
     `#modal-container`/`#card-modal-container` — then `modal-focus.js` traps focus for free.
 15. **`.hand-drop-zone.drag-over` is drift in three ways** (Material green, 20px radius,
@@ -284,7 +283,8 @@ by starting a `:root` there.
     drawing. A new drawing must tile.
 20. **A card menu's lit item is its focused one**, so the mouse moves focus and the lit item
     wears the focus ring for the mouse too: Chrome's `:focus-visible` matches focus moved by
-    script. Don't add a `:hover` look, which would light a second item. The ring reaches 6px
+    script. If the lit item goes (Transform, when another player turns the card face down), the
+    first item is lit. Don't add a `:hover` look, which would light a second item. The ring reaches 6px
     past an item: the 10px padding and 6px gaps are its room. An outline grows its element's
     radius, so a rounded item would put a third corner inside the square panel. The menu's 12px
     over its card is no more than its border and padding, so the pointer never opens it on an item.
@@ -302,7 +302,7 @@ by starting a `:root` there.
   library portal (`LibraryPortalOverlay.tsx`) read. Browsers fetch fonts lazily, so a
   ship with no Orbitron surface must `document.fonts.load` before `check`.
 - Also: `verify-game-seat-colors`, `verify-prep-picker`, `verify-modal-focus`, and the
-  Tabletop's `verify-shared-tabletop` (a notice covers no zone or seat title at seven window sizes; fingertip on the point, hand up and left of it; a held card's shadow, upright and tapped; the wood moves with the mat; the menu's lit item has the ring; a title's two colours and its width; a missing mat's default picture or plain colour; the dotted line after another player's tap).
+  Tabletop's `verify-shared-tabletop` (a notice covers no zone or seat title at seven window sizes; the Reload modal is centered, holds the focus and outlasts Escape; fingertip on the point, hand up and left of it; a held card's shadow, upright and tapped; the wood moves with the mat; the menu's lit item has the ring; a title's two colours and its width; a missing mat's default picture or plain colour; the dotted line after another player's tap).
 - The Tabletop's unit tests sweep the looks: `sharedTabletopLooks.test.ts` (any two title colours
   reach 4.5; a missing mat's plain colour reaches 3 against any sleeve) and `sharedTabletopMenuSpot.test.ts` (the
   menu lies over its card and on the page; when the line shows, and where it ends).
