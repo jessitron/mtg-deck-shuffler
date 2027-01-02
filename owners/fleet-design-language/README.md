@@ -42,9 +42,8 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
    `var(--font-display)` (Risque) only for site-page hero words. No fourth face, and never
    write the face name in a rule — only `monospace`/`inherit` survive as literals.
 4. **Corners: "soften what you press."** Chrome is square. Pressables get
-   `var(--radius-soft)` (4px). The rounding is minimal: enough that a
-   button or field is not too pointy to press. The test is "do you touch it", not "is it small" — a zone
-   boundary on the canvas is `0`. Physical objects keep real radii: cards (10px on the
+   `var(--radius-soft)` (4px), just enough not to be pointy. The test is "do you touch it",
+   not "is it small" — a zone boundary on the canvas is `0`. Physical objects keep real radii: cards (10px on the
    200px card; `w * 0.05` on canvas), count discs (50%), the playmat (80px `/game`, 20px
    `/prepare` — radius is a matter of scale). **Sleeves are square**, like the
    real thing; the card image inside a sleeve stays rounded. Don't restore a sleeve
@@ -95,9 +94,8 @@ toward on both ships. Shared identity is not identical screens; tldraw constrain
     −2px) is a third behaviour, for swatches only. Mat swatches frame black,
     sleeve chips dark-pink, on purpose.
 15. **Stage it, don't argue it.** Where two treatments exist, this owner doesn't pick: it
-    stages both on `/design` and Jess decides by eye. Blocking an appearance change riding
-    along on an approved placement/markup change is the job, not defending the status quo —
-    a block that ends "stage both and ask" is success even if Jess picks the blocked one.
+    stages both on `/design` and Jess decides by eye. Block an appearance change that rides
+    along on an approved placement/markup change, even if Jess may pick it once staged.
 16. **Another player's cursor is a creepy clawed hand** (`/tt/`, `Cursors.tsx`), reaching in
     from the upper left: someone else leaning over your table. Hands stay above every card and
     the library portal; a card's menu and then the status notice are higher, because a hand
@@ -147,14 +145,18 @@ Not open questions; don't re-derive them.
   of its pile) or the pile alone. If the pile alone wins, `PortalDisc` goes from
   `DepartingCards.tsx`, and the `shared-tabletop-turn` keyframes it carries must move, or the
   card stops turning.
+- **Where notices sit on `/tt/` (`TableStatus.tsx`), a guess Jess hasn't confirmed:** built in
+  the top left corner, 12px in; the alternative is a band kept free at the top centre. The
+  corner is bare table in the opening view, and the width cap keeps it so: `calc(30vw - 12px)`,
+  or `calc(100vw - 24px)` when the window is no wider than tall. Words wrap. Presses go through
+  a notice, except on Reload. "Joining" sits in the middle of the page.
 - **Deferred:** converging the `.join-table-fields` panel (looks foreign; expected);
   removing `.cool-command-zone-surround` entirely.
 - **Known risk:** `--light-pink` ring is ~1.35:1 on white (`.modal-dialog`). A
   `--deep-space` halo would need `box-shadow`, which erases `.pushable-flat`'s bevel. Jess's
   call, not a local patch.
 - **Known risk:** at the whole-table zoom on `/tt/`, a hand covers much of the small card it
-  holds, because hands stay one size and cards shrink. Jess hasn't been asked; don't shrink
-  the hand or mark the card beyond its shadow to fix it. Stage it.
+  holds. Jess hasn't been asked; don't shrink the hand or mark the card to fix it. Stage it.
 
 ## tldraw limits
 
@@ -183,8 +185,7 @@ Recorded, not fought. Add new ones here. They bind `/t/`; the `/tt/` page has no
   fixed px drifts as the canvas zooms; a CSS `%` radius draws an ellipse on a non-square box.
 - **A self-rendering shape needs its own `toSvg`** or it vanishes from exports.
 - **Canvas `measureText` lies before the webfont loads.** The counter-disc fit estimates
-  width; the round clip nibbling corners is accepted: a fix is too much code for
-  something not core to this app.
+  width; the round clip nibbling corners is accepted.
 - Temporary diagnostic tools are not subject to this owner's supervision.
 
 ## Where it lives
@@ -294,7 +295,6 @@ by starting a `:root` there.
   `--armed-glow`, which the Tabletop's armed-zone ring (`MtgZoneShapeUtil.tsx`) and
   library portal (`LibraryPortalOverlay.tsx`) read. Browsers fetch fonts lazily, so a
   ship with no Orbitron surface must `document.fonts.load` before `check`.
-- Also: `verify-game-seat-colors`, `verify-prep-picker`, `verify-deck-title-placement`,
-  `verify-modal-focus`, `sleeve-tint.test.ts`; Tabletop `verify-deck-title`,
-  `verify-shared-tabletop` (fingertip on the point, hand up and left of it; a held card's shadow, upright and tapped; the wood moves with the mat; the menu's lit item has the ring).
+- Also: `verify-game-seat-colors`, `verify-prep-picker`, `verify-modal-focus`, and the
+  Tabletop's `verify-shared-tabletop` (a notice covers no zone or seat title at seven window sizes; fingertip on the point, hand up and left of it; a held card's shadow, upright and tapped; the wood moves with the mat; the menu's lit item has the ring).
 - Visual changes need a rendered screenshot; CSS text can't prove text breathes or aligns.
