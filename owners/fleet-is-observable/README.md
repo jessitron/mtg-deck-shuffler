@@ -17,9 +17,8 @@ Honeycomb shows you why."
 
 ## Standing decisions — do not reopen
 
-1. **Attributes first, always.** When
-   receiving a request, put every parameter on the span; add return values; put the condition
-   of a conditional on the span so code paths show. No PII concerns in this app.
+1. **Attributes first, always.** Put every request parameter on the span, and return values, and the
+   condition of a conditional so code paths show. No PII concerns in this app.
 2. **Never `span.addEvent` — except `span.recordException`**, the standard OTel way to
    record an exception. Whoever calls `recordException` also puts the
    exception on the span itself: `error: true`, `exception.type`, `exception.message`, and
@@ -60,8 +59,7 @@ Honeycomb shows you why."
     open/close are logs with no trace id, and that is correct.
 13. **The Tabletop's prod ALB is plain `http://`** — tldraw's license gate blanks an
     unlicensed canvas on non-loopback HTTPS. Not an oversight; see watch point "scheme".
-14. **Honeycomb query-run URLs and viewed traces never expire**. Cite
-    them in commit messages as evidence; don't hedge or re-run for a "fresh" link.
+14. **Honeycomb query-run URLs and viewed traces never expire**. Cite them in commits as evidence; don't hedge or re-run.
 
 ## Where it lives
 
@@ -230,14 +228,12 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
     configmap drives the admin page's trace links.
 23. **The shared tabletop** (`/tt/<name>`, `src/{server,client}/sharedTabletop/`). A drop, a
     click or a menu choice is one trace: "drop cards", "click card" or "choose from card menu" → "shared tabletop action" → "tell the Spine" → the Spine → its subscribers.
-    `test/sharedTabletopTelemetry.test.ts` checks the server's spans; no test checks that an act's
-    `traceparent` is the browser span's, so look at a live trace after touching `inSpan()` or `tableClient.ts`'s `act`. What it needs before it replaces tldraw is
-    in `apps/tabletop/test/sync/PLAN.md`, "Before the shared tabletop goes live". Keep:
+    `test/sharedTabletopTelemetry.test.ts` checks the server's spans; no test checks that an act's `traceparent` is the
+    browser span's, so look at a live trace after touching `inSpan()` or `tableClient.ts`'s `act`. Keep:
     - One "shared tabletop action" span per act, parented by the act's own `traceparent` (one WebSocket carries
-      many traces), and no span for cursors or pings. `action.outcome` is `accepted`, `refused` or `no change`
-      (the table shows it already); the last two carry `action.refused_because` and are not
-      errors, save an event the contract refuses (`contract.error`). Only `refused` logs a warning; only `accepted` tells the Spine. "shared tabletop action" stays
-      in `is-anyone-playing.mjs`.
+      many traces), and no span for cursors or pings. `action.outcome` is `accepted`, `refused` or `no change` (the
+      table shows it already); the last two carry `action.refused_because` and are not errors, save an event the contract
+      refuses (`contract.error`). Only `refused` warns; only `accepted` tells the Spine. Keep the name in `is-anyone-playing.mjs`.
     - Every act's span carries `card.in_another_hand`, `card.departing`, `spine.behind` and `outbox.depth`, stamped before
       the decision. The first two explain a refusal: two players wanting one card is ordinary play, so don't alert on
       `refused`. `card.holder.*` says whose hand (`held_ms` on the server only).
@@ -249,7 +245,11 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
     - `aboutTheChange` stamps the card's attributes before any refusal, so a refused act says what it asked. The attribute
       an act changes holds the value asked for, and the others the card's own: `card.face` on a transform and
       `card.face_down` on a turn are the request. `card.face` is the side underneath when the card is face down.
-      `card.has_printed_back` is on transforms only.
+    - A tapped card that enters a graveyard or exile turns upright, and `card.moved` is the Spine's only word of it: a
+      `card.untapped` event means a player untapped it. Accepted moves carry `card.tapped` (as it was before) and
+      `card.turned_upright`. On tldraw's page the browser's "card.untapped" span comes from such a drop too.
+    - A return the Spine refuses for good logs "put a refused card back on the table" in the act's trace, with `event.id`.
+      Its `card.arrival` is the new one, the span's is the one that left. `refused_return.place` counts from 1, nearest the library.
     - A new event name needs its contract in the Spine's image first: deploy the Spine before the Tabletop, or
       the Spine answers 422 and the event is lost.
     - The outbox holds the act's context, so each "tell the Spine" try, however late, joins the player's
@@ -262,7 +262,7 @@ with kind, inputs, reason), then `log.error(msg, attrs, error)` only for the sta
       tabletop's failure while tldraw's half succeeds; `not used` is an event it passes over, still visible by its
       "sse subscription: <name>" span.
     - The tab logs a gap and tells the server, which logs it too (`gap.*`, `sync.client_id`): alert on
-      `gap.retried`, not on message text.
+      `gap.retried`, not on message text. Go-live needs: `test/sync/PLAN.md`, "Before the shared tabletop goes live".
     - `logWhatTheSpineHasNotHeard` runs ahead of `tracing.ts`'s signal handler, which flushes and exits.
       `test/shutdownLog.test.ts` checks the log, not that order: check the order with a real SIGTERM.
     - The first dial runs inside "table page opened", so "ws connect" joins it. A redial's is a
