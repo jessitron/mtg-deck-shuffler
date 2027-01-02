@@ -40,6 +40,7 @@ const imageAssetId = (image: string) => AssetRecordType.createId(image) as TLAss
 const IMAGE = { w: 300, h: 200 };
 const DISCARD_ZONES = /^(graveyard|exile) /;
 const LIBRARY = /^library /;
+const DISCARD_ZONE = /^(graveyard|exile) /;
 /** Page units. */
 const SHORT_DRAG = 40;
 const OUT_OF_THE_ZONE = 200;
@@ -180,7 +181,9 @@ function inTheStore(client: HeadlessClient, action: Exclude<PlayerAction, { kind
       const zone = projectRecords(client.documentRecords()).zones[action.zone];
       // A library swallows the card, and that is the Editor's code.
       if (!s || !zone || s.parentId !== PAGE_ID || LIBRARY.test(action.zone)) return "nothing to act on";
-      return put([placeCentre(s, { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 }, s.rotation)]);
+      const isEntering = projectRecords(client.documentRecords()).cards[action.card]?.zone !== action.zone;
+      const landing = s.props.tapped && isEntering && DISCARD_ZONE.test(action.zone) ? { ...s, ...tapPartial(s, false) } : s;
+      return put([placeCentre(landing, { x: zone.x + zone.w / 2, y: zone.y + zone.h / 2 }, landing.rotation)]);
     }
     case "tap": {
       const s = shape(cardShapeId(action.card)) as MtgCardShape | undefined;

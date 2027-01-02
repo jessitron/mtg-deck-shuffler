@@ -429,6 +429,33 @@ test("a click taps a card for everyone, with one swing each, and another untaps 
   await expect.poll(() => heardBySpine(ann)).toEqual(["Bo card.tapped", "Ann card.moved", "Ann card.untapped"]);
 });
 
+test("a tapped card dropped in a graveyard or exile turns upright for everyone as it lands, with one swing, and the Spine hears only the move", async ({ browser }) => {
+  const [ann, bo] = [await sitDown(browser, ANN), await sitDown(browser, BO)];
+  const heard: string[] = [];
+  for (const kind of ["graveyard", "exile"]) {
+    const id = await play(ann, ANN);
+    await expect(card(bo, id)).toBeVisible();
+    const at = await center(card(ann, id));
+    await ann.mouse.click(at.x, at.y);
+    for (const page of [ann, bo]) await expectTapped(page, id, true);
+    await ann.waitForTimeout(600);
+    const swings = [await countSwings(ann), await countSwings(bo)];
+    const spot = await center(zone(ann, kind, ANN));
+    await dragPointTo(ann, at, spot);
+    for (const page of [ann, bo]) {
+      await expectTapped(page, id, false);
+      await near(page, id, spot);
+    }
+    await expect.poll(() => heardBySpine(ann)).toEqual([...heard, "Ann card.tapped", "Ann card.moved"]);
+    await ann.waitForTimeout(600);
+    for (const count of swings) expect(await count(id)).toEqual([500]);
+    await dragPointTo(ann, spot, { x: spot.x + 10, y: spot.y });
+    for (const page of [ann, bo]) await near(page, id, { x: spot.x + 10, y: spot.y });
+    for (const count of swings) expect(await count(id)).toEqual([500]);
+    heard.push("Ann card.tapped", "Ann card.moved", "Ann card.moved");
+  }
+});
+
 test("a tapped card swings from where it was, about its middle, and is clicked where it will be", async ({ browser }) => {
   const ann = await sitDown(browser, ANN);
   const id = await play(ann, ANN);
@@ -542,13 +569,16 @@ test("from a card's menu, a player transforms it and turns it over; everyone see
   await expect.poll(() => heardBySpine(ann)).toEqual(["Bo card.transformed", "Ann card.turned-face-down", "Ann card.transformed", "Ann card.turned-face-up", "Ann card.tapped", "Ann card.untapped"]);
 });
 
-test("a card's menu says what that card can do: no Transform without a printed back, and a tapped card in a graveyard untaps", async ({ browser }) => {
+test("a card's menu says what that card can do: no Transform without a printed back, and a card tapped in a graveyard untaps", async ({ browser }) => {
   const ann = await sitDown(browser, ANN);
   const id = await play(ann, ANN);
   const at = await center(card(ann, id));
   await ann.mouse.click(at.x, at.y);
   await expectTapped(ann, id, true);
   await dragPointTo(ann, at, await center(zone(ann, "graveyard", ANN)));
+  await expectTapped(ann, id, false);
+  await choose(ann, id, "Tap");
+  await expectTapped(ann, id, true);
   await openMenu(ann, id);
   await expect(menu(ann).getByRole("menuitem")).toHaveText(["Turn face down", "Untap"]);
   await item(ann, "Untap").click();

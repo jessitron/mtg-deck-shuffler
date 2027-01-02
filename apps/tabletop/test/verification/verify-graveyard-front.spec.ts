@@ -5,6 +5,7 @@ import {
   discardCard,
   dragCardTo,
   dragCenterTo,
+  dragPointTo,
   expectTapped,
   marqueeSelect,
   openTable,
@@ -42,6 +43,33 @@ async function overlapInZone(page: Page, zone: string, buried: string, covering:
   await dragCenterTo(page, page.locator(cardSelector(covering)), { x: target.x + 10, y: target.y });
   await dragCenterTo(page, page.locator(cardSelector(buried)), { x: target.x - 10, y: target.y });
   await page.waitForTimeout(DOUBLE_CLICK_WINDOW_MS);
+}
+
+/** The tap swings each card plays, from now on. */
+async function countSwings(page: Page): Promise<(instanceId: string) => Promise<number[]>> {
+  await page.evaluate(() => {
+    const swings: Record<string, number[]> = ((window as any).swings = {});
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (keyframes, options) {
+      const id = this.matches(".tl-image-container") ? this.parentElement?.id : undefined;
+      if (id) (swings[id] ??= []).push((options as KeyframeAnimationOptions).duration as number);
+      return animate.call(this, keyframes, options);
+    };
+  });
+  return (instanceId) => page.evaluate((id) => (window as any).swings[id] ?? [], `shape:card-${instanceId}`);
+}
+
+async function stopsSwinging(page: Page, instanceId: string) {
+  await expect(async () => {
+    expect(await runningAnimationDurations(page, instanceId)).toHaveLength(0);
+  }).toPass({ timeout: 3000 });
+}
+
+async function tapFromTheMenu(page: Page, instanceId: string) {
+  await page.locator(cardSelector(instanceId)).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Tap", exact: true }).click();
+  await expectTapped(page, instanceId, true);
+  await stopsSwinging(page, instanceId);
 }
 
 async function secondPlayer(browser: Browser, tableSlug: string): Promise<Page> {
@@ -222,19 +250,18 @@ test("a tapped card raises without moving or swinging, and the menu can still un
   await placeCard(page, baseURL, tableSlug, tapped);
   await placeCard(page, baseURL, tableSlug, covering);
   await zoomToFit(page);
-  const zone = zoneSelector("graveyard", tableSlug);
-  await dragCardTo(page, page.locator(cardSelector(covering)), zone);
   const card = page.locator(cardSelector(tapped));
-  await card.click();
-  await expectTapped(page, tapped, true);
-  await expect(async () => {
-    expect(await runningAnimationDurations(page, tapped)).toHaveLength(0);
-  }).toPass({ timeout: 3000 });
-  await overlapInZone(page, zone, tapped, covering);
+  const target = await center(page.locator(zoneSelector("graveyard", tableSlug)));
+  await dragCenterTo(page, page.locator(cardSelector(covering)), { x: target.x + 150, y: target.y });
+  await dragCenterTo(page, card, { x: target.x - 10, y: target.y });
+  await tapFromTheMenu(page, tapped);
+  await dragCenterTo(page, page.locator(cardSelector(covering)), { x: target.x + 10, y: target.y });
+  await page.waitForTimeout(DOUBLE_CLICK_WINDOW_MS);
 
   const peer = await secondPlayer(browser, tableSlug);
   await expectInFront(peer, covering, tapped);
   const box = await card.boundingBox();
+  const swings = [await countSwings(page), await countSwings(peer)];
 
   await clickLeftEdgeOf(page, tapped, 10);
 
@@ -242,8 +269,7 @@ test("a tapped card raises without moving or swinging, and the menu can still un
   await expectInFront(peer, tapped, covering);
   await expectTapped(page, tapped, true);
   expect(await card.boundingBox()).toEqual(box);
-  expect(await runningAnimationDurations(page, tapped)).toHaveLength(0);
-  expect(await runningAnimationDurations(peer, tapped)).toHaveLength(0);
+  for (const count of swings) expect(await count(tapped)).toEqual([]);
 
   await page.waitForTimeout(DOUBLE_CLICK_WINDOW_MS);
   await card.click({ button: "right" });
@@ -253,4 +279,74 @@ test("a tapped card raises without moving or swinging, and the menu can still un
   }).toPass({ timeout: 1000 });
   await expectTapped(page, tapped, false);
   await peer.context().close();
+});
+
+for (const zoneName of ["graveyard", "exile"]) {
+  test(`a tapped card dropped in the ${zoneName} turns upright where it lands, for everyone, with one swing and one undo`, async ({ page, browser, baseURL }) => {
+    const tableSlug = `verify-upright-${zoneName}-${Date.now()}`;
+    await openTable(page, tableSlug);
+    const id = randomUUID();
+    const card = await placeCard(page, baseURL, tableSlug, id);
+    await zoomToFit(page);
+    await card.click();
+    await expectTapped(page, id, true);
+    await stopsSwinging(page, id);
+    const start = await center(card);
+    const peer = await secondPlayer(browser, tableSlug);
+    await expectTapped(peer, id, true);
+    const swings = [await countSwings(page), await countSwings(peer)];
+
+    const zone = zoneSelector(zoneName, tableSlug);
+    const target = await center(page.locator(zone));
+    await dragCardTo(page, card, zone);
+    for (const player of [page, peer]) await expectTapped(player, id, false);
+    const landed = await center(card);
+    expect(Math.hypot(landed.x - target.x, landed.y - target.y), "its middle stays where it was let go").toBeLessThan(2);
+    await page.waitForTimeout(600);
+    for (const count of swings) expect(await count(id)).toEqual([500]);
+
+    await page.keyboard.press("ControlOrMeta+z");
+    for (const player of [page, peer]) await expectTapped(player, id, true);
+    const back = await center(card);
+    expect(Math.hypot(back.x - start.x, back.y - start.y), "one undo puts it back, tapped").toBeLessThan(2);
+    await peer.context().close();
+  });
+}
+
+test("cards dragged into the graveyard together all end upright, and only the tapped ones swing", async ({ page, baseURL }) => {
+  const tableSlug = `verify-upright-together-${Date.now()}`;
+  await openTable(page, tableSlug);
+  const [tappedA, upright, tappedB] = [randomUUID(), randomUUID(), randomUUID()];
+  const ids = [tappedA, upright, tappedB];
+  for (const id of ids) await placeCard(page, baseURL, tableSlug, id);
+  await zoomToFit(page);
+  const middle = await center(page.locator(zoneSelector("graveyard", tableSlug)));
+  const stack = await center(page.locator(cardSelector(tappedA)));
+  // Topmost first, so each is clear of the next one's grip.
+  const spread = [-30, 0, 30];
+  for (const i of [2, 1, 0]) await dragCenterTo(page, page.locator(cardSelector(ids[i])), { x: stack.x + 3 * spread[i], y: stack.y - 60 });
+  await page.waitForTimeout(DOUBLE_CLICK_WINDOW_MS);
+  for (const id of [tappedA, tappedB]) await tapFromTheMenu(page, id);
+  for (const i of [0, 2]) await dragCenterTo(page, page.locator(cardSelector(ids[i])), { x: stack.x + spread[i], y: stack.y - 60 });
+  await page.waitForTimeout(DOUBLE_CLICK_WINDOW_MS);
+  await marqueeSelect(page, ids);
+  const count = await countSwings(page);
+  await dragPointTo(page, { x: stack.x, y: stack.y - 60 }, middle);
+  for (const id of ids) await expectTapped(page, id, false);
+  for (const [i, id] of ids.entries()) expect(Math.abs((await center(page.locator(cardSelector(id)))).x - middle.x - spread[i])).toBeLessThan(2);
+  await page.waitForTimeout(600);
+  expect([await count(tappedA), await count(upright), await count(tappedB)]).toEqual([[500], [], [500]]);
+});
+
+test("a discarded card that's tapped in the graveyard stays tapped through a nudge there", async ({ page, baseURL }) => {
+  const tableSlug = `verify-upright-nudge-${Date.now()}`;
+  await openTable(page, tableSlug);
+  const id = randomUUID();
+  const card = await discardCard(page, baseURL, tableSlug, id);
+  await tapFromTheMenu(page, id);
+  const at = await center(card);
+  await dragCenterTo(page, card, { x: at.x + 15, y: at.y });
+  await page.waitForTimeout(300);
+  expect((await center(card)).x).toBeGreaterThan(at.x + 10);
+  await expectTapped(page, id, true);
 });

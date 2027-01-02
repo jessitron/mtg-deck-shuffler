@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { litZone } from "../src/client/sharedTabletop/hold";
 import { spineEnvelope } from "../src/server/sharedTabletop/spineEnvelope";
-import { CARD_H, CARD_W, exileBounds, graveyardBounds, libraryBounds, playmatBounds } from "../src/server/cardLayout";
+import { CARD_H, CARD_W, commandZoneBounds, exileBounds, graveyardBounds, libraryBounds, playmatBounds } from "../src/server/cardLayout";
 import { validateIncomingEvent } from "../src/server/contractValidation";
 import { startSharedTabletop } from "../src/server/sharedTabletop/tableServer";
 import { apply, canTransform, changesZone, whatAClickMeans, whatADropMeans, whyNothingChanges, zoneAt, type Card, type PlayerAction, type Point, type Table } from "../src/shared/sharedTabletop/table";
@@ -111,9 +111,26 @@ describe("a tap", () => {
     expect(whyNothingChanges(table, tap(false))).toContain("untapped already");
     expect([whyNothingChanges(table, tap(true)), whyNothingChanges(tapped, tap(false))]).toEqual([undefined, undefined]);
   });
-  it("stays with a card that's moved, into a graveyard too", () => {
-    const to = middle(graveyardBounds(0));
-    expect(cardOn(apply(tapped, { kind: "move card", ...once, to, pointer: to }), bolt)).toMatchObject({ tapped: true, at: to });
+  const movedTo = (table: Table, pointer: Point, to = pointer) => apply(table, { kind: "move card", ...once, to, pointer });
+  it.each([
+    ["a playmat", middle(playmatBounds(1))],
+    ["bare table", { x: 560, y: 0 }],
+    ["a command zone", middle(commandZoneBounds(0))],
+    ["someone else's library", middle(libraryBounds(1))],
+  ])("stays with a card that's moved to %s", (_, to) => expect(cardOn(movedTo(tapped, to), bolt)).toMatchObject({ tapped: true, at: to }));
+  it.each([["graveyard", graveyardBounds(0)], ["exile", exileBounds(1)]])("ends when the card enters a %s, by the pointer, and only the tap changes", (_, zone) => {
+    const edge = { x: zone.x + 2, y: zone.y + 2 };
+    const to = { x: edge.x - 50, y: edge.y };
+    const turnedOver = apply(tapped, { kind: "turn card over", ...once, faceDown: true });
+    const before = cardOn(turnedOver, bolt);
+    expect(cardOn(movedTo(turnedOver, edge, to), bolt)).toEqual({ ...before, tapped: false, at: to, zone: expect.anything() });
+    expect(cardOn(movedTo(tapped, to, middle(zone)), bolt)).toMatchObject({ tapped: true });
+  });
+  it("of a card in a graveyard lasts through a nudge there, and ends in the next discard zone", () => {
+    const yard = middle(graveyardBounds(0));
+    const tappedThere = apply(movedTo(table, yard), tap(true));
+    expect(cardOn(movedTo(tappedThere, { x: yard.x + 30, y: yard.y }), bolt).tapped).toBe(true);
+    for (const next of [exileBounds(0), graveyardBounds(1)]) expect(cardOn(movedTo(tappedThere, middle(next)), bolt).tapped).toBe(false);
   });
   it("leaves a card in the hand that holds it", () => {
     const { at } = cardOn(table, bolt);

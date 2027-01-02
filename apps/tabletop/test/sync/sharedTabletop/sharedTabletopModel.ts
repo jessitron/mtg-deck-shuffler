@@ -127,6 +127,9 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
     return zoneInWords(under.kind, under.seatId);
   }
 
+  /** A card comes into a graveyard or exile upright. One that's there already stays as it is. */
+  const uprightIfDiscarded = (before: Spot, after: Spot): Spot => (after.zone !== before.zone && /^(graveyard|exile) /.test(after.zone ?? "") ? { ...after, tapped: false } : after);
+
   const putOnTop = (card: string, spot: Spot) => void (cards.delete(card), cards.set(card, spot));
 
   /** What the card is once the action is done: undefined when it has gone back, "the same" when it asked for what's so already, "impossible" when no card like it can. */
@@ -135,7 +138,7 @@ export function startSharedTabletopModel(server: () => Table, seated: (seatId: s
       case "return card":
         return undefined;
       case "move card":
-        return { ...here, at: to!, zone: whereThePointerPuts(here, pointer!) };
+        return uprightIfDiscarded(here, { ...here, at: to!, zone: whereThePointerPuts(here, pointer!) });
       case "tap card":
         return here.tapped === tapped ? "the same" : { ...here, tapped: tapped! };
       case "transform card":

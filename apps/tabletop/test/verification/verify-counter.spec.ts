@@ -1,6 +1,6 @@
 import { test, expect, Page, Locator } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { cardPlayed, openTable, placeCard, zoomToFit, center, dragPointTo, dragCenterTo } from "./helpers";
+import { cardPlayed, openTable, placeCard, zoomToFit, center, expectTapped, dragPointTo, dragCenterTo } from "./helpers";
 
 
 async function topGrip(card: Locator): Promise<{ x: number; y: number }> {
@@ -171,6 +171,41 @@ test("two counters can share a card and overlap; both detach near the graveyard'
     expect(Math.abs(c.x - countersSettled[i].x)).toBeLessThan(5);
     expect(Math.abs(c.y - countersSettled[i].y)).toBeLessThan(5);
   }
+});
+
+test("a counter on a tapped card ends beside it, not under it, once the card is upright in the graveyard; one undo brings both back", async ({ page, baseURL }) => {
+  const tableSlug = `verify-counter-upright-${Date.now()}`;
+  await openTable(page, tableSlug);
+  const instanceId = randomUUID();
+  const card = await placeCard(page, baseURL, tableSlug, instanceId);
+  await zoomToFit(page);
+  await card.click();
+  await expectTapped(page, instanceId, true);
+  await page.waitForTimeout(600);
+  const start = await center(card);
+  const box = (await card.boundingBox())!;
+  const spawn = { x: start.x + 300, y: start.y };
+  await createCounter(page, spawn);
+  const counter = page.getByTestId("mtg-counter");
+  await dragPointTo(page, spawn, { x: box.x + box.width * 0.75, y: start.y });
+  const riding = await center(counter);
+
+  const graveyard = (await page.locator(`[data-shape-id="shape:region-graveyard-${tableSlug}-e2e-seat"]`).boundingBox())!;
+  const grip = { x: box.x + box.width * 0.2, y: start.y };
+  const leftEdge = { x: graveyard.x + 3, y: graveyard.y + graveyard.height / 2 };
+  await dragPointTo(page, grip, { x: leftEdge.x + grip.x - start.x, y: leftEdge.y });
+  await expectTapped(page, instanceId, false);
+  await page.waitForTimeout(400);
+  const upright = (await card.boundingBox())!;
+  const beside = (await counter.boundingBox())!;
+  const overlaps = beside.x < upright.x + upright.width && upright.x < beside.x + beside.width && beside.y < upright.y + upright.height && upright.y < beside.y + beside.height;
+  expect(overlaps, JSON.stringify({ upright, beside })).toBe(false);
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expectTapped(page, instanceId, true);
+  const [cardBack, counterBack] = [await center(card), await center(counter)];
+  expect(Math.hypot(cardBack.x - start.x, cardBack.y - start.y)).toBeLessThan(2);
+  expect(Math.hypot(counterBack.x - riding.x, counterBack.y - riding.y)).toBeLessThan(2);
 });
 
 test("a counter's text is editable in place", async ({ page }) => {

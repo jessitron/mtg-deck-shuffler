@@ -27,10 +27,11 @@ export function zoneAtCardCentre(editor: Editor, card: MtgCardShape): ZoneHit | 
   return bounds ? topmostZoneAt(editor, bounds.center) : undefined;
 }
 
-/** Read from where the card sits, not `meta.zone`: discards mint with no zone, and paste copies a stale one. */
+export const isDiscardZone = (zone: MtgZoneShapeProps["zone"] | undefined) => zone === "graveyard" || zone === "exile";
+
+/** Read from where the card sits, not `meta.zone`: paste copies a stale zone. */
 export function isInDiscardZone(editor: Editor, card: MtgCardShape): boolean {
-  const zone = zoneAtCardCentre(editor, card)?.zone;
-  return zone === "graveyard" || zone === "exile";
+  return isDiscardZone(zoneAtCardCentre(editor, card)?.zone);
 }
 
 const armedZoneIdByEditor = new WeakMap<Editor, Computed<TLShapeId | undefined>>();

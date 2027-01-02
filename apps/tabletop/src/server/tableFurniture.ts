@@ -130,6 +130,8 @@ export interface MtgCardShapeArgs {
   /** Furniture-style lock (ghost copies); ordinary cards are draggable. */
   isLocked?: boolean;
   opacity?: number;
+  /** The zone it starts in, so the first nudge there isn't an entry. */
+  zone?: Zone;
 }
 
 export function mtgCardShape({
@@ -155,6 +157,7 @@ export function mtgCardShape({
   gameCardIndex = null,
   isLocked = false,
   opacity = 1,
+  zone,
 }: MtgCardShapeArgs): MtgCardShape {
   return {
     id,
@@ -185,7 +188,7 @@ export function mtgCardShape({
       isCommander,
       gameCardIndex,
     },
-    meta: {},
+    meta: zone ? { zone } : {},
   };
 }
 

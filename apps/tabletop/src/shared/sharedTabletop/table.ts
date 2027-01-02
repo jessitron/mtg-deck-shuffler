@@ -136,7 +136,13 @@ export function zoneFor(table: Table, card: Card, point: Point): ZoneName | null
   return zone && { kind: zone.kind, seatId: zone.seatId };
 }
 
-export const landed = (table: Table, card: Card, { to, pointer }: Landing): Card => ({ ...card, at: to, zone: zoneFor(table, card, pointer) });
+const isDiscardZone = (zone: ZoneName | null) => zone?.kind === "graveyard" || zone?.kind === "exile";
+
+/** A card comes into a graveyard or exile upright. A nudge within one leaves it as it is. */
+export function landed(table: Table, card: Card, { to, pointer }: Landing): Card {
+  const zone = zoneFor(table, card, pointer);
+  return { ...card, at: to, zone, tapped: card.tapped && !(isDiscardZone(zone) && !sameZone(card.zone, zone)) };
+}
 
 function withOnTop(table: Table, card: Card): Table {
   const cards = new Map(table.cards);
@@ -230,7 +236,7 @@ export function whatADropMeans(table: Table, dropped: readonly DroppedCard[], po
 /** What a player means by clicking this card, as they see it. Its zone decides, wherever its middle lies. */
 export function whatAClickMeans({ instanceId, arrival, zone, tapped }: Card): PlayerAction {
   const once = { card: instanceId, arrival };
-  return zone?.kind === "graveyard" || zone?.kind === "exile" ? { kind: "bring card to front", ...once } : { kind: "tap card", ...once, tapped: !tapped };
+  return isDiscardZone(zone) ? { kind: "bring card to front", ...once } : { kind: "tap card", ...once, tapped: !tapped };
 }
 
 /** Why the table would be the same after this, or undefined if it wouldn't. A move always counts. */

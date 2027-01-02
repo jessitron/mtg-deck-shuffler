@@ -263,6 +263,7 @@ describe("card arrival", () => {
     const [card] = shapesOf("arrival-graveyard");
     const graveyard = graveyardBounds(0);
     expect(card.x).toBeGreaterThanOrEqual(graveyard.x);
+    expect(card.meta).toEqual({ zone: "graveyard" });
   });
 
   it("dedups a retried discard (same event id): physical no-op", async () => {

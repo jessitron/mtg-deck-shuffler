@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jessitron/mtg-deck-shuffler/contracts/payloads/card.tapped.v1.json",
   "title": "card.tapped payload, schemaVersion 1",
-  "description": "A player tapped an untapped card. One event per change: when two players tap one card at once, only the first is told. The envelope's `significance` is `domain`. Moving a card leaves its tap as it was; a card that comes to the table comes untapped. Who did it lives on the envelope's initiator; `owner` is whose card it is. It reveals no face, so `face` is refused.",
+  "description": "A player tapped an untapped card. One event per change: when two players tap one card at once, only the first is told. The envelope's `significance` is `domain`. Moving a card leaves its tap as it was, unless the card enters a graveyard or exile, which turns it upright with no event but card.moved; a card that comes to the table comes untapped. Who did it lives on the envelope's initiator; `owner` is whose card it is. It reveals no face, so `face` is refused.",
   "type": "object",
   "properties": {
     "card": {

@@ -143,7 +143,10 @@ The replacement speaks actions, in `src/shared/sharedTabletop/` (the table and i
   right-click opens it, and so does a finger held still. A choice means what the player saw when they pressed it. The
   menu belongs to the card for as long as a hold would: it closes when the card moves or leaves, and when the view does.
   The press that closes it does nothing else. In the middle of a drag there's no menu.
-- **A tap stays with the card** when it's moved, held, or put back after the Spine refused its return. A card that
+- **A tapped card turns upright when it enters a graveyard or exile,** and its swing plays as it lands. The move does it, in
+  `apply`, so every tab agrees. Coming from another graveyard is entering; a nudge within one isn't. The Spine hears only `card.moved`, and the
+  contract says what that means: nobody untapped the card. Its sides stay as they were.
+- **Otherwise a tap stays with the card** when it's moved, held, or put back after the Spine refused its return. A card that
   comes to the table comes untapped. A tap is no move, so a card its holder taps stays in the hand. Both hold for its two sides too, except that a card
   played face down comes face down.
 - **The Spine hears a card brought to the front,** as a physical event. `card.moved` puts a card on top too, so the log
@@ -332,7 +335,8 @@ They're in `evilServers.ts`; the Spine one is in `spineHears.test.ts`. The share
 own, `sharedTabletop/evilSharedTabletops.test.ts`, because a wrapper that breaks tldraw's frames can't break the
 shared tabletop's. It adds the wrong player told to the Spine, the zone under the card's middle told to it, a card lost when the Spine refuses it, and a
 held card that's hidden, never let go, put back before its drop, or dropped by a tap. And it adds taps: one taken for a toggle,
-kept from the others, told to the Spine the wrong way round, or done where the card should come to the front. A held
+kept from the others, told to the Spine the wrong way round, or done where the card should come to the front. A
+tapped card can lie sideways in a graveyard, and every refused card can land on one spot. A held
 card can be acted on by anyone, given to the last hand that wants it, or left in the hand of a player who's gone. A
 returned card can vanish at once, turn on once the Spine has heard, count as heard when the Spine is silent, or be
 missing for a joiner. And the message that the Spine is behind can fail to come, or to go.

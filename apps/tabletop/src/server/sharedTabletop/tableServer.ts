@@ -8,6 +8,7 @@ import {
   departingCard,
   EMPTY_TABLE,
   isOverTheStack,
+  landed,
   sameZone,
   whyNothingChanges,
   zoneFor,
@@ -295,7 +296,7 @@ export function startSharedTabletop({ slug, spine, reports = log, newId = random
     span.setAttributes({ "event.id": envelope.id, "event.name": envelope.name, "event.significance": envelope.significance });
     if (action.kind === "move card") {
       const zone = zoneFor(table, card, action.pointer);
-      span.setAttributes({ "card.zone.from": card.zone?.kind ?? "bare table", "card.zone.to": zone?.kind ?? "bare table", "card.middle_elsewhere": !sameZone(zone, zoneFor(table, card, action.to)) });
+      span.setAttributes({ "card.zone.from": card.zone?.kind ?? "bare table", "card.zone.to": zone?.kind ?? "bare table", "card.middle_elsewhere": !sameZone(zone, zoneFor(table, card, action.to)), "card.tapped": card.tapped, "card.turned_upright": card.tapped && !landed(table, card, action).tapped });
     }
     const accepted = happen(action, { client: session.hello!.client, n });
     const cause = trace.setSpan(ROOT_CONTEXT, span);

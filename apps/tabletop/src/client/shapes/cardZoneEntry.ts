@@ -1,7 +1,8 @@
 import { Editor, TLShape, TLShapePartial } from "tldraw";
 import { MtgCardShape } from "../../shared/mtgCardShape";
+import { tapPartial } from "./cardTap";
 import { findOpenSpotsNearZoneEdge, Rect } from "./openSpotNearZoneEdge";
-import { zoneAtCardCentre, ZoneHit } from "./zoneHitTest";
+import { isDiscardZone, zoneAtCardCentre, ZoneHit } from "./zoneHitTest";
 import { PASSENGER_TYPES } from "./cardPassengers";
 
 
@@ -18,11 +19,12 @@ export function handleTranslateEnd(editor: Editor, current: MtgCardShape): TLSha
   const zone = zoneHit?.zone;
   const previousZone = (current.meta?.zone as string | undefined) ?? undefined;
   if (zone === previousZone) return undefined;
+  const turnsUpright = current.props.tapped && isDiscardZone(zone);
 
   if (zoneHit) {
 
     if (NON_BATTLEFIELD_ZONES.has(zoneHit.zone)) {
-      evictPassengers(editor, current, zoneHit);
+      evictPassengers(editor, current, zoneHit, { turnsUpright });
     }
   }
 
@@ -32,6 +34,7 @@ export function handleTranslateEnd(editor: Editor, current: MtgCardShape): TLSha
   return {
     id: current.id,
     type: current.type,
+    ...(turnsUpright ? tapPartial(current, false) : {}),
     ...(landingX !== undefined ? { x: landingX } : {}),
     ...(resetFace ? { props: { ...current.props, face: "front" as const, faceDown: false } } : {}),
     meta: { ...current.meta, zone: zone ?? null },
@@ -63,7 +66,10 @@ function overlapFraction(a: Rect, b: Rect): number {
   return (overlapW * overlapH) / (a.w * a.h);
 }
 
-export function evictPassengers(editor: Editor, card: MtgCardShape, zoneHit: ZoneHit): void {
+/** The same box a quarter turn on, about its middle. */
+const quarterTurned = ({ x, y, w, h }: Rect): Rect => ({ x: x + (w - h) / 2, y: y + (h - w) / 2, w: h, h: w });
+
+export function evictPassengers(editor: Editor, card: MtgCardShape, zoneHit: ZoneHit, { turnsUpright = false } = {}): void {
   const passengers = editor
     .getSortedChildIdsForParent(card.id)
     .map((id) => editor.getShape(id))
@@ -80,7 +86,9 @@ export function evictPassengers(editor: Editor, card: MtgCardShape, zoneHit: Zon
     if (shape.type !== "mtg-card" && !PASSENGER_TYPES.has(shape.type)) continue;
     if (passengerIds.has(shape.id)) continue;
     const bounds = editor.getShapePageBounds(shape);
-    if (bounds) occupied.push({ x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h });
+    if (!bounds) continue;
+    const { x, y, w, h } = bounds;
+    occupied.push(shape.id === card.id && turnsUpright ? quarterTurned({ x, y, w, h }) : { x, y, w, h });
   }
 
   const spotSize = editor.getShapeGeometry(passengers[0]).bounds.w;

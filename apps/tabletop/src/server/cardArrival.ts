@@ -2,7 +2,7 @@ import { trace, SpanKind, Span } from "@opentelemetry/api";
 import { getOrCreateRoom, RoomEntry, PlayerArea } from "./rooms.js";
 import { slugifyTableName, tableNameFromSlug } from "../shared/slugify.js";
 import { CARD_W, CARD_H, MAX_SEATS, graveyardCardPosition, stackCardPosition } from "./cardLayout.js";
-import { pageIdOf, nextIndex, mtgCardShape } from "./tableFurniture.js";
+import { pageIdOf, nextIndex, mtgCardShape, type Zone } from "./tableFurniture.js";
 import { validateIncomingEvent } from "./contractValidation.js";
 import { CardSource, cardSourceOf, cardSpanAttributes } from "../shared/cardSource.js";
 import { cardShapeId } from "../shared/mtgCardShape.js";
@@ -50,7 +50,7 @@ async function placeArrivedCard(
   envelope: { id: string; name: string; initiator: { seatId?: string } },
   payload: CardArrivalPayloadCommon,
   faceDown: boolean,
-  resolvePosition: (entry: RoomEntry, playerArea: PlayerArea, span: Span) => { x: number; y: number }
+  resolvePosition: (entry: RoomEntry, playerArea: PlayerArea, span: Span) => { x: number; y: number; zone?: Zone }
 ): Promise<CardArrivalOutcome> {
   const seatId = envelope.initiator.seatId;
   if (!seatId) {
@@ -142,6 +142,7 @@ async function placeArrivedCard(
               owner,
               isCommander,
               gameCardIndex: gameCardIndex ?? null,
+              zone: position.zone,
             })
           );
         });
@@ -202,6 +203,6 @@ export async function applyCardDiscard(tableName: string, body: unknown): Promis
   return placeArrivedCard(tableName, envelope, envelope.payload, false, (_entry, playerArea, span) => {
     const position = graveyardCardPosition(playerArea.seatIndex, playerArea.graveyardCount++);
     span.setAttribute("zone.graveyard_count", playerArea.graveyardCount);
-    return position;
+    return { ...position, zone: "graveyard" };
   });
 }

@@ -137,9 +137,12 @@ class Releases extends Step {
   toString() { return `${this.name} lets go: a click`; }
 }
 
-/** So a return the Spine refuses has something to put back: a tap, the side that was up, a card that was face down. */
-class ChangesAndReturns extends PlayerActs {
-  constructor(name: Name, readonly card: string, seat: number, readonly changes: readonly Change[]) { super(name, { kind: "move card to zone", card, zone: `library of seat-${seat}` }); }
+/**
+ * So a return the Spine refuses has something to put back: a tap, the side that was up, a card that was face down. And
+ * so a graveyard or exile has a tapped card to turn upright.
+ */
+class ChangesAndMoves extends PlayerActs {
+  constructor(name: Name, readonly card: string, zone: string, readonly changes: readonly Change[]) { super(name, { kind: "move card to zone", card, zone }); }
   override act(m: TableSketch, t: HarnessTable) {
     for (const kind of this.changes) t.faces.player.act(this.name, { kind, card: this.card });
     super.act(m, t);
@@ -219,8 +222,9 @@ const clicks: fc.Arbitrary<TableCommand>[] = [
   fc.tuple(name, card).map(([n, card]) => new PlayerActs(n, { kind: "tap", card })),
   holder.map((n) => new PlayerActs(n, { kind: "tap", card: instanceId(0, 0) })),
   holder.map((n) => new PlayerActs(n, { kind: "tap", card: instanceId(0, 0) })),
-  fc.tuple(holder, seat, nth, changes).map(([n, s, c, ch]) => new ChangesAndReturns(n, instanceId(s, c), s, ch)),
-  fc.tuple(holder, seat, changes).map(([n, s, ch]) => new ChangesAndReturns(n, instanceId(s, 0), s, ch)),
+  fc.tuple(holder, seat, nth, changes).map(([n, s, c, ch]) => new ChangesAndMoves(n, instanceId(s, c), `library of seat-${s}`, ch)),
+  fc.tuple(holder, seat, changes).map(([n, s, ch]) => new ChangesAndMoves(n, instanceId(s, 0), `library of seat-${s}`, ch)),
+  fc.tuple(holder, card, fc.constantFrom("graveyard of seat-0", "exile of seat-1"), changes).map(([n, card, zone, ch]) => new ChangesAndMoves(n, card, zone, ch)),
   holder.map((n) => new Presses(n, instanceId(0, 0))),
   holder.map((n) => new Releases(n)),
   holder.map((n) => new Releases(n)),

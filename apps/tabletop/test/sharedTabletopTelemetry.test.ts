@@ -148,6 +148,30 @@ it("a move says which zones it went between, and whether the card's middle lies 
   ]);
 });
 
+it("a move says whether the card was tapped, and whether that ended; the Spine hears only the move", () => {
+  exporter.reset();
+  const told: string[] = [];
+  const tabletop = startSharedTabletop({ slug: "kitchen-1a2b3c4d", spine: { tell: ({ name }, answered) => (told.push(name), answered({ kind: "heard" })) }, reports: { info() {}, warn() {}, error() {} } });
+  tabletop.seatJoins({ seatId: "ann-1", playerName: "Ann", seatIndex: 0 });
+  tabletop.cardArrives(bolt);
+  const socket = new MinimalSocket();
+  tabletop.connect(socket);
+  socket.say({ type: "hello", protocol: PROTOCOL_VERSION, client: "tab", dial: 1, seatId: "ann-1" });
+  const { x, y } = graveyardBounds(0);
+  const act = (n: number, action: object) => socket.say({ type: "act", n, action: { card: bolt.instanceId, arrival: 1, ...action } });
+  const move = (n: number, to: { x: number; y: number }) => act(n, { kind: "move card", to, pointer: to });
+  act(1, { kind: "tap card", tapped: true });
+  move(2, { x: x + 100, y: y + 150 });
+  act(3, { kind: "tap card", tapped: true });
+  move(4, { x: x + 120, y: y + 150 });
+  act(5, { kind: "tap card", tapped: false });
+  move(6, { x: 0, y: 0 });
+  socket.close();
+  const moves = exporter.getFinishedSpans().filter((s) => s.attributes["action.name"] === "move card");
+  expect(moves.map(({ attributes: a }) => [a["card.tapped"], a["card.turned_upright"]])).toEqual([[true, true], [true, false], [false, false]]);
+  expect(told).toEqual(["card.tapped", "card.moved", "card.tapped", "card.moved", "card.untapped", "card.moved"]);
+});
+
 it("a refused card says in the action's trace which place it took, and whether they were all taken", () => {
   exporter.reset();
   const logs: Array<{ message: string; attributes: any; traceId?: string }> = [];

@@ -313,7 +313,7 @@ const putsRefusedCardsOnOneSpot: Evil = () => {
  * it says so only of a card that's there already: the one thing wrong is the card. A welcome says the same, or it would
  * put the card right, and that's a flicker.
  */
-const misremembersACardAfter = (kind: string, wrong: (card: Card) => Card): Evil => () => {
+const misremembersACardAfter = (kind: string, wrong: (card: Card, before: Card) => Card): Evil => () => {
   /** The table as the tabs have been told. */
   let told: Table | undefined;
   let last: Message | undefined;
@@ -322,7 +322,7 @@ const misremembersACardAfter = (kind: string, wrong: (card: Card) => Card): Evil
       if (message.type === "welcome") {
         const cards = message.table.cards.map((card: Card) => {
           const as = told?.cards.get(card.instanceId);
-          return as?.arrival === card.arrival ? { ...card, face: as.face, faceDown: as.faceDown } : card;
+          return as?.arrival === card.arrival ? { ...card, face: as.face, faceDown: as.faceDown, tapped: as.tapped } : card;
         });
         const table = { ...message.table, cards };
         told = fromWire(table);
@@ -333,7 +333,8 @@ const misremembersACardAfter = (kind: string, wrong: (card: Card) => Card): Evil
       const after = apply(told, message.action);
       const card = message.action.kind === kind && after.cards.get(message.action.card);
       const onTop = card && [...after.cards.keys()].at(-1) === card.instanceId;
-      last = onTop && !isDeepStrictEqual(wrong(card), card) ? { ...message, action: { kind: "return failed", card: wrong(card) } } : message;
+      const as = onTop ? wrong(card, told.cards.get(card.instanceId)!) : undefined;
+      last = as && !isDeepStrictEqual(as, card) ? { ...message, action: { kind: "return failed", card: as } } : message;
       told = apply(told, last.action);
       return last;
     },
@@ -341,6 +342,7 @@ const misremembersACardAfter = (kind: string, wrong: (card: Card) => Card): Evil
 };
 const forgetsTheSideUnderneath = misremembersACardAfter("turn card over", (card) => (card.faceDown ? { ...card, face: "front" } : card));
 const turnsACardUpAtATransform = misremembersACardAfter("transform card", (card) => ({ ...card, faceDown: false }));
+const leavesATappedCardSidewaysWhenItsDiscarded = misremembersACardAfter("move card", (card, before) => (["graveyard", "exile"].includes(card.zone?.kind ?? "") ? { ...card, tapped: before.tapped } : card));
 
 describe("the harness catches a shared tabletop that", () => {
   it.each<[string, Evil, RegExp]>([
@@ -363,6 +365,7 @@ describe("the harness catches a shared tabletop that", () => {
     ["puts it back front up", putsARefusedCardBack({ face: "front" }), /O1/],
     ["puts it back face up", putsARefusedCardBack({ faceDown: false }), /O1/],
     ["puts every card the Spine refuses on one spot", putsRefusedCardsOnOneSpot, /differs from the server on card/],
+    ["leaves a tapped card sideways in a graveyard or exile", leavesATappedCardSidewaysWhenItsDiscarded, /differs from the server on card/],
     ["takes a transform for a toggle", togglesTransforms, /O2/],
     ["takes a turn for a toggle", togglesTurns, /O2/],
     ["forgets the side under a card turned face down", forgetsTheSideUnderneath, /differs from the server on card/],
