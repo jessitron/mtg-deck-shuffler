@@ -45,3 +45,9 @@ Tried in a throwaway repo with a fake failing `npm test`.
 
 ## Docs
 test/sync/DESIGN.md (the tap rule, the refused spots, the notice, evil list), PLAN.md (drop "A tapped card in a graveyard or exile"), REPORT.md count, DESIGN.md. BRIEFING.html is Jess's: untouched.
+
+# After the reviews
+- fleet-is-observable: the contract sentences that became false are rewritten; moves carry `card.tapped` and `card.turned_upright`; a log, "put a refused card back on the table", says in the action's trace which place the card took (`refused_return.place`, `refused_return.all_places_taken`).
+- tabletop-shape-mechanics: a refused card lands past the last one there, not in the first gap, since it comes back on top and could hide its neighbour. "By a place" means within a step of it. On /t/ a discard mints with `meta.zone: "graveyard"`, so a nudge there is no entry. The notice takes no presses, apart from Reload. The notice stays above the card menu: fleet-design-language has that as a standing decision.
+- fleet-design-language: a tall window lets the notice go all the way across; the /design gallery says so.
+- animations: swings are counted, on both tabletops, not glimpsed.
