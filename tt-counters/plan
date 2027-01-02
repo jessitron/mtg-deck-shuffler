@@ -1,0 +1,133 @@
+# Plan: counters on the shared tabletop
+
+Read first: the rules (`yx field shared-tabletop-answers-round-2 rules`), and what tt-hands-and-messages merged. It changes when a hold ends; line numbers below are from 62146a4b, before it. Paths are under apps/tabletop/. `table.ts`, `protocol.ts` = src/shared/sharedTabletop/. `tableServer.ts`, `spineOutbox.ts`, `spineEnvelope.ts` = src/server/sharedTabletop/. Page files = src/client/sharedTabletop/.
+
+Owners consulted for context: tabletop-shape-mechanics, fleet-design-language, fleet-is-observable. Their reviews of this plan are still to do.
+
+## What a player gets
+A box of blank counters lies on the bare wood, one for the table. Drag from it and a blank disc comes along. Let go over a card and the counter is on that card; anywhere else, it lies loose. Click a counter to type its label. Drag it back to the box to be rid of it. Any seated player can do all of this to any counter. A visitor watches.
+
+## The state (table.ts)
+```ts
+/** Where a counter lies. `at` is its middle: on the table, or from the middle of its card, as if the card were upright. */
+interface Place { on: CardOnce | null; at: Point }
+interface Counter extends Place { counter: string; label: string }   // "" is blank
+Table.counters: ReadonlyMap<string, Counter>                          // the last one lies on top
+```
+- Keep counters off `Card`. "return failed" (tableServer.ts:315) puts the whole card back, so counters on it would come back too.
+- The tab mints the id (a UUID) when it takes one from the box, so its own replay and the server agree. The server keeps every id it has seen and refuses one twice, as `arrivals` does for cards: a late frame can't bring back a counter that was put away.
+- Helper `whereIs(table, counter): Point`: the card's `at` plus the offset, turned a quarter if the card is tapped. TAP_ANGLE is PI/2: swap x and y, no cosines, so every tab gets the same number.
+- `cardAt(table, point, skip)`: the top card whose box, turned if tapped, holds the point. By geometry, in shared code: the surface captures the pointer (useDrag.ts:136), so the DOM can't say what's under a drop.
+- Add to `TableOnTheWire`, `toWire`, `fromWire` (protocol.ts:99-110). Raise PROTOCOL_VERSION (protocol.ts:9).
+
+## The actions
+Split `PlayerAction` into `CardAction | CounterAction`.
+- `take counter {counter, ...Place}`: out of the box.
+- `move counter {counter, ...Place}`
+- `put counter away {counter}`: into the box, and gone.
+- `label counter {counter, label}`
+
+The tab names the card and the offset, which is what the player saw. So if the card moved or was tapped meanwhile, the counter still lands on it. If that arrival of the card has left, the server refuses, and the counter is back where it was.
+
+`whatACounterDropMeans` beside `whatADropMeans` (table.ts:227). The pointer decides: the top card under it (skipping cards in others' hands), else the box, else the table.
+
+## Which action makes which event
+| From → to | Action | Events, in order | Class |
+|---|---|---|---|
+| box → table | take | counter.moved, `from: null` | physical |
+| box → card | take | counter.added | domain |
+| table → table | move | counter.moved | physical |
+| table → card | move | counter.added | domain |
+| card → table | move | counter.removed, with `to` | domain |
+| card → same card | move | counter.moved, with `card` | physical |
+| card → another card | move | counter.removed, counter.added | domain, domain |
+| table → box | put away | counter.moved, `to: null` | physical |
+| card → box | put away | counter.removed | domain |
+| label, loose | label | counter.labeled | physical |
+| label, on a card | label | counter.changed | domain |
+| same label again | label | none: "no change" | |
+| box → box | none | none | |
+
+## One action, two events
+- `seq` counts actions, and stays as it is: one `happened`, one `seq`, one frame to each tab (tableServer.ts:179). The Spine numbers events by itself.
+- `spineEnvelope()` becomes `spineEnvelopes()` and returns a list, each with an id of its own. `decide` (tableServer.ts:278) checks every one against its contract before the one `happen()`, so it's all or nothing. Then `outbox.add` each, in order, under the same cause. Nothing can get between them: the outbox is first in, first out, and this runs in one turn.
+- Only `card.returned` has anything to do when it settles (tableServer.ts:303). The outbox needs no change.
+- If the Spine refuses one of two for good, that one is lost and reported, as today.
+
+## What a counter does when its card...
+- **moves, or is carried:** goes along. No event for the counter.
+- **taps:** swings with the card, label sideways.
+- **transforms or turns face down:** stays, and shows. A counter says nothing of what the card is.
+- **enters a graveyard, exile, command zone or library** (moves in from another zone; a nudge within one doesn't count): falls off, and lies loose where the card lay before the move. `domain/index.html:114` says counters fall off in these four; Jess's comment says they hang around on the battlefield. This is one rule in `landed`/`apply`, next to the one that turns a card upright (table.ts:142).
+- **goes back to its library, or the Shuffler takes it:** the same rule. Left where the card lay.
+- **is refused by the Spine and put back:** comes back bare. Its counters still lie where it lay.
+- A player can put a counter on a card that's already in exile or a graveyard. It stays (suspend uses that).
+
+The Spine hears no counter.removed when counters fall off: no player took them off. This follows `card.untapped`, which Jess agreed with. The contracts of card.moved and card.returned say what it means for counters.
+
+Loose counters lie under every card, and above zones and titles. A drop over a card goes onto the card, so a card over a loose counter came later. Counters on a card lie above it, and below any card on top.
+
+## Holding
+- `Holding` (protocol.ts:48) becomes `HeldCard | HeldCounter`; `HeldCounter = { counter, from: Place | "box", grab }`. `heldCounter()` answers as `heldCard()` does: the hold lasts while the counter's place equals `from`. For "box", it lasts until the table has that counter, and the others draw a blank disc at the cursor.
+- `from` is in the card's frame, so a counter in Bo's hand stays there when Ann moves or taps its card. If the counter falls off, the hold is over.
+- **Whose it is:** the player with the counter in hand; if no one, the player with its card in hand. So a card in someone's hand keeps its counters, and no one else can take, label or move one, nor put one on. One function, used by the tab and the server (`handWith`, protocol.ts:68; `otherHolder`, tableServer.ts:215; `mayHold`, :224). No exceptions needed.
+- Disconnect: whatever tt-hands-and-messages built (once the server decides you're gone, a later drop does nothing) must cover `take`, `move` and `put away` too. Use its mechanism; add no second one. A label typed while away is not a drop; it arrives on reconnect, as a tap does.
+- Shadow: the held card's (SharedTabletopPage.tsx:110), scaled to the disc.
+
+## The label field
+- A click on a counter opens it: a press that never became a drag. A click on a counter never taps its card.
+- It's drawn outside the surface at screen size, as CardMenu is: at the opening view a 44-unit disc is 11 px. An `<input>`, 16 px or more so iOS doesn't zoom. It follows the counter, and it stays open when the view or the card moves (the card menu closes, which would lose typing).
+- Enter, or a press elsewhere, sends the label once. Escape cancels. Nothing is sent per keystroke. If the player typed nothing, nothing is sent, so an open field can't undo another player's label.
+- Two players typing: the last the server hears wins, and both tabs show it.
+- It closes, typing lost, when the counter is gone or in another player's hand.
+- The label is trimmed, white space runs become one space, 100 characters at most; "" makes it blank again. `isName` (protocol.ts:119) refuses "", so this needs its own check.
+- Move `fitCounterFont` from src/shared/mtgCounterShape.ts to a file of its own that both discs use; its test moves along.
+
+## The box
+- One for the table, at `{ x: -1541, y: 516, w: 400, h: 200 }`: bare wood left of South's mat and below West's, near the middle. I checked it against every seat's zones, name lines and refused-card rows. About 100×50 px in the opening view. Put the bounds and COUNTER_SIZE = 44 in a small shared file, and have `assertLayoutInvariants` (cardLayout.ts) check the box against `allZones()`, the name lines and the refused-card rows.
+- It's not a `Zone`: a card dropped there is on bare table, as now. It never changes, so it's not on the wire.
+- Look (a guess, by the design owner): square corners, `--deep-space`, `--narrow-border` solid `--light-pink`, holding rows of real blank discs. Disc: tldraw's recipe (`--deep-space`, 3-unit `--dark-pink` ring, `--light-pink` chrome font). Any press in the box takes one.
+- While a counter is dragged, what it would land on glows with the zones' GLOW (ZonePicture.tsx:9): the card, or the box.
+- Put the box, a blank disc and a labeled disc on `/design` on `.stage-wood`, in the same commit, with the ring in dark pink and light pink for Jess to pick. Focus ring on the field: 3px solid `--light-pink`, offset 3px, in a scoped `<style>` (CardMenu.tsx:98).
+
+## The page: what will trip you
+- `cardUnder` uses `closest("[data-card]")` (useDrag.ts:103). Look for `[data-counter]` first, then the box, then the card.
+- The swinging element has `pointer-events: none` (SharedTabletopPage.tsx:131). Draw a card's counters inside it, so they swing, with `pointer-events: auto` of their own.
+- `CardOnTheTable` is memoized: give it the same empty list for a card with none, and group counters by card in a `useMemo`.
+- `Hold` (hold.ts:6), `Dragged` and `drop` take one kind of thing today. Make the held thing a union there, not a second `useDrag`.
+
+## Contracts (contracts/payloads/, all v1)
+Shared parts: `counter: { counterId: uuid, label: string }`; `card`, `owner`, `gameCardIndex?`, `zone` as in card.tapped.v1; spots `{x, y, zone}` as in card.moved.v1, in table units.
+- **counter.added** (domain): counter, card, owner, gameCardIndex?, zone.
+- **counter.removed** (domain): the same, plus `to?`: the spot where it lies now. Absent when it went into the box, or onto another card, and then counter.added follows.
+- **counter.changed** (domain): counter (with the new label), `before`, `after`, card, owner, gameCardIndex?, zone.
+- **counter.moved** (physical): counter, `from: spot | null`, `to: spot | null`, `card?`. Null is the box. `card` only when it slid along the card it's on.
+- **counter.labeled** (physical): counter, `before`, `after`, `at: spot`.
+
+A spot's zone is `zoneAt` its middle; a counter keeps no zone. All five refuse `face` (`"face": false`): a counter on a face-down card must not reveal it. Add each to the list in contractValidation.ts:22, or every act is refused. Say in card.moved and card.returned that counters fall off.
+The Spine reads these files: deploy it first, or it answers 422 and the events are lost for good.
+
+## Telemetry
+- Keep the span name "shared tabletop action": is-anyone-playing counts it.
+- `act` and `answer` (tableServer.ts:340, 349) assume `action.card`. Counters get `counter.id`, `counter.text`, `counter.text.before`, `counter.card.from`, `counter.card.to`, `counter.from_box`, set before any refusal. `card.instance_id`: the card it lands on, else the one it leaves.
+- Two events: `event.id` and `event.name` hold the first, plus `event.count`, `event.also.id`, `event.also.name`.
+- A card's action says `card.counters_fell: n`.
+
+## The harness (test/sync/sharedTabletop/)
+- `projectTable` (simulatedSharedTabletop.ts:40): loose ones into `counters`; those on a card into the card's `counters`, as a string with name, label and offset. Ids differ between two runs of one game, so name each counter by who took it and which it was ("ann's 2nd"). `divergence` compares the order of counters too.
+- Model (sharedTabletopModel.ts): its own map of counters, its own turn of a tapped card, its own fall-off rule. `accepted` holds the events an action should make, so `untrueToTheSpine` compares a flat list. `hands.ts`: holds name a card or a counter; add the new kinds to ENDS_A_HOLD.
+- Commands: takes one from the box (onto a card, or the table); moves one; puts one away; labels one. Both pick up one counter. Both label one counter at once. Picks up a counter while another picks up its card. Puts one on a card that leaves at the same moment. Taps, then discards, a card with counters. Favor one counter and card s0c0.
+- Metamorphic: each player acts on counters they took, on their own cards.
+- Evil tables, each failing without its rule: lays a counter beside the card it was dropped on; forgets the tap when it says where a counter fell; takes a card's counters along into the graveyard; brings counters back with a refused card; tells the Spine only the first of two events; tells them in the wrong order; calls a label on a card counter.labeled; lets anyone take a counter off a held card; gives a counter to the last hand; hides a blank counter in a hand; keeps a label from the others; flickers at a move, at a label; brings back a counter that was put away.
+- Joining: a tab that joins sees counters (sharedTabletopJoin.ts).
+- Also test/sharedTabletopTable, Page and Telemetry tests, and verify-shared-tabletop.spec.ts for what a browser must show.
+
+## Slices, each one green and committed
+1. **A box, and loose counters.** Split the types; take, move, put away; the hold; counter.moved; box and disc on the page and /design. See: drag blank discs onto the wood while another tab watches them come.
+2. **Labels.** The field, counter.labeled, two typists. See: type "+1/+1" and both tabs show it.
+3. **Onto cards.** `Place.on`, riding, falling off, counter.added, removed and changed, two events from one action, the glow. See: a counter swings with a tapped card, and hops from card to card.
+
+With each slice: DESIGN.md "The shared tabletop", PLAN.md (take out "Counter"), contracts. At the end: owners' update.md for those who reviewed.
+
+## Waits
+Stepping a number counter up and down; several blanks at once; colors; tokens carrying counters; the domain model page (Jess decides what's true there; the yak "Name what's on the table that the domain model doesn't" holds it).
