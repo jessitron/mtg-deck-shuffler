@@ -1,0 +1,15 @@
+Rules for every agent on this piece of work. A supervisor session reviews and merges.
+
+- You are in a git worktree of your own. First: `git fetch . && git merge --ff-only main`, and `npm ci` from the worktree root if you need verify.sh. Read ~/code/jessitron/dotfiles/llm/worktree-gotchas.md, the root CLAUDE.md, the ship's CLAUDE.md, and apps/tabletop/test/sync/DESIGN.md ("The shared tabletop").
+- Jess's words are the authority: the directives in apps/tabletop/test/sync/BRIEFING.html, and her design page comments in the parent yak's context (`yx context shared-tabletop-answers-round-2 </dev/null`). Where the yak's summary and her own words differ, her words win.
+- DO NOT edit BRIEFING.html. The supervisor does. Guesses and questions for Jess go in your final report, each with its background, the options, and your recommendation. Don't stop for a question you can guess at cheaply; guess, and report it.
+- Owners: read owners/INDEX.md and owners/PROTOCOL.md. Write your plan in your yak's `plan` field, and have the owners whose territory it is review it (fresh subagents; if you can't spawn any, follow the owner's review.md yourself) before you build. After building, do their update.md the same way, and commit it on your branch.
+- Test first. No mocks, only fakes. A new rule on the shared tabletop goes in the reference model and the generated commands, and gets an evil table in evilSharedTabletops.test.ts that fails without it.
+- Update the docs your change makes untrue (DESIGN.md, PLAN.md, contracts/, owners). Docs state the present, with no history. Few code comments; no ticket or date in one.
+- Plain words, no adverbs, for everything a person reads.
+- Keep any test loop under five minutes, or the stop-that watchdog kills it.
+- Commit after each conceptual change; end the subject with " - claude" and the message with the line `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
+- Before you finish: `npm test` from the worktree root, `npx vitest run` in apps/tabletop, the ship's typecheck, and ./verify.sh in apps/tabletop. Report real results, failures included.
+- DO NOT merge, push, deploy, run yx sync, or mark a yak done. DO NOT touch ./run in the main checkout.
+- Don't start the fleet on its default ports (5180, 3344, 4600); Jess may be using them. Kill only what you started.
+- Final report: branch name, worktree path, commits, what changed for a player, test results, guesses and questions for Jess, side effects outside the worktree. Under 500 words, plus the questions.
